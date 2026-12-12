@@ -1,0 +1,233 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "wifi.h"
+
+#include <atomic>
+#include <cstring>
+#include <mutex>
+#include "esp_event.h"
+#include "esp_log.h"
+#include "esp_netif.h"
+#include "esp_wifi.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "mdns.h"
+#include "nvs.h"
+
+namespace wifi {
+namespace {
+
+const char *const tag = "wifi";
+constexpr char own_name[] = "Pass the Knob";
+constexpr char host_name[] = "pass-the-knob";
+// The chip's limit for an access point.
+constexpr int most_phones = 10;
+constexpr TickType_t join_deadline = pdMS_TO_TICKS(20000);
+constexpr char settings_namespace[] = "wifi";
+
+// The settings and the address are read by the server's task and written by others.
+std::mutex lock;
+std::string name, password, address;
+bool want_home = false;
+std::string trouble;  // Why the knob isn't where its setting says, if it isn't.
+
+std::atomic<bool> joined{false};  // The home network has given the knob an address.
+std::atomic<bool> stay{false};    // Rejoin if the home network lets go.
+SemaphoreHandle_t got_address = nullptr;
+
+void on_event(void *, esp_event_base_t base, int32_t id, void *data) {
+  if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+    const auto *event = static_cast<ip_event_got_ip_t *>(data);
+    char text[16];
+    esp_ip4addr_ntoa(&event->ip_info.ip, text, sizeof text);
+    {
+      const std::lock_guard<std::mutex> guard(lock);
+      address = text;
+    }
+    joined = true;
+    ESP_LOGI(tag, "On the home network at %s", text);
+    xSemaphoreGive(got_address);
+  } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+    const auto *event = static_cast<wifi_event_sta_disconnected_t *>(data);
+    joined = false;
+    ESP_LOGW(tag, "The home network let go, or wouldn't have us (reason %d)%s", event->reason,
+             stay ? ": trying again" : "");
+    if (stay) esp_wifi_connect();
+  }
+}
+
+std::string load(nvs_handle_t settings, const char *key) {
+  size_t size = 0;
+  if (nvs_get_str(settings, key, nullptr, &size) != ESP_OK || size == 0) return "";
+  std::string value(size, '\0');
+  nvs_get_str(settings, key, value.data(), &size);
+  value.resize(size - 1);  // Without the terminator.
+  return value;
+}
+
+void set_access_point() {
+  wifi_config_t config{};
+  std::strncpy(reinterpret_cast<char *>(config.ap.ssid), own_name, sizeof config.ap.ssid);
+  config.ap.ssid_len = std::strlen(own_name);
+  config.ap.authmode = WIFI_AUTH_OPEN;
+  config.ap.max_connection = most_phones;
+  ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &config));
+}
+
+// Joins the home network; the radio is already in a mode with a station. False if it hasn't
+// an address by the deadline, and then it has stopped trying.
+bool join() {
+  wifi_config_t config{};
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    std::strncpy(reinterpret_cast<char *>(config.sta.ssid), name.c_str(), sizeof config.sta.ssid);
+    std::strncpy(reinterpret_cast<char *>(config.sta.password), password.c_str(), sizeof config.sta.password);
+  }
+  xSemaphoreTake(got_address, 0);  // Forget an address from an earlier join.
+  stay = true;
+  esp_err_t err = esp_wifi_set_config(WIFI_IF_STA, &config);
+  if (err == ESP_OK) err = esp_wifi_connect();
+  if (err != ESP_OK) ESP_LOGE(tag, "Couldn't start joining: %s", esp_err_to_name(err));
+  if (err == ESP_OK && xSemaphoreTake(got_address, join_deadline) == pdTRUE) return true;
+
+  stay = false;
+  esp_wifi_disconnect();
+  return false;
+}
+
+void announce() {
+  esp_err_t err = mdns_init();
+  if (err == ESP_OK) err = mdns_hostname_set(host_name);
+  if (err == ESP_OK) err = mdns_service_add(nullptr, "_http", "_tcp", 80, nullptr, 0);
+  if (err != ESP_OK) ESP_LOGE(tag, "The knob won't answer to %s.local: %s", host_name, esp_err_to_name(err));
+}
+
+}  // namespace
+
+void start() {
+  got_address = xSemaphoreCreateBinary();
+  nvs_handle_t settings;
+  if (nvs_open(settings_namespace, NVS_READONLY, &settings) == ESP_OK) {
+    name = load(settings, "name");
+    password = load(settings, "password");
+    uint8_t mode = 0;
+    nvs_get_u8(settings, "home", &mode);
+    want_home = mode != 0;
+    nvs_close(settings);
+  }
+
+  ESP_ERROR_CHECK(esp_netif_init());
+  ESP_ERROR_CHECK(esp_event_loop_create_default());
+  esp_netif_create_default_wifi_ap();
+  esp_netif_set_hostname(esp_netif_create_default_wifi_sta(), host_name);
+  wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
+  ESP_ERROR_CHECK(esp_wifi_init(&init));
+  ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, nullptr, nullptr));
+  ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, on_event, nullptr, nullptr));
+
+  bool at_home = false;
+  if (want_home && !name.empty()) {
+    ESP_LOGI(tag, "Joining the home network \"%s\"", name.c_str());
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_start());
+    at_home = join();
+    if (!at_home) {
+      trouble = "It couldn't join \"" + name + "\" within 20 seconds, so it is on its own Wi-Fi until it is restarted.";
+      ESP_LOGE(tag, "%s", trouble.c_str());
+    }
+  }
+  if (!at_home) {
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
+    set_access_point();
+    ESP_ERROR_CHECK(esp_wifi_start());
+    ESP_LOGI(tag, "Access point \"%s\" is up", own_name);
+  }
+  ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+  announce();
+}
+
+std::string where() {
+  const std::lock_guard<std::mutex> guard(lock);
+  if (stay && want_home) {
+    return joined ? "The knob is on the home network \"" + name + "\" at http://" + address + "/ and http://" +
+                        host_name + ".local/."
+                  : "The knob has lost the home network \"" + name + "\" and is trying to rejoin it.";
+  }
+  return std::string("The knob is its own Wi-Fi, \"") + own_name + "\", at http://192.168.4.1/." +
+         (trouble.empty() ? "" : " " + trouble);
+}
+
+bool home() {
+  const std::lock_guard<std::mutex> guard(lock);
+  return want_home;
+}
+
+std::string network() {
+  const std::lock_guard<std::mutex> guard(lock);
+  return name;
+}
+
+bool has_password() {
+  const std::lock_guard<std::mutex> guard(lock);
+  return !password.empty();
+}
+
+bool remember(const std::string &new_name, const std::string *new_password) {
+  const std::lock_guard<std::mutex> guard(lock);
+  name = new_name;
+  if (new_password != nullptr) password = *new_password;
+  if (name.empty()) password.clear();
+
+  nvs_handle_t settings;
+  esp_err_t err = nvs_open(settings_namespace, NVS_READWRITE, &settings);
+  if (err == ESP_OK) {
+    err = nvs_set_str(settings, "name", name.c_str());
+    if (err == ESP_OK) err = nvs_set_str(settings, "password", password.c_str());
+    if (err == ESP_OK) err = nvs_commit(settings);
+    nvs_close(settings);
+  }
+  if (err != ESP_OK) ESP_LOGE(tag, "Couldn't save the home network: %s", esp_err_to_name(err));
+  return err == ESP_OK;
+}
+
+bool choose(bool at_home) {
+  nvs_handle_t settings;
+  esp_err_t err = nvs_open(settings_namespace, NVS_READWRITE, &settings);
+  if (err == ESP_OK) {
+    err = nvs_set_u8(settings, "home", at_home);
+    if (err == ESP_OK) err = nvs_commit(settings);
+    nvs_close(settings);
+  }
+  if (err != ESP_OK) ESP_LOGE(tag, "Couldn't save the Wi-Fi mode: %s", esp_err_to_name(err));
+  else ESP_LOGI(tag, "From the next start the knob is %s", at_home ? "on the home network" : "its own Wi-Fi");
+  return err == ESP_OK;
+}
+
+Reach::Reach() {
+  if (joined || network().empty()) return;  // There already, or nowhere else to go.
+  if (stay) {  // Home mode, between losing the network and getting it back.
+    ok_ = false;
+    why_ = "the home network is lost for the moment";
+    return;
+  }
+
+  ESP_LOGI(tag, "Joining the home network beside the knob's own, for now");
+  esp_err_t err = esp_wifi_set_mode(WIFI_MODE_APSTA);
+  if (err != ESP_OK) {
+    ok_ = false;
+    why_ = std::string("the Wi-Fi couldn't be set up (") + esp_err_to_name(err) + ")";
+    return;
+  }
+  joined_ = true;
+  ok_ = join();
+  if (!ok_) why_ = "couldn't join \"" + network() + "\" within 20 seconds. Check its name and password";
+}
+
+Reach::~Reach() {
+  if (!joined_) return;
+  stay = false;
+  esp_wifi_disconnect();
+  esp_wifi_set_mode(WIFI_MODE_AP);
+}
+
+}  // namespace wifi

@@ -36,7 +36,7 @@ struct Channel {
 Channel channels[2] = {{pins::knob_clockwise, +1}, {pins::knob_anticlockwise, -1}};
 
 std::atomic<int> turns{0};
-TaskHandle_t woken = nullptr;
+void (*turn_seen)() = nullptr;
 
 void sample(void *) {
   for (Channel &channel : channels) {
@@ -49,7 +49,7 @@ void sample(void *) {
       const bool soon = channel.high_for < rebound_samples;
       if (!soon || channel.spinning) {
         turns += channel.step;
-        xTaskNotifyGive(woken);
+        turn_seen();
       }
       channel.spinning = soon;
       channel.high_for = 0;
@@ -61,8 +61,8 @@ void sample(void *) {
 
 }  // namespace
 
-void start(TaskHandle_t wake) {
-  woken = wake;
+void start(void (*on_turn)()) {
+  turn_seen = on_turn;
   for (const Channel &channel : channels) {
     gpio_config_t io{};
     io.pin_bit_mask = 1ULL << channel.pin;

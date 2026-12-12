@@ -24,27 +24,34 @@ extern const unsigned panel_init_size;
 
 namespace screen {
 
-uint16_t *frame = nullptr;
-
 namespace {
 
 const char *const tag = "screen";
 esp_lcd_panel_handle_t panel = nullptr;
 esp_lcd_touch_handle_t touch = nullptr;
-TaskHandle_t woken = nullptr;
-SemaphoreHandle_t sent = nullptr;  // Given when the panel has the whole frame.
+void (*touch_seen)() = nullptr;
+SemaphoreHandle_t sent = nullptr;  // Given when the panel has what it was sent.
 int quarters = 0;
 
-// ponytail: the frame lives in PSRAM, and the SPI driver copies each chunk into internal memory
-// for DMA on its way out. If frames are too slow, send from PSRAM directly (SPI_TRANS_DMA_USE_PSRAM)
-// or draw in bands in internal memory.
-constexpr size_t chunk_bytes = size * 40 * sizeof(uint16_t);
+// A frame goes to the panel in bands of this many rows, through one buffer in internal memory
+// that the SPI driver can send from directly. Handing it the whole frame from PSRAM made the
+// driver take a copy of every chunk at once, about a frame's worth of internal memory, which
+// was not there once Wi-Fi had started.
+constexpr int band_rows = 20;
+constexpr size_t band_bytes = size * band_rows * sizeof(uint16_t);
+uint16_t *band = nullptr;
 
-void on_touch(esp_lcd_touch_handle_t) {
-  BaseType_t higher = pdFALSE;
-  vTaskNotifyGiveFromISR(woken, &higher);
-  portYIELD_FROM_ISR(higher);
+// Sends the frame, or black if there is none.
+void send(const uint16_t *pixels) {
+  for (int top = 0; top < size; top += band_rows) {
+    // The panel takes each pixel's high byte first.
+    for (int i = 0; i < size * band_rows; ++i) band[i] = pixels ? __builtin_bswap16(pixels[top * size + i]) : 0;
+    ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel, 0, top, size, top + band_rows, band));
+    xSemaphoreTake(sent, portMAX_DELAY);  // The band is reused, so wait until the panel has it.
+  }
 }
+
+void on_touch(esp_lcd_touch_handle_t) { touch_seen(); }
 
 bool on_sent(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *) {
   BaseType_t higher = pdFALSE;
@@ -77,7 +84,7 @@ void start_panel() {
   bus.data1_io_num = pins::lcd_data[1];
   bus.data2_io_num = pins::lcd_data[2];
   bus.data3_io_num = pins::lcd_data[3];
-  bus.max_transfer_sz = chunk_bytes;
+  bus.max_transfer_sz = band_bytes;
   ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &bus, SPI_DMA_CH_AUTO));
 
   // The QSPI framing the ST77916 wants: an 8-bit opcode, then the command in a 24-bit address.
@@ -167,26 +174,23 @@ void save_rotation() {
 
 }  // namespace
 
-void start(i2c_master_bus_handle_t bus) {
-  woken = xTaskGetCurrentTaskHandle();
+void start(i2c_master_bus_handle_t bus, void (*on_touch)()) {
+  touch_seen = on_touch;
   sent = xSemaphoreCreateBinary();
-  frame = static_cast<uint16_t *>(heap_caps_calloc(size * size, sizeof(uint16_t), MALLOC_CAP_SPIRAM));
-  if (frame == nullptr) abort();  // Without PSRAM there is no frame, and nothing to show the fault on.
+  static_assert(size % band_rows == 0, "a frame is a whole number of bands");
+  band = static_cast<uint16_t *>(heap_caps_malloc(band_bytes, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
+  if (band == nullptr) abort();  // Nothing can be shown, the fault included.
 
   start_panel();
   quarters = load_rotation();
   apply_rotation();
-  show();  // Black, so the backlight doesn't light up whatever the panel held.
+  send(nullptr);  // Black, so the backlight doesn't light up whatever the panel held.
   start_backlight();
   start_touch(bus);
   ESP_LOGI(tag, "Started, turned %d quarters", quarters);
 }
 
-// Waits until the panel has the frame, so drawing the next one can't tear this one.
-void show() {
-  ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(panel, 0, 0, size, size, frame));
-  xSemaphoreTake(sent, portMAX_DELAY);
-}
+void show(const uint16_t *pixels) { send(pixels); }
 
 void rotate(int turn) {
   quarters = ((turn % 4) + 4) % 4;

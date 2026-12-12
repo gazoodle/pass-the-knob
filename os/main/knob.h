@@ -3,13 +3,10 @@
 //
 // The knob: detents turned since the last look, clockwise positive. There is no press.
 #pragma once
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-
 namespace knob {
 
-// Starts sampling the contacts. Each detent wakes the given task with a task notification.
-void start(TaskHandle_t wake);
+// Starts sampling the contacts. Each detent calls `on_turn`, from the timer's task.
+void start(void (*on_turn)());
 // Detents since the last call, and clears them.
 int take();
 

@@ -10,3 +10,17 @@ CONFIG_SPIRAM_SPEED_80M=y
 # The log goes out over the S3's own USB port, the one the computer sees.
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_FREERTOS_HZ=1000
+# The phones' connections are WebSockets.
+CONFIG_HTTPD_WS_SUPPORT=y
+# Ten phones, each holding a WebSocket open, and page loads beside them. The prototype ran out
+# at ESP-IDF's ten, and then refused every connection.
+CONFIG_LWIP_MAX_SOCKETS=16
+# The engine runs on the main task.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# The log is also read as plain text at /log, where colour codes would only be noise.
+CONFIG_LOG_COLORS=n
+# A new firmware that fails before update::start() is rolled back at the next start, so a bad
+# update can't take away the way to update.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# Firmware may be fetched over plain HTTP, for a throw-away server on the bench.
+CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=y

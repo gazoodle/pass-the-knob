@@ -1,0 +1,101 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The one interface the engine needs from a board. Knob OS implements Board for the real knob
+// and FakeBoard (fake_board.h) implements it for host tests. The engine implements Events.
+// Nothing here may include a board header.
+//
+// Changing this file changes a contract: board_test.cpp states it, and both sides rely on it.
+#pragma once
+#include <array>
+#include <cstdint>
+#include <limits>
+#include <string_view>
+#include <vector>
+
+namespace engine {
+
+// The whole screen, 360 x 360, row by row from the top left as the player sees it, each pixel
+// RGB565 in the processor's own byte order. The board turns it for the way the knob is held,
+// and for its panel's byte order. The engine does all the drawing.
+inline constexpr int screen_size = 360;
+using Frame = std::array<uint16_t, screen_size * screen_size>;
+
+struct Point {
+  int x, y;
+};
+
+// One thing a finger did on the screen, with two places in the Frame's coordinates. gestures.h
+// works these out from the finger's movements, and says exactly what counts as each.
+//   tap         down and up in one place, soon. Both places are where it went down.
+//   double_tap  a second tap soon after a tap, in the same place. The first was reported as a tap.
+//   hold        the finger has stayed in one place for a while and is still down.
+//   hold_drag   after a hold, the finger was dragged and came up: from the hold to where it came up.
+//   north, east, south, west
+//               a swipe: the finger was dragged, without holding first, towards the top, right,
+//               bottom or left of the screen as the player sees it, and came up. From where it
+//               went down to where it came up.
+enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west };
+
+struct Touch {
+  Gesture gesture;
+  Point down, up;
+};
+
+// What the hand feels. The board chooses the effect for each.
+enum class Click { tick, tap };
+
+// What the board tells the engine. Every call is made on one thread, one at a time, and never
+// from inside a call the engine is making on the board. So the engine needs no locks.
+class Events {
+ public:
+  virtual ~Events() = default;
+
+  // The knob moved this many detents, clockwise positive. Never zero.
+  virtual void turned(int detents) = 0;
+  // A finger did one of the things in Gesture. A hold is told while the finger is still down,
+  // and the rest when it comes up.
+  virtual void touched(const Touch &touch) = 0;
+
+  // A phone opened its connection. The number is the board's, and is this connection's until
+  // gone() or drop(); it says nothing about who the phone is. Seats are the engine's business.
+  virtual void joined(int phone) = 0;
+  virtual void said(int phone, std::string_view message) = 0;
+  // The connection ended without the engine asking. Not called after drop().
+  virtual void gone(int phone) = 0;
+
+  // The time asked for with wake_at() has come.
+  virtual void woke() = 0;
+};
+
+class Board {
+ public:
+  virtual ~Board() = default;
+
+  // Events go to this listener from now on. Called once, before anything else.
+  virtual void listen(Events &events) = 0;
+
+  virtual void show(const Frame &frame) = 0;
+  virtual void click(Click click) = 0;
+
+  // Sends a message to one phone. False if that connection has ended, and nothing is sent.
+  virtual bool send(int phone, std::string_view message) = 0;
+  // Ends a phone's connection. Its number means nothing afterwards.
+  virtual void drop(int phone) = 0;
+
+  // Reads a whole file from the card, by its path from the card's root. False, with `into` left
+  // empty, if it can't be read.
+  virtual bool read(std::string_view path, std::vector<uint8_t> &into) = 0;
+
+  // Milliseconds since the board started. Never goes backwards.
+  virtual uint64_t now() = 0;
+  // Asks for one woke() when now() reaches this time, or at once if it already has. There is one
+  // wake: asking again replaces it, and `never` cancels it.
+  static constexpr uint64_t never = std::numeric_limits<uint64_t>::max();
+  virtual void wake_at(uint64_t time) = 0;
+
+  // A number nobody could guess, for tokens and for the game's chances.
+  virtual uint32_t random() = 0;
+};
+
+}  // namespace engine

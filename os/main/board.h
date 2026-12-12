@@ -1,0 +1,28 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The knob as the engine sees it: Knob OS's implementation of engine/board.h.
+#pragma once
+#include <memory>
+#include <string>
+#include "../../engine/board.h"
+#include "driver/i2c_master.h"
+
+namespace board {
+
+// Where the SD card is mounted. A path the engine reads is a path below this.
+inline constexpr char card_root[] = "/sd";
+
+// Starts the screen, touch, knob, haptics, Wi-Fi and the phones' server. The card is mounted
+// already. The board it returns lasts as long as the firmware.
+engine::Board &start(i2c_master_bus_handle_t bus);
+
+// Hands every event to the listener, one at a time, on the task that calls it. Never returns.
+[[noreturn]] void run();
+
+// For the phones' server, which runs on its own task: these only queue the event for run().
+void phone_joined(int phone);
+void phone_said(int phone, std::unique_ptr<std::string> message);
+void phone_gone(int phone);
+
+}  // namespace board

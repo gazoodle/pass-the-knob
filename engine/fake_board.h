@@ -1,0 +1,93 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// A board for host tests. It keeps everything the engine does to it, and the test plays the
+// people: turning, tapping, phones coming and going, and time passing.
+#pragma once
+#include <algorithm>
+#include <cassert>
+#include <map>
+#include <memory>
+#include <string>
+#include "board.h"
+
+namespace engine {
+
+class FakeBoard : public Board {
+ public:
+  // What the engine did.
+  int shown = 0;                                 // Frames shown.
+  std::unique_ptr<Frame> frame = std::make_unique<Frame>();  // The last of them.
+  std::vector<Click> clicks;
+  std::map<int, std::vector<std::string>> sent;  // By phone, for the phones still connected.
+
+  // What the test supplies.
+  std::map<std::string, std::vector<uint8_t>, std::less<>> files;
+  uint32_t next_random = 1;  // random() counts up from here, so a test can know what comes.
+
+  // The people. Each returns after the engine has dealt with it.
+  void turn(int detents) { events().turned(detents); }
+  void tap(int x, int y) { touch(Gesture::tap, {x, y}, {x, y}); }
+  void touch(Gesture gesture, Point down, Point up) { events().touched({gesture, down, up}); }
+  int connect() {
+    const int phone = next_phone_++;
+    sent[phone];
+    events().joined(phone);
+    return phone;
+  }
+  void say(int phone, std::string_view message) {
+    assert(sent.count(phone) == 1);
+    events().said(phone, message);
+  }
+  void disconnect(int phone) {
+    const auto erased = sent.erase(phone);
+    assert(erased == 1);
+    (void)erased;
+    events().gone(phone);
+  }
+  // Time passes, and each wake that comes due is delivered at its own time, in order.
+  void advance(uint64_t ms) {
+    const uint64_t end = now_ + ms;
+    while (wake_ <= end) {
+      now_ = std::max(now_, wake_);
+      wake_ = never;
+      events().woke();
+    }
+    now_ = end;
+  }
+
+  // Board.
+  void listen(Events &events) override { events_ = &events; }
+  void show(const Frame &shown_frame) override {
+    *frame = shown_frame;
+    ++shown;
+  }
+  void click(Click click) override { clicks.push_back(click); }
+  bool send(int phone, std::string_view message) override {
+    const auto found = sent.find(phone);
+    if (found == sent.end()) return false;
+    found->second.emplace_back(message);
+    return true;
+  }
+  void drop(int phone) override { sent.erase(phone); }
+  bool read(std::string_view path, std::vector<uint8_t> &into) override {
+    const auto found = files.find(path);
+    into = found == files.end() ? std::vector<uint8_t>{} : found->second;
+    return found != files.end();
+  }
+  uint64_t now() override { return now_; }
+  void wake_at(uint64_t time) override { wake_ = time; }
+  uint32_t random() override { return next_random++; }
+
+ private:
+  Events &events() {
+    assert(events_ != nullptr);  // listen() comes first.
+    return *events_;
+  }
+
+  Events *events_ = nullptr;
+  int next_phone_ = 1;
+  uint64_t now_ = 0, wake_ = never;
+};
+
+}  // namespace engine

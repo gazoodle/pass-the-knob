@@ -1,0 +1,167 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The board contract (board.h), stated as assertions and run against FakeBoard. Knob OS's board
+// has to behave the same way. Prints nothing and exits 0 when it passes.
+#include <cassert>
+#include <string>
+#include "fake_board.h"
+
+using namespace engine;
+
+namespace {
+
+// An engine that only writes down what it is told, and when.
+struct Listener : Events {
+  explicit Listener(Board &board) : board(board) {}
+  Board &board;
+  std::string heard;
+  std::vector<uint64_t> wakes;
+  uint64_t wake_again_after = 0;  // If set, each wake asks for another this much later.
+
+  void turned(int detents) override { heard += "turn" + std::to_string(detents) + " "; }
+  void touched(const Touch &touch) override {
+    static const char *const names[] = {"tap", "double", "hold", "holddrag", "north", "east", "south", "west"};
+    heard += std::string(names[static_cast<int>(touch.gesture)]) + std::to_string(touch.down.x) + "," +
+             std::to_string(touch.down.y) + ">" + std::to_string(touch.up.x) + "," + std::to_string(touch.up.y) + " ";
+  }
+  void joined(int phone) override { heard += "join" + std::to_string(phone) + " "; }
+  void said(int phone, std::string_view message) override {
+    heard += "say" + std::to_string(phone) + ":" + std::string(message) + " ";
+  }
+  void gone(int phone) override { heard += "gone" + std::to_string(phone) + " "; }
+  void woke() override {
+    wakes.push_back(board.now());
+    if (wake_again_after != 0) board.wake_at(board.now() + wake_again_after);
+  }
+};
+
+void people_reach_the_engine() {
+  FakeBoard board;
+  Listener engine(board);
+  board.listen(engine);
+
+  board.turn(2);
+  board.turn(-1);
+  board.tap(180, 20);
+  board.touch(Gesture::west, {300, 180}, {60, 170});
+  assert(engine.heard == "turn2 turn-1 tap180,20>180,20 west300,180>60,170 ");
+}
+
+void phones_come_talk_and_go() {
+  FakeBoard board;
+  Listener engine(board);
+  board.listen(engine);
+
+  // Each connection has its own number.
+  const int first = board.connect(), second = board.connect();
+  assert(first != second);
+  board.say(second, "hello");
+  assert(engine.heard == "join" + std::to_string(first) + " join" + std::to_string(second) + " say" +
+                             std::to_string(second) + ":hello ");
+
+  // A message goes to the phone it was sent to and no other.
+  assert(board.send(first, "one"));
+  assert(board.sent[first] == std::vector<std::string>{"one"});
+  assert(board.sent[second].empty());
+
+  // A phone that left is reported once, and can't be sent to.
+  engine.heard.clear();
+  board.disconnect(first);
+  assert(engine.heard == "gone" + std::to_string(first) + " ");
+  assert(!board.send(first, "two"));
+
+  // A phone the engine dropped is not reported, and can't be sent to.
+  engine.heard.clear();
+  board.drop(second);
+  assert(engine.heard.empty());
+  assert(!board.send(second, "three"));
+
+  // A number is not handed out again while the board runs.
+  const int third = board.connect();
+  assert(third != first && third != second);
+}
+
+void the_screen_and_the_hand() {
+  FakeBoard board;
+  Listener engine(board);
+  board.listen(engine);
+
+  auto frame = std::make_unique<Frame>();
+  frame->fill(0x1234);
+  board.show(*frame);
+  assert(board.shown == 1 && (*board.frame)[0] == 0x1234 && board.frame->back() == 0x1234);
+
+  board.click(Click::tick);
+  board.click(Click::tap);
+  assert((board.clicks == std::vector<Click>{Click::tick, Click::tap}));
+}
+
+void files_are_read_whole_or_not_at_all() {
+  FakeBoard board;
+  board.files["games/yule/game.wasm"] = {1, 2, 3};
+
+  std::vector<uint8_t> into{9};
+  assert(board.read("games/yule/game.wasm", into));
+  assert((into == std::vector<uint8_t>{1, 2, 3}));
+  assert(!board.read("games/none.wasm", into));
+  assert(into.empty());
+}
+
+void time_passes_and_wakes_come_once() {
+  FakeBoard board;
+  Listener engine(board);
+  board.listen(engine);
+
+  // Nothing wakes the engine unless it asked.
+  board.advance(1000);
+  assert(board.now() == 1000 && engine.wakes.empty());
+
+  // A wake comes once, at its time and not before.
+  board.wake_at(1500);
+  board.advance(499);
+  assert(engine.wakes.empty());
+  board.advance(1);
+  assert((engine.wakes == std::vector<uint64_t>{1500}));
+  board.advance(5000);
+  assert(engine.wakes.size() == 1);
+
+  // Asking again replaces the wake, and `never` cancels it.
+  board.wake_at(7000);
+  board.wake_at(8000);
+  board.advance(1600);
+  assert(board.now() == 8100 && (engine.wakes == std::vector<uint64_t>{1500, 8000}));
+  board.wake_at(9000);
+  board.wake_at(Board::never);
+  board.advance(5000);
+  assert(engine.wakes.size() == 2);
+
+  // A time already past wakes at once.
+  board.wake_at(5);
+  board.advance(0);
+  assert(engine.wakes.size() == 3 && engine.wakes.back() == board.now());
+
+  // A wake may ask for the next one, and each comes at its own time.
+  engine.wakes.clear();
+  engine.wake_again_after = 100;
+  const uint64_t start = board.now();
+  board.wake_at(start + 100);
+  board.advance(350);
+  assert((engine.wakes == std::vector<uint64_t>{start + 100, start + 200, start + 300}));
+}
+
+void random_numbers_differ() {
+  FakeBoard board;
+  assert(board.random() != board.random());
+}
+
+}  // namespace
+
+int main() {
+  people_reach_the_engine();
+  phones_come_talk_and_go();
+  the_screen_and_the_hand();
+  files_are_read_whole_or_not_at_all();
+  time_passes_and_wakes_come_once();
+  random_numbers_differ();
+}

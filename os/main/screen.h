@@ -11,19 +11,13 @@ namespace screen {
 
 inline constexpr int size = 360;  // Square, and round to the eye.
 
-// The whole frame, RGB565 with its bytes swapped for the panel (see colour()). Draw into it,
-// then show() sends it.
-extern uint16_t *frame;
-
-constexpr uint16_t colour(uint8_t red, uint8_t green, uint8_t blue) {
-  const uint16_t value = ((red & 0xF8) << 8) | ((green & 0xFC) << 3) | (blue >> 3);
-  return static_cast<uint16_t>((value << 8) | (value >> 8));  // The panel takes the high byte first.
-}
-
-// Brings up the panel, the backlight and the touch controller on the given I2C bus. Touch wakes
-// the task that called start(), with a task notification, so nothing polls for it.
-void start(i2c_master_bus_handle_t bus);
-void show();
+// Brings up the panel, the backlight and the touch controller on the given I2C bus. While a
+// finger is on the screen the controller interrupts, and each interrupt calls `on_touch`, from
+// the interrupt itself, so nothing polls for it.
+void start(i2c_master_bus_handle_t bus, void (*on_touch)());
+// Sends a whole frame to the panel: size x size pixels, row by row from the top left, each
+// RGB565 in the processor's byte order. Returns when the panel has it all.
+void show(const uint16_t *pixels);
 
 // Turns the picture and touch together by quarter turns clockwise (0 to 3), so the screen can be
 // read the right way up whichever way the USB lead points. Done by the panel, at no cost per frame.
