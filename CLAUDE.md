@@ -15,7 +15,14 @@ game, "Would I Lie to Yule".
 
 ## State on 2026-12-12
 
-No OS or engine code exists yet, and there is no git history. What is here:
+No engine code exists yet. What is here:
+
+- `os/`: Knob OS, version 0.1.0, the first part. It brings up the board on plain ESP-IDF (screen,
+  backlight, touch, knob, haptics, SD card, settings in NVS) and shows a test screen. The screen
+  turns by quarter turns, with touch following it (checked on the knob). No Wi-Fi, web server or
+  engine interface yet.
+- `os/esp32/`: the second chip's firmware, version 0.1.0. It only takes a new firmware over its
+  own Wi-Fi (below).
 
 - `games/yule/`: the prototype's game as it was written for ESPHome. `game.h` is a header-only
   C++17 state machine with no board dependencies, `questions.h` is its content, and `web/` is
@@ -25,8 +32,8 @@ No OS or engine code exists yet, and there is no git history. What is here:
 
 The prototype is the sibling repository `../would-i-lie-to-yule`. The owner retired it on
 2026-12-12: its tracked files are read-only and nothing there is to be changed. The copies here
-are the masters. It is still the reference for the board knowledge (pins, panel notes, haptic
-values) in its `firmware/yule.h` and `firmware/yule.yaml`, which `os/` will need.
+are the masters. Its board knowledge is now in `os/`, except the access point's settings
+(`BACKLOG.md`).
 
 ## Commands
 
@@ -38,6 +45,20 @@ The phone page, from `games/yule/web/`: `npm ci`, then `npm run build`, or `npm 
 `?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
 host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in git.
 
+The OS, from `os/`, after `. ~/esp/esp-idf/export.sh`: `idf.py build`, then
+`idf.py -p /dev/cu.usbmodem<n> flash monitor`. The flash checks the chip is an ESP32-S3.
+The second chip's firmware, from `os/esp32/`: `idf.py build`. It runs a WPA2 access point,
+"Pass the Knob ESP32", whose password is in `os/esp32/sdkconfig.secrets` (not in git; the build
+stops without it). Join it and upload at http://192.168.4.1/, or
+`curl --data-binary @build/knob-esp32.bin http://192.168.4.1/update`. Every firmware put on it
+must keep that update page, or the next change needs the plug turned over and
+`idf.py -p /dev/cu.usbserial-<n> -b 460800 flash`. A firmware that fails before its update page
+is up is rolled back at the next boot.
+
+The knob's flash as it was before the OS first went on (the Yule game with its three fixes) is
+backed up outside the repository in `~/esp/backups/knob-s3-yule-2026-12-12.bin`; restore it
+with `esptool.py write_flash 0 <that file>`.
+
 ## Toolchains (installed 2026-12-12)
 
 - **ESP-IDF v5.5.6** is in `~/esp/esp-idf`, with its tools and its own Python virtual
@@ -47,7 +68,10 @@ host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in gi
 - **wasi-sdk 35** is in `~/esp/wasi-sdk-35.0-arm64-macos`. Its `bin/clang++` compiles C and C++
   to WebAssembly. It has no exception support by default, so pass `-fno-exceptions`.
 - The knob's S3 appears as `/dev/cu.usbmodem*`. Which way round the USB-C plug goes in chooses
-  which of the knob's two chips the computer sees, so confirm the chip before flashing.
+  which of the knob's two chips the computer sees, so confirm the chip before flashing. The
+  second chip (an ESP32) appears as `/dev/cu.usbserial-*`, behind a serial bridge that corrupts
+  data at 921600 baud: use `-b 460800`. Its shipped firmware is backed up in
+  `~/esp/backups/knob-esp32-shipped-2026-12-12.bin`.
 
 ## Decisions (owner, 2026-12-12)
 
@@ -85,5 +109,10 @@ host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in gi
 - **This console is generic.** The owner's own old games go in a separate, small private
   repository, not here. Why: only the family would be interested in them.
 - **One repository** for all the parts.
-- **Order:** flash the prototype's three untried fixes onto the knob first, then build the OS
-  and engine against two target games, Would I Lie to Yule and Colossal Cave, then add games.
+- **The second chip takes its firmware over its own Wi-Fi** (2026-12-12), from an update page on
+  a WPA2 access point of its own, not through the S3. Why: it can then be replaced without
+  turning the USB plug over, and without the OS being involved.
+- **Order:** build the OS and engine against two target games, Would I Lie to Yule and
+  Colossal Cave, then add games. The prototype's three fixes (going back, the unready warning,
+  rejoining by name) were tried on the knob by the owner and work (confirmed 2026-12-12), so
+  that step is done.

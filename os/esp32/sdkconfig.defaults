@@ -1,0 +1,7 @@
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+# A new firmware that fails before it has started its own update page is rolled back at the next
+# boot, so a bad upload can't take away the way to upload.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y

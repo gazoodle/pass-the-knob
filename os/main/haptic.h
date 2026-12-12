@@ -1,0 +1,19 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The DRV2605 haptic driver, which plays clicks the hand feels.
+#pragma once
+#include <cstdint>
+#include "driver/i2c_master.h"
+
+namespace haptic {
+
+// Effects from TI's ROM library. Calibration: 6 is Sharp Click at 30%, which the owner chose for
+// a detent in ha-dial, and 1 is Strong Click at 100%.
+inline constexpr uint8_t tick = 6, tap = 1;
+
+// Returns false, having logged why, if the driver doesn't answer; play() is then silent.
+bool start(i2c_master_bus_handle_t bus);
+void play(uint8_t effect);
+
+}  // namespace haptic

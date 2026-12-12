@@ -23,7 +23,7 @@ everyone's attention without the phones taking over.
   its seat back.
 - **Elaborate stories were convincing whether true or not**, which makes the scoring worth
   rethinking (below).
-- Those three fixes are compiled and host-tested but not yet tried on the knob.
+- The owner tried those three fixes on the knob, and they work (confirmed 2026-12-12).
 
 ## The modes the console should have
 
@@ -92,14 +92,19 @@ The limit is getting it to them, because every byte comes from the knob over its
   (5,744 bytes), which with a computer's delayed acknowledgements gives about that rate. Raising
   it is a configuration change and untried. The web server also answers one request at a time.
   Flash, memory and the processor are not the limit: the page is stored already compressed.
-- **The second chip** is not used and still runs what it shipped with; only the S3 is flashed. It
-  is believed to be a classic ESP32 with its own Wi-Fi and Bluetooth audio, on a serial link
-  (pins 48 and 38). Ideas: join the home or venue network on its radio while the S3 stays an
+- **The second chip** is not used yet. Since 2026-12-12 it runs only an update page on its own
+  Wi-Fi (`os/esp32/`); what it shipped with is backed up. Read on 2026-12-12: it is an ESP32-U4WDH (a classic ESP32, revision 3.1, two cores at 240 MHz,
+  Wi-Fi and Classic Bluetooth, 4 MB of flash in the package), on a serial link (pins 48 and 38
+  on the S3). Its shipped firmware, "TAIJI_KNOB_32" (ESP-IDF 5.4, built 2025-04-18), is a
+  Bluetooth audio receiver (A2DP with AVRCP) that writes to I2S and has its own knob and serial
+  code. So the audio DAC may be wired to it rather than to the S3; one community survey has the
+  S3 playing through it on pins 39 to 41. Unchecked. Ideas: join the home or venue network on its radio while the S3 stays an
   access point; play sound through a Bluetooth speaker. The link's speed is unmeasured: a serial
   link between two such chips typically runs at 100 to 300 KB a second, about what the knob's
   Wi-Fi delivers to a phone today. Whether those two pins are the only connection is unchecked.
   The owner found that the way round the USB-C plug goes in chooses which chip the computer talks
-  to, so the second chip is flashed by turning the plug over. Untried here.
+  to, so the second chip is reached by turning the plug over. Confirmed on 2026-12-12: it then
+  appears as `/dev/cu.usbserial-*`, and its flash was read and backed up that way.
 - **Total budget** is the free flash, about 6.6 MB for everything across all games.
 - **Phones should keep what they have fetched**, so a picture is only sent once. Not built: the
   page is one file, sent whole each time.

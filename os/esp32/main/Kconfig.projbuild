@@ -1,0 +1,8 @@
+menu "Knob ESP32"
+    config UPDATE_AP_PASSWORD
+        string "Password of the update access point"
+        default ""
+        help
+            WPA2 password of the access point that takes new firmware. Set in
+            sdkconfig.secrets, which is not in git. Eight characters or more.
+endmenu

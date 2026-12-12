@@ -3,12 +3,12 @@
 A games console built on the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. People at a table join the
 knob from their phones and the knob runs the game. It grew out of one game, Would I Lie to Yule.
 
-Nothing runs from this repository yet. It holds the first game, brought over from the prototype,
-and the design notes.
+It holds the first part of the firmware, which brings up the board and shows a test screen, the
+first game, brought over from the prototype, and the design notes.
 
 ## Layout
 
-- `os/`: the firmware layer, on ESP-IDF. Not started.
+- `os/`: Knob OS, the firmware layer, on ESP-IDF. Board bring-up only so far.
 - `engine/`: the game engine, portable C++ that is tested on a computer. Not started.
 - `games/`: one directory per game. Games are WebAssembly modules that live on the SD card.
 - `storage/`: the format of a game pack on the SD card. Not started.

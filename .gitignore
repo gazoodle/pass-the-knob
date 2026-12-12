@@ -2,3 +2,11 @@
 node_modules/
 dist/
 .env*.local
+os/build/
+os/managed_components/
+os/sdkconfig
+os/sdkconfig.old
+os/esp32/build/
+os/esp32/sdkconfig
+os/esp32/sdkconfig.old
+os/esp32/sdkconfig.secrets
