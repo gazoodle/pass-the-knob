@@ -1,0 +1,89 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+@AGENTS.core.md
+
+`AGENTS.core.md` is a generated copy of the owner's shared rules. Never edit it: edit the
+master, `~/Documents/AGENTS.md`, and run `~/Documents/sync-agent-rules`.
+
+## What this is
+
+Pass the Knob is a games console built on the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. A table
+of people join the knob from their phones, and the knob runs the game. It grew out of a single
+game, "Would I Lie to Yule".
+
+## State on 2026-12-12
+
+No OS or engine code exists yet, and there is no git history. What is here:
+
+- `games/yule/`: the prototype's game as it was written for ESPHome. `game.h` is a header-only
+  C++17 state machine with no board dependencies, `questions.h` is its content, and `web/` is
+  its phone page (React and Vite). It is not yet a WebAssembly module.
+- `docs/design-notes.md`: the prototype's notes, with the ideas not yet tried.
+- `BACKLOG.md`: what the move from the prototype left unfinished.
+
+The prototype is the sibling repository `../would-i-lie-to-yule`. The owner retired it on
+2026-12-12: its tracked files are read-only and nothing there is to be changed. The copies here
+are the masters. It is still the reference for the board knowledge (pins, panel notes, haptic
+values) in its `firmware/yule.h` and `firmware/yule.yaml`, which `os/` will need.
+
+## Commands
+
+The game's host test prints nothing and exits 0 when it passes. Run it from the repository root:
+
+    c++ -std=c++17 -Wall -Wextra -Werror games/yule/game_test.cpp -o /tmp/yule-game-test && /tmp/yule-game-test
+
+The phone page, from `games/yule/web/`: `npm ci`, then `npm run build`, or `npm run dev` with
+`?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
+host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in git.
+
+## Toolchains (installed 2026-12-12)
+
+- **ESP-IDF v5.5.6** is in `~/esp/esp-idf`, with its tools and its own Python virtual
+  environment in `~/.espressif`. `cmake` and `ninja` were added to that virtual environment
+  with pip, because the installer does not supply them on a Mac. Nothing is in the shell
+  start-up files, so each shell that needs `idf.py` first runs `. ~/esp/esp-idf/export.sh`.
+- **wasi-sdk 35** is in `~/esp/wasi-sdk-35.0-arm64-macos`. Its `bin/clang++` compiles C and C++
+  to WebAssembly. It has no exception support by default, so pass `-fno-exceptions`.
+- The knob's S3 appears as `/dev/cu.usbmodem*`. Which way round the USB-C plug goes in chooses
+  which of the knob's two chips the computer sees, so confirm the chip before flashing.
+
+## Decisions (owner, 2026-12-12)
+
+- **The main line is between portable code and board code.** Knob OS is everything that
+  touches the chip. Knob Engine is portable, host-tested C++ with no board headers: the table
+  (seats, tokens, rejoining, nudges) and the support that games call on. A new game may need
+  new engine support. Why: a new game should be a small job, and the rejoin fault on
+  2026-12-11 was table logic that could only be found on the device.
+- **The OS and engine are the firmware. Games are not.** New games and game fixes arrive over
+  the air onto the SD card, with no reflash.
+- **Plain ESP-IDF, not ESPHome.** The knob does not need to live in Home Assistant's
+  ecosystem. It could offer a REST API later if wanted.
+- **Games are WebAssembly modules.** The functions the engine offers a game are the module's
+  imports, and that list is the engine's contract. Why: both target games keep their C and
+  C++ source, and a game that arrived over the air cannot reach the OS except through it.
+- **Code may be lifted from ESPHome** where we need it, keeping its attribution and crediting
+  the original. ESPHome's C++ is GPLv3 and its Python is MIT.
+- **The repository is GPLv3** (`LICENSE`), so lifting ESPHome's C++ is allowed. Third-party
+  code and the three pictures keep their own licences. Why: the firmware as shipped becomes
+  GPLv3 as soon as it holds any of ESPHome's C++, and one licence avoids deciding file by file.
+  Copyright lines read "Copyright (c) 2026 Gazoodle", as in the owner's other repositories.
+- **The prototype's git history is not imported, and nothing comes over from it without the
+  owner's express clearance.** Files are copied, not merged. Why: the prototype holds private
+  material that must not leak into this repository.
+- **Layout:** `os/`, `engine/`, `games/<name>/`, `storage/`, `web/`, `docs/`. The WebAssembly
+  host lives in the engine so host tests can run real game files. The engine defines the one
+  interface it needs from a board; the OS implements it and a fake implements it for tests.
+- **Cleared to come over (2026-12-12):** the Yule engine, questions and test as they are; the
+  phone pages with the host's greeting moved out of the source and the test players renamed;
+  the board knowledge, rewritten into `os/` as it is built; the design notes, rewritten
+  without private detail. The prototype's README, saved builds and the knob's serial stay
+  behind.
+- **Comments keep their credits** to the owner's other projects by name.
+- **The three painted pictures are the owner's, made with Codex, and are MIT licensed.**
+- **This console is generic.** The owner's own old games go in a separate, small private
+  repository, not here. Why: only the family would be interested in them.
+- **One repository** for all the parts.
+- **Order:** flash the prototype's three untried fixes onto the knob first, then build the OS
+  and engine against two target games, Would I Lie to Yule and Colossal Cave, then add games.
