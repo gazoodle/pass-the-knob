@@ -113,6 +113,34 @@ void a_hold_can_be_dragged() {
   assert(!gestures.up(5000));
 }
 
+void a_drag_is_told_as_it_goes() {
+  Gestures gestures;
+
+  // Nothing while the finger might still be tapping.
+  gestures.down(middle, 0);
+  assert(!gestures.moved({180 + near, 180}));
+  // Once it has wandered off, every movement, from where it went down to where it is, even
+  // when it comes back near.
+  assert(is(gestures.moved({180 + far, 180}), Gesture::moving, middle, {180 + far, 180}));
+  assert(is(gestures.moved({300, 200}), Gesture::moving, middle, {300, 200}));
+  assert(is(gestures.moved({181, 181}), Gesture::moving, middle, {181, 181}));
+  // And the end of the touch is still told as before.
+  gestures.moved({180, 300});
+  assert(is(gestures.up(900), Gesture::south, middle, {180, 300}));
+
+  // After a hold, every movement is told, however small, so a thing can follow the finger.
+  gestures.down(middle, 2000);
+  assert(gestures.held(2000 + Gestures::hold_ms));
+  assert(is(gestures.moved({182, 181}), Gesture::moving, middle, {182, 181}));
+  assert(is(gestures.moved({60, 300}), Gesture::moving, middle, {60, 300}));
+  assert(is(gestures.up(4000), Gesture::hold_drag, middle, {60, 300}));
+
+  // The next touch starts clean.
+  gestures.down(middle, 5000);
+  assert(!gestures.moved({181, 180}));
+  assert(gestures.up(5050)->gesture == Gesture::tap);
+}
+
 void a_finger_that_moved_first_cannot_hold() {
   Gestures gestures;
   gestures.down(middle, 0);
@@ -143,6 +171,7 @@ int main() {
   a_second_tap_makes_a_double();
   a_still_finger_holds();
   a_hold_can_be_dragged();
+  a_drag_is_told_as_it_goes();
   a_finger_that_moved_first_cannot_hold();
   a_stray_up_is_nothing();
 }

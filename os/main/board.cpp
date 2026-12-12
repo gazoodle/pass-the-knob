@@ -198,8 +198,8 @@ class Knob : public engine::Board {
     if (!finger_) {
       finger_ = true;
       gestures_.down({x, y}, time);
-    } else {
-      gestures_.moved({x, y});
+    } else if (const auto touch = gestures_.moved({x, y})) {
+      events_->touched(*touch);
     }
     finger_at_ = time;
     release_timer_.set(time + release_ms, time);
@@ -243,6 +243,11 @@ void run() {
   while (true) {
     Event event;
     xQueueReceive(queue, &event, portMAX_DELAY);
+    // The touch controller interrupts faster than a frame can be drawn. Each interrupt only says
+    // to look where the finger is now, so a run of them waiting is one look, at the latest place.
+    Event next;
+    while (event.kind == Kind::finger && xQueuePeek(queue, &next, 0) == pdTRUE && next.kind == Kind::finger)
+      xQueueReceive(queue, &next, 0);
     the_knob.handle(event);
   }
 }

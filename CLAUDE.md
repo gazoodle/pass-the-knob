@@ -17,7 +17,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.4.0. It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.5.0. It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -28,7 +28,8 @@ What is here:
   updates itself by fetching a firmware (`update.cpp`, below). Not built: a settings screen.
 - `engine/`: only the contract between the engine and a board so far. `board.h` is the
   interface, `fake_board.h` the board for host tests, and `board_test.cpp` states the contract.
-  `gestures.h` turns a finger's movements into taps, double taps, holds, hold-drags and swipes,
+  `gestures.h` turns a finger's movements into taps, double taps, holds, hold-drags, swipes
+  and the movements of a drag as it goes,
   for a board to use.
   There is no table, drawing or WebAssembly host yet.
 - `os/esp32/`: the second chip's firmware, version 0.1.0. It only takes a new firmware over its

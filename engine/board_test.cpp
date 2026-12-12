@@ -21,7 +21,7 @@ struct Listener : Events {
 
   void turned(int detents) override { heard += "turn" + std::to_string(detents) + " "; }
   void touched(const Touch &touch) override {
-    static const char *const names[] = {"tap", "double", "hold", "holddrag", "north", "east", "south", "west"};
+    static const char *const names[] = {"tap", "double", "hold", "holddrag", "north", "east", "south", "west", "moving"};
     heard += std::string(names[static_cast<int>(touch.gesture)]) + std::to_string(touch.down.x) + "," +
              std::to_string(touch.down.y) + ">" + std::to_string(touch.up.x) + "," + std::to_string(touch.up.y) + " ";
   }

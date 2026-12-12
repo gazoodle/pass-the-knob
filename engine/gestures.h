@@ -29,9 +29,13 @@ class Gestures {
     dragged_ = holding_ = false;
   }
 
-  void moved(Point at) {
+  // A drag is told as it goes: every movement after a hold, and every movement of a finger that
+  // has wandered off. A finger still near where it went down, and not yet holding, may yet tap.
+  std::optional<Touch> moved(Point at) {
     last_ = at;
     if (far(down_, at)) dragged_ = true;  // A finger that has wandered off can no longer hold.
+    if (!dragged_ && !holding_) return std::nullopt;
+    return Touch{Gesture::moving, down_, at};
   }
 
   // When the finger, if it stays where it is, will have held: the board calls held() then.

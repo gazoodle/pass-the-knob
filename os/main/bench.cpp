@@ -4,7 +4,8 @@
 // What to try:
 //   Turn the knob: the colour changes, with a tick per detent.
 //   Tap: a small dot. Double tap: a ring round it. Hold: a big dot, with a click as it holds.
-//   Swipe: a dot where the finger went down and a line to where it came up.
+//   Swipe: a dot where the finger went down and a line to where it came up. The line follows
+//   the finger while it is dragged.
 //   Hold then drag: the same, with the big dot at the start.
 //   Double tap the middle: the screen turns a quarter. (That is the OS's own; the engine always
 //   draws the right way up.)
@@ -42,7 +43,7 @@ constexpr uint16_t white = rgb(255, 255, 255);
 constexpr uint16_t wheel[12] = {rgb(200, 30, 30),  rgb(200, 110, 0),  rgb(190, 180, 0), rgb(90, 180, 0),
                                 rgb(0, 160, 40),   rgb(0, 160, 130),  rgb(0, 140, 190), rgb(0, 70, 200),
                                 rgb(70, 30, 200),  rgb(140, 20, 190), rgb(190, 20, 150), rgb(200, 20, 80)};
-constexpr const char *names[] = {"tap", "double tap", "hold", "hold-drag", "north", "east", "south", "west"};
+constexpr const char *names[] = {"tap", "double tap", "hold", "hold-drag", "north", "east", "south", "west", "moving"};
 constexpr Point middle{screen_size / 2, screen_size / 2};
 constexpr uint64_t marks_last_ms = 3000;
 
@@ -63,8 +64,21 @@ class Bench : public engine::Events {
   }
 
   void touched(const engine::Touch &touch) override {
+    // A drag's movements are drawn but not told one by one: there are too many. They are
+    // counted, and the count goes with whatever ends the drag.
+    if (touch.gesture == Gesture::moving) {
+      ++moves_;
+      marked_ = true;
+      mark_ = touch;
+      board_.wake_at(board_.now() + marks_last_ms);
+      draw();
+      return;
+    }
+
     const char *name = names[static_cast<int>(touch.gesture)];
-    tell(std::string(name) + " " + std::to_string(touch.down.x) + "," + std::to_string(touch.down.y) + " to " +
+    const std::string after = moves_ > 0 ? " after " + std::to_string(moves_) + " moves" : "";
+    if (touch.gesture != Gesture::hold) moves_ = 0;
+    tell(std::string(name) + after + " " + std::to_string(touch.down.x) + "," + std::to_string(touch.down.y) + " to " +
          std::to_string(touch.up.x) + "," + std::to_string(touch.up.y));
 
     if (touch.gesture == Gesture::double_tap && near(touch.down, middle, 50)) {
@@ -161,6 +175,7 @@ class Bench : public engine::Events {
   std::unique_ptr<Frame> frame_ = std::make_unique<Frame>();
   std::set<int> phones_;
   int hue_ = 0;
+  int moves_ = 0;  // Movements told since this drag began.
   bool marked_ = false;
   engine::Touch mark_{};
 };

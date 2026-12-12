@@ -35,7 +35,11 @@ struct Point {
 //               a swipe: the finger was dragged, without holding first, towards the top, right,
 //               bottom or left of the screen as the player sees it, and came up. From where it
 //               went down to where it came up.
-enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west };
+//   moving      the finger is being dragged, after a hold or without one, and is still down:
+//               from where it went down to where it is now. One for each movement the board
+//               sees, so the places between a touch's start and its end are its path. The
+//               hold_drag or swipe that ends the drag still follows.
+enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving };
 
 struct Touch {
   Gesture gesture;
@@ -53,8 +57,8 @@ class Events {
 
   // The knob moved this many detents, clockwise positive. Never zero.
   virtual void turned(int detents) = 0;
-  // A finger did one of the things in Gesture. A hold is told while the finger is still down,
-  // and the rest when it comes up.
+  // A finger did one of the things in Gesture. A hold and each movement of a drag are told
+  // while the finger is still down, and the rest when it comes up.
   virtual void touched(const Touch &touch) = 0;
 
   // A phone opened its connection. The number is the board's, and is this connection's until
