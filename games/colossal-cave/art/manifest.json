@@ -1,0 +1,2507 @@
+{
+  "formatVersion": 1,
+  "sourceEdition": "Crowther & Woods, 350-point edition",
+  "pathsRelativeTo": "games/colossal-cave/",
+  "locations": {
+    "1": {
+      "title": "End of Road",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "end-of-road"
+        }
+      ]
+    },
+    "2": {
+      "title": "Hill in Road",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "hill-in-road"
+        }
+      ]
+    },
+    "3": {
+      "title": "Well House",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "well-house"
+        }
+      ]
+    },
+    "4": {
+      "title": "Valley",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "wooded-valley"
+        }
+      ]
+    },
+    "5": {
+      "title": "Forest — Valley Side",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "forest-valley-side"
+        }
+      ]
+    },
+    "6": {
+      "title": "Forest — Near the Road",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "forest-near-road"
+        }
+      ]
+    },
+    "7": {
+      "title": "Slit in Streambed",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "slit-in-streambed"
+        }
+      ]
+    },
+    "8": {
+      "title": "Outside Grate",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "closed",
+          "scene": "outside-grate-closed",
+          "label": "Closed"
+        },
+        {
+          "state": "open",
+          "scene": "outside-grate-open",
+          "label": "Open"
+        }
+      ]
+    },
+    "9": {
+      "title": "Below the Grate",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "closed",
+          "scene": "below-grate-closed",
+          "label": "Closed"
+        },
+        {
+          "state": "open",
+          "scene": "below-grate-open",
+          "label": "Open"
+        }
+      ]
+    },
+    "10": {
+      "title": "Cobble Crawl",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "cobble-crawl"
+        }
+      ]
+    },
+    "11": {
+      "title": "Debris Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "debris-room"
+        }
+      ]
+    },
+    "12": {
+      "title": "Sloping Canyon",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "sloping-canyon"
+        }
+      ]
+    },
+    "13": {
+      "title": "Bird Chamber",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "bird-chamber"
+        }
+      ]
+    },
+    "14": {
+      "title": "Top of Small Pit",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "top-of-small-pit"
+        }
+      ]
+    },
+    "15": {
+      "title": "Hall of Mists",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "hall-of-mists"
+        }
+      ]
+    },
+    "16": {
+      "title": "Crack Too Small",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "crack-too-small",
+          "label": "View from the pit edge"
+        }
+      ]
+    },
+    "17": {
+      "title": "East Bank of Fissure",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "without-crystal-bridge",
+          "scene": "fissure-east",
+          "label": "No bridge"
+        },
+        {
+          "state": "with-crystal-bridge",
+          "scene": "fissure-east-bridge",
+          "label": "Crystal bridge"
+        }
+      ]
+    },
+    "18": {
+      "title": "Nugget of Gold Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "nugget-of-gold-room"
+        }
+      ]
+    },
+    "19": {
+      "title": "Hall of the Mountain King",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "hall-of-the-mountain-king"
+        }
+      ]
+    },
+    "20": {
+      "title": "Bottom of Pit — Fatal Fall",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "fatal-pit-bottom",
+          "label": "View from the pit floor"
+        }
+      ]
+    },
+    "21": {
+      "title": "Fissure — Failed Jump",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "from-east-bank",
+          "scene": "fissure-east",
+          "label": "East bank"
+        },
+        {
+          "state": "from-west-bank",
+          "scene": "fissure-west",
+          "label": "West bank"
+        }
+      ]
+    },
+    "22": {
+      "title": "Unclimbable Dome",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "unclimbable-dome",
+          "label": "View up the dome"
+        }
+      ]
+    },
+    "23": {
+      "title": "West End of Twopit Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "west-twopit-room"
+        }
+      ]
+    },
+    "24": {
+      "title": "East Pit",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "east-pit"
+        }
+      ]
+    },
+    "25": {
+      "title": "West Pit",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "west-pit"
+        }
+      ]
+    },
+    "26": {
+      "title": "Climb Through the High Opening",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "climb-through-high-opening",
+          "label": "Looking up through the opening"
+        }
+      ]
+    },
+    "27": {
+      "title": "West Bank of Fissure",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "without-crystal-bridge",
+          "scene": "fissure-west",
+          "label": "No bridge"
+        },
+        {
+          "state": "with-crystal-bridge",
+          "scene": "fissure-west-bridge",
+          "label": "Crystal bridge"
+        }
+      ]
+    },
+    "28": {
+      "title": "Low Passage at Floor Hole",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "low-passage-floor-hole"
+        }
+      ]
+    },
+    "29": {
+      "title": "South Side Chamber",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "south-side-chamber"
+        }
+      ]
+    },
+    "30": {
+      "title": "West Side Chamber",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "west-side-chamber"
+        }
+      ]
+    },
+    "31": {
+      "title": "Plant-Climb Check",
+      "kind": "internal",
+      "frames": [],
+      "outcomes": [
+        89,
+        90,
+        26
+      ]
+    },
+    "32": {
+      "title": "Snake Blocks the Way",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "hall-of-the-mountain-king",
+          "label": "Snake in the Hall of the Mountain King",
+          "overlays": [
+            "blocking-snake"
+          ]
+        }
+      ]
+    },
+    "33": {
+      "title": "Y2",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "y2"
+        }
+      ]
+    },
+    "34": {
+      "title": "Jumble of Rock",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "jumble-of-rock"
+        }
+      ]
+    },
+    "35": {
+      "title": "Window on Pit — Y2 Side",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "window-on-pit-y2"
+        }
+      ]
+    },
+    "36": {
+      "title": "Dirty Passage",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dirty-passage"
+        }
+      ]
+    },
+    "37": {
+      "title": "Brink of Small Clean Pit",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "brink-of-small-clean-pit"
+        }
+      ]
+    },
+    "38": {
+      "title": "Bottom of Small Pit",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "bottom-of-small-pit"
+        }
+      ]
+    },
+    "39": {
+      "title": "Dusty Rock Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dusty-rock-room"
+        }
+      ]
+    },
+    "40": {
+      "title": "Low Crawl North of Hall of Mists — Westbound",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "north-crawl-westbound",
+          "label": "Westbound"
+        }
+      ]
+    },
+    "41": {
+      "title": "West End of Hall of Mists",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "west-end-hall-of-mists"
+        }
+      ]
+    },
+    "42": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "43": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "44": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "45": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "46": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "47": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "48": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "49": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "50": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "51": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "52": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "53": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "54": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "55": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "56": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "57": {
+      "title": "Brink of Pit",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "brink-orange-column-pit"
+        }
+      ]
+    },
+    "58": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "59": {
+      "title": "Low Crawl North of Hall of Mists — Eastbound",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "north-crawl-eastbound",
+          "label": "Eastbound"
+        }
+      ]
+    },
+    "60": {
+      "title": "East End of Long Hall",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "long-hall-east"
+        }
+      ]
+    },
+    "61": {
+      "title": "West End of Long Hall",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "long-hall-west"
+        }
+      ]
+    },
+    "62": {
+      "title": "Crossover",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "crossover"
+        }
+      ]
+    },
+    "63": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "64": {
+      "title": "Complex Junction",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "complex-junction"
+        }
+      ]
+    },
+    "65": {
+      "title": "Bedquilt",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "bedquilt"
+        }
+      ]
+    },
+    "66": {
+      "title": "Swiss Cheese Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "swiss-cheese-room"
+        }
+      ]
+    },
+    "67": {
+      "title": "East End of Twopit Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "east-twopit-room"
+        }
+      ]
+    },
+    "68": {
+      "title": "Slab Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "slab-room"
+        }
+      ]
+    },
+    "69": {
+      "title": "Secret Canyon Above Large Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "secret-canyon-above-room"
+        }
+      ]
+    },
+    "70": {
+      "title": "Secret Canyon Above Passage",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "secret-canyon-above-passage"
+        }
+      ]
+    },
+    "71": {
+      "title": "Junction of Three Secret Canyons",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "three-secret-canyons"
+        }
+      ]
+    },
+    "72": {
+      "title": "Large Low Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "large-low-room"
+        }
+      ]
+    },
+    "73": {
+      "title": "Dead-End Crawl",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end-crawl"
+        }
+      ]
+    },
+    "74": {
+      "title": "Secret Canyon Above Tight Canyon",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "secret-canyon-above-tight-canyon"
+        }
+      ]
+    },
+    "75": {
+      "title": "Wide Place in Tight Canyon",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "wide-place-in-tight-canyon"
+        }
+      ]
+    },
+    "76": {
+      "title": "Tight Canyon — Blocked End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "tight-canyon-end"
+        }
+      ]
+    },
+    "77": {
+      "title": "Tall Canyon",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "tall-canyon"
+        }
+      ]
+    },
+    "78": {
+      "title": "Boulder-Blocked Canyon",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "boulder-blocked-canyon"
+        }
+      ]
+    },
+    "79": {
+      "title": "Sewer Pipes",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "sewer-pipes",
+          "label": "View from the well house"
+        }
+      ]
+    },
+    "80": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "81": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "82": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "83": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "84": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "85": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "86": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "87": {
+      "title": "Alike Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alike-maze",
+          "label": "Shared Alike Maze artwork"
+        }
+      ]
+    },
+    "88": {
+      "title": "Narrow Corridor",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "narrow-corridor"
+        }
+      ]
+    },
+    "89": {
+      "title": "Plant Too Small to Climb",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "west-pit",
+          "label": "Seedling on the floor of West Pit",
+          "overlays": [
+            "seedling"
+          ]
+        }
+      ]
+    },
+    "90": {
+      "title": "Climb Out of West Pit",
+      "kind": "transition",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "climb-out-of-west-pit",
+          "label": "View over the rim"
+        }
+      ]
+    },
+    "91": {
+      "title": "Steep Incline Above Large Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "steep-incline"
+        }
+      ]
+    },
+    "92": {
+      "title": "Giant Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "giant-room"
+        }
+      ]
+    },
+    "93": {
+      "title": "Recent Cave-In",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "recent-cave-in"
+        }
+      ]
+    },
+    "94": {
+      "title": "Immense Passage",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "closed",
+          "scene": "immense-passage-closed",
+          "label": "Closed"
+        },
+        {
+          "state": "open",
+          "scene": "immense-passage-open",
+          "label": "Open"
+        }
+      ]
+    },
+    "95": {
+      "title": "Cavern with Waterfall",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "cavern-with-waterfall"
+        }
+      ]
+    },
+    "96": {
+      "title": "Soft Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "soft-room"
+        }
+      ]
+    },
+    "97": {
+      "title": "Oriental Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "cave-drawings-chamber"
+        }
+      ]
+    },
+    "98": {
+      "title": "Misty Cavern",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "misty-cavern"
+        }
+      ]
+    },
+    "99": {
+      "title": "Alcove",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "alcove"
+        }
+      ]
+    },
+    "100": {
+      "title": "Plover Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "plover-room"
+        }
+      ]
+    },
+    "101": {
+      "title": "Dark-Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dark-room"
+        }
+      ]
+    },
+    "102": {
+      "title": "Arched Hall",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "arched-hall"
+        }
+      ]
+    },
+    "103": {
+      "title": "Shell Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "shell-room"
+        }
+      ]
+    },
+    "104": {
+      "title": "Ragged Corridor",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "ragged-corridor"
+        }
+      ]
+    },
+    "105": {
+      "title": "Cul-de-sac",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "pearl-culdesac"
+        }
+      ]
+    },
+    "106": {
+      "title": "Anteroom",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "anteroom"
+        }
+      ]
+    },
+    "107": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-107"
+        }
+      ]
+    },
+    "108": {
+      "title": "Witt’s End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "witts-end"
+        }
+      ]
+    },
+    "109": {
+      "title": "Mirror Canyon",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "mirror-canyon"
+        }
+      ]
+    },
+    "110": {
+      "title": "Window on Pit — Opposite Side",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "window-on-pit-opposite"
+        }
+      ]
+    },
+    "111": {
+      "title": "Top of Stalactite",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "top-of-stalactite"
+        }
+      ]
+    },
+    "112": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-112"
+        }
+      ]
+    },
+    "113": {
+      "title": "Reservoir",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "reservoir"
+        }
+      ]
+    },
+    "114": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dead-end",
+          "label": "Shared dead-end artwork"
+        }
+      ]
+    },
+    "115": {
+      "title": "Repository — Northeast End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "repository-northeast"
+        }
+      ]
+    },
+    "116": {
+      "title": "Repository — Southwest End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "repository-southwest"
+        }
+      ]
+    },
+    "117": {
+      "title": "Southwest Side of Chasm",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "intact",
+          "scene": "wooden-chasm-sw",
+          "label": "Intact"
+        },
+        {
+          "state": "collapsed",
+          "scene": "wooden-chasm-sw-collapsed",
+          "label": "Collapsed"
+        }
+      ]
+    },
+    "118": {
+      "title": "Sloping Corridor",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "chasm-sloping-corridor"
+        }
+      ]
+    },
+    "119": {
+      "title": "Secret Canyon — Dragon Area",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dragon-canyon-north"
+        }
+      ]
+    },
+    "120": {
+      "title": "Secret Canyon — Dragon Area",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dragon-canyon-central"
+        }
+      ]
+    },
+    "121": {
+      "title": "Secret Canyon — Dragon Area",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "dragon-canyon-east"
+        }
+      ]
+    },
+    "122": {
+      "title": "Northeast Side of Chasm",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "intact",
+          "scene": "wooden-chasm-ne",
+          "label": "Intact"
+        },
+        {
+          "state": "collapsed",
+          "scene": "wooden-chasm-ne-collapsed",
+          "label": "Collapsed"
+        }
+      ]
+    },
+    "123": {
+      "title": "Corridor",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "rumbling-corridor"
+        }
+      ]
+    },
+    "124": {
+      "title": "Fork in Path",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "fork-in-path"
+        }
+      ]
+    },
+    "125": {
+      "title": "Junction with Warm Walls",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "warm-junction"
+        }
+      ]
+    },
+    "126": {
+      "title": "Breath-taking View",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "volcano-overlook"
+        }
+      ]
+    },
+    "127": {
+      "title": "Chamber of Boulders",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "chamber-of-boulders"
+        }
+      ]
+    },
+    "128": {
+      "title": "Limestone Passage",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "limestone-passage"
+        }
+      ]
+    },
+    "129": {
+      "title": "Entrance to Barren Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "barren-room-entrance"
+        }
+      ]
+    },
+    "130": {
+      "title": "Barren Room",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "barren-room"
+        }
+      ]
+    },
+    "131": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-131"
+        }
+      ]
+    },
+    "132": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-132"
+        }
+      ]
+    },
+    "133": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-133"
+        }
+      ]
+    },
+    "134": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-134"
+        }
+      ]
+    },
+    "135": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-135"
+        }
+      ]
+    },
+    "136": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-136"
+        }
+      ]
+    },
+    "137": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-137"
+        }
+      ]
+    },
+    "138": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-138"
+        }
+      ]
+    },
+    "139": {
+      "title": "Different Maze",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "different-maze-139"
+        }
+      ]
+    },
+    "140": {
+      "title": "Dead End",
+      "kind": "location",
+      "frames": [
+        {
+          "state": "default",
+          "scene": "vending-dead-end"
+        }
+      ]
+    }
+  },
+  "scenes": {
+    "alcove": {
+      "master": "art/masters/alcove.png",
+      "preview": "art/knob/alcove.jpg"
+    },
+    "alike-maze": {
+      "master": "art/masters/alike-maze.png",
+      "preview": "art/knob/alike-maze.jpg"
+    },
+    "anteroom": {
+      "master": "art/masters/anteroom.png",
+      "preview": "art/knob/anteroom.jpg"
+    },
+    "arched-hall": {
+      "master": "art/masters/arched-hall.png",
+      "preview": "art/knob/arched-hall.jpg"
+    },
+    "barren-room": {
+      "master": "art/masters/barren-room.png",
+      "preview": "art/knob/barren-room.jpg"
+    },
+    "barren-room-entrance": {
+      "master": "art/masters/barren-room-entrance.png",
+      "preview": "art/knob/barren-room-entrance.jpg"
+    },
+    "bedquilt": {
+      "master": "art/masters/bedquilt.png",
+      "preview": "art/knob/bedquilt.jpg"
+    },
+    "below-grate-closed": {
+      "master": "art/masters/below-grate-closed.png",
+      "preview": "art/knob/below-grate-closed.jpg"
+    },
+    "below-grate-open": {
+      "master": "art/masters/below-grate-open.png",
+      "preview": "art/knob/below-grate-open.jpg"
+    },
+    "bird-chamber": {
+      "master": "art/masters/bird-chamber.png",
+      "preview": "art/knob/bird-chamber.jpg"
+    },
+    "bottom-of-small-pit": {
+      "master": "art/masters/bottom-of-small-pit.png",
+      "preview": "art/knob/bottom-of-small-pit.jpg"
+    },
+    "boulder-blocked-canyon": {
+      "master": "art/masters/boulder-blocked-canyon.png",
+      "preview": "art/knob/boulder-blocked-canyon.jpg"
+    },
+    "brink-of-small-clean-pit": {
+      "master": "art/masters/brink-of-small-clean-pit.png",
+      "preview": "art/knob/brink-of-small-clean-pit.jpg"
+    },
+    "brink-orange-column-pit": {
+      "master": "art/masters/brink-orange-column-pit.png",
+      "preview": "art/knob/brink-orange-column-pit.jpg"
+    },
+    "cave-drawings-chamber": {
+      "master": "art/masters/cave-drawings-chamber.png",
+      "preview": "art/knob/cave-drawings-chamber.jpg"
+    },
+    "cavern-with-waterfall": {
+      "master": "art/masters/cavern-with-waterfall.png",
+      "preview": "art/knob/cavern-with-waterfall.jpg"
+    },
+    "chamber-of-boulders": {
+      "master": "art/masters/chamber-of-boulders.png",
+      "preview": "art/knob/chamber-of-boulders.jpg"
+    },
+    "chasm-sloping-corridor": {
+      "master": "art/masters/chasm-sloping-corridor.png",
+      "preview": "art/knob/chasm-sloping-corridor.jpg"
+    },
+    "climb-out-of-west-pit": {
+      "master": "art/masters/climb-out-of-west-pit.png",
+      "preview": "art/knob/climb-out-of-west-pit.jpg"
+    },
+    "climb-through-high-opening": {
+      "master": "art/masters/climb-through-high-opening.png",
+      "preview": "art/knob/climb-through-high-opening.jpg"
+    },
+    "cobble-crawl": {
+      "master": "art/masters/cobble-crawl.png",
+      "preview": "art/knob/cobble-crawl.jpg"
+    },
+    "complex-junction": {
+      "master": "art/masters/complex-junction.png",
+      "preview": "art/knob/complex-junction.jpg"
+    },
+    "crack-too-small": {
+      "master": "art/masters/crack-too-small.png",
+      "preview": "art/knob/crack-too-small.jpg"
+    },
+    "crossover": {
+      "master": "art/masters/crossover.png",
+      "preview": "art/knob/crossover.jpg"
+    },
+    "dark-room": {
+      "master": "art/masters/dark-room.png",
+      "preview": "art/knob/dark-room.jpg"
+    },
+    "dead-end": {
+      "master": "art/masters/dead-end.png",
+      "preview": "art/knob/dead-end.jpg"
+    },
+    "dead-end-crawl": {
+      "master": "art/masters/dead-end-crawl.png",
+      "preview": "art/knob/dead-end-crawl.jpg"
+    },
+    "debris-room": {
+      "master": "art/masters/debris-room.png",
+      "preview": "art/knob/debris-room.jpg"
+    },
+    "different-maze-107": {
+      "master": "art/masters/different-maze-107.png",
+      "preview": "art/knob/different-maze-107.jpg"
+    },
+    "different-maze-112": {
+      "master": "art/masters/different-maze-112.png",
+      "preview": "art/knob/different-maze-112.jpg"
+    },
+    "different-maze-131": {
+      "master": "art/masters/different-maze-131.png",
+      "preview": "art/knob/different-maze-131.jpg"
+    },
+    "different-maze-132": {
+      "master": "art/masters/different-maze-132.png",
+      "preview": "art/knob/different-maze-132.jpg"
+    },
+    "different-maze-133": {
+      "master": "art/masters/different-maze-133.png",
+      "preview": "art/knob/different-maze-133.jpg"
+    },
+    "different-maze-134": {
+      "master": "art/masters/different-maze-134.png",
+      "preview": "art/knob/different-maze-134.jpg"
+    },
+    "different-maze-135": {
+      "master": "art/masters/different-maze-135.png",
+      "preview": "art/knob/different-maze-135.jpg"
+    },
+    "different-maze-136": {
+      "master": "art/masters/different-maze-136.png",
+      "preview": "art/knob/different-maze-136.jpg"
+    },
+    "different-maze-137": {
+      "master": "art/masters/different-maze-137.png",
+      "preview": "art/knob/different-maze-137.jpg"
+    },
+    "different-maze-138": {
+      "master": "art/masters/different-maze-138.png",
+      "preview": "art/knob/different-maze-138.jpg"
+    },
+    "different-maze-139": {
+      "master": "art/masters/different-maze-139.png",
+      "preview": "art/knob/different-maze-139.jpg"
+    },
+    "dirty-passage": {
+      "master": "art/masters/dirty-passage.png",
+      "preview": "art/knob/dirty-passage.jpg"
+    },
+    "dragon-canyon-central": {
+      "master": "art/masters/dragon-canyon-central.png",
+      "preview": "art/knob/dragon-canyon-central.jpg"
+    },
+    "dragon-canyon-east": {
+      "master": "art/masters/dragon-canyon-east.png",
+      "preview": "art/knob/dragon-canyon-east.jpg"
+    },
+    "dragon-canyon-north": {
+      "master": "art/masters/dragon-canyon-north.png",
+      "preview": "art/knob/dragon-canyon-north.jpg"
+    },
+    "dusty-rock-room": {
+      "master": "art/masters/dusty-rock-room.png",
+      "preview": "art/knob/dusty-rock-room.jpg"
+    },
+    "east-pit": {
+      "master": "art/masters/east-pit.png",
+      "preview": "art/knob/east-pit.jpg"
+    },
+    "east-twopit-room": {
+      "master": "art/masters/east-twopit-room.png",
+      "preview": "art/knob/east-twopit-room.jpg"
+    },
+    "end-of-road": {
+      "master": "art/masters/end-of-road.png",
+      "preview": "art/knob/end-of-road.jpg"
+    },
+    "fatal-pit-bottom": {
+      "master": "art/masters/fatal-pit-bottom.png",
+      "preview": "art/knob/fatal-pit-bottom.jpg"
+    },
+    "fissure-east": {
+      "master": "art/masters/fissure-east.png",
+      "preview": "art/knob/fissure-east.jpg"
+    },
+    "fissure-east-bridge": {
+      "master": "art/masters/fissure-east-bridge.png",
+      "preview": "art/knob/fissure-east-bridge.jpg"
+    },
+    "fissure-west": {
+      "master": "art/masters/fissure-west.png",
+      "preview": "art/knob/fissure-west.jpg"
+    },
+    "fissure-west-bridge": {
+      "master": "art/masters/fissure-west-bridge.png",
+      "preview": "art/knob/fissure-west-bridge.jpg"
+    },
+    "forest-near-road": {
+      "master": "art/masters/forest-near-road.png",
+      "preview": "art/knob/forest-near-road.jpg"
+    },
+    "forest-valley-side": {
+      "master": "art/masters/forest-valley-side.png",
+      "preview": "art/knob/forest-valley-side.jpg"
+    },
+    "fork-in-path": {
+      "master": "art/masters/fork-in-path.png",
+      "preview": "art/knob/fork-in-path.jpg"
+    },
+    "giant-room": {
+      "master": "art/masters/giant-room.png",
+      "preview": "art/knob/giant-room.jpg"
+    },
+    "hall-of-mists": {
+      "master": "art/masters/hall-of-mists.png",
+      "preview": "art/knob/hall-of-mists.jpg"
+    },
+    "hall-of-the-mountain-king": {
+      "master": "art/masters/hall-of-the-mountain-king.png",
+      "preview": "art/knob/hall-of-the-mountain-king.jpg"
+    },
+    "hill-in-road": {
+      "master": "art/masters/hill-in-road.png",
+      "preview": "art/knob/hill-in-road.jpg"
+    },
+    "immense-passage-closed": {
+      "master": "art/masters/immense-passage-closed.png",
+      "preview": "art/knob/immense-passage-closed.jpg"
+    },
+    "immense-passage-open": {
+      "master": "art/masters/immense-passage-open.png",
+      "preview": "art/knob/immense-passage-open.jpg"
+    },
+    "jumble-of-rock": {
+      "master": "art/masters/jumble-of-rock.png",
+      "preview": "art/knob/jumble-of-rock.jpg"
+    },
+    "large-low-room": {
+      "master": "art/masters/large-low-room.png",
+      "preview": "art/knob/large-low-room.jpg"
+    },
+    "limestone-passage": {
+      "master": "art/masters/limestone-passage.png",
+      "preview": "art/knob/limestone-passage.jpg"
+    },
+    "long-hall-east": {
+      "master": "art/masters/long-hall-east.png",
+      "preview": "art/knob/long-hall-east.jpg"
+    },
+    "long-hall-west": {
+      "master": "art/masters/long-hall-west.png",
+      "preview": "art/knob/long-hall-west.jpg"
+    },
+    "low-passage-floor-hole": {
+      "master": "art/masters/low-passage-floor-hole.png",
+      "preview": "art/knob/low-passage-floor-hole.jpg"
+    },
+    "mirror-canyon": {
+      "master": "art/masters/mirror-canyon.png",
+      "preview": "art/knob/mirror-canyon.jpg"
+    },
+    "misty-cavern": {
+      "master": "art/masters/misty-cavern.png",
+      "preview": "art/knob/misty-cavern.jpg"
+    },
+    "narrow-corridor": {
+      "master": "art/masters/narrow-corridor.png",
+      "preview": "art/knob/narrow-corridor.jpg"
+    },
+    "north-crawl-eastbound": {
+      "master": "art/masters/north-crawl-eastbound.png",
+      "preview": "art/knob/north-crawl-eastbound.jpg"
+    },
+    "north-crawl-westbound": {
+      "master": "art/masters/north-crawl-westbound.png",
+      "preview": "art/knob/north-crawl-westbound.jpg"
+    },
+    "nugget-of-gold-room": {
+      "master": "art/masters/nugget-of-gold-room.png",
+      "preview": "art/knob/nugget-of-gold-room.jpg"
+    },
+    "outside-grate-closed": {
+      "master": "art/masters/outside-grate-closed.png",
+      "preview": "art/knob/outside-grate-closed.jpg"
+    },
+    "outside-grate-open": {
+      "master": "art/masters/outside-grate-open.png",
+      "preview": "art/knob/outside-grate-open.jpg"
+    },
+    "pearl-culdesac": {
+      "master": "art/masters/pearl-culdesac.png",
+      "preview": "art/knob/pearl-culdesac.jpg"
+    },
+    "plover-room": {
+      "master": "art/masters/plover-room.png",
+      "preview": "art/knob/plover-room.jpg"
+    },
+    "ragged-corridor": {
+      "master": "art/masters/ragged-corridor.png",
+      "preview": "art/knob/ragged-corridor.jpg"
+    },
+    "recent-cave-in": {
+      "master": "art/masters/recent-cave-in.png",
+      "preview": "art/knob/recent-cave-in.jpg"
+    },
+    "repository-northeast": {
+      "master": "art/masters/repository-northeast.png",
+      "preview": "art/knob/repository-northeast.jpg"
+    },
+    "repository-southwest": {
+      "master": "art/masters/repository-southwest.png",
+      "preview": "art/knob/repository-southwest.jpg"
+    },
+    "reservoir": {
+      "master": "art/masters/reservoir.png",
+      "preview": "art/knob/reservoir.jpg"
+    },
+    "rumbling-corridor": {
+      "master": "art/masters/rumbling-corridor.png",
+      "preview": "art/knob/rumbling-corridor.jpg"
+    },
+    "secret-canyon-above-passage": {
+      "master": "art/masters/secret-canyon-above-passage.png",
+      "preview": "art/knob/secret-canyon-above-passage.jpg"
+    },
+    "secret-canyon-above-room": {
+      "master": "art/masters/secret-canyon-above-room.png",
+      "preview": "art/knob/secret-canyon-above-room.jpg"
+    },
+    "secret-canyon-above-tight-canyon": {
+      "master": "art/masters/secret-canyon-above-tight-canyon.png",
+      "preview": "art/knob/secret-canyon-above-tight-canyon.jpg"
+    },
+    "sewer-pipes": {
+      "master": "art/masters/sewer-pipes.png",
+      "preview": "art/knob/sewer-pipes.jpg"
+    },
+    "shell-room": {
+      "master": "art/masters/shell-room.png",
+      "preview": "art/knob/shell-room.jpg"
+    },
+    "slab-room": {
+      "master": "art/masters/slab-room.png",
+      "preview": "art/knob/slab-room.jpg"
+    },
+    "slit-in-streambed": {
+      "master": "art/masters/slit-in-streambed.png",
+      "preview": "art/knob/slit-in-streambed.jpg"
+    },
+    "sloping-canyon": {
+      "master": "art/masters/sloping-canyon.png",
+      "preview": "art/knob/sloping-canyon.jpg"
+    },
+    "soft-room": {
+      "master": "art/masters/soft-room.png",
+      "preview": "art/knob/soft-room.jpg"
+    },
+    "south-side-chamber": {
+      "master": "art/masters/south-side-chamber.png",
+      "preview": "art/knob/south-side-chamber.jpg"
+    },
+    "steep-incline": {
+      "master": "art/masters/steep-incline.png",
+      "preview": "art/knob/steep-incline.jpg"
+    },
+    "swiss-cheese-room": {
+      "master": "art/masters/swiss-cheese-room.png",
+      "preview": "art/knob/swiss-cheese-room.jpg"
+    },
+    "tall-canyon": {
+      "master": "art/masters/tall-canyon.png",
+      "preview": "art/knob/tall-canyon.jpg"
+    },
+    "three-secret-canyons": {
+      "master": "art/masters/three-secret-canyons.png",
+      "preview": "art/knob/three-secret-canyons.jpg"
+    },
+    "tight-canyon-end": {
+      "master": "art/masters/tight-canyon-end.png",
+      "preview": "art/knob/tight-canyon-end.jpg"
+    },
+    "top-of-small-pit": {
+      "master": "art/masters/top-of-small-pit.png",
+      "preview": "art/knob/top-of-small-pit.jpg"
+    },
+    "top-of-stalactite": {
+      "master": "art/masters/top-of-stalactite.png",
+      "preview": "art/knob/top-of-stalactite.jpg"
+    },
+    "unclimbable-dome": {
+      "master": "art/masters/unclimbable-dome.png",
+      "preview": "art/knob/unclimbable-dome.jpg"
+    },
+    "vending-dead-end": {
+      "master": "art/masters/vending-dead-end.png",
+      "preview": "art/knob/vending-dead-end.jpg"
+    },
+    "volcano-overlook": {
+      "master": "art/masters/volcano-overlook.png",
+      "preview": "art/knob/volcano-overlook.jpg"
+    },
+    "warm-junction": {
+      "master": "art/masters/warm-junction.png",
+      "preview": "art/knob/warm-junction.jpg"
+    },
+    "well-house": {
+      "master": "art/masters/well-house.png",
+      "preview": "art/knob/well-house.jpg"
+    },
+    "west-end-hall-of-mists": {
+      "master": "art/masters/west-end-hall-of-mists.png",
+      "preview": "art/knob/west-end-hall-of-mists.jpg"
+    },
+    "west-pit": {
+      "master": "art/masters/west-pit.png",
+      "preview": "art/knob/west-pit.jpg"
+    },
+    "west-side-chamber": {
+      "master": "art/masters/west-side-chamber.png",
+      "preview": "art/knob/west-side-chamber.jpg"
+    },
+    "west-twopit-room": {
+      "master": "art/masters/west-twopit-room.png",
+      "preview": "art/knob/west-twopit-room.jpg"
+    },
+    "wide-place-in-tight-canyon": {
+      "master": "art/masters/wide-place-in-tight-canyon.png",
+      "preview": "art/knob/wide-place-in-tight-canyon.jpg"
+    },
+    "window-on-pit-opposite": {
+      "master": "art/masters/window-on-pit-opposite.png",
+      "preview": "art/knob/window-on-pit-opposite.jpg"
+    },
+    "window-on-pit-y2": {
+      "master": "art/masters/window-on-pit-y2.png",
+      "preview": "art/knob/window-on-pit-y2.jpg"
+    },
+    "witts-end": {
+      "master": "art/masters/witts-end.png",
+      "preview": "art/knob/witts-end.jpg"
+    },
+    "wooded-valley": {
+      "master": "art/masters/wooded-valley.png",
+      "preview": "art/knob/wooded-valley.jpg"
+    },
+    "wooden-chasm-ne": {
+      "master": "art/masters/wooden-chasm-ne.png",
+      "preview": "art/knob/wooden-chasm-ne.jpg"
+    },
+    "wooden-chasm-ne-collapsed": {
+      "master": "art/masters/wooden-chasm-ne-collapsed.png",
+      "preview": "art/knob/wooden-chasm-ne-collapsed.jpg"
+    },
+    "wooden-chasm-sw": {
+      "master": "art/masters/wooden-chasm-sw.png",
+      "preview": "art/knob/wooden-chasm-sw.jpg"
+    },
+    "wooden-chasm-sw-collapsed": {
+      "master": "art/masters/wooden-chasm-sw-collapsed.png",
+      "preview": "art/knob/wooden-chasm-sw-collapsed.jpg"
+    },
+    "y2": {
+      "master": "art/masters/y2.png",
+      "preview": "art/knob/y2.jpg"
+    }
+  },
+  "inventory": {
+    "1": {
+      "title": "Set of keys",
+      "states": [
+        {
+          "id": "keys",
+          "label": "Keys",
+          "master": "art/sprites/masters/keys.png",
+          "preview": "art/sprites/review/keys.png"
+        }
+      ],
+      "note": "Well House."
+    },
+    "2": {
+      "title": "Brass lantern",
+      "states": [
+        {
+          "id": "unlit",
+          "label": "Unlit",
+          "master": "art/sprites/masters/unlit.png",
+          "preview": "art/sprites/review/unlit.png"
+        },
+        {
+          "id": "shining",
+          "label": "Shining",
+          "master": "art/sprites/masters/shining.png",
+          "preview": "art/sprites/review/shining.png"
+        }
+      ],
+      "note": "The worn-out lantern can use the unlit sprite. Room visibility is controlled separately."
+    },
+    "4": {
+      "title": "Wicker cage",
+      "states": [
+        {
+          "id": "empty-cage",
+          "label": "Empty cage",
+          "master": "art/sprites/masters/empty-cage.png",
+          "preview": "art/sprites/review/empty-cage.png"
+        }
+      ],
+      "note": "The occupied cage is accounted for with the bird so the cage and bird are never drawn twice."
+    },
+    "5": {
+      "title": "Black rod with rusty star",
+      "states": [
+        {
+          "id": "star-tipped-rod",
+          "label": "Star-tipped rod",
+          "master": "art/sprites/masters/star-tipped-rod.png",
+          "preview": "art/sprites/review/star-tipped-rod.png"
+        }
+      ],
+      "note": "The rod from the Debris Room controls the crystal bridge."
+    },
+    "6": {
+      "title": "Black rod with rusty mark",
+      "states": [
+        {
+          "id": "marked-rod",
+          "label": "Marked rod",
+          "master": "art/sprites/masters/marked-rod.png",
+          "preview": "art/sprites/review/marked-rod.png"
+        }
+      ],
+      "note": "A separate rod at the southwest end of the repository."
+    },
+    "8": {
+      "title": "Little bird",
+      "states": [
+        {
+          "id": "free-bird",
+          "label": "Free bird",
+          "master": "art/sprites/masters/free-bird.png",
+          "preview": "art/sprites/review/free-bird.png"
+        },
+        {
+          "id": "bird-in-wicker-cage",
+          "label": "Bird in wicker cage",
+          "master": "art/sprites/masters/bird-in-wicker-cage.png",
+          "preview": "art/sprites/review/bird-in-wicker-cage.png"
+        }
+      ],
+      "note": "Use the free sprite when present in a room and the occupied-cage sprite when captured."
+    },
+    "10": {
+      "title": "Velvet pillow",
+      "states": [
+        {
+          "id": "pillow",
+          "label": "Pillow",
+          "master": "art/sprites/masters/pillow.png",
+          "preview": "art/sprites/review/pillow.png"
+        }
+      ],
+      "note": "Can be placed beneath the vase as a separate layer."
+    },
+    "14": {
+      "title": "Giant clam",
+      "states": [
+        {
+          "id": "closed-clam",
+          "label": "Closed clam",
+          "master": "art/sprites/masters/closed-clam.png",
+          "preview": "art/sprites/review/closed-clam.png"
+        }
+      ],
+      "note": "Replaced by the oyster after opening. The pearl rolls away."
+    },
+    "15": {
+      "title": "Giant oyster",
+      "states": [
+        {
+          "id": "closed-oyster",
+          "label": "Closed oyster",
+          "master": "art/sprites/masters/closed-oyster.png",
+          "preview": "art/sprites/review/closed-oyster.png"
+        }
+      ],
+      "note": "The inscription is conveyed in text when read."
+    },
+    "16": {
+      "title": "Spelunker Today magazines",
+      "states": [
+        {
+          "id": "stack-of-magazines",
+          "label": "Stack of magazines",
+          "master": "art/sprites/masters/stack-of-magazines.png",
+          "preview": "art/sprites/review/stack-of-magazines.png"
+        }
+      ],
+      "note": "A movable stack of issues."
+    },
+    "19": {
+      "title": "Food",
+      "states": [
+        {
+          "id": "food",
+          "label": "Food",
+          "master": "art/sprites/masters/food.png",
+          "preview": "art/sprites/review/food.png"
+        }
+      ],
+      "note": "The source does not describe a specific kind of food."
+    },
+    "20": {
+      "title": "Small bottle",
+      "states": [
+        {
+          "id": "water",
+          "label": "Water",
+          "master": "art/sprites/masters/water.png",
+          "preview": "art/sprites/review/water.png"
+        },
+        {
+          "id": "empty",
+          "label": "Empty",
+          "master": "art/sprites/masters/empty.png",
+          "preview": "art/sprites/review/empty.png"
+        },
+        {
+          "id": "oil",
+          "label": "Oil",
+          "master": "art/sprites/masters/oil.png",
+          "preview": "art/sprites/review/oil.png"
+        }
+      ],
+      "note": "Water and oil are bottle contents, not separate floor sprites."
+    },
+    "28": {
+      "title": "Dwarf’s axe",
+      "states": [
+        {
+          "id": "small-axe",
+          "label": "Small axe",
+          "master": "art/sprites/masters/small-axe.png",
+          "preview": "art/sprites/review/small-axe.png"
+        }
+      ],
+      "note": "Use the same sprite near the bear. Pinning the axe changes placement and availability."
+    },
+    "39": {
+      "title": "Batteries",
+      "states": [
+        {
+          "id": "fresh-batteries",
+          "label": "Fresh batteries",
+          "master": "art/sprites/masters/fresh-batteries.png",
+          "preview": "art/sprites/review/fresh-batteries.png"
+        },
+        {
+          "id": "spent-batteries",
+          "label": "Spent batteries",
+          "master": "art/sprites/masters/spent-batteries.png",
+          "preview": "art/sprites/review/spent-batteries.png"
+        }
+      ],
+      "note": "Fresh ones come from the vending machine. Spent ones are discarded."
+    },
+    "50": {
+      "title": "Gold nugget",
+      "states": [
+        {
+          "id": "large-nugget",
+          "label": "Large nugget",
+          "master": "art/sprites/masters/large-nugget.png",
+          "preview": "art/sprites/review/large-nugget.png"
+        }
+      ],
+      "note": "Nugget of Gold Room."
+    },
+    "51": {
+      "title": "Diamonds",
+      "states": [
+        {
+          "id": "several-diamonds",
+          "label": "Several diamonds",
+          "master": "art/sprites/masters/several-diamonds.png",
+          "preview": "art/sprites/review/several-diamonds.png"
+        }
+      ],
+      "note": "West Bank of Fissure."
+    },
+    "52": {
+      "title": "Silver bars",
+      "states": [
+        {
+          "id": "bars-of-silver",
+          "label": "Bars of silver",
+          "master": "art/sprites/masters/bars-of-silver.png",
+          "preview": "art/sprites/review/bars-of-silver.png"
+        }
+      ],
+      "note": "Low Passage at Floor Hole."
+    },
+    "53": {
+      "title": "Precious jewelry",
+      "states": [
+        {
+          "id": "jewelry",
+          "label": "Jewelry",
+          "master": "art/sprites/masters/jewelry.png",
+          "preview": "art/sprites/review/jewelry.png"
+        }
+      ],
+      "note": "South Side Chamber."
+    },
+    "54": {
+      "title": "Rare coins",
+      "states": [
+        {
+          "id": "coins",
+          "label": "Coins",
+          "master": "art/sprites/masters/coins.png",
+          "preview": "art/sprites/review/coins.png"
+        }
+      ],
+      "note": "West Side Chamber. The vending machine takes the coins."
+    },
+    "55": {
+      "title": "Pirate’s treasure chest",
+      "states": [
+        {
+          "id": "chest",
+          "label": "Chest",
+          "master": "art/sprites/masters/chest.png",
+          "preview": "art/sprites/review/chest.png"
+        }
+      ],
+      "note": "Appears at the pirate’s hiding place."
+    },
+    "56": {
+      "title": "Golden eggs",
+      "states": [
+        {
+          "id": "nest-of-golden-eggs",
+          "label": "Nest of golden eggs",
+          "master": "art/sprites/masters/nest-of-golden-eggs.png",
+          "preview": "art/sprites/review/nest-of-golden-eggs.png"
+        }
+      ],
+      "note": "Can disappear and reappear. Hide or show the same sprite."
+    },
+    "57": {
+      "title": "Jeweled trident",
+      "states": [
+        {
+          "id": "trident",
+          "label": "Trident",
+          "master": "art/sprites/masters/trident.png",
+          "preview": "art/sprites/review/trident.png"
+        }
+      ],
+      "note": "Cavern with Waterfall."
+    },
+    "58": {
+      "title": "Ming vase",
+      "states": [
+        {
+          "id": "intact-vase",
+          "label": "Intact vase",
+          "master": "art/sprites/masters/intact-vase.png",
+          "preview": "art/sprites/review/intact-vase.png"
+        },
+        {
+          "id": "broken-shards",
+          "label": "Broken shards",
+          "master": "art/sprites/masters/broken-shards.png",
+          "preview": "art/sprites/review/broken-shards.png"
+        }
+      ],
+      "note": "Use the pillow separately when the vase is placed safely."
+    },
+    "59": {
+      "title": "Egg-sized emerald",
+      "states": [
+        {
+          "id": "emerald",
+          "label": "Emerald",
+          "master": "art/sprites/masters/emerald.png",
+          "preview": "art/sprites/review/emerald.png"
+        }
+      ],
+      "note": "Plover Room."
+    },
+    "60": {
+      "title": "Platinum pyramid",
+      "states": [
+        {
+          "id": "pyramid",
+          "label": "Pyramid",
+          "master": "art/sprites/masters/pyramid.png",
+          "preview": "art/sprites/review/pyramid.png"
+        }
+      ],
+      "note": "Dark-Room."
+    },
+    "61": {
+      "title": "Glistening pearl",
+      "states": [
+        {
+          "id": "pearl",
+          "label": "Pearl",
+          "master": "art/sprites/masters/pearl.png",
+          "preview": "art/sprites/review/pearl.png"
+        }
+      ],
+      "note": "Rolls away from the opened clam into the cul-de-sac."
+    },
+    "62": {
+      "title": "Persian rug",
+      "states": [
+        {
+          "id": "rug",
+          "label": "Rug",
+          "master": "art/sprites/masters/rug.png",
+          "preview": "art/sprites/review/rug.png"
+        }
+      ],
+      "note": "The live dragon lies on it. The rug can be collected after the dragon is defeated."
+    },
+    "63": {
+      "title": "Rare spices",
+      "states": [
+        {
+          "id": "spices",
+          "label": "Spices",
+          "master": "art/sprites/masters/spices.png",
+          "preview": "art/sprites/review/spices.png"
+        }
+      ],
+      "note": "Chamber of Boulders."
+    },
+    "64": {
+      "title": "Golden chain",
+      "states": [
+        {
+          "id": "loose-chain",
+          "label": "Loose chain",
+          "master": "art/sprites/masters/loose-chain.png",
+          "preview": "art/sprites/review/loose-chain.png"
+        },
+        {
+          "id": "wall-fastened-chain",
+          "label": "Wall-fastened chain",
+          "master": "art/sprites/masters/wall-fastened-chain.png",
+          "preview": "art/sprites/review/wall-fastened-chain.png"
+        }
+      ],
+      "note": "Use a single fastened form for the tethered bear and the chain locked to the wall alone."
+    }
+  },
+  "overlays": {
+    "snake": {
+      "title": "Snake",
+      "states": [
+        {
+          "id": "blocking-snake",
+          "label": "Blocking snake",
+          "master": "art/sprites/masters/blocking-snake.png",
+          "preview": "art/sprites/review/blocking-snake.png"
+        }
+      ],
+      "note": "Hall of the Mountain King. Omit it once driven away."
+    },
+    "dragon": {
+      "title": "Dragon",
+      "states": [
+        {
+          "id": "live-dragon",
+          "label": "Live dragon",
+          "master": "art/sprites/masters/live-dragon.png",
+          "preview": "art/sprites/review/live-dragon.png"
+        },
+        {
+          "id": "fallen-dragon",
+          "label": "Fallen dragon",
+          "master": "art/sprites/masters/fallen-dragon.png",
+          "preview": "art/sprites/review/fallen-dragon.png"
+        }
+      ],
+      "note": "The live dragon is seen from either approach. The corpse stays in the central canyon."
+    },
+    "troll": {
+      "title": "Troll",
+      "states": [
+        {
+          "id": "standing-troll",
+          "label": "Standing troll",
+          "master": "art/sprites/masters/standing-troll.png",
+          "preview": "art/sprites/review/standing-troll.png"
+        }
+      ],
+      "note": "Use one sprite for the initial and returning troll. Hide it when absent."
+    },
+    "bear": {
+      "title": "Bear",
+      "states": [
+        {
+          "id": "aggressive-bear",
+          "label": "Aggressive bear",
+          "master": "art/sprites/masters/aggressive-bear.png",
+          "preview": "art/sprites/review/aggressive-bear.png"
+        },
+        {
+          "id": "calm-seated-bear",
+          "label": "Calm seated bear",
+          "master": "art/sprites/masters/calm-seated-bear.png",
+          "preview": "art/sprites/review/calm-seated-bear.png"
+        },
+        {
+          "id": "freed-bear",
+          "label": "Freed bear",
+          "master": "art/sprites/masters/freed-bear.png",
+          "preview": "art/sprites/review/freed-bear.png"
+        }
+      ],
+      "note": "The freed bear can follow the player. The collapsed chasm frames cover the dead bear."
+    },
+    "dwarf": {
+      "title": "Dwarf",
+      "states": [
+        {
+          "id": "encounter-dwarf",
+          "label": "Encounter dwarf",
+          "master": "art/sprites/masters/encounter-dwarf.png",
+          "preview": "art/sprites/review/encounter-dwarf.png"
+        }
+      ],
+      "note": "Reuse across encounters and position copies when several are present. Sleeping repository dwarves are part of the base art."
+    },
+    "pirate": {
+      "title": "Pirate",
+      "states": [
+        {
+          "id": "bearded-pirate",
+          "label": "Bearded pirate",
+          "master": "art/sprites/masters/bearded-pirate.png",
+          "preview": "art/sprites/review/bearded-pirate.png"
+        }
+      ],
+      "note": "Use for a sighting where the text reports one. The chest and note are separate."
+    },
+    "shadowy-figure": {
+      "title": "Shadowy figure",
+      "states": [
+        {
+          "id": "figure-silhouette",
+          "label": "Figure silhouette",
+          "master": "art/sprites/masters/figure-silhouette.png",
+          "preview": "art/sprites/review/figure-silhouette.png"
+        }
+      ],
+      "note": "Anchor in the facing window at either viewpoint."
+    },
+    "west-pit-plant": {
+      "title": "West Pit plant",
+      "states": [
+        {
+          "id": "seedling",
+          "label": "Seedling",
+          "master": "art/sprites/masters/seedling.png",
+          "preview": "art/sprites/review/seedling.png"
+        },
+        {
+          "id": "12-foot-plant",
+          "label": "12-foot plant",
+          "master": "art/sprites/masters/12-foot-plant.png",
+          "preview": "art/sprites/review/12-foot-plant.png"
+        },
+        {
+          "id": "hole-height-plant",
+          "label": "Hole-height plant",
+          "master": "art/sprites/masters/hole-height-plant.png",
+          "preview": "art/sprites/review/hole-height-plant.png"
+        }
+      ],
+      "note": "Vary crop, scale and anchor for the pit floor and the two room rims. Reset to the seedling after overwatering."
+    },
+    "pirates-note": {
+      "title": "Pirate’s note",
+      "states": [
+        {
+          "id": "dust-inscription-decal",
+          "label": "Dust-inscription decal",
+          "master": "art/sprites/masters/dust-inscription-decal.png",
+          "preview": "art/sprites/review/dust-inscription-decal.png"
+        }
+      ],
+      "note": "Appears in the dead end with the vending machine. Use readable game text for the wording."
+    }
+  }
+}

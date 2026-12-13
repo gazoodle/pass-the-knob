@@ -1,0 +1,84 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #171814;
+  color: #f0e9da;
+}
+* { box-sizing: border-box }
+body { margin: auto; max-width: 75rem; padding: clamp(1rem, 5vw, 3.5rem) }
+h1, h2 { font-family: Georgia, serif; font-weight: normal; margin: 0 }
+h1 { font-size: clamp(2.4rem, 7vw, 4.7rem); line-height: 1.03; letter-spacing: -.035em }
+h2 { font-size: clamp(1.3rem, 3.6vw, 1.85rem); line-height: 1.15; text-wrap: pretty }
+p { line-height: 1.55; max-width: 68ch; color: #c9bfad }
+a { color: #f1bc85; text-underline-offset: .18em }
+:focus-visible { outline: 2px solid #ffc88c; outline-offset: 3px }
+.edition { margin: 0 0 .65rem; color: #e1ae7c; font-size: .8rem; letter-spacing: .09em; text-transform: uppercase }
+.controls { display: flex; align-items: end; flex-wrap: wrap; gap: .8rem; margin: 1.6rem 0 1rem }
+.field { display: grid; gap: .35rem; font-size: .84rem }
+.field:first-child { flex: 1 1 15rem }
+input, select {
+  min-height: 2.7rem; min-width: 0; padding: .45rem .7rem; border: 1px solid #625745;
+  background: #23241d; color: inherit; border-radius: .4rem; font: inherit; font-size: 1rem;
+}
+#count { margin: 0 0 1rem; font-size: .85rem }
+main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem }
+article {
+  display: grid; grid-template-columns: minmax(6.6rem, 26%) minmax(0, 1fr); gap: 1rem;
+  align-items: start; background: #21221b; padding: .85rem;
+  border: 1px solid #39382d; border-radius: .6rem; scroll-margin-top: 1rem;
+}
+article:target { border-color: #e1ae7c }
+.description:only-child { grid-column: 1 / -1 }
+[hidden] { display: none }
+.placeholder {
+  display: grid; place-items: center; aspect-ratio: 1; text-align: center; padding: .3rem;
+  border: 1px dashed #615646; border-radius: .35rem; color: #cabb9f;
+  font-size: .72rem; background: #29271e;
+}
+.meta { display: flex; gap: .65rem; align-items: baseline; margin: 0 0 .35rem; color: #cabb9f; font-size: .73rem }
+dl { display: grid; gap: .52rem; margin: .65rem 0 0; font-size: .875rem; line-height: 1.47 }
+dl div { display: grid; grid-template-columns: 2.65rem minmax(0, 1fr); gap: .3rem }
+dt { color: #e3b58b; font-size: .75rem; line-height: 1.72 }
+dd { color: #e0d6c5; margin: 0 }
+footer { margin-top: 1.5rem; font-size: .85rem }
+@media (max-width: 870px) {
+  main { grid-template-columns: minmax(0, 1fr) }
+  article { grid-template-columns: clamp(5rem, 22vw, 8rem) minmax(0, 1fr) }
+}
+@media (max-width: 380px) {
+  article { gap: .65rem; padding: .65rem }
+  dl div { grid-template-columns: minmax(0, 1fr); gap: 0 }
+}
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin: 1.25rem 0 }
+nav [aria-current] { color: inherit; font-weight: 650; text-decoration: none }
+.state-list { margin: .8rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem }
+.state-list li { border-top: 1px solid #494432; padding-top: .55rem; font-size: .83rem; line-height: 1.45 }
+.state-list p, .sprite p { margin: .22rem 0 0; font-size: .82rem }
+.state-kind { display: block; color: #e3b58b; font-size: .72rem }
+.edit-placeholder { display: grid; place-items: center; width: 4.5rem; margin-top: .35rem }
+.with-artwork { grid-template-columns: minmax(0, 1fr) }
+.artwork-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; max-width: 45rem }
+.artwork-pair figure { margin: 0; text-align: center }
+.artwork-pair a { display: block; position: relative; border-radius: 50%; overflow: hidden }
+.artwork-pair img { display: block; width: 100%; height: auto }
+.artwork-pair .scene-layer { position: absolute; transform: translate(-50%, -50%) }
+.scene-layer.blocking-snake { left: 52%; top: 69%; width: 34% }
+.scene-layer.seedling { left: 51%; top: 82%; width: 17% }
+.artwork-pair figcaption { margin-top: .4rem; color: #e3b58b; font-size: .82rem }
+.note { font-size: .88rem }
+.sprite-group { margin: 1.8rem 0 2.2rem }
+.sprite-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .8rem; margin: .8rem 0 }
+.sprite-grid article { display: block }
+.sprite-grid h3 { font-size: 1rem; font-weight: 650; margin: 0 }
+.sprite-states { display: flex; flex-wrap: wrap; gap: .35rem; margin: .65rem 0 0; padding: 0; list-style: none }
+.sprite-states li { flex: 1 1 4.25rem; max-width: 7rem }
+.sprite-states a {
+  display: block; text-align: center; font-size: .75rem; line-height: 1.3;
+  text-decoration: none;
+}
+.sprite-states a:hover span { text-decoration: underline }
+.sprite-states img {
+  display: block; width: 100%; height: auto; margin-bottom: .3rem;
+  border: 1px solid #494432; border-radius: .35rem;
+  background: repeating-conic-gradient(#29271e 0% 25%, #302d23 0% 50%) 0 0 / 1rem 1rem;
+}

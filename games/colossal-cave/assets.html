@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Colossal Cave Adventure · Inventory &amp; Overlays</title>
+  <link rel="stylesheet" href="gallery.css">
+</head>
+<body>
+  <header>
+    <p class="edition">Crowther &amp; Woods · 350-point edition</p>
+    <h1>Inventory &amp; overlays</h1>
+    <nav aria-label="Asset gallery">
+      <a href="index.html">Locations</a>
+      <span aria-current="page">Inventory &amp; overlays</span>
+      <a href="index.html?show=edits">Matched images</a>
+    </nav>
+    <p>29 object records with 36 sprite states. Nine scene overlay groups use 14 layers. An item or creature can appear wherever its game state places it.</p>
+  </header>
+  <section class="sprite-group" aria-labelledby="inventory">
+    <h2 id="inventory">Inventory sprites</h2>
+    <p>Use transparent PNGs for pickups and dropped objects. A restrained glow can help a small item stand out on the knob. Keep the glow separate so the same artwork also works in inventory.</p>
+    <div class="sprite-grid">
+      <article class="sprite">
+        <div class="meta">Object #01</div>
+        <h3>Set of keys</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/keys.png">
+            <img src="art/sprites/review/keys.png" width="192" height="192" alt="">
+            <span>Keys</span>
+          </a></li>
+        </ul>
+        <p>Well House.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #02</div>
+        <h3>Brass lantern</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/unlit.png">
+            <img src="art/sprites/review/unlit.png" width="192" height="192" alt="">
+            <span>Unlit</span>
+          </a></li>
+          <li><a href="art/sprites/masters/shining.png">
+            <img src="art/sprites/review/shining.png" width="192" height="192" alt="">
+            <span>Shining</span>
+          </a></li>
+        </ul>
+        <p>The worn-out lantern can use the unlit sprite. Room visibility is controlled separately.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #04</div>
+        <h3>Wicker cage</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/empty-cage.png">
+            <img src="art/sprites/review/empty-cage.png" width="192" height="192" alt="">
+            <span>Empty cage</span>
+          </a></li>
+        </ul>
+        <p>The occupied cage is accounted for with the bird so the cage and bird are never drawn twice.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #05</div>
+        <h3>Black rod with rusty star</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/star-tipped-rod.png">
+            <img src="art/sprites/review/star-tipped-rod.png" width="192" height="192" loading="lazy" alt="">
+            <span>Star-tipped rod</span>
+          </a></li>
+        </ul>
+        <p>The rod from the Debris Room controls the crystal bridge.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #06</div>
+        <h3>Black rod with rusty mark</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/marked-rod.png">
+            <img src="art/sprites/review/marked-rod.png" width="192" height="192" loading="lazy" alt="">
+            <span>Marked rod</span>
+          </a></li>
+        </ul>
+        <p>A separate rod at the southwest end of the repository.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #08</div>
+        <h3>Little bird</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/free-bird.png">
+            <img src="art/sprites/review/free-bird.png" width="192" height="192" loading="lazy" alt="">
+            <span>Free bird</span>
+          </a></li>
+          <li><a href="art/sprites/masters/bird-in-wicker-cage.png">
+            <img src="art/sprites/review/bird-in-wicker-cage.png" width="192" height="192" loading="lazy" alt="">
+            <span>Bird in wicker cage</span>
+          </a></li>
+        </ul>
+        <p>Use the free sprite when present in a room and the occupied-cage sprite when captured.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #10</div>
+        <h3>Velvet pillow</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/pillow.png">
+            <img src="art/sprites/review/pillow.png" width="192" height="192" loading="lazy" alt="">
+            <span>Pillow</span>
+          </a></li>
+        </ul>
+        <p>Can be placed beneath the vase as a separate layer.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #14</div>
+        <h3>Giant clam</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/closed-clam.png">
+            <img src="art/sprites/review/closed-clam.png" width="192" height="192" loading="lazy" alt="">
+            <span>Closed clam</span>
+          </a></li>
+        </ul>
+        <p>Replaced by the oyster after opening. The pearl rolls away.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #15</div>
+        <h3>Giant oyster</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/closed-oyster.png">
+            <img src="art/sprites/review/closed-oyster.png" width="192" height="192" loading="lazy" alt="">
+            <span>Closed oyster</span>
+          </a></li>
+        </ul>
+        <p>The inscription is conveyed in text when read.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #16</div>
+        <h3>Spelunker Today magazines</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/stack-of-magazines.png">
+            <img src="art/sprites/review/stack-of-magazines.png" width="192" height="192" loading="lazy" alt="">
+            <span>Stack of magazines</span>
+          </a></li>
+        </ul>
+        <p>A movable stack of issues.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #19</div>
+        <h3>Food</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/food.png">
+            <img src="art/sprites/review/food.png" width="192" height="192" loading="lazy" alt="">
+            <span>Food</span>
+          </a></li>
+        </ul>
+        <p>The source does not describe a specific kind of food.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #20</div>
+        <h3>Small bottle</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/water.png">
+            <img src="art/sprites/review/water.png" width="192" height="192" loading="lazy" alt="">
+            <span>Water</span>
+          </a></li>
+          <li><a href="art/sprites/masters/empty.png">
+            <img src="art/sprites/review/empty.png" width="192" height="192" loading="lazy" alt="">
+            <span>Empty</span>
+          </a></li>
+          <li><a href="art/sprites/masters/oil.png">
+            <img src="art/sprites/review/oil.png" width="192" height="192" loading="lazy" alt="">
+            <span>Oil</span>
+          </a></li>
+        </ul>
+        <p>Water and oil are bottle contents, not separate floor sprites.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #28</div>
+        <h3>Dwarf’s axe</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/small-axe.png">
+            <img src="art/sprites/review/small-axe.png" width="192" height="192" loading="lazy" alt="">
+            <span>Small axe</span>
+          </a></li>
+        </ul>
+        <p>Use the same sprite near the bear. Pinning the axe changes placement and availability.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #39</div>
+        <h3>Batteries</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/fresh-batteries.png">
+            <img src="art/sprites/review/fresh-batteries.png" width="192" height="192" loading="lazy" alt="">
+            <span>Fresh batteries</span>
+          </a></li>
+          <li><a href="art/sprites/masters/spent-batteries.png">
+            <img src="art/sprites/review/spent-batteries.png" width="192" height="192" loading="lazy" alt="">
+            <span>Spent batteries</span>
+          </a></li>
+        </ul>
+        <p>Fresh ones come from the vending machine. Spent ones are discarded.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #50</div>
+        <h3>Gold nugget</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/large-nugget.png">
+            <img src="art/sprites/review/large-nugget.png" width="192" height="192" loading="lazy" alt="">
+            <span>Large nugget</span>
+          </a></li>
+        </ul>
+        <p>Nugget of Gold Room.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #51</div>
+        <h3>Diamonds</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/several-diamonds.png">
+            <img src="art/sprites/review/several-diamonds.png" width="192" height="192" loading="lazy" alt="">
+            <span>Several diamonds</span>
+          </a></li>
+        </ul>
+        <p>West Bank of Fissure.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #52</div>
+        <h3>Silver bars</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/bars-of-silver.png">
+            <img src="art/sprites/review/bars-of-silver.png" width="192" height="192" loading="lazy" alt="">
+            <span>Bars of silver</span>
+          </a></li>
+        </ul>
+        <p>Low Passage at Floor Hole.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #53</div>
+        <h3>Precious jewelry</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/jewelry.png">
+            <img src="art/sprites/review/jewelry.png" width="192" height="192" loading="lazy" alt="">
+            <span>Jewelry</span>
+          </a></li>
+        </ul>
+        <p>South Side Chamber.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #54</div>
+        <h3>Rare coins</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/coins.png">
+            <img src="art/sprites/review/coins.png" width="192" height="192" loading="lazy" alt="">
+            <span>Coins</span>
+          </a></li>
+        </ul>
+        <p>West Side Chamber. The vending machine takes the coins.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #55</div>
+        <h3>Pirate’s treasure chest</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/chest.png">
+            <img src="art/sprites/review/chest.png" width="192" height="192" loading="lazy" alt="">
+            <span>Chest</span>
+          </a></li>
+        </ul>
+        <p>Appears at the pirate’s hiding place.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #56</div>
+        <h3>Golden eggs</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/nest-of-golden-eggs.png">
+            <img src="art/sprites/review/nest-of-golden-eggs.png" width="192" height="192" loading="lazy" alt="">
+            <span>Nest of golden eggs</span>
+          </a></li>
+        </ul>
+        <p>Can disappear and reappear. Hide or show the same sprite.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #57</div>
+        <h3>Jeweled trident</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/trident.png">
+            <img src="art/sprites/review/trident.png" width="192" height="192" loading="lazy" alt="">
+            <span>Trident</span>
+          </a></li>
+        </ul>
+        <p>Cavern with Waterfall.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #58</div>
+        <h3>Ming vase</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/intact-vase.png">
+            <img src="art/sprites/review/intact-vase.png" width="192" height="192" loading="lazy" alt="">
+            <span>Intact vase</span>
+          </a></li>
+          <li><a href="art/sprites/masters/broken-shards.png">
+            <img src="art/sprites/review/broken-shards.png" width="192" height="192" loading="lazy" alt="">
+            <span>Broken shards</span>
+          </a></li>
+        </ul>
+        <p>Use the pillow separately when the vase is placed safely.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #59</div>
+        <h3>Egg-sized emerald</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/emerald.png">
+            <img src="art/sprites/review/emerald.png" width="192" height="192" loading="lazy" alt="">
+            <span>Emerald</span>
+          </a></li>
+        </ul>
+        <p>Plover Room.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #60</div>
+        <h3>Platinum pyramid</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/pyramid.png">
+            <img src="art/sprites/review/pyramid.png" width="192" height="192" loading="lazy" alt="">
+            <span>Pyramid</span>
+          </a></li>
+        </ul>
+        <p>Dark-Room.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #61</div>
+        <h3>Glistening pearl</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/pearl.png">
+            <img src="art/sprites/review/pearl.png" width="192" height="192" loading="lazy" alt="">
+            <span>Pearl</span>
+          </a></li>
+        </ul>
+        <p>Rolls away from the opened clam into the cul-de-sac.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #62</div>
+        <h3>Persian rug</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/rug.png">
+            <img src="art/sprites/review/rug.png" width="192" height="192" loading="lazy" alt="">
+            <span>Rug</span>
+          </a></li>
+        </ul>
+        <p>The live dragon lies on it. The rug can be collected after the dragon is defeated.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #63</div>
+        <h3>Rare spices</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/spices.png">
+            <img src="art/sprites/review/spices.png" width="192" height="192" loading="lazy" alt="">
+            <span>Spices</span>
+          </a></li>
+        </ul>
+        <p>Chamber of Boulders.</p>
+      </article>
+      <article class="sprite">
+        <div class="meta">Object #64</div>
+        <h3>Golden chain</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/loose-chain.png">
+            <img src="art/sprites/review/loose-chain.png" width="192" height="192" loading="lazy" alt="">
+            <span>Loose chain</span>
+          </a></li>
+          <li><a href="art/sprites/masters/wall-fastened-chain.png">
+            <img src="art/sprites/review/wall-fastened-chain.png" width="192" height="192" loading="lazy" alt="">
+            <span>Wall-fastened chain</span>
+          </a></li>
+        </ul>
+        <p>Use a single fastened form for the tethered bear and the chain locked to the wall alone.</p>
+      </article>
+    </div>
+  </section>
+  <section class="sprite-group" aria-labelledby="overlays">
+    <h2 id="overlays">Room overlays</h2>
+    <p>Composite these over the same room artwork, using a placement fitted to each viewpoint. Keep any ground shadow separate and use a foreground mask where rock hides part of the layer.</p>
+    <div class="sprite-grid">
+      <article class="sprite">
+        <h3>Snake</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/blocking-snake.png">
+            <img src="art/sprites/review/blocking-snake.png" width="192" height="192" loading="lazy" alt="">
+            <span>Blocking snake</span>
+          </a></li>
+        </ul>
+        <p>Hall of the Mountain King. Omit it once driven away.</p>
+      </article>
+      <article class="sprite">
+        <h3>Dragon</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/live-dragon.png">
+            <img src="art/sprites/review/live-dragon.png" width="192" height="192" loading="lazy" alt="">
+            <span>Live dragon</span>
+          </a></li>
+          <li><a href="art/sprites/masters/fallen-dragon.png">
+            <img src="art/sprites/review/fallen-dragon.png" width="192" height="192" loading="lazy" alt="">
+            <span>Fallen dragon</span>
+          </a></li>
+        </ul>
+        <p>The live dragon is seen from either approach. The corpse stays in the central canyon.</p>
+      </article>
+      <article class="sprite">
+        <h3>Troll</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/standing-troll.png">
+            <img src="art/sprites/review/standing-troll.png" width="192" height="192" loading="lazy" alt="">
+            <span>Standing troll</span>
+          </a></li>
+        </ul>
+        <p>Use one sprite for the initial and returning troll. Hide it when absent.</p>
+      </article>
+      <article class="sprite">
+        <h3>Bear</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/aggressive-bear.png">
+            <img src="art/sprites/review/aggressive-bear.png" width="192" height="192" loading="lazy" alt="">
+            <span>Aggressive bear</span>
+          </a></li>
+          <li><a href="art/sprites/masters/calm-seated-bear.png">
+            <img src="art/sprites/review/calm-seated-bear.png" width="192" height="192" loading="lazy" alt="">
+            <span>Calm seated bear</span>
+          </a></li>
+          <li><a href="art/sprites/masters/freed-bear.png">
+            <img src="art/sprites/review/freed-bear.png" width="192" height="192" loading="lazy" alt="">
+            <span>Freed bear</span>
+          </a></li>
+        </ul>
+        <p>The freed bear can follow the player. The collapsed chasm frames cover the dead bear.</p>
+      </article>
+      <article class="sprite">
+        <h3>Dwarf</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/encounter-dwarf.png">
+            <img src="art/sprites/review/encounter-dwarf.png" width="192" height="192" loading="lazy" alt="">
+            <span>Encounter dwarf</span>
+          </a></li>
+        </ul>
+        <p>Reuse across encounters and position copies when several are present. Sleeping repository dwarves are part of the base art.</p>
+      </article>
+      <article class="sprite">
+        <h3>Pirate</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/bearded-pirate.png">
+            <img src="art/sprites/review/bearded-pirate.png" width="192" height="192" loading="lazy" alt="">
+            <span>Bearded pirate</span>
+          </a></li>
+        </ul>
+        <p>Use for a sighting where the text reports one. The chest and note are separate.</p>
+      </article>
+      <article class="sprite">
+        <h3>Shadowy figure</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/figure-silhouette.png">
+            <img src="art/sprites/review/figure-silhouette.png" width="192" height="192" loading="lazy" alt="">
+            <span>Figure silhouette</span>
+          </a></li>
+        </ul>
+        <p>Anchor in the facing window at either viewpoint.</p>
+      </article>
+      <article class="sprite">
+        <h3>West Pit plant</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/seedling.png">
+            <img src="art/sprites/review/seedling.png" width="192" height="192" loading="lazy" alt="">
+            <span>Seedling</span>
+          </a></li>
+          <li><a href="art/sprites/masters/12-foot-plant.png">
+            <img src="art/sprites/review/12-foot-plant.png" width="192" height="192" loading="lazy" alt="">
+            <span>12-foot plant</span>
+          </a></li>
+          <li><a href="art/sprites/masters/hole-height-plant.png">
+            <img src="art/sprites/review/hole-height-plant.png" width="192" height="192" loading="lazy" alt="">
+            <span>Hole-height plant</span>
+          </a></li>
+        </ul>
+        <p>Vary crop, scale and anchor for the pit floor and the two room rims. Reset to the seedling after overwatering.</p>
+      </article>
+      <article class="sprite">
+        <h3>Pirate’s note</h3>
+        <ul class="sprite-states">
+          <li><a href="art/sprites/masters/dust-inscription-decal.png">
+            <img src="art/sprites/review/dust-inscription-decal.png" width="192" height="192" loading="lazy" alt="">
+            <span>Dust-inscription decal</span>
+          </a></li>
+        </ul>
+        <p>Appears in the dead end with the vending machine. Use readable game text for the wording.</p>
+      </article>
+    </div>
+  </section>
+  <section class="sprite-group" aria-labelledby="effects">
+    <h2 id="effects">Lighting and terminal events</h2>
+    <p>Use one display treatment for darkness and lit or dim lantern conditions. Natural light and the Plover Room’s green glow belong to their scenes. The bird’s capture, deaths, the closing warning and repository endings can use state or text without additional room images.</p>
+  </section>
+  <footer>
+    <a href="https://unbox.ifarchive.org/0udm8muw1y/adv350-pdp10/adven.dat">Original object states and placements</a>
+    · <a href="https://unbox.ifarchive.org/?url=/if-archive/games/source/adv350-pdp10.tar.gz">350-point source archive</a>
+  </footer>
+</body>
+</html>

@@ -252,7 +252,9 @@ with `esptool.py write_flash 0 <that file>`.
   2026-12-13). A game says who it is for in its pack's `players` file. The knob never prevents
   a game: if the table is the wrong size it objects once, before the game starts, and a second
   tap plays all the same. Why: the table knows better than the knob whether a game will work.
-- **`games/colossal-cave/` stays untracked** (owner, 2026-12-13) until the owner says otherwise.
+- **Track the Colossal Cave artwork, including its full-resolution masters and previews**
+  (owner, 2026-12-13). Start knob integration from the
+  [artwork handover](games/colossal-cave/README.md).
 - **Order:** build the OS and engine against two target games, Would I Lie to Yule and
   Colossal Cave, then add games. The prototype's three fixes (going back, the unready warning,
   rejoining by name) were tried on the knob by the owner and work (confirmed 2026-12-12), so

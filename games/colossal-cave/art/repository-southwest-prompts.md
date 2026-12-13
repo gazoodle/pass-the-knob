@@ -1,0 +1,12 @@
+# Repository Southwest End
+
+## Built-in image generation prompt
+
+```text
+Use case: stylized-concept
+Asset type: Original high-resolution square full-bleed environmental artwork for a handheld cave adventure.
+Input image 1: repository-northeast.png, the actual architecture, materials, lighting, and painting-style reference. Generate the adjoining Southwest End of that same repository from a viewpoint facing the opposite direction. Keep the same geography so the long tarnished mirror now runs along the right wall and the smoky amber iron sconces along the left, with torch reflections in the glass. Match its repetitive deep barrel vault and rough, closely spaced heavy stone ribs, squat pilasters, bronze mirror trim, and uneven worn flagstones. Make it a fresh, distinct composition with the storeroom and floor vault as the landmarks.
+Primary request: A second storeroom at the southwest end beside a steel vault grate. The heavy square steel grate sits visibly flush IN the flagstone FLOOR, a distinct fixed, closed vault with a deep dark void between its thick steel bars. Place it clearly in the lower-middle of the square, well within the central circle. A small upright age-worn sign immediately beside the grate can have a single simple faded directional arrow and indistinct eroded paint marks conveying the route to the main office for keys. No readable letters, words or numbers.
+Scene: Permanent warehouse stock in grouped racks and crates along the rear walls in the middle distance. Several caged birds on perches with subtle silhouettes, bundled straight dark rods, stacks of thick burgundy and muted plum velvet pillows, and one fixed snake pit recessed along the rear of the store, with contained shadowy coils if visible. No isolated or loose foreground bird, snake, rod, pillow, or other pickup. No people. Floor foreground is mostly open, lit in a few warm pools.
+Style: Cinematic adventure realism like the attached artwork, highly tactile weathered stone, soot-darkened iron, old steel, dusty velvet, subtle torch haze. Earthy tones, smoky amber lighting, simple strong value masses, readable at 360×360. Use an eye-height, slightly downward view with a legible silhouette for the floor grate; keep important landmarks within the round display's center while painting architecture continuously into every corner of the square. No border, visible crop or circular mask, watermarks, interface or readable text.
+```

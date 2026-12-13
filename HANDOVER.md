@@ -74,7 +74,6 @@ page's steps, the turn and brightness controls, and the restart when the engine 
 
 ## For the owner to decide
 
-- **`games/colossal-cave/` is untracked**, and stays so until the owner says (`CLAUDE.md`).
 - The prototype still holds `embed.mjs` and `docs/firmware-release.md` (`BACKLOG.md`). Pages
   now come from packs, so `embed.mjs` has no use here.
 - Both sessions' work is committed. Nothing has been pushed.
@@ -82,7 +81,9 @@ page's steps, the turn and brightness controls, and the restart when the engine 
 
 ## After the trial
 
-Colossal Cave, the second target game, and whatever the trial finds.
+Colossal Cave, the second target game, and whatever the trial finds. The
+[Colossal Cave artwork handover](games/colossal-cave/README.md) links the galleries, masters,
+previews, and manifest. Knob integration is the next Colossal Cave task.
 
 ## Working with the knob
 
