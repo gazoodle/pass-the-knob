@@ -199,7 +199,7 @@
         <div class="quiet">Settings</div>
         <div class="facts">
           <span id="where">Looking for the knob&hellip;</span>
-          <span id="battery"></span>
+          <span id="power"></span>
           <span><span id="version"></span> &middot; <a href="/log">The knob&rsquo;s log</a></span>
         </div>
       </header>
@@ -311,7 +311,7 @@
       // The knob's settings, put into the page.
       const show = state => {
         $('where').textContent = state.where;
-        $('battery').textContent = state.battery;
+        $('power').textContent = state.power;
         $('version').textContent = `Knob OS ${state.version}`;
         $('dev').hidden = !state.dev;
         $('locked').hidden = state.allowed;

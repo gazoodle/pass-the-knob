@@ -17,6 +17,7 @@
 #include <set>
 #include <sys/stat.h>
 #include "../../engine/gestures.h"
+#include "battery.h"
 #include "config.h"
 #include "esp_log.h"
 #include "esp_random.h"
@@ -200,7 +201,14 @@ class Knob : public engine::Board {
   }
 
   std::string config_link() override { return config::link(); }
-  std::string version() override { return esp_app_get_description()->version; }
+  engine::About about() override {
+#ifdef CONFIG_KNOB_DEV
+    const char *kind = " (development)";
+#else
+    const char *kind = "";
+#endif
+    return {std::string(esp_app_get_description()->version) + kind, config::card(), battery::power()};
+  }
 
   void factory_reset() override { config::forget_everything(); }
 

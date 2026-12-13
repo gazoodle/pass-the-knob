@@ -1,0 +1,123 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "files.h"
+
+#include <dirent.h>
+#include <sys/stat.h>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <string_view>
+#include <vector>
+#include "board.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "phones.h"
+#include "sdkconfig.h"
+
+namespace files {
+namespace {
+
+#ifdef CONFIG_KNOB_DEV
+const char *const tag = "files";
+
+// Every file on the card, a line each: its size in bytes, a tab, and its path from the root.
+// A folder that can't be opened is said, so that nothing is left out quietly.
+esp_err_t list(httpd_req_t *req) {
+  httpd_resp_set_type(req, "text/plain; charset=utf-8");
+  const std::lock_guard<std::mutex> guard(phones::card());  // Nothing arrives while it is read.
+
+  std::vector<std::string> folders{""};
+  while (!folders.empty()) {
+    const std::string folder = folders.back();
+    folders.pop_back();
+    const std::string full = std::string(board::card_root) + folder;
+    const std::unique_ptr<DIR, int (*)(DIR *)> open(opendir(full.c_str()), closedir);
+    if (!open) {
+      httpd_resp_sendstr_chunk(req, ("?\t" + folder + "/ couldn't be opened\n").c_str());
+      continue;
+    }
+    std::string lines;
+    for (const dirent *entry = readdir(open.get()); entry; entry = readdir(open.get())) {
+      const std::string path = folder + "/" + entry->d_name;
+      struct stat about {};
+      if (entry->d_type == DT_DIR) folders.push_back(path);
+      else if (stat((std::string(board::card_root) + path).c_str(), &about) == 0) lines += std::to_string(about.st_size) + "\t" + path + "\n";
+      else lines += "?\t" + path + "\n";
+    }
+    if (!lines.empty() && httpd_resp_sendstr_chunk(req, lines.c_str()) != ESP_OK) return ESP_FAIL;
+  }
+  return httpd_resp_sendstr_chunk(req, nullptr);
+}
+
+// The path a request names after /card, with its %20s and the like turned back into characters.
+std::string path_of(httpd_req_t *req) {
+  std::string_view uri = req->uri;
+  uri = uri.substr(0, uri.find('?')).substr(5);  // Past "/card".
+  std::string path;
+  for (size_t at = 0; at < uri.size(); ++at) {
+    if (uri[at] == '%' && at + 2 < uri.size() && isxdigit(uri[at + 1]) && isxdigit(uri[at + 2])) {
+      path += static_cast<char>(strtol(std::string(uri.substr(at + 1, 2)).c_str(), nullptr, 16));
+      at += 2;
+    } else {
+      path += uri[at];
+    }
+  }
+  return path;
+}
+
+esp_err_t file(httpd_req_t *req) {
+  const std::string path = path_of(req);
+  if (path.empty() || path == "/") return list(req);
+  if (path.find("..") != std::string::npos) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not on the card");
+
+  const std::lock_guard<std::mutex> guard(phones::card());
+  const std::unique_ptr<FILE, int (*)(FILE *)> open(fopen((std::string(board::card_root) + path).c_str(), "rb"), fclose);
+  if (!open) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not on the card");
+
+  httpd_resp_set_type(req, "application/octet-stream");
+  std::vector<char> chunk(16384);
+  size_t sent = 0;
+  // Where the time goes is said at the end: the card and the Wi-Fi are both suspects when it is slow.
+  int64_t reading = 0, sending = 0, mark = esp_timer_get_time();
+  const auto lap = [&](int64_t &total) {
+    const int64_t now = esp_timer_get_time();
+    total += now - mark;
+    mark = now;
+  };
+  for (size_t got; (got = fread(chunk.data(), 1, chunk.size(), open.get())) > 0; sent += got) {
+    lap(reading);
+    const esp_err_t err = httpd_resp_send_chunk(req, chunk.data(), got);
+    lap(sending);
+    if (err != ESP_OK) {
+      ESP_LOGW(tag, "Sending %s stopped after %u bytes: whoever asked went away", path.c_str(), static_cast<unsigned>(sent));
+      return ESP_FAIL;
+    }
+  }
+  ESP_LOGI(tag, "Sent %s, %u KB: %lld ms reading the card, %lld ms sending", path.c_str(), static_cast<unsigned>(sent / 1024), reading / 1000,
+           sending / 1000);
+  if (ferror(open.get())) {
+    // The length was not promised, so the only way to say it is short is to break off.
+    ESP_LOGE(tag, "Reading %s failed after %u bytes", path.c_str(), static_cast<unsigned>(sent));
+    return ESP_FAIL;
+  }
+  return httpd_resp_send_chunk(req, nullptr, 0);
+}
+#endif
+
+}  // namespace
+
+void serve([[maybe_unused]] httpd_handle_t server) {
+#ifdef CONFIG_KNOB_DEV
+  httpd_uri_t uri{};
+  uri.uri = "/card*";
+  uri.method = HTTP_GET;
+  uri.handler = file;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &uri));
+#endif
+}
+
+}  // namespace files

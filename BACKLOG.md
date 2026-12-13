@@ -14,8 +14,11 @@ Unfinished parts of the move from the prototype, recorded on 2026-12-12.
 Knob OS, recorded on 2026-12-12.
 
 - **Firmware may be fetched over plain HTTP**, which suits a throw-away server on the bench. A
-  release should be fetched over HTTPS only, and the Wi-Fi password is typed over the knob's
-  open Wi-Fi. Decide both before the knob leaves the house.
+  release build should fetch over HTTPS only. Do it before a knob leaves the house.
+- **The knob can't fetch from a GitHub release yet.** Tried on 2026-12-13 with 0.11.6 and a
+  `releases/latest/download/` address: TLS worked, then `HTTP_CLIENT: Out of buffer` on the
+  redirect, whose address is longer than the client's 512 bytes. Raise `buffer_size` and
+  `buffer_size_tx` in `config.cpp` and `packs.cpp`, and try it again.
 - **The finger-lifting time is close to the frame time**: 80 ms of silence is taken for a finger
   lifting (`os/main/board.cpp`) and a frame takes 47 ms to send. The gestures passed their tests
   on 2026-12-12, but a slower frame could split one touch into two.
@@ -70,6 +73,22 @@ The games level, recorded on 2026-12-13.
   page takes under 100 ms, whether a fast spin shows one page for each detent or drops some,
   when the haptic tick plays against the page appearing, and whether the page should move
   with the dial. Measure before changing anything.
+- **The card is 84% full of the demo files it shipped with** (found 2026-12-13): `mjpeg`,
+  `music`, `clockbg`, `aida64`, `weather`, `night7`, `fonts`, `pic` and `txt`, 420 MB. They
+  are backed up (`CLAUDE.md`). Deleting them is the owner's decision; the knob has no way to
+  delete a file yet.
+- **The card is read at 1.65 MB a second** (measured 2026-12-13: 97 MB in 59 s, in 16 KB
+  pieces, through `/card`), slow for a card on four wires. Not looked into: the bus's clock,
+  which is at ESP-IDF's default, and the size of the pieces read. It is now the larger part
+  of a download's time.
+- **The knob went silent for four minutes after a download was cut off** (2026-12-13, 0.11.8),
+  to pings as well, and the cause was lost (`HANDOVER.md`). The home network had also dropped
+  the knob during an update earlier that day. If it happens again, read `/log` by address
+  once it is back, before anything restarts it.
+- **A lookup of `pass-the-knob.local` takes five seconds on a Mac unless it asks for IPv4
+  only**, because the knob gives no answer about IPv6. Not looked into: whether a phone's
+  browser waits too, and whether the knob can say it has none. `tools/push` and `tools/look`
+  should look it up with IPv4.
 - **`tools/push` says the knob has taken a file once it has been served**, even when the
   knob's fetch then failed, as on 2026-12-13 when the home network dropped the knob part-way.
   Have it read the knob's log for "is in place", the new version, or "Not updated".

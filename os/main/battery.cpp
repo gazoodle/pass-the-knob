@@ -23,6 +23,11 @@ constexpr int divider = 2;
 // middle of the range reads a little off. Use the cell's curve if the percentage has to be right.
 constexpr int flat_mv = 3300, full_mv = 4200;
 constexpr int samples = 8;
+// More than a cell can hold: the charger's own voltage, seen when the knob is on USB power
+// with no cell fitted (4.8 V measured, 2026-12-13).
+// ponytail: a cell being charged reads as a cell, so the knob then says "Battery". Read the
+// charger's status pin, if the board brings one out, to say "charging".
+constexpr int charger_mv = 4350;
 
 adc_oneshot_unit_handle_t unit = nullptr;
 adc_cali_handle_t calibration = nullptr;
@@ -80,6 +85,13 @@ std::string report() {
   snprintf(text, sizeof text, "Battery: %d.%02d V, about %d%% if the knob is not on USB power.", mv / 1000, mv % 1000 / 10,
            std::clamp((mv - flat_mv) * 100 / (full_mv - flat_mv), 0, 100));
   return text;
+}
+
+std::string power() {
+  const int mv = millivolts();
+  if (mv == 0) return "Not known";
+  if (mv > charger_mv) return "USB power";
+  return "Battery " + std::to_string(std::clamp((mv - flat_mv) * 100 / (full_mv - flat_mv), 0, 100)) + "%";
 }
 
 }  // namespace battery

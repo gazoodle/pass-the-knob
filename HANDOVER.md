@@ -7,7 +7,7 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob runs Knob OS 0.11.5, a development build, on the owner's home network, with
+The knob runs Knob OS 0.11.8, a development build, on the owner's home network, with
 `console.pack`, `games/tictactoe.pack` and `games/yule.pack` on its card. 0.10.0 went on over
 USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
 a code.
@@ -60,6 +60,24 @@ said so and kept 0.11.3, and the second push worked. The owner found 0.11.4 bett
 not tied to the dial's clicks, and put that in `BACKLOG.md` to move on.
 0.11.5 and rebuilt packs went on the same day: a red heart drawn in the maker's line on the
 knob's About page, and the line reworded to "Made with [heart] by @gazoodle" everywhere.
+
+0.11.6 went onto the knob on 2026-12-13, uncommitted. The owner found the two About pages disagreeing and the
+browser's badly laid out. The firmware now makes the words once and both show them, the
+battery reads "USB power" above 4.35 V, and `tools/look` photographs the firmware's pages for
+a usual, a longest and a bare knob. Only the top of the settings page is in its pictures.
+0.11.6 also serves the card's files at `/card` in a development build (`os/main/files.cpp`).
+The card is 84% full of what it shipped with: videos, music, clock faces and fonts, 420 MB in
+118 files. They were copied to `~/esp/backups/knob-sd-card-2026-12-13/` at about 0.1 MB a
+second; nothing on the card has been deleted, which is the owner's to decide.
+0.11.7 makes file names UTF-8 (`os/sdkconfig.defaults`): three music files with Japanese and
+Chinese names were listed but couldn't be opened.
+0.11.8 raises the TCP send buffer and window from ESP-IDF's 5760 bytes to 65534, lets the
+network stack use the PSRAM, and logs each `/card` download's time on the card and on the
+Wi-Fi. A file now leaves at 1.0 MB a second, up from 0.26: 97 MB took 59 s reading the card and
+36 s sending. The backup is whole, all 118 files at their listed sizes.
+One outage is unexplained: after a download was cut off at 33 MB the knob answered nothing,
+not even a ping by address, for about four minutes. Reading its USB console to see why
+restarted it, so the evidence went. It has not recurred in two later downloads.
 
 ## The knob trial, which is next
 

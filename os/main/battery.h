@@ -13,7 +13,10 @@ void start();
 // charger's voltage, not what is left in the cell.
 int millivolts();
 
-// The same, in a sentence.
+// The same, in a sentence, for the log.
 std::string report();
+
+// Where the knob's power comes from, as the About pages say it: "USB power", "Battery 80%".
+std::string power();
 
 }  // namespace battery

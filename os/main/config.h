@@ -29,12 +29,14 @@ bool forget_everything();
 
 // The settings as JSON, for the page at /config (settings.h) and for whoever came with this
 // key. Everyone is told the firmware's "version" and the "engine"'s, "where" the knob is, its
-// "battery", how many "games" are on the card, the card's size and free space in bytes
-// ("card_bytes", "card_free"), whether it is a "dev" build, and whether they are "allowed" to
+// "power", how many "games" are on the card, the "card" in words and its size and free space in
+// bytes ("card_bytes", "card_free"), whether it is a "dev" build, and whether they are "allowed" to
 // change anything. The About page shows those. Someone who is allowed is also told
 // the "key" to post with, "ssid", "has_password", "home", "brightness", "url", the update's
 // "status", and the "welcome" words with "longest_welcome".
 std::string state(std::string_view key);
+// How much of the card is free, as the About pages say it: "84% free of 499 MB", "No card".
+std::string card();
 // Handles what the page posts, a JSON object. "key" is the key the page came with. To save:
 // "ssid", "password", "url" and "brightness" (a missing one is left as it is). To act: "turn":
 // true turns the screen a quarter, "home": true or false changes the Wi-Fi mode and restarts,

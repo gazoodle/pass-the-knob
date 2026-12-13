@@ -8,6 +8,6 @@
 
 namespace engine {
 
-inline constexpr char version[] = "0.1.2";
+inline constexpr char version[] = "0.1.3";
 
 }  // namespace engine

@@ -85,7 +85,7 @@ class Console {
   virtual Network network() = 0;
   virtual std::string config_link() = 0;  // As Board::config_link(): each call ends the last link.
   virtual void factory_reset() = 0;       // As Board::factory_reset().
-  virtual std::string os_version() = 0;   // As Board::version().
+  virtual About about() = 0;              // As Board::about().
   virtual const std::vector<Choice> &games() = 0;  // The games on the card, in order.
   // The picture in a game's pack (its `art` file), or in the console's own pack for the name
   // "": the whole screen, as Canvas::pixels() takes it. False, with nothing, if it has none.

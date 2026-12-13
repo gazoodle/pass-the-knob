@@ -197,6 +197,16 @@ std::string link() {
   return page + "?k=" + key;
 }
 
+std::string card() {
+  uint64_t total = 0, free = 0;
+  if (esp_vfs_fat_info(board::card_root, &total, &free) != ESP_OK || total == 0) return "No card";
+  // A size as people say it: 120 MB, 0.5 GB.
+  char size[16];
+  if (total >= 500'000'000) snprintf(size, sizeof size, "%.1f GB", total / 1e9);
+  else snprintf(size, sizeof size, "%d MB", static_cast<int>(total / 1'000'000));
+  return std::to_string(free * 100 / total) + "% free of " + size;
+}
+
 std::string state(std::string_view with) {
   const std::string name = wifi::network();
   const std::unique_ptr<cJSON, void (*)(cJSON *)> json(cJSON_CreateObject(), cJSON_Delete);
@@ -205,7 +215,8 @@ std::string state(std::string_view with) {
   // What anyone who can reach the knob may know.
   text("version", esp_app_get_description()->version);
   text("where", wifi::where());
-  text("battery", battery::report());
+  text("power", battery::power());
+  text("card", card());
   text("engine", engine::version);
   cJSON_AddNumberToObject(json.get(), "games", games_on_card());
   uint64_t total = 0, free = 0;

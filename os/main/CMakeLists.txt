@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS main.cpp diag.cpp wifi.cpp config.cpp settings.cpp packs.cpp board.cpp phones.cpp battery.cpp screen.cpp panel_init.c knob.cpp haptic.cpp
+    SRCS main.cpp diag.cpp wifi.cpp config.cpp settings.cpp files.cpp packs.cpp board.cpp phones.cpp battery.cpp screen.cpp panel_init.c knob.cpp haptic.cpp
          ../../engine/canvas.cpp ../../engine/navigator/navigator.cpp ../../engine/navigator/drawing.cpp ../../engine/wasm_game.cpp ../../engine/fonts/font_data.cpp
          ../../engine/third_party/qrcodegen/qrcodegen.c
     INCLUDE_DIRS . ../../engine

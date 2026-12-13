@@ -48,6 +48,13 @@ struct Touch {
 };
 
 // How the knob is reached.
+// What a board says of itself on the About page, already in words.
+struct About {
+  std::string version;  // Its firmware's: "0.11.5", or "0.11.5 (development)".
+  std::string card;     // How much of the card is free: "84% free of 499 MB", "No card".
+  std::string power;    // "USB power", "Battery 80%".
+};
+
 struct Network {
   bool own;               // The knob is its own Wi-Fi. Otherwise it has joined a home network.
   std::string wifi_name;  // The knob's own Wi-Fi, which is open. Empty on a home network: its name
@@ -119,8 +126,9 @@ class Board {
   // link has one all the same, so that a page opened from it still works once one is saved.
   virtual std::string config_link() = 0;
 
-  // The version of the board's own firmware, for the About page: "0.11.2".
-  virtual std::string version() = 0;
+  // What the About page says of the board, in the board's words, so that a page the board
+  // serves to a browser can say the same.
+  virtual About about() = 0;
 
   // Reads `size` bytes of a file on the card, by its path from the card's root, starting
   // `offset` bytes in. It reads fewer only where the file ends first, so `whole` from 0 reads

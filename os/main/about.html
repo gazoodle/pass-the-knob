@@ -56,22 +56,28 @@
         background: var(--card);
         text-align: left;
       }
-      dl div {
+      /* The rows only: the card's bar is a div in a row too. */
+      dl > div {
         display: flex;
         justify-content: space-between;
         gap: 1rem;
         padding: 0.75rem 0;
       }
-      dl div + div {
+      dl > div + div {
         border-top: 1px solid var(--line);
       }
+      /* A name is never broken or squeezed. What it is may wrap, at its words. */
       dt {
+        flex: none;
         color: var(--faint);
+        white-space: nowrap;
       }
       dd {
         margin: 0;
+        min-width: 0;
         font-weight: 600;
         text-align: right;
+        overflow-wrap: break-word;
       }
       /* How full the card is. */
       .bar {
@@ -107,7 +113,7 @@
       <dl>
         <div><dt>Knob OS</dt><dd id="version">&hellip;</dd></div>
         <div><dt>Game engine</dt><dd id="engine">&hellip;</dd></div>
-        <div><dt>Games on the card</dt><dd id="games">&hellip;</dd></div>
+        <div><dt>Games</dt><dd id="games">&hellip;</dd></div>
         <div>
           <dt>Card</dt>
           <dd>
@@ -115,7 +121,7 @@
             <div class="bar" id="bar" hidden><i id="used"></i></div>
           </dd>
         </div>
-        <div><dt>Battery</dt><dd id="battery">&hellip;</dd></div>
+        <div><dt>Power</dt><dd id="power">&hellip;</dd></div>
       </dl>
 
       <p><a href="/">Back to the table</a></p>
@@ -124,23 +130,18 @@
 
     <script>
       const $ = id => document.getElementById(id);
-      // A size as people say it: 120 MB, 0.5 GB.
-      const size = bytes => (bytes >= 5e8 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
-
       fetch('/config/state')
         .then(response => response.json())
         .then(state => {
           $('version').textContent = state.version + (state.dev ? ' (development)' : '');
           $('engine').textContent = state.engine;
           $('games').textContent = state.games;
-          $('battery').textContent = state.battery.replace(/^Battery: /, '');
+          // The knob makes these words, and says the same on its own About page.
+          $('power').textContent = state.power;
+          $('card').textContent = state.card;
           if (state.card_bytes) {
-            const free = Math.round((100 * state.card_free) / state.card_bytes);
-            $('card').textContent = `${free}% free of ${size(state.card_bytes)}`;
-            $('used').style.width = `${100 - free}%`;
+            $('used').style.width = `${100 - (100 * state.card_free) / state.card_bytes}%`;
             $('bar').hidden = false;
-          } else {
-            $('card').textContent = 'No card';
           }
         })
         .catch(error => ($('version').textContent = `The knob didn’t answer: ${error.message}`));

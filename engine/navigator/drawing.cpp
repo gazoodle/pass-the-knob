@@ -239,17 +239,30 @@ void Navigator::draw(Canvas &canvas) {
       break;
     }
     case Page::about: {
-      const size_t games = console_->games().size();
-      canvas.text(title_font, "Pass the Knob", middle, 112, white);
-      canvas.text(body_font, "Knob OS " + console_->os_version() + "\nEngine " + version, middle, 162, white);
-      canvas.text(small_font, games == 1 ? "1 game on the card" : std::to_string(games) + " games on the card", middle, 232, soft);
+      // The same five facts as the page at /about, in the same words. Each row is a name, quietly,
+      // and what it is, with the pair centred.
+      const About about = console_->about();
+      int baseline = 126;
+      const auto row = [&](const std::string &name, const std::string &value) {
+        const int named = Canvas::width(small_font, name), gap = 8, left = middle - (named + gap + Canvas::width(small_font, value)) / 2;
+        canvas.text(small_font, name, left + named / 2, baseline, soft);
+        canvas.text(small_font, value, left + named + gap + Canvas::width(small_font, value) / 2, baseline, white);
+        baseline += 25;
+      };
+      canvas.text(body_font, "Pass the Knob", middle, 88, white);
+      row("Knob OS", about.version);
+      row("Game engine", version);
+      row("Games", std::to_string(console_->games().size()));
+      row("Card", about.card);
+      row("Power", about.power);
+
       // "Made with [a heart] by @gazoodle": the font has no heart, so one is drawn in the gap.
       const std::string before = "Made with", after = "by @gazoodle";
       const int gap = 30, left = middle - (Canvas::width(small_font, before) + gap + Canvas::width(small_font, after)) / 2;
-      canvas.text(small_font, before, left + Canvas::width(small_font, before) / 2, 272, accent);
-      heart(canvas, left + Canvas::width(small_font, before) + gap / 2, 257, rgb(226, 48, 62));
-      canvas.text(small_font, after, left + Canvas::width(small_font, before) + gap + Canvas::width(small_font, after) / 2, 272, accent);
-      canvas.text(small_font, "(c) 2026 GPLv3", middle, 296, accent);
+      canvas.text(small_font, before, left + Canvas::width(small_font, before) / 2, 270, accent);
+      heart(canvas, left + Canvas::width(small_font, before) + gap / 2, 255, rgb(226, 48, 62));
+      canvas.text(small_font, after, left + Canvas::width(small_font, before) + gap + Canvas::width(small_font, after) / 2, 270, accent);
+      canvas.text(small_font, "(c) 2026 GPLv3", middle, 294, accent);
       break;
     }
   }

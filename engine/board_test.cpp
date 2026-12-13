@@ -195,6 +195,9 @@ void the_network_is_told_when_it_changes() {
 
   // The link to the settings carries a key, new each time.
   const std::string first = board.config_link(), second = board.config_link();
+  // It says something of itself for the About page, in each of the three places.
+  const About about = board.about();
+  assert(!about.version.empty() && !about.card.empty() && !about.power.empty());
   assert(first != second);
   assert(first.rfind(network.address + "/config?k=", 0) == 0);
 }

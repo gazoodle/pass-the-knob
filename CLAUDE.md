@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.11.5 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.11.8 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -78,6 +78,10 @@ fetches into `os/managed_components/`:
 `tools/screens <folder>` draws each of the navigator's pages and each of the games' dial screens
 into the folder as a `.bmp` picture, so the screens can be looked at without a knob.
 
+`tools/look <folder>` photographs the firmware's own pages (`os/main/*.html`) on a phone and on
+a computer, for a usual knob and for the longest and oddest answers a knob can give. With
+`KNOB=http://pass-the-knob.local` it photographs a knob's pages with its own data.
+
 `tools/pack <game>` makes `build/packs/<game>.pack`, and `tools/pack console` the console's
 pages. An `art.png` in the game's folder, or in `web/` for the console, becomes the pack's
 picture (`tools/art`). `tools/sim` then runs the engine and those packs on this computer: the knob's screen is
@@ -118,6 +122,15 @@ stops without it). Join it and upload at http://192.168.4.1/, or
 must keep that update page, or the next change needs the plug turned over and
 `idf.py -p /dev/cu.usbserial-<n> -b 460800 flash`. A firmware that fails before its update page
 is up is rolled back at the next boot.
+
+A development build lists the card's files at `/card`, a line each with its size, and
+`/card/<path>` is that file. The card as it was on 2026-12-13, with the 420 MB of demo files
+it shipped with, is backed up outside the repository in `~/esp/backups/knob-sd-card-2026-12-13/`.
+
+From this computer, look the knob up with IPv4 only (`curl -4`), or use its address: a plain
+lookup of `pass-the-knob.local` also asks for an IPv6 address, which the knob hasn't, and the
+Mac waits five seconds for it every time. Opening the knob's USB port to read its console
+restarts the knob.
 
 The knob's flash as it was before the OS first went on (the Yule game with its three fixes) is
 backed up outside the repository in `~/esp/backups/knob-s3-yule-2026-12-12.bin`; restore it
@@ -286,7 +299,21 @@ with `esptool.py write_flash 0 <that file>`.
   the engine's versions (`engine/version.h`), the games on the card, the card's free space and
   the battery, and can be skinned as the settings page can. The knob's own About page is the
   last of its round (owner, 2026-12-13), after the factory reset and there only when they are:
-  the two versions, the number of games and the maker's line, with a red heart drawn in it.
+  the same five facts as `/about` and the maker's line, with a red heart drawn in it.
+- **Push to the development knob without asking** (owner, 2026-12-13): while the knob runs a
+  development build, `tools/push` a firmware or a pack whenever the work needs it. Commits and
+  anything else that leaves the machine are still asked for. Why: asking before every push
+  slowed the work, and each was approved anyway.
+- **A page is not done until its pictures have been looked at** (owner, 2026-12-13): every
+  case from `tools/look` at both widths for a firmware page, `tools/screens` for the knob's
+  screen, and after a push the knob's own page with its own data. A new field or a new page
+  adds its longest and its missing value to the cases in `tools/look`. Why: the About page
+  went to the knob with a label broken in two, an empty bar and a diagnostic sentence for the
+  battery, because it had been checked once against made-up data that was all short.
+- **A fact shown in two places is put into words once** (owner, 2026-12-13). The firmware makes
+  the About page's words (`engine::About`, `config::card()`, `battery::power()`), and the
+  knob's screen and the browser both show them. Why: the two About pages were built
+  separately and disagreed.
 - **The knob's own Wi-Fi takes twelve phones** (owner, 2026-12-13), as many as the table seats.
   The chip allows 15. The web server's sockets are the tighter limit (`BACKLOG.md`).
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
@@ -295,6 +322,22 @@ with `esptool.py write_flash 0 <that file>`.
 - **Track the Colossal Cave artwork, including its full-resolution masters and previews**
   (owner, 2026-12-13). Start knob integration from the
   [artwork handover](games/colossal-cave/README.md).
+- **Releases** (owner, 2026-12-13; the design is still being settled, so nothing is built):
+  - The repository goes public, and a knob looks for updates in its GitHub releases.
+  - A game pack updates without a new firmware. The OS and the engine are one firmware build.
+  - Nothing is signed, neither firmware nor packs. Why: there is nobody to protect against
+    that HTTPS to GitHub and the WebAssembly sandbox don't already cover.
+  - Versions are dated as Casa Mia's are: a release is `2026.12.1` (year, month, the release
+    within the month) and a build between releases is `2026.12.1-b<n>`. Releasing strips the
+    `-b<n>`.
+  - A knob that never joins a home network gets no updates, and its page says so.
+  - The home network's password is typed over the knob's open Wi-Fi, and that is accepted.
+    Why: the exposure is a minute per knob, and anyone that worried can build their own.
+  - The owner's private games go on from a file, not from a second release address.
+  - No browser flasher yet. Updating must need no downloaded tool, with short instructions
+    that work on a Mac, Windows and Linux.
+  - Christmas 2026 presents: flash the release build, then give each knob its own welcome
+    and any private games. The personal welcome matters most.
 - **Order:** build the OS and engine against two target games, Would I Lie to Yule and
   Colossal Cave, then add games. The prototype's three fixes (going back, the unready warning,
   rejoining by name) were tried on the knob by the owner and work (confirmed 2026-12-12), so

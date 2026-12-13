@@ -19,6 +19,15 @@ CONFIG_HTTPD_WS_SUPPORT=y
 # Ten phones, each holding a WebSocket open, and page loads beside them. The prototype ran out
 # at ESP-IDF's ten, and then refused every connection.
 CONFIG_LWIP_MAX_SOCKETS=16
+# How much a connection may have on its way before it waits to be answered. ESP-IDF's 5760
+# bytes is four packets, and a file left the knob at a quarter of a megabyte a second
+# (measured 2026-12-13). The mailbox must hold a window's worth of packets. The memory is only
+# used by a connection that is sending or being sent a lot, and may come from the PSRAM.
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=65534
+CONFIG_LWIP_TCP_WND_DEFAULT=65534
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=64
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 # The main task starts the board, then hands over to the engine's thread (main.cpp).
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 # Games are WebAssembly modules, run by WAMR's plain interpreter. The host tests build the same
@@ -44,6 +53,9 @@ CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=y
 CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT=y
 # Long file names on the card. Without them "index.html" can't be opened: it is not an 8.3 name.
 CONFIG_FATFS_LFN_HEAP=y
+# File names are UTF-8. With ESP-IDF's Western code page a file whose name has other letters
+# is listed but can't be opened: three of the music files the card shipped with (2026-12-13).
+CONFIG_FATFS_API_ENCODING_UTF_8=y
 # If the engine's task hangs for this long the knob restarts (board.cpp feeds the watchdog).
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
