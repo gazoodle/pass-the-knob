@@ -7,41 +7,30 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob still runs Knob OS 0.8.1, flashed over USB on 2026-12-13, on the owner's home
-network. Everything below was built and checked on the computer. None of it has been on the
-knob.
+The knob runs Knob OS 0.10.1, a development build, on the owner's home network, with
+`console.pack`, `games/tictactoe.pack` and `games/yule.pack` on its card. 0.10.0 went on over
+USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
+a code.
 
-- The engine has the table, reads packs, runs a game's module in WAMR, and the navigator has a
-  page for each game on the card. `tools/test` passes.
-- Yule is a module (`games/yule/main.cpp`) and a pack. Its dial screens were ported from the
-  prototype's `firmware/yule.h` and looked at with `tools/screens`. Its phone page is the
-  prototype's with only `src/api.js` changed, and its built stylesheet is byte for byte the one
-  the page built before that change.
-- A whole evening was played in `tools/sim` on 2026-12-13 with three browser phones and the
-  real packs: joining on the console's page, the phones following to Yule's page, the briefing
-  with both parts, a nudge from a player and from the quizmaster, a reload that kept its seat,
-  the stories, the vote, the reveal, the final scores, and leaving for the menu. No page
-  reported an error.
-- The navigator's round now has one page for the games, and a tap opens them: a page for each
-  game with its picture, name, description and the table's size. A hold goes back. The knob
-  objects before a game starts if the table is the wrong size for it, and plays it on a second
-  tap. Eight or more games are marked by a ring. Checked in the tests, in `tools/screens`, and
-  in `tools/sim` with the real packs, where a script played the knob.
-- Tic-tac-toe (`games/tictactoe/`) is the second game: played on the knob, against the knob.
-- No painting exists yet. Every picture on show is the engine's placeholder. `tools/art` was
-  tried on a made-up painting, which came out right behind tic-tac-toe's page in the sim.
-- Knob OS 0.10.0 builds (`os/build/knob-os.bin`, 1.49 MB). It is a development build.
+Shown on the knob so far, from its log: the engine starts on its thread, the card is listed,
+packs are fetched and put in place, both games are accepted, the console's pages are served
+from its pack, and an update over Wi-Fi restarts into the new firmware.
+
+Nobody has yet touched the knob with 0.10.1 on it. Nothing below has been seen there: the
+games level, a hold, tic-tac-toe, Yule, or any phone on a page.
+
+- The first fault the knob found was in `engine/pack.h`: on a 32-bit chip, stepping past an
+  entry of no length (a folder in the tar) went 4 GB down the pack, so every game was left
+  out. This computer's `size_t` is 64 bits, so no host test can show it. Arithmetic on
+  `size_t` that subtracts is the thing to look for when the knob disagrees with the tests.
+- No painting exists yet. Every picture on show is the engine's placeholder.
 
 ## The knob trial, which is next
 
-1. Put 0.10.0 on the knob. Over USB from `os/`: `idf.py -p /dev/cu.usbmodem<n> flash monitor`.
-   Or without USB, one last scan of the settings code, as `CLAUDE.md` says. After that,
-   `tools/push firmware` needs no scan.
-2. `tools/pack` and `tools/push` for each of `console`, `tictactoe` and `yule`.
-   `/log` says when each is in place. Yule's pack needs `games/yule/web/.env.local` for the
-   host's greeting. This session wrote that file from the prototype's page.
-3. Play tic-tac-toe first: it needs no phones, so it tries WAMR, the card and the touch
-   screen with nothing else in the way. Then play Yule with real phones.
+1. Twist to the games, tap, and play tic-tac-toe: it needs no phones, so it tries WAMR and
+   the touch screen with nothing else in the way. Hold to leave it, and hold to go back up.
+2. Play Yule with real phones.
+3. Read `/log` afterwards, whatever happened.
 
 What only the knob can show, in the order it would fail:
 

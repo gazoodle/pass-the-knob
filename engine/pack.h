@@ -32,7 +32,7 @@ class Pack {
   bool open(const Reader &read) {
     files_.clear();
     uint8_t header[block];
-    for (uint64_t at = 0; read(at, block, header); at += block) {
+    for (uint64_t at = 0; read(at, block, header);) {
       if (header[0] == 0) return true;  // The archive ends with empty blocks.
       if (std::memcmp(header + 257, "ustar", 5) != 0) break;
 
@@ -50,7 +50,9 @@ class Pack {
         if (name.compare(0, 2, "./") == 0) name.erase(0, 2);
         files_[name] = {at, size};
       }
-      at += (size + block - 1) / block * block - block;  // The loop adds the last block.
+      // On to the next header, past the file's bytes in whole blocks. Nothing is subtracted
+      // here: on the knob size_t is 32 bits, and a file of no length once took this 4 GB on.
+      at += (static_cast<uint64_t>(size) + block - 1) / block * block;
     }
     // It ran out, or ran into something that isn't a header, before the empty blocks at its end.
     files_.clear();
