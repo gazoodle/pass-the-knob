@@ -28,7 +28,7 @@ struct Knob {
     board.net = {false, "", "http://10.0.0.7", 0, true};
     board.files["games/tictactoe.pack"] = make_pack({{"title", bytes_of("Tic-tac-toe\n")}, {"players", bytes_of("0\n")}, {"game.wasm", module}});
     engine = std::make_unique<Engine>(board, navigator);
-    board.turn(1);
+    board.turn(1), board.turn(1);  // From the welcome, past the page's code, to the games.
     board.tap(180, 180);
     board.tap(180, 180);
     assert(board.serving == "games/tictactoe.pack" && said("A new game, and you go first"));

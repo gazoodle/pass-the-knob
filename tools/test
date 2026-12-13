@@ -15,7 +15,7 @@ tools/wasm engine/testdata/probe.cpp "$out/probe.wasm"
 tools/wasm games/yule/main.cpp "$out/yule.wasm"
 tools/wasm games/tictactoe/main.cpp "$out/tictactoe.wasm"
 
-for test in games/yule/game games/tictactoe/game engine/board engine/gestures engine/canvas engine/pack engine/table engine/navigator engine/games_level engine/engine games/yule/yule games/tictactoe/tictactoe; do
+for test in games/yule/game games/tictactoe/game engine/board engine/gestures engine/canvas engine/pack engine/table engine/navigator engine/games_level engine/modes engine/engine games/yule/yule games/tictactoe/tictactoe; do
   c++ $flags "${test}_test.cpp" $engine -o "$out/$(basename "$test")-test"
   "$out/$(basename "$test")-test" "$out"
 done

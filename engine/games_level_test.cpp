@@ -17,12 +17,12 @@ void the_games_open_from_their_page_and_a_hold_goes_back() {
 
   // A twist moves between the games and never out of them.
   knob.board->turn(-1);
-  assert(knob.navigator.page() == Page::game && knob.board->shown == 3);
+  assert(knob.navigator.page() == Page::game && knob.board->shown == 4);
   knob.board->turn(1);
-  assert(knob.logged("Showing Beta's page, because the knob was turned") && knob.board->shown == 4);
+  assert(knob.logged("Showing Beta's page, because the knob was turned") && knob.board->shown == 5);
   knob.fits_the_round_screen();
   knob.board->turn(1);
-  assert(knob.navigator.page() == Page::game && knob.board->shown == 4);
+  assert(knob.navigator.page() == Page::game && knob.board->shown == 5);
 
   // A hold goes back up to the round, where a twist moves on, and the games open where they were left.
   knob.hold();
@@ -49,7 +49,7 @@ void the_games_follow_the_card() {
   knob.board->put("games/aardvark.pack", game_pack("Aardvark"));
   assert(knob.navigator.page() == Page::game);
   knob.board->turn(1);
-  assert(knob.board->shown == 5);  // Beta is still the last: the twist drew nothing.
+  assert(knob.board->shown == 6);  // Beta is still the last: the twist drew nothing.
   knob.board->turn(-1);
   assert(knob.board->logged.back() == "Showing Alpha's page, because the knob was turned");
 }

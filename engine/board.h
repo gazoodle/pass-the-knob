@@ -91,6 +91,12 @@ class Events {
   virtual void card_changed(std::string_view path) = 0;
 };
 
+// Where the welcome the knob was given is kept on the card: its words, at most
+// `longest_welcome` bytes of UTF-8, and its picture, a whole screen as Canvas::pixels() takes
+// it. The board writes them from its settings page, and the engine reads them.
+inline constexpr char welcome_words_path[] = "welcome/words", welcome_art_path[] = "welcome/art";
+inline constexpr size_t longest_welcome = 100;  // The most the screen has room for.
+
 class Board {
  public:
   virtual ~Board() = default;

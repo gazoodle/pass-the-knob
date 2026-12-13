@@ -6,12 +6,17 @@
 // the firmware, until the navigator asks for a game from the card. That one runs until it
 // quits or fails, and then the navigator is running again, where it left off.
 //
-// The card holds a pack for each game (pack.h, storage/README.md) in games/, and the console's
-// own pages in console.pack.
+// The card holds a pack for each game (pack.h, storage/README.md) in games/, the console's
+// own pages in console.pack, and the welcome the knob was given in welcome/.
+//
+// The table empties by itself once no phone has had a page open for ten minutes, so that
+// people who have gone home stop counting, and the knob is back where it started. It never
+// empties under a game from the card: the time starts again when that game ends.
 #pragma once
 #include <algorithm>
 #include <cstdio>
 #include <memory>
+#include <utility>
 #include "board.h"
 #include "game.h"
 #include "pack.h"
@@ -45,15 +50,30 @@ class Engine : public Events, private Console {
   void joined(int phone) override { table_.joined(phone); }
   void said(int phone, std::string_view message) override {
     table_.said(phone, message, game());
+    phones_changed();  // It may have said hello, which is when it starts to count.
     settle();
   }
-  void gone(int phone) override { table_.gone(phone); }
+  void gone(int phone) override {
+    table_.gone(phone);
+    phones_changed();
+    settle();
+  }
   void network_changed() override {
     navigator_.network_changed();
     settle();
   }
+  // The board has one wake, which the engine shares between the game and the table.
   void woke() override {
-    game().woke();
+    const uint64_t now = board_.now();
+    if (empty_at_ <= now) {
+      empty_at_ = Board::never;
+      empty_table();
+    }
+    if (game_wake_ <= now) {
+      game_wake_ = Board::never;
+      game().woke();
+    }
+    arm();
     settle();
   }
   void card_changed(std::string_view path) override {
@@ -69,6 +89,7 @@ class Engine : public Events, private Console {
 
  private:
   static constexpr char own_pages[] = "console.pack";
+  static constexpr uint64_t empty_after_ms = 10 * 60 * 1000;
   static std::string pack_path(const std::string &name) { return "games/" + name + ".pack"; }
 
   Game &game() { return loaded_ ? *loaded_ : navigator_; }
@@ -78,7 +99,10 @@ class Engine : public Events, private Console {
   void click(Click click) override { board_.click(click); }
   void log(std::string_view sentence) override { board_.log(sentence); }
   uint64_t now() override { return board_.now(); }
-  void wake_at(uint64_t time) override { board_.wake_at(time); }
+  void wake_at(uint64_t time) override {
+    game_wake_ = time;
+    arm();
+  }
   uint32_t random() override { return board_.random(); }
   int seats() override { return table_.seats(); }
   std::string seat_name(int seat) override { return table_.name(seat); }
@@ -110,6 +134,22 @@ class Engine : public Events, private Console {
     into.clear();
     return false;
   }
+  std::string welcome_words() override {
+    std::vector<uint8_t> bytes;
+    if (!board_.read(welcome_words_path, 0, longest_welcome, bytes)) return "";
+    std::string words = trimmed(std::string(bytes.begin(), bytes.end()));
+    std::replace(words.begin(), words.end(), '\n', ' ');
+    return words;
+  }
+  bool welcome_picture(std::vector<uint8_t> &into) override {
+    // One byte more than a picture, to see whether there is more. An empty file is how the
+    // picture is taken away again.
+    if (board_.read(welcome_art_path, 0, picture_bytes + 1, into) && into.size() == picture_bytes) return true;
+    if (!into.empty()) board_.log(std::string("The picture in ") + welcome_art_path + " is not a whole screen, and is left out");
+    into.clear();
+    return false;
+  }
+  int phones() override { return table_.phones(); }
   void play(const Choice &game) override { next_ = game; }
   const std::string &fault() override { return fault_; }
 
@@ -129,7 +169,8 @@ class Engine : public Events, private Console {
     if (loaded_) {
       board_.log(playing_.title + " has ended");
       loaded_.reset();
-      board_.wake_at(Board::never);  // Its wake is not the navigator's.
+      game_wake_ = Board::never;  // Its wake is not the navigator's.
+      arm();
     }
     leaving_ = false;
     const Choice game = std::move(next_);
@@ -139,6 +180,42 @@ class Engine : public Events, private Console {
 
     table_.page("");
     board_.serve(own_pages);
+    // The table may have changed while the game ran, and the phones were told only the game's.
+    count_down();
+    navigator_.table_changed();
+  }
+
+  void arm() { board_.wake_at(std::min(game_wake_, empty_at_)); }
+
+  // Starts the ten minutes after which the table empties, if nobody has a page open.
+  void count_down() {
+    if (table_.phones() > 0 || table_.seats() == 0) return;
+    empty_at_ = board_.now() + empty_after_ms;
+    arm();
+  }
+
+  void empty_table() {
+    if (loaded_ || table_.seats() == 0) return;  // A game's end starts the time again.
+    board_.log("The table is emptied: nobody has had a page open for ten minutes");
+    table_.empty();
+    navigator_.table_changed();
+  }
+
+  // The phones with a page open may have changed in number (table.h says which count). The
+  // table's ten minutes stop while there is one and start when the last goes. Only the
+  // navigator hears of phones: a game from the card is told of seats.
+  void phones_changed() {
+    const int phones = table_.phones();
+    if (std::exchange(phones_, phones) == phones) return;
+    empty_at_ = Board::never;
+    count_down();
+    arm();
+    if (!loaded_) navigator_.table_changed();
+  }
+
+  static std::string trimmed(std::string text) {
+    text.erase(text.find_last_not_of(" \r\n") + 1);
+    return text;
   }
 
   // Loads a game from its pack and starts it. False, with fault() saying why, if it can't be.
@@ -211,9 +288,7 @@ class Engine : public Events, private Console {
     std::vector<uint8_t> bytes;
     const Pack::File *file = pack.find(name);
     if (!file || !board_.read(pack_path(game), file->offset, std::min(file->size, longest), bytes)) return "";
-    std::string text(bytes.begin(), bytes.end());
-    text.erase(text.find_last_not_of(" \r\n") + 1);
-    return text;
+    return trimmed(std::string(bytes.begin(), bytes.end()));
   }
 
   Board &board_;
@@ -231,6 +306,10 @@ class Engine : public Events, private Console {
   std::unique_ptr<Frame> frame_ = std::make_unique<Frame>();
   Canvas canvas_{*frame_};
   bool stale_ = false;
+
+  uint64_t game_wake_ = Board::never;  // The wake the game asked for.
+  uint64_t empty_at_ = Board::never;   // When the table empties, if no phone comes first.
+  int phones_ = 0;                     // Table::phones() when it was last looked at.
 };
 
 }  // namespace engine

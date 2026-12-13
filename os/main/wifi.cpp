@@ -20,8 +20,8 @@ namespace {
 const char *const tag = "wifi";
 constexpr char own_name_text[] = "Pass the Knob";
 constexpr char host_name[] = "pass-the-knob";
-// The chip's limit for an access point.
-constexpr int most_phones = 10;
+// As many as the table seats (engine/table.h). The chip's limit for an access point is 15.
+constexpr int most_phones = 12;
 constexpr TickType_t join_deadline = pdMS_TO_TICKS(20000);
 constexpr char settings_namespace[] = "wifi";
 

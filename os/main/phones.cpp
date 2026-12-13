@@ -15,7 +15,7 @@
 #include "diag.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
-#include "config.h"
+#include "settings.h"
 #include "wifi.h"
 
 namespace phones {
@@ -145,47 +145,20 @@ const char *type_of(const std::string &path) {
   return "application/octet-stream";
 }
 
-// Sends a file from the web folder of the pack being served.
-// ponytail: the path is used as it comes, so a name with a space or an accent (%20 in the URL)
-// isn't found. Decode it when a page needs one.
-esp_err_t file_handler(httpd_req_t *req) {
-  std::string path(req->uri);
-  path.resize(std::min(path.find('?'), path.size()));
-  const bool home = path == "/";
-  if (home) path = "/index.html";
-
-  // A browser would otherwise hold its connection open, and there are only so many.
-  httpd_resp_set_hdr(req, "Connection", "close");
-
-  // The file as the pack keeps it: compressed, if it has it so, which the phone is told.
-  // ponytail: a pack that arrives while a page is being sent waits for the page on the engine's
-  // task. A phone that takes more than ten seconds over it would bring the watchdog. Give each
-  // pack a new file name and delete the old one later, if that is ever seen.
-  const std::lock_guard<std::mutex> sending(card_lock);
-  std::string from;
-  engine::Pack::File entry{};
-  bool found = false, compressed = false;
-  {
-    const std::lock_guard<std::mutex> guard(pages_lock);
-    from = pages_path;
-    for (const char *ending : {".gz", ""}) {
-      const engine::Pack::File *file = found ? nullptr : pages.find("web" + path + ending);
-      if (!file) continue;
-      entry = *file;
-      found = true;
-      compressed = ending[0] != 0;
-    }
+// Where web/<path> is in a pack: as it is, or compressed, which the phone is then told.
+bool find_page(const engine::Pack &pack, const std::string &path, engine::Pack::File &entry, bool &compressed) {
+  for (const char *ending : {".gz", ""}) {
+    const engine::Pack::File *file = pack.find("web" + path + ending);
+    if (!file) continue;
+    entry = *file;
+    compressed = ending[0] != 0;
+    return true;
   }
-  if (!found) {
-    if (!home) {
-      ESP_LOGW(tag, "No %s in the pack being served", path.c_str());
-      return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not in the pack");
-    }
-    const std::string page = own_page();
-    httpd_resp_set_type(req, "text/html");
-    return httpd_resp_send(req, page.data(), page.size());
-  }
+  return false;
+}
 
+// Sends a file out of a pack as the answer to a request. Called with card_lock held.
+esp_err_t send_entry(httpd_req_t *req, const std::string &from, const engine::Pack::File &entry, bool compressed, const std::string &path) {
   const File file(fopen(from.c_str(), "rb"), fclose);
   if (!file || fseek(file.get(), static_cast<long>(entry.offset), SEEK_SET) != 0) {
     ESP_LOGE(tag, "Couldn't open %s to send %s", from.c_str(), path.c_str());
@@ -196,7 +169,7 @@ esp_err_t file_handler(httpd_req_t *req) {
   if (compressed) httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
   // A page's own files have a name that changes when they do, so a phone keeps them and is
   // sent them once. The page itself is asked for every time, as it is what names them.
-  httpd_resp_set_hdr(req, "Cache-Control", path.rfind("/assets/", 0) == 0 ? "max-age=31536000, immutable" : "no-cache");
+  httpd_resp_set_hdr(req, "Cache-Control", path.find("/assets/") != std::string::npos ? "max-age=31536000, immutable" : "no-cache");
 
   static char chunk[4096];  // The server handles one request at a time.
   for (size_t left = entry.size; left > 0;) {
@@ -210,41 +183,45 @@ esp_err_t file_handler(httpd_req_t *req) {
   return httpd_resp_send_chunk(req, nullptr, 0);
 }
 
+// Sends a file from the web folder of the pack being served.
+// ponytail: the path is used as it comes, so a name with a space or an accent (%20 in the URL)
+// isn't found. Decode it when a page needs one.
+esp_err_t file_handler(httpd_req_t *req) {
+  std::string path(req->uri);
+  path.resize(std::min(path.find('?'), path.size()));
+  const bool home = path == "/";
+  if (home) path = "/index.html";
+
+  // A browser would otherwise hold its connection open, and there are only so many.
+  httpd_resp_set_hdr(req, "Connection", "close");
+
+  // ponytail: a pack that arrives while a page is being sent waits for the page on the engine's
+  // task. A phone that takes more than ten seconds over it would bring the watchdog. Give each
+  // pack a new file name and delete the old one later, if that is ever seen.
+  const std::lock_guard<std::mutex> sending(card_lock);
+  std::string from;
+  engine::Pack::File entry{};
+  bool found, compressed = false;
+  {
+    const std::lock_guard<std::mutex> guard(pages_lock);
+    from = pages_path;
+    found = find_page(pages, path, entry, compressed);
+  }
+  if (found) return send_entry(req, from, entry, compressed, path);
+  if (!home) {
+    ESP_LOGW(tag, "No %s in the pack being served", path.c_str());
+    return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not in the pack");
+  }
+  const std::string page = own_page();
+  httpd_resp_set_type(req, "text/html");
+  return httpd_resp_send(req, page.data(), page.size());
+}
+
 esp_err_t log_handler(httpd_req_t *req) {
   const std::string report = diag::report();
   httpd_resp_set_hdr(req, "Connection", "close");
   httpd_resp_set_type(req, "text/plain");
   return httpd_resp_send(req, report.data(), report.size());
-}
-
-esp_err_t config_page(httpd_req_t *req) {
-  // The key, if the address has one: /config?k=...
-  char query[64] = "", key[32] = "";
-  if (httpd_req_get_url_query_str(req, query, sizeof query) == ESP_OK) httpd_query_key_value(query, "k", key, sizeof key);
-
-  const std::string page = config::page(key);
-  httpd_resp_set_hdr(req, "Connection", "close");
-  httpd_resp_set_type(req, "text/html");
-  return httpd_resp_send(req, page.data(), page.size());
-}
-
-esp_err_t config_post(httpd_req_t *req) {
-  constexpr size_t longest = 1024;
-  if (req->content_len > longest) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Too long");
-  std::string body(req->content_len, '\0');
-  for (size_t have = 0; have < body.size();) {
-    const int got = httpd_req_recv(req, body.data() + have, body.size() - have);
-    if (got == HTTPD_SOCK_ERR_TIMEOUT) continue;
-    if (got <= 0) return ESP_FAIL;
-    have += got;
-  }
-
-  bool accepted;
-  const std::string answer = config::post(body, accepted);
-  httpd_resp_set_hdr(req, "Connection", "close");
-  httpd_resp_set_type(req, "text/plain");
-  if (!accepted) httpd_resp_set_status(req, "409 Conflict");
-  return httpd_resp_send(req, answer.data(), answer.size());
 }
 
 void start_server() {
@@ -253,6 +230,14 @@ void start_server() {
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
+  config.max_uri_handlers = 12;  // Eight are registered: three here and five by settings.
+  // A phone that went out of range or flat never closes its connection, and would count as
+  // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
+  // keepalive closes it within a minute.
+  config.keep_alive_enable = true;
+  config.keep_alive_idle = 30;
+  config.keep_alive_interval = 10;
+  config.keep_alive_count = 3;
   ESP_ERROR_CHECK(httpd_start(&server, &config));
 
   httpd_uri_t socket{};
@@ -269,17 +254,7 @@ void start_server() {
   log.handler = log_handler;
   ESP_ERROR_CHECK(httpd_register_uri_handler(server, &log));
 
-  httpd_uri_t config_get{};
-  config_get.uri = "/config";
-  config_get.method = HTTP_GET;
-  config_get.handler = config_page;
-  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &config_get));
-
-  httpd_uri_t config_send{};
-  config_send.uri = "/config";
-  config_send.method = HTTP_POST;
-  config_send.handler = config_post;
-  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &config_send));
+  settings::serve(server);  // Before the pages, whose pattern would take its addresses.
 
   httpd_uri_t files{};
   files.uri = "/*";
@@ -312,6 +287,25 @@ void deliver(void *arg) {
 }
 
 }  // namespace
+
+bool send_page(httpd_req_t *req, const std::string &pack, const std::string &path, esp_err_t &sent) {
+  const std::string from = std::string(board::card_root) + "/" + pack;
+  const std::lock_guard<std::mutex> sending(card_lock);
+
+  // The pack is opened each time: it is asked for rarely, and may have been replaced.
+  engine::Pack opened;
+  engine::Pack::File entry{};
+  bool compressed = false;
+  {
+    const File file(fopen(from.c_str(), "rb"), fclose);
+    if (!file || !opened.open([&](uint64_t offset, size_t size, uint8_t *into) { return read_at(file.get(), offset, size, into); })) return false;
+  }
+  if (!find_page(opened, path, entry, compressed)) return false;
+
+  httpd_resp_set_hdr(req, "Connection", "close");
+  sent = send_entry(req, from, entry, compressed, path);
+  return true;
+}
 
 void start() {
   wifi::start();

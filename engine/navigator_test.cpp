@@ -99,10 +99,10 @@ void the_settings_link_is_asked_for_on_reaching_its_page() {
 
 void on_a_home_network_there_is_the_page_then_the_settings() {
   Knob knob(at_home);
+  assert(knob.navigator.page() == Page::welcome);
+  knob.board->turn(1);
   assert(knob.navigator.page() == Page::page && knob.navigator.code() == "http://10.0.0.7/");
   knob.fits_the_round_screen();
-  knob.board->turn(-1);
-  assert(knob.navigator.page() == Page::page);
 
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::directory);
@@ -142,7 +142,7 @@ void the_pages_follow_the_network() {
 // A knob on its factory reset page, which is the last.
 struct AtReset : Knob {
   AtReset() : Knob(at_home) {
-    for (int twist = 0; twist < 3; ++twist) board->turn(1);
+    for (int twist = 0; twist < 4; ++twist) board->turn(1);
     assert(navigator.page() == Page::reset);
   }
   // Does one thing, and says whether the screen changed.
@@ -212,7 +212,7 @@ void the_factory_reset_page_is_left_alone_until_it_is_tapped() {
   knob.board->touch(Gesture::moving, {300, 180}, {200, 180});
   knob.board->touch(Gesture::west, {300, 180}, {60, 180});
   knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
-  assert(knob.board->shown == 4);
+  assert(knob.board->shown == 5);
   knob.board->turn(-1);
   assert(knob.navigator.page() == Page::settings);
 

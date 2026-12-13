@@ -24,10 +24,14 @@ engine::Board &start(i2c_master_bus_handle_t bus);
 void phone_joined(int phone);
 void phone_said(int phone, std::unique_ptr<std::string> message);
 void phone_gone(int phone);
-// Where a fetched pack is written before it takes its place on the card.
-inline constexpr char arrival[] = "/sd/fetching.tmp";
-// A pack has been fetched to `arrival`. It becomes the file at this path from the card's
-// root, replacing what was there, and the engine is told. From any task: it queues the event.
+// Where a file for this path on the card, from the card's root, is written before it takes
+// its place: beside it, so that two arriving at once are kept apart.
+std::string arrival(const std::string &path);
+// A file has been written to arrival(path). It becomes the file at the path, replacing what
+// was there, and the engine is told. From any task: it queues the event.
 void card_arrived(const std::string &path);
+// Writes a small file to the card, at a path from its root, in the same way. False, with
+// nothing changed, if the card couldn't be written to.
+bool put(const std::string &path, std::string_view bytes);
 
 }  // namespace board

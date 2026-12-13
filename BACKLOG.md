@@ -53,8 +53,6 @@ The console and Yule, recorded on 2026-12-13.
 
 The games level, recorded on 2026-12-13.
 
-- **The table can't be cleared.** Seats are never given up, so people who have gone home still
-  count, and the knob's objection to a game counts them. Only a restart empties the table.
 - **`state/` is not built.** A game can't keep anything on the card yet. When the first one
   needs to (Colossal Cave's saved games, most likely), it goes in `state/` and the factory
   reset deletes that folder (`CLAUDE.md`).
@@ -72,3 +70,31 @@ The games level, recorded on 2026-12-13.
 - **`engine/navigator.cpp` is close to 400 lines**, where a file gets a warning, and
   `engine/navigator_test.cpp` is 466, past it. The drawing and the games level's tests are the
   parts to split off.
+
+Asked for by the owner, 2026-12-13.
+
+- **A game can be added from a file.** Someone is emailed a `.pack`, saves it on their phone,
+  and adds it to their knob from the settings page with a file picker, which uploads it. It
+  needs the settings key, as fetching a pack does. The knob already checks a fetched pack's
+  shape, and the upload goes through the same check.
+
+The usage modes, recorded on 2026-12-13.
+
+- **`os/main/board.cpp` is 414 lines**, past the 400 where a file gets a warning. Its card
+  half (reading, listing, arrivals) is the part to split off.
+
+The big screen, recorded on 2026-12-13.
+
+- **The joining codes on the big screen** (owner: not in the first version). It would speed
+  joining up, and works against passing the knob round.
+- **A game can't ask whether a big screen is there.** Colossal Cave will want to, to choose
+  where its picture goes. Add the call and the event to the games' contract with that game.
+- **The web server's sockets limit the table before the Wi-Fi does**: 16 in all and 13 for
+  the server, one held by each phone or big screen and one more for a moment by each page
+  load. Twelve players and a big screen leave none spare. Nobody has yet tried more than three
+  phones on the knob: see what ten do before changing it.
+- **Sound through a Bluetooth speaker** (owner, 2026-12-13): the second chip is the only one
+  with classic Bluetooth. A big screen can already make a game's sounds from its page, so
+  this is for a table with no big screen.
+- **No settings skin exists.** The firmware serves one from `web/config/` in the console's pack
+  if it is there, and nothing has been written for it or tried on the knob.

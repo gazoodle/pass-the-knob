@@ -10,30 +10,42 @@
 namespace engine {
 namespace {
 
-constexpr const char *names[] = {"the welcome",    "the Wi-Fi code",    "the instruction",   "the page's code", "the games",
-                                 "a game's page",  "the objection",     "the settings code", "the factory reset", "the pass-on page"};
+constexpr const char *names[] = {"the welcome",   "the Wi-Fi code", "the instruction",   "the page's code",   "the games",       "the picked game",
+                                 "a game's page", "the objection",  "the settings code", "the factory reset", "the pass-on page"};
 
 }  // namespace
 
 void Navigator::start(Console &console) {
   console_ = &console;
   network_ = console.network();
+  welcome_ = console.welcome_words();
   arrange();
+  tell_phones();
   show(0, "the knob started");
 }
 
-// Works out the pages there are now. False if the one that was showing is no longer among
-// them, when the first is: the caller says why it is shown.
+// Works out the pages there are now, from the network and who is about. False if the one that
+// was showing is no longer among them, when the page's code is: the caller says why it is shown.
 bool Navigator::arrange() {
   const Page was = pages_.empty() ? Page::welcome : pages_[at_];
+  gathering_ = console_->seats() > 0;
+  const bool resting = !gathering_ && console_->phones() == 0;
+  if (!picked_.empty() && index_of(picked_) < 0) picked_.clear();  // Its game has left the card.
 
-  if (network_.own) pages_ = {Page::welcome, Page::wifi, Page::joined, Page::page};
-  else pages_ = {Page::page};
-  pages_.insert(pages_.end(), {Page::directory, Page::settings, Page::reset});
+  pages_.clear();
+  if (!gathering_) pages_.push_back(Page::welcome);
+  if (network_.own) pages_.insert(pages_.end(), {Page::wifi, Page::joined});
+  pages_.push_back(Page::page);
+  pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
+  if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset});
 
-  at_ = first(was);
+  // A pick takes the games' place in the round, and the games take it back.
+  const Page games = picked_.empty() ? Page::directory : Page::picked;
+  at_ = first(was == Page::directory || was == Page::picked ? games : was);
+  // The games level opens at whatever was picked, and the picked page shows it.
+  if (!picked_.empty() && !browsing_) game_ = index_of(picked_);
   if (at_ >= 0) return true;
-  at_ = 0;
+  at_ = first(Page::page);
   return false;
 }
 
@@ -43,11 +55,20 @@ int Navigator::first(Page page) const {
   return found == pages_.end() ? -1 : static_cast<int>(found - pages_.begin());
 }
 
+int Navigator::index_of(const std::string &game) const {
+  const std::vector<Choice> &games = console_->games();
+  const auto found = std::find_if(games.begin(), games.end(), [&](const Choice &choice) { return choice.name == game; });
+  return found == games.end() ? -1 : static_cast<int>(found - games.begin());
+}
 
 void Navigator::show(int at, const std::string &why) {
   at_ = at;
   passed_ = browsing_ = objecting_ = false;
   if (pages_[at_] == Page::settings) settings_link_ = console_->config_link();
+  if (pages_[at_] != Page::reset && reset_ != Reset::idle && reset_ != Reset::done) {
+    reset_ = Reset::idle;
+    console_->log("Factory reset cancelled: its page went, because " + why);
+  }
   cancelled_ = false;
   console_->log(std::string("Showing ") + names[static_cast<int>(pages_[at_])] + ", because " + why);
   console_->redraw();
@@ -63,15 +84,42 @@ void Navigator::browse(int game, const std::string &why) {
   console_->redraw();
 }
 
+// A game's page was tapped: it plays, unless the knob has to object first.
+void Navigator::tap_to_play() {
+  if (objecting_ || chosen().suits(console_->seats())) return play();
+
+  objecting_ = true;
+  console_->click(Click::tick);
+  console_->log("Objecting to " + chosen().title + ": " + made_for(chosen()) + ", and " + at_the_table(console_->seats(), "nobody is at the table"));
+  console_->redraw();
+}
+
 void Navigator::play() {
   played_ = chosen().name;
   objecting_ = false;
+  picked_.clear();  // Used up, whichever game is played.
+  arrange();
   // The picture is a whole screen's worth of memory, which the game may want.
   picture_ = {};
   pictured_.reset();
   console_->click(Click::tap);
   console_->log("Starting " + chosen().title + ", because its page was tapped");
   console_->play(chosen());
+}
+
+// Tells the phones what was picked, and the first at the table what may be.
+void Navigator::tell_phones() {
+  const int picked = picked_.empty() ? -1 : index_of(picked_);
+  std::string state = "{\"picked\":";
+  state += picked < 0 ? "null" : "{\"name\":" + quoted(picked_) + ",\"title\":" + quoted(console_->games()[picked].title) + "}";
+
+  std::string games = ",\"games\":[";
+  for (const Choice &game : console_->games())
+    games += (games.back() == '[' ? "{\"name\":" : ",{\"name\":") + quoted(game.name) + ",\"title\":" + quoted(game.title) +
+             ",\"description\":" + quoted(game.description) + "}";
+
+  console_->tell(-1, state + "}");
+  for (int seat = 0; seat < console_->seats(); ++seat) console_->tell(seat, seat == 0 ? state + games + "]}" : state + "}");
 }
 
 // One step of the factory reset. `right` says whether what was done is what comes next.
@@ -102,19 +150,15 @@ void Navigator::touched(const Touch &touch) {
     console_->click(Click::tap);
     return show(network_.own ? first(Page::wifi) : first(Page::page), "the knob was passed on");
   }
-  if (browsing_) {
-    // A hold goes back: from the objection to the game's page, and from there up to the round.
-    if (touch.gesture == Gesture::hold) {
-      console_->click(Click::tick);
-      return objecting_ ? browse(game_, "the objection was held") : show(at_, "a game's page was held");
-    }
-    if (!tap) return;
-    if (objecting_ || chosen().suits(console_->seats())) return play();
-
-    objecting_ = true;
+  // A hold goes back: from the objection to the game's page, and from there up to the round.
+  if (touch.gesture == Gesture::hold && (objecting_ || browsing_)) {
     console_->click(Click::tick);
-    console_->log("Objecting to " + chosen().title + ": " + made_for(chosen()) + ", and " + at_the_table(console_->seats(), "nobody is at the table"));
-    return console_->redraw();
+    if (objecting_) return browsing_ ? browse(game_, "the objection was held") : show(at_, "the objection was held");
+    return show(at_, "a game's page was held");
+  }
+  if (browsing_ || objecting_ || pages_[at_] == Page::picked) {
+    if (tap) tap_to_play();
+    return;
   }
   if (pages_[at_] == Page::directory) {
     if (!tap || console_->games().empty()) return;
@@ -138,6 +182,10 @@ void Navigator::turned(int detents) {
     console_->click(Click::tick);
     return show(network_.own ? first(Page::wifi) : first(Page::page), "the knob was passed on");
   }
+  if (objecting_ && !browsing_) {
+    console_->click(Click::tick);
+    return show(at_, "the knob was turned");
+  }
   if (browsing_) {
     const int to = std::clamp(game_ + (detents > 0 ? 1 : -1), 0, static_cast<int>(console_->games().size()) - 1);
     if (to == game_ && !objecting_) return;
@@ -157,14 +205,20 @@ void Navigator::turned(int detents) {
 }
 
 // Someone new is at the table. While the knob is going round for people to join, it says so
-// and asks to be passed on. Anywhere else the page is only drawn again, with the new count.
+// and asks to be passed on. Anywhere else the page is only drawn again, with the new count,
+// unless the first at the table has taken the page away.
 bool Navigator::seated(int seat) {
   const Page showing = page();
+  newcomer_ = console_->seat_name(seat);
+  const bool kept = arrange();
+  tell_phones();  // The newcomer's phone is told this once it is in the seat.
+
   if (showing == Page::wifi || showing == Page::joined || showing == Page::page || showing == Page::passed) {
     passed_ = true;
-    newcomer_ = console_->seat_name(seat);
     console_->click(Click::tap);
     console_->log("Showing the pass-on page, because " + newcomer_ + " took a seat");
+  } else if (!kept && !browsing_) {
+    show(at_, newcomer_ + " took a seat");
   }
   // The newcomer may be the one the game was short of.
   if (objecting_ && chosen().suits(console_->seats())) objecting_ = false;
@@ -172,12 +226,29 @@ bool Navigator::seated(int seat) {
   return true;
 }
 
+// Only the first at the table may pick, and only a game that is on the card.
+void Navigator::said(int seat, std::string_view message) {
+  const std::string first_name = console_->seat_name(0);
+  if (message != "pick" && message.substr(0, 5) != "pick ") return console_->log("A phone said something the navigator doesn't know: " + std::string(message.substr(0, 40)));
+  if (seat != 0) return console_->log(console_->seat_name(seat) + " can't pick the game: only " + first_name + " can");
+  const std::string name(message.substr(std::min<size_t>(5, message.size())));
+  if (!name.empty() && index_of(name) < 0) return console_->log(first_name + " picked a game that isn't on the card: " + name.substr(0, 40));
+  if (name == picked_) return;
+
+  picked_ = name;
+  console_->log(name.empty() ? first_name + " took back the pick" : first_name + " picked " + console_->games()[index_of(name)].title);
+  arrange();
+  tell_phones();
+  if (objecting_ && !browsing_) return show(at_, "the pick changed");  // The objection was to the last pick.
+  console_->redraw();
+}
+
 void Navigator::network_changed() {
   const Network before = network_;
   network_ = console_->network();
 
   const Page was = pages_[at_];
-  if (!arrange()) return show(0, "the network changed");
+  if (!arrange()) return show(at_, "the network changed");
   if (passed_) return console_->redraw();
   if (before.joined == 0 && network_.joined > 0 && (was == Page::welcome || was == Page::wifi))
     return show(first(Page::joined), "a phone joined the knob's Wi-Fi");
@@ -187,15 +258,28 @@ void Navigator::network_changed() {
 }
 
 void Navigator::games_changed() {
-  pictured_.reset();  // A pack that was replaced may have a new picture.
-  if (!browsing_) return console_->redraw();
+  pictured_.reset();  // A pack that was replaced may have a new picture, and so may the welcome.
+  welcome_ = console_->welcome_words();
+  const bool kept = arrange();
+  tell_phones();
+  if (!browsing_) return kept ? console_->redraw() : show(at_, "the picked game left the card");
 
   // The page stays on the same game if it is still there, and otherwise on the one now in its place.
   const std::vector<Choice> &games = console_->games();
   if (games.empty()) return show(at_, "the last game left the card");
-  const auto same = std::find_if(games.begin(), games.end(), [&](const Choice &game) { return game.name == browsed_; });
-  if (same == games.end()) return browse(std::min(game_, static_cast<int>(games.size()) - 1), "its game left the card");
-  game_ = static_cast<int>(same - games.begin());
+  const int same = index_of(browsed_);
+  if (same < 0) return browse(std::min(game_, static_cast<int>(games.size()) - 1), "its game left the card");
+  game_ = same;
+  console_->redraw();
+}
+
+void Navigator::table_changed() {
+  const bool emptied = gathering_ && console_->seats() == 0;
+  if (emptied) picked_.clear();
+  const bool kept = arrange();
+  tell_phones();
+  if (emptied) return show(0, "the table emptied");
+  if (!kept && !browsing_ && !passed_) return show(at_, "the phones at the table changed");
   console_->redraw();
 }
 

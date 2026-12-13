@@ -24,7 +24,7 @@ std::vector<uint8_t> probe_pack() {
   return make_pack({{"title", bytes_of("The Probe\n")}, {"game.wasm", probe_module}, {"notes.txt", bytes_of("0123456789")}});
 }
 
-// A knob on a home network, so its first page is the page's code and its second the games.
+// A knob on a home network, so the games are two twists from the welcome, or from the pass-on page.
 struct Knob {
   explicit Knob(std::map<std::string, std::vector<uint8_t>> card) : board(with(std::move(card))), engine(*board, navigator) {}
   Knob() : Knob({{"games/probe.pack", probe_pack()}}) {}
@@ -39,7 +39,7 @@ struct Knob {
   Engine engine;
 
   // Twists to the games, opens them and taps the first game's page. If someone has just sat
-  // down the pass-on page is showing, and the first twist only leaves it.
+  // down the pass-on page is showing, and the first twist leaves it for the page's code.
   void play() {
     for (int twist = 0; twist < 2 && navigator.page() != Page::directory; ++twist) board->turn(1);
     board->tap(180, 180);
@@ -73,9 +73,11 @@ void the_navigator_starts_a_game_from_the_card() {
 
   // The phones are sent to the game's page, which comes from its pack, and told what the game says.
   assert(knob.board->serving == "games/probe.pack");
+  // Before it, the console's page was told that nothing is picked.
   const auto &sent = knob.board->sent.at(watcher);
-  assert(sent[1] == R"({"table":{"page":"probe","count":0,"you":-1,"name":"","table":[]}})");
-  assert(sent[2] == R"({"game":{"probe":"watching"}})");
+  assert(sent[1] == R"({"game":{"picked":null}})");
+  assert(sent[2] == R"({"table":{"page":"probe","count":0,"you":-1,"name":"","table":[]}})");
+  assert(sent[3] == R"({"game":{"probe":"watching"}})");
 
   // The game drew the screen: a blue ground, a red box, white text, and a block of its own pixels.
   assert(knob.pixel(0, 0) == rgb(0, 0, 255) && knob.pixel(10, 20) == rgb(255, 0, 0) && knob.pixel(39, 59) == rgb(255, 0, 0));
@@ -161,7 +163,10 @@ void a_game_that_quits_gives_way_to_the_navigator() {
 
   knob.board->turn(9);
   assert(knob.logged("The Probe has ended") && knob.board->serving == "console.pack");
-  assert(knob.last(rowan).find("{\"table\":{\"page\":\"\",\"count\":1,\"you\":0") == 0);
+  // Rowan's phone is sent back to the console's page, and told what is picked, which is nothing.
+  const auto &sent = knob.board->sent.at(rowan);
+  assert(sent[sent.size() - 2].find("{\"table\":{\"page\":\"\",\"count\":1,\"you\":0") == 0);
+  assert(sent.back().find(R"({"game":{"picked":null,"games":[{"name":"probe","title":"The Probe")") == 0);
   knob.board->advance(1000);
 
   // The navigator is where it was left, with nothing to say about a fault, and plays it again.
@@ -197,7 +202,7 @@ void a_pack_that_is_not_a_game_is_left_out_or_refused() {
              {"games/pages.pack", make_pack({{"title", bytes_of("Pages\n")}})},
              {"games/noise.pack", bytes_of(std::string(2048, 'n'))},
              {"games/readme.txt", bytes_of("not a pack")}});
-  knob.board->turn(1);
+  knob.board->turn(1), knob.board->turn(1);
   knob.board->tap(180, 180);
   assert(knob.navigator.page() == Page::directory);
   assert(knob.logged("games/untitled.pack is not a game pack, and is left out") && knob.logged("games/noise.pack is not a game pack, and is left out"));
@@ -212,7 +217,7 @@ void a_pack_that_is_not_a_game_is_left_out_or_refused() {
 
 void a_pack_that_arrives_is_offered_and_restarts_its_game() {
   Knob knob(std::map<std::string, std::vector<uint8_t>>{});
-  knob.board->turn(1);
+  knob.board->turn(1), knob.board->turn(1);
   knob.board->tap(180, 180);
   assert(knob.navigator.page() == Page::directory);
 
@@ -237,6 +242,27 @@ void a_pack_that_arrives_is_offered_and_restarts_its_game() {
   assert(std::count(knob.board->logged.begin() + later, knob.board->logged.end(), "The Probe has ended") == 0);
 }
 
+void the_table_never_empties_under_a_game() {
+  constexpr uint64_t ten_minutes = 10 * 60 * 1000;
+  const char *emptied = "The table is emptied: nobody has had a page open for ten minutes";
+  Knob knob;
+  const int rowan = knob.player("Rowan");
+  knob.play();
+
+  // The game's wake and the table's ten minutes share the board's one wake, and each comes.
+  knob.board->turn(5);
+  knob.board->disconnect(rowan);
+  knob.board->advance(ten_minutes);
+  assert(knob.logged("woke at 100") && !knob.logged(emptied));
+
+  // The ten minutes start again when the game ends.
+  knob.board->turn(9);
+  knob.board->advance(ten_minutes - 1);
+  assert(!knob.logged(emptied));
+  knob.board->advance(1);
+  assert(knob.logged(emptied) && knob.navigator.page() == Page::welcome);
+}
+
 }  // namespace
 
 int main(int count, char **arguments) {
@@ -251,4 +277,5 @@ int main(int count, char **arguments) {
   a_game_that_fails_is_stopped_and_the_navigator_says_so();
   a_pack_that_is_not_a_game_is_left_out_or_refused();
   a_pack_that_arrives_is_offered_and_restarts_its_game();
+  the_table_never_empties_under_a_game();
 }

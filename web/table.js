@@ -12,6 +12,13 @@
 // The seat's token. One for the whole table, so it is the same phone in every game.
 const stored = { get: () => localStorage.knobSeat || '', set: token => (localStorage.knobSeat = token) };
 
+// Whether this is a big screen: a television, a cast tab or an iPad for the room to watch,
+// which takes no seat (engine/table.h). It is chosen on the console's page, or by opening the
+// knob's page at /?big-screen, which suits a bookmark. It is kept, as the seat is, so every
+// game's page is a big screen too until it is turned off.
+if (new URLSearchParams(location.search).has('big-screen')) localStorage.knobDisplay = '1';
+const display = localStorage.knobDisplay === '1';
+
 // Connects, and calls `show` with the state each time it changes. `page` is the name of the
 // page doing the asking: a game's name, or '' for the console's. Returns what the page can do.
 export function connect(page, show) {
@@ -21,7 +28,8 @@ export function connect(page, show) {
   let joining = null; // Settles the join() under way.
   let retry = 500;
 
-  const publish = () => table && show({ ...game, ...table });
+  // `display` is true on a big screen, whose page shows the room's view and no buttons.
+  const publish = () => table && show({ ...game, ...table, display });
 
   // The knob is running a different page from this one: load it. Once in a few seconds at the
   // most, so a knob that keeps serving the wrong page can't spin the phone.
@@ -36,7 +44,7 @@ export function connect(page, show) {
     socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     socket.onopen = () => {
       retry = 500;
-      socket.send(`hello ${stored.get()}`);
+      socket.send(display ? 'display' : `hello ${stored.get()}`);
     };
     socket.onmessage = event => {
       const message = JSON.parse(event.data);
@@ -77,5 +85,10 @@ export function connect(page, show) {
     nudge: (seat, line) => send(`nudge ${seat} ${line}`),
     // Says something to the game.
     say: text => send(`game ${text}`),
+    // Makes this a big screen, or a phone again, and starts the page afresh as that.
+    display: on => {
+      localStorage.knobDisplay = on ? '1' : '';
+      location.replace('/');
+    },
   };
 }

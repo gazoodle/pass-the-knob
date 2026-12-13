@@ -1,0 +1,113 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "settings.h"
+
+#include <cstring>
+#include <string>
+#include "../../engine/picture.h"
+#include "config.h"
+#include "esp_log.h"
+#include "phones.h"
+
+namespace settings {
+namespace {
+
+// The firmware's own page, built in from settings.html (CMakeLists.txt). It ends with a zero.
+extern const char own_start[] asm("_binary_settings_html_start");
+extern const char own_end[] asm("_binary_settings_html_end");
+
+constexpr char skin_pack[] = "console.pack";
+
+// The key the request came with: ?k=...
+std::string key_of(httpd_req_t *req) {
+  char query[64] = "", key[32] = "";
+  if (httpd_req_get_url_query_str(req, query, sizeof query) == ESP_OK) httpd_query_key_value(query, "k", key, sizeof key);
+  return key;
+}
+
+// Answers what the page posted, in words for the person.
+esp_err_t answer(httpd_req_t *req, const std::string &answer, bool accepted) {
+  httpd_resp_set_hdr(req, "Connection", "close");
+  httpd_resp_set_type(req, "text/plain");
+  if (!accepted) httpd_resp_set_status(req, "409 Conflict");
+  return httpd_resp_send(req, answer.data(), answer.size());
+}
+
+// Reads a request's body, of at most `longest` bytes. False if it is longer, when the request
+// has been answered, or if it broke off: the connection is then to be closed.
+bool receive(httpd_req_t *req, size_t longest, std::string &body) {
+  if (req->content_len > longest) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Too long"), false;
+  body.assign(req->content_len, '\0');
+  for (size_t have = 0; have < body.size();) {
+    const int got = httpd_req_recv(req, body.data() + have, body.size() - have);
+    if (got == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    if (got <= 0) return false;
+    have += got;
+  }
+  return true;
+}
+
+esp_err_t page(httpd_req_t *req) {
+  char query[64] = "";
+  httpd_req_get_url_query_str(req, query, sizeof query);
+  const bool plain = std::strcmp(query, "plain") == 0 || std::strncmp(query, "plain&", 6) == 0 || std::strstr(query, "&plain") != nullptr;
+
+  esp_err_t sent;
+  if (!plain && phones::send_page(req, skin_pack, "/config/index.html", sent)) return sent;
+  httpd_resp_set_hdr(req, "Connection", "close");
+  httpd_resp_set_type(req, "text/html");
+  return httpd_resp_send(req, own_start, own_end - own_start - 1);
+}
+
+esp_err_t state(httpd_req_t *req) {
+  const std::string json = config::state(key_of(req));
+  httpd_resp_set_hdr(req, "Connection", "close");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  httpd_resp_set_type(req, "application/json");
+  return httpd_resp_send(req, json.data(), json.size());
+}
+
+// One of a skin's files: /config/<file> is web/config/<file> in the console's pack.
+esp_err_t skin_file(httpd_req_t *req) {
+  std::string path(req->uri);
+  path.resize(std::min(path.find('?'), path.size()));
+  esp_err_t sent;
+  if (phones::send_page(req, skin_pack, path, sent)) return sent;
+  return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not in the settings skin");
+}
+
+esp_err_t change(httpd_req_t *req) {
+  std::string body;
+  if (!receive(req, 1024, body)) return ESP_FAIL;
+  bool accepted;
+  return answer(req, config::post(body, accepted), accepted);
+}
+
+// The welcome's picture, which is too big to go as JSON.
+esp_err_t welcome(httpd_req_t *req) {
+  std::string body;
+  if (!receive(req, engine::picture_bytes, body)) return ESP_FAIL;
+  bool accepted;
+  return answer(req, config::welcome_picture(key_of(req), body, accepted), accepted);
+}
+
+}  // namespace
+
+void serve(httpd_handle_t server) {
+  // The first address that matches is the one used, so the exact ones come before the pattern.
+  static const struct {
+    const char *uri;
+    httpd_method_t method;
+    esp_err_t (*handler)(httpd_req_t *);
+  } addresses[] = {{"/config", HTTP_GET, page},      {"/config/state", HTTP_GET, state}, {"/config/*", HTTP_GET, skin_file},
+                   {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}};
+  for (const auto &address : addresses) {
+    httpd_uri_t uri{};
+    uri.uri = address.uri;
+    uri.method = address.method;
+    uri.handler = address.handler;
+    ESP_ERROR_CHECK(httpd_register_uri_handler(server, &uri));
+  }
+}
+
+}  // namespace settings

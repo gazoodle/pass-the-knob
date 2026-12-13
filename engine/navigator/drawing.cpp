@@ -42,6 +42,16 @@ std::string wrapped(std::string text, size_t width) {
   return lines;
 }
 
+int lines(const std::string &text) { return 1 + static_cast<int>(std::count(text.begin(), text.end(), '\n')); }
+
+// The first `most` lines of the text.
+std::string at_most(std::string text, int most) {
+  size_t end = 0;
+  for (int line = 0; line < most && end != std::string::npos; ++line) end = text.find('\n', end + (line > 0));
+  if (end != std::string::npos) text.resize(end);
+  return text;
+}
+
 // Marks where a twist leads: which of `count` pages this is. A dot for each while they fit in
 // a row. From eight, a ring round the edge of the glass with a solid part for this page, which
 // starts at the top for the first and goes round clockwise.
@@ -73,15 +83,36 @@ std::string Navigator::at_the_table(int seats, const char *nobody) {
   return seats == 0 ? nobody : std::to_string(seats) + (seats == 1 ? " is at the table" : " are at the table");
 }
 
-// Draws the picture behind a game's page, or behind the games' page for the name "". It is
-// read and made ready once, and kept while the page is the one showing.
-void Navigator::backdrop(Canvas &canvas, const std::string &game) {
-  if (pictured_ != game) {
-    if (!console_->picture(game, picture_)) placeholder(game.empty() ? "the games" : game, picture_);
-    behind_words(picture_, background);
-    pictured_ = game;
+// Draws the picture behind a game's page, behind the games' page for the name "", or behind
+// the welcome for welcome_art_path. It is read and made ready once, and kept while the page is
+// the one showing. Only the welcome may have none: it has the knob's own look instead.
+bool Navigator::backdrop(Canvas &canvas, const std::string &of) {
+  if (pictured_ != of) {
+    const bool welcome = of == welcome_art_path;
+    const bool found = welcome ? console_->welcome_picture(picture_) : console_->picture(of, picture_);
+    if (!found && !welcome) placeholder(of.empty() ? "the games" : of, picture_);
+    if (!picture_.empty()) behind_words(picture_, background);
+    pictured_ = of;
   }
+  if (picture_.empty()) return false;
   canvas.pixels(0, 0, screen_size, screen_size, picture_.data());
+  return true;
+}
+
+// A game's page, in the games or picked: its picture, name and what it is, with `top` above.
+void Navigator::game_page(Canvas &canvas, const std::string &top) {
+  backdrop(canvas, chosen().name);
+  canvas.text(plain_font, top, middle, 44, soft);
+  canvas.text(small_font, at_the_table(console_->seats(), "Nobody at the table yet"), middle, 70, white);
+
+  // The name's last line sits just below the middle, so the picture shows above it.
+  const std::string title = wrapped(chosen().title, 12);
+  canvas.text(title_font, title, middle, 190 - (lines(title) - 1) * title_font.line(), white);
+
+  // Up to three lines under it: why it stopped, if it did, and otherwise what it is.
+  const bool stopped = chosen().name == played_ && !console_->fault().empty();
+  canvas.text(small_font, at_most(wrapped(stopped ? "It stopped: " + console_->fault() : chosen().description, 26), 3), middle, 224, stopped ? warning : soft);
+  canvas.text(small_font, "Tap to play", middle, 303, accent);
 }
 
 std::string Navigator::code() const {
@@ -112,10 +143,24 @@ void Navigator::draw(Canvas &canvas) {
   const char *where = network_.own ? "Scan with your camera" : "On your home Wi-Fi";
 
   switch (page()) {
-    case Page::welcome:
-      canvas.text(title_font, "Pass\nthe Knob", middle, 138, white);
-      canvas.text(body_font, "Twist the knob\nto begin", middle, 238, accent);
+    case Page::welcome: {
+      // The words the knob was given are as big as its own name when they fit in two short
+      // lines, and smaller the more there are, so that all of them fit.
+      const bool pictured = backdrop(canvas, welcome_art_path);
+      const std::string big = welcome_.empty() ? "Pass\nthe Knob" : wrapped(welcome_, 12), body = wrapped(welcome_, 18);
+      const bool large = lines(big) <= 2, medium = !large && lines(body) <= 4;
+      const Font &font = large ? title_font : medium ? body_font : small_font;
+      const std::string words = large ? big : medium ? body : at_most(wrapped(welcome_, 24), 6);
+      if (pictured) {
+        // Low down, where the picture is darkened for them, so it shows above.
+        canvas.text(font, words, middle, 250 - (lines(words) - 1) * font.line(), white);
+        canvas.text(small_font, "Twist the knob to begin", middle, 303, accent);
+      } else {
+        canvas.text(font, words, middle, 138 - (lines(words) - 1) * font.line() / 2 + (large ? 0 : -10), white);
+        canvas.text(body_font, "Twist the knob\nto begin", middle, 238, accent);
+      }
       break;
+    }
     case Page::wifi:
       coded("1. Join the Wi-Fi", "Scan with your camera");
       break;
@@ -150,26 +195,12 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(small_font, games == 0 ? "Fetch one in the settings" : "Tap to open", middle, 303, accent);
       break;
     }
-    case Page::game: {
-      backdrop(canvas, chosen().name);
-      canvas.text(plain_font, "Hold to go back", middle, 44, soft);
-      canvas.text(small_font, at_the_table(console_->seats(), "Nobody at the table yet"), middle, 70, white);
-
-      // The name's last line sits just below the middle, so the picture shows above it.
-      const std::string title = wrapped(chosen().title, 12);
-      const int lines = 1 + static_cast<int>(std::count(title.begin(), title.end(), '\n'));
-      canvas.text(title_font, title, middle, 190 - (lines - 1) * title_font.line(), white);
-
-      // Up to three lines under it: why it stopped, if it did, and otherwise what it is.
-      const bool stopped = chosen().name == played_ && !console_->fault().empty();
-      std::string about = wrapped(stopped ? "It stopped: " + console_->fault() : chosen().description, 26);
-      size_t third = 0;
-      for (int line = 0; line < 3 && third != std::string::npos; ++line) third = about.find('\n', third + (line > 0));
-      if (third != std::string::npos) about.resize(third);
-      canvas.text(small_font, about, middle, 224, stopped ? warning : soft);
-      canvas.text(small_font, "Tap to play", middle, 303, accent);
+    case Page::game:
+      game_page(canvas, "Hold to go back");
       return marker(canvas, static_cast<int>(console_->games().size()), game_);
-    }
+    case Page::picked:
+      game_page(canvas, "Picked by " + console_->seat_name(0));
+      break;
     case Page::objection:
       canvas.text(body_font, wrapped(chosen().title, 18), middle, 88, accent);
       canvas.text(body_font, made_for(chosen()) + "\n" + at_the_table(console_->seats(), "Nobody is at the table"), middle, 168, white);

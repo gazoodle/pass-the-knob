@@ -3,11 +3,15 @@
 #include "config.h"
 
 #include <atomic>
+#include <cstring>
 #include <memory>
 #include <mutex>
+#include "../../engine/picture.h"
 #include "battery.h"
+#include "board.h"
 #include "cJSON.h"
 #include "diag.h"
+#include "esp_app_desc.h"
 #include "esp_crt_bundle.h"
 #include "esp_https_ota.h"
 #include "esp_log.h"
@@ -130,15 +134,13 @@ void restart_soon(void *what) {
   restart();
 }
 
-std::string escaped(const std::string &text) {
-  std::string out;
-  for (const char c : text) {
-    if (c == '&') out += "&amp;";
-    else if (c == '<') out += "&lt;";
-    else if (c == '"') out += "&quot;";
-    else out += c;
-  }
-  return out;
+// The welcome's words as they are on the card, or nothing.
+std::string welcome_words() {
+  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen((std::string(board::card_root) + "/" + engine::welcome_words_path).c_str(), "rb"), fclose);
+  if (!file) return "";
+  std::string words(engine::longest_welcome, '\0');
+  words.resize(fread(words.data(), 1, words.size(), file.get()));
+  return words;
 }
 
 }  // namespace
@@ -178,64 +180,41 @@ std::string link() {
   return page + "?k=" + key;
 }
 
-std::string page(std::string_view with) {
+std::string state(std::string_view with) {
   const std::string name = wifi::network();
-  const bool home = wifi::home();
-  const std::lock_guard<std::mutex> guard(lock);
-  // The key the page posts with. Only the knob's own is ever written into a page, never what
-  // came in the address. A knob with no home network asks for none, so nothing is given away
-  // by handing it over, and the page goes on working once a network is saved.
-  const std::string posts_with = with == key || name.empty() ? key : std::string();
-  std::string html =
-      "<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'><title>The knob's settings</title>"
-      "<style>body{font-family:sans-serif;overflow-wrap:anywhere}input{width:100%;box-sizing:border-box;"
-      "font-size:1em;margin:.2em 0 .8em}button{font-size:1em;margin:0 .5em .5em 0}</style></head><body>"
-      "<h1>The knob's settings</h1><p>" + escaped(wifi::where()) + "</p><p>" + battery::report() +
-      "</p><p><a href=/log>The knob's log</a></p>";
+  const std::unique_ptr<cJSON, void (*)(cJSON *)> json(cJSON_CreateObject(), cJSON_Delete);
+  const auto text = [&](const char *called, const std::string &value) { cJSON_AddStringToObject(json.get(), called, value.c_str()); };
+
+  // What anyone who can reach the knob may know.
+  text("version", esp_app_get_description()->version);
+  text("where", wifi::where());
+  text("battery", battery::report());
 #ifdef CONFIG_KNOB_DEV
-  html += "<p><b>This is a development build: anyone who can reach the knob can change these settings.</b></p>";
+  cJSON_AddTrueToObject(json.get(), "dev");
+#else
+  cJSON_AddFalseToObject(json.get(), "dev");
 #endif
-  if (!allowed(with)) {
-    html += "<p>To change the knob's settings, scan the settings code on the knob's screen. It carries a key, "
-            "and this page was opened without the current one.</p></body></html>";
-    return html;
+
+  const std::lock_guard<std::mutex> guard(lock);
+  const bool may = allowed(with);
+  cJSON_AddBoolToObject(json.get(), "allowed", may);
+  if (may) {
+    // The key to post with. A knob with no home network asks for none, so nothing is given
+    // away by handing it over, and a page opened without it goes on working once a network
+    // is saved.
+    text("key", key);
+    text("ssid", name);
+    cJSON_AddBoolToObject(json.get(), "has_password", wifi::has_password());
+    cJSON_AddBoolToObject(json.get(), "home", wifi::home());
+    cJSON_AddNumberToObject(json.get(), "brightness", screen::brightness());
+    text("url", url);
+    text("status", status);
+    text("welcome", welcome_words());
+    cJSON_AddNumberToObject(json.get(), "longest_welcome", engine::longest_welcome);
   }
 
-  html += "<h2>Home network</h2><p>The knob can join a Wi-Fi network and be reached there, in place of being its "
-          "own. If it can't join, it goes back to its own Wi-Fi. The password is sent to the knob over the Wi-Fi "
-          "this page came by.</p>"
-          "<label>Wi-Fi name<input id=ssid value=\"" + escaped(name) + "\"></label>"
-          "<label>Wi-Fi password (" + (wifi::has_password() ? "one is saved; empty keeps it" : "none saved") +
-          ")<input id=password type=password></label><p><button id=save>Save</button>" +
-          (home ? "<button id=own>Save, and go back to the knob's own Wi-Fi</button>"
-                : "<button id=join>Save, and join this network</button>") +
-          "</p><h2>Screen</h2><p><button id=turn>Turn the screen a quarter</button></p>"
-          "<label>Brightness<input id=brightness type=range min=10 max=100 value=" + std::to_string(screen::brightness()) + "></label>"
-          "<h2>Update</h2><p>" + escaped(status) + "</p>"
-          "<p>The knob fetches its firmware from this address. If the knob is on its own Wi-Fi and a home "
-          "network is saved, it joins that for the update.</p>"
-          "<label>Firmware address<input id=url value=\"" + escaped(url) + "\" placeholder='http://...'></label>"
-          "<p><button id=go>Save, and update now</button></p>"
-          "<h2>Games</h2><p>The knob fetches a game, or the console's own pages, as a pack from this address, and "
-          "puts it on its card. A game that is playing starts again.</p>"
-          "<label>Pack address<input id=pack placeholder='http://.../yule.pack'></label>"
-          "<p><button id=getpack>Fetch this pack</button></p>"
-          "<h2>Start again</h2><p>This forgets the home network and every other setting, and leaves the knob as it "
-          "was when new. Its firmware stays as it is.</p><p><button id=reset>Forget everything</button> "
-          "<button id=really hidden>Yes, forget everything</button></p><p id=result></p>"
-          // The screen's controls and the reset post only themselves. The rest post the form.
-          "<script>const post=b=>{b.key='" + posts_with + "';result.textContent='...';"
-          "fetch('/config',{method:'POST',body:JSON.stringify(b)}).then(r=>r.text())"
-          ".then(t=>result.textContent=t,e=>result.textContent='Failed: '+e)};"
-          "const form=more=>{const b={ssid:ssid.value,url:url.value,...more};"
-          "if(password.value)b.password=password.value;return b};"
-          "const on=(id,make)=>{const e=document.getElementById(id);if(e)e.onclick=()=>post(make())};"
-          "on('save',()=>form({}));on('go',()=>form({go:true}));on('join',()=>form({home:true}));"
-          "on('own',()=>form({home:false}));on('turn',()=>({turn:true}));on('really',()=>({reset:true}));"
-          "on('getpack',()=>({pack:pack.value}));"
-          "reset.onclick=()=>really.hidden=false;"
-          "brightness.onchange=()=>post({brightness:+brightness.value})</script></body></html>";
-  return html;
+  const std::unique_ptr<char, void (*)(void *)> printed(cJSON_PrintUnformatted(json.get()), cJSON_free);
+  return printed ? printed.get() : "{}";
 }
 
 std::string post(std::string_view body, bool &accepted) {
@@ -276,6 +255,14 @@ std::string post(std::string_view body, bool &accepted) {
     }
     accepted = true;
     return "The fetch has started. Load this page again, or read the knob's log, to see how it went.";
+  }
+
+  // The welcome's words, which change nothing else.
+  if (const char *words = text("welcome")) {
+    if (strlen(words) > engine::longest_welcome) return "Those words are too long for the knob's screen.";
+    if (!board::put(engine::welcome_words_path, words)) return "The words couldn't be written to the card.";
+    accepted = true;
+    return "Saved. The knob's welcome page shows them now.";
   }
 
   // The screen, which changes at once.
@@ -328,6 +315,18 @@ std::string post(std::string_view body, bool &accepted) {
   }
   accepted = true;
   return "Saved. The update has started: the knob restarts if it works. Load this page again to see how it went.";
+}
+
+std::string welcome_picture(std::string_view key, std::string_view bytes, bool &accepted) {
+  accepted = false;
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    if (!allowed(key)) return "Not allowed. Scan the settings code on the knob's screen again.";
+  }
+  if (!bytes.empty() && bytes.size() != engine::picture_bytes) return "That isn't a picture the knob can show.";
+  if (!board::put(engine::welcome_art_path, bytes)) return "The picture couldn't be written to the card.";
+  accepted = true;
+  return bytes.empty() ? "The picture is taken away." : "Saved. The knob's welcome page shows it now.";
 }
 
 }  // namespace config

@@ -45,6 +45,10 @@ export const states = {
   right: { ...round, phase: 'reveal', culprit: 'Hazel', verdict: 'right', fooled: 2 },
   wrong: { ...round, phase: 'reveal', culprit: 'Hazel', verdict: 'wrong', fooled: 2 },
   fooled: { ...round, phase: 'reveal', culprit: 'Rowan', verdict: 'bluffer', fooled: 4 },
+  // The big screen: what a phone with no seat is told, with `display` set.
+  biglobby: { phase: 'lobby', count: 5, you: -1, name: '', table, display: true },
+  bigvoting: { ...round, you: -1, name: '', role: 'spectator', story: '', phase: 'voting', votes: 3, voted: false, waiting: slow, suspects: [], display: true },
+  bigreveal: { ...round, you: -1, name: '', phase: 'reveal', culprit: 'Hazel', verdict: 'none', fooled: 2, display: true },
   finished: {
     phase: 'finished',
     count: 5,

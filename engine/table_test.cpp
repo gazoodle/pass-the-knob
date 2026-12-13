@@ -251,6 +251,51 @@ void a_change_of_page_is_told_and_starts_afresh() {
   assert(room.table.seats() == 1);  // The table keeps its seats.
 }
 
+void a_big_screen_watches_and_is_nobody() {
+  Room room;
+  const int rowan = room.player("Rowan");
+  room.table.tell(Table::nobody, R"({"for":"watchers"})");
+
+  // It is told the table, with no seat, and what the phones with no seat are told.
+  const int screen = room.board.connect();
+  room.board.say(screen, "display");
+  assert(room.board.sent.at(screen)[0] == R"({"table":{"page":"","count":1,"you":-1,"name":"","table":["Rowan"]}})");
+  assert(room.last(screen) == R"({"game":{"for":"watchers"}})");
+  room.table.tell(Table::nobody, R"({"for":"watchers still"})");
+  assert(room.last(screen) == R"({"game":{"for":"watchers still"}})");
+
+  // It is not one of the phones with a page open, and nor is a phone that hasn't said hello.
+  room.board.connect();
+  assert(room.table.phones() == 1);
+
+  // It takes no seat, nudges nobody, and the game doesn't hear it.
+  room.board.say(screen, "join Telly");
+  assert(room.last(screen) == R"({"refused":true})" && room.table.seats() == 1);
+  const size_t before = room.count(rowan);
+  room.board.say(screen, "nudge 0 1");
+  room.board.say(screen, "game hello");
+  assert(room.count(rowan) == before && room.game.heard == "seated0 ");
+
+  // Once the game tells the big screens something, that is theirs, and the watchers' isn't.
+  const int watcher = room.phone();
+  room.table.tell(Table::display, R"({"for":"screens"})");
+  assert(room.last(screen) == R"({"game":{"for":"screens"}})" && room.last(watcher) == R"({"game":{"for":"watchers still"}})");
+  room.table.tell(Table::nobody, R"({"for":"watchers again"})");
+  assert(room.last(screen) == R"({"game":{"for":"screens"}})" && room.last(watcher) == R"({"game":{"for":"watchers again"}})");
+
+  // A big screen that connects later is told the same, and is told when someone sits down.
+  const int second = room.board.connect();
+  room.board.say(second, "display");
+  assert(room.last(second) == R"({"game":{"for":"screens"}})");
+  room.player("Hazel");
+  assert(room.sent(second, R"({"table":{"page":"","count":2,"you":-1,"name":"","table":["Rowan","Hazel"]}})"));
+
+  // A new page starts the big screens afresh, with the watchers'.
+  room.table.page("yule");
+  room.table.tell(Table::nobody, R"({"for":"the new page"})");
+  assert(room.last(screen) == R"({"game":{"for":"the new page"}})");
+}
+
 }  // namespace
 
 int main() {
@@ -262,4 +307,5 @@ int main() {
   a_nudge_reaches_its_victim_and_then_rests();
   the_game_tells_seats_and_hears_from_them();
   a_change_of_page_is_told_and_starts_afresh();
+  a_big_screen_watches_and_is_nobody();
 }

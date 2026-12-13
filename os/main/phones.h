@@ -6,7 +6,9 @@
 // phone_said and phone_gone.
 #pragma once
 #include <mutex>
+#include <string>
 #include <string_view>
+#include "esp_http_server.h"
 
 namespace phones {
 
@@ -17,6 +19,9 @@ bool send(int phone, std::string_view message);
 void drop(int phone);
 // As engine::Board::serve(): the pages come from this pack from now on.
 void serve(std::string_view pack);
+// Answers a request with web/<path> from a pack on the card, named from the card's root, and
+// puts how that went in `sent`. False, with nothing sent, if the pack has no such file.
+bool send_page(httpd_req_t *req, const std::string &pack, const std::string &path, esp_err_t &sent);
 // Held by whoever replaces a pack on the card, so that no page is being sent from it.
 std::mutex &card();
 

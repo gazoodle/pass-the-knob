@@ -1,0 +1,20 @@
+/* The big screen (BigScreen.jsx): the phone's cards, larger and centred, to be read from
+   across the room. Nothing here changes how a phone looks. */
+.shell:has(.big) {
+  max-width: 60rem;
+}
+.big {
+  text-align: center;
+  font-size: clamp(1.1rem, 2.4vw, 2rem);
+}
+.big .waiting {
+  font-size: 1.2em;
+}
+.big .scores {
+  font-size: 1.3em;
+}
+.big .plain {
+  margin-top: 2rem;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}

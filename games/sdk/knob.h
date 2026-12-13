@@ -90,7 +90,9 @@ inline std::string seat_name(int seat) {
   return name;
 }
 // What the phones in a seat are to show: a JSON object, which the game's page is given as it
-// is. Seat -1 is every phone with no seat. Telling a seat the same thing again sends nothing.
+// is. Seat -1 is every phone with no seat, and seat -2 every big screen: a television or an
+// iPad for the room to watch, which has no seat. The big screens are shown what seat -1 is
+// until they are told something of their own. Telling a seat the same thing again sends nothing.
 inline void tell(int seat, std::string_view state) { knob_tell(seat, state.data(), state.size()); }
 // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
 inline void nudge(int seat) { knob_nudge(seat); }

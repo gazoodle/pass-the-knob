@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.10.1 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.11.1 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -191,7 +191,8 @@ with `esptool.py write_flash 0 <that file>`.
 - **A knob plays without ever joining a home network** (owner, 2026-12-12). On its own Wi-Fi
   it always offers the code for its page, and the settings code after it. A home network is
   only for fetching updates and for reading the knob's log from a computer. Why: the knob
-  should play anywhere, straight out of the box.
+  should play anywhere, straight out of the box. The settings code is in the round only while
+  nobody is about (below).
 - **The knob never shows or names the home network** (owner, 2026-12-13). The only Wi-Fi code
   is for the knob's own access point, and the home network's name is not passed to the engine.
   Why: anyone in the room can see the screen, so it would hand out the home network.
@@ -252,6 +253,38 @@ with `esptool.py write_flash 0 <that file>`.
   2026-12-13). A game says who it is for in its pack's `players` file. The knob never prevents
   a game: if the table is the wrong size it objects once, before the game starts, and a second
   tap plays all the same. Why: the table knows better than the knob whether a game will work.
+- **The round of pages follows who is about** (owner, 2026-12-13): resting, arriving, gathering
+  and picked, as `engine/navigator.h` lists them. The welcome comes first at power-up, and goes
+  once someone sits down. The settings code and the factory reset are there only with nobody at
+  the table and no page open. "About" is counted in phones with the knob's page open, not
+  phones on its Wi-Fi. Why: a knob being passed round must not offer a reset; joining the Wi-Fi
+  is how the settings code is reached, and phones rejoin an open Wi-Fi they remember; an
+  iPhone's page closes when its screen locks, so seats count as well as pages.
+- **The first at the table may pick the game on their phone** (owner, 2026-12-13). The knob
+  then offers only that game in place of the games, whoever holds it starts it, and the pick
+  is used up when a game is played. Otherwise the knob chooses, as above.
+- **The table empties after ten minutes with no page open** (owner, 2026-12-13), never under a
+  running game, and the knob goes back to its welcome. Why: people who have gone home must stop
+  counting, and the settings code and the reset must come back.
+- **A big screen is a connection that is nobody** (owner, 2026-12-13): a television, a cast tab
+  or an iPad for the room to watch, chosen on the console's page or opened at `/?big-screen`.
+  It takes no seat and counts for nothing in the round above, so one left on doesn't keep the
+  table full. A game tells big screens as seat -2, and until it does they see what a phone with
+  no seat sees, so every game works on one. The pages call it "the big screen" and the code
+  `display`, because "screen" there is the knob's own. Why: a leaderboard, a picture or a shared
+  board on a television matters to how usable the knob is, and a game for people with no phones
+  needs nothing else.
+- **The firmware's own pages are plain but good-looking, and the card may skin them** (owner,
+  2026-12-13). The settings page is built in (`os/main/settings.html`), and a skin in the
+  console's pack, `web/config/`, replaces it; `/config?plain` is always the firmware's, so a
+  broken skin can't shut anyone out. Both use the same data (`os/main/settings.h`). The
+  phones' landing page, the games' picture and the welcome follow the same pattern. Why: a knob
+  with a blank card must work and look presentable, and a card can then make it lovely.
+- **The knob's own Wi-Fi takes twelve phones** (owner, 2026-12-13), as many as the table seats.
+  The chip allows 15. The web server's sockets are the tighter limit (`BACKLOG.md`).
+- **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
+  `/config` and kept in `welcome/` on the card, so a factory reset keeps them. Why: knobs given
+  to friends as presents.
 - **Track the Colossal Cave artwork, including its full-resolution masters and previews**
   (owner, 2026-12-13). Start knob integration from the
   [artwork handover](games/colossal-cave/README.md).

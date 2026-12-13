@@ -1,0 +1,383 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The knob's settings page, as the firmware has it built in, so a knob with a blank card can
+  be set up. It is one file with nothing to fetch but the knob's own answers (settings.h says
+  what they are). A skin in the console's pack replaces it; /config?plain is always this one.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a163a" />
+    <title>Pass the Knob: settings</title>
+    <style>
+      /* The console's colours (web/index.html): its deep blue, its gold, and white. */
+      :root {
+        color-scheme: dark;
+        --ground: #0a163a;
+        --card: #13224f;
+        --line: #2a3a70;
+        --gold: #ffc440;
+        --faint: #9aa6cf;
+        --bad: #ff7864;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: radial-gradient(120% 60% at 50% 0%, #16296a, var(--ground) 70%) fixed;
+        color: #fff;
+        font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 34rem;
+        margin: 0 auto;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1rem 6rem;
+      }
+      header {
+        margin-bottom: 1.4rem;
+        text-align: center;
+      }
+      h1 {
+        margin: 0.4rem 0 0.2rem;
+        font-size: 1.9rem;
+        line-height: 1.15;
+      }
+      h2 {
+        margin: 0 0 0.3rem;
+        font-size: 1.15rem;
+      }
+      p {
+        margin: 0 0 0.9rem;
+      }
+      a {
+        color: var(--gold);
+      }
+      .quiet {
+        color: var(--faint);
+        font-size: 0.92rem;
+      }
+      .facts {
+        display: grid;
+        gap: 0.15rem;
+        margin: 0.8rem 0 0;
+        color: var(--faint);
+        font-size: 0.9rem;
+      }
+      section {
+        margin-bottom: 1rem;
+        padding: 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--card);
+      }
+      section > :last-child {
+        margin-bottom: 0;
+      }
+      .warning {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      label {
+        display: block;
+        margin-bottom: 0.9rem;
+        color: var(--faint);
+        font-size: 0.88rem;
+      }
+      input[type='text'],
+      input[type='password'],
+      input[type='url'] {
+        display: block;
+        width: 100%;
+        margin-top: 0.3rem;
+        padding: 0.7rem 0.85rem;
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+        background: var(--ground);
+        color: #fff;
+        font: inherit;
+        font-size: 1rem;
+      }
+      input:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--gold);
+        outline-offset: 2px;
+      }
+      input[type='range'] {
+        display: block;
+        width: 100%;
+        margin-top: 0.6rem;
+        accent-color: var(--gold);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      button,
+      .file {
+        padding: 0.7rem 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+        background: var(--ground);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.main {
+        border-color: var(--gold);
+        background: var(--gold);
+        color: #1b1300;
+      }
+      button.danger {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      button.danger.sure {
+        background: var(--bad);
+        color: #2a0700;
+      }
+      .file input {
+        display: none;
+      }
+      /* The welcome's picture as the knob's round glass will show it. */
+      .welcome {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 0.9rem;
+      }
+      #preview {
+        flex: none;
+        width: 7rem;
+        height: 7rem;
+        border: 3px solid #000;
+        border-radius: 50%;
+        background: var(--ground);
+      }
+      #said {
+        position: fixed;
+        left: 50%;
+        bottom: max(1rem, env(safe-area-inset-bottom));
+        width: min(32rem, calc(100% - 2rem));
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--gold);
+        border-radius: 0.8rem;
+        background: #0d1a44;
+        box-shadow: 0 0.5rem 1.5rem #0008;
+        transform: translateX(-50%);
+      }
+      #said.bad {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Pass the Knob</h1>
+        <div class="quiet">Settings</div>
+        <div class="facts">
+          <span id="where">Looking for the knob&hellip;</span>
+          <span id="battery"></span>
+          <span><span id="version"></span> &middot; <a href="/log">The knob&rsquo;s log</a></span>
+        </div>
+      </header>
+
+      <section class="warning" id="dev" hidden>
+        This is a development build: anyone who can reach the knob can change these settings.
+      </section>
+
+      <section id="locked" hidden>
+        <h2>Scan the settings code</h2>
+        <p>To change the knob&rsquo;s settings, twist the knob to its settings code and scan it. The code carries a key, and this
+          page was opened without the current one.</p>
+        <p class="quiet">The settings code is in the knob&rsquo;s pages while nobody is at the table.</p>
+      </section>
+
+      <div id="settings" hidden>
+        <section>
+          <h2>Home network</h2>
+          <p class="quiet">The knob plays without one. Joined to your Wi-Fi it can fetch updates and games, and it goes back to
+            its own Wi-Fi if it can&rsquo;t join. The password is sent to the knob over the Wi-Fi this page came by.</p>
+          <label>Wi-Fi name <input id="ssid" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" /></label>
+          <label><span id="password-note">Wi-Fi password</span> <input id="password" type="password" autocomplete="off" /></label>
+          <div class="row">
+            <button id="save">Save</button>
+            <button class="main" id="join" hidden>Save, and join this network</button>
+            <button class="main" id="own" hidden>Save, and go back to the knob&rsquo;s own Wi-Fi</button>
+          </div>
+        </section>
+
+        <section>
+          <h2>Screen</h2>
+          <label>Brightness <input id="brightness" type="range" min="10" max="100" /></label>
+          <div class="row"><button id="turn">Turn the screen a quarter</button></div>
+        </section>
+
+        <section>
+          <h2>Welcome</h2>
+          <p class="quiet">The first page on the knob&rsquo;s screen. It can have words of your own and a picture behind them,
+            such as for a knob given as a present. A factory reset keeps them. The knob&rsquo;s letters are plain ones, with no
+            accents or emoji.</p>
+          <label>Words, or none for the knob&rsquo;s own <input id="welcome" type="text" autocomplete="off" /></label>
+          <div class="welcome">
+            <canvas id="preview" width="360" height="360" hidden></canvas>
+            <div class="row">
+              <button id="words">Save the words</button>
+              <label class="file">Choose a picture <input id="art" type="file" accept="image/*" /></label>
+              <button id="noart">Take the picture away</button>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Update</h2>
+          <p id="status"></p>
+          <p class="quiet">The knob fetches its firmware from this address. On its own Wi-Fi with a home network saved, it joins
+            that for the update.</p>
+          <label>Firmware address <input id="url" type="url" placeholder="http://&hellip;/knob-os.bin" autocapitalize="none" spellcheck="false" /></label>
+          <div class="row"><button class="main" id="go">Save, and update now</button></div>
+        </section>
+
+        <section>
+          <h2>Games</h2>
+          <p class="quiet">The knob fetches a game, or the console&rsquo;s own pages, as a pack from an address, and puts it on
+            its card. A game that is playing starts again.</p>
+          <label>Pack address <input id="pack" type="url" placeholder="http://&hellip;/yule.pack" autocapitalize="none" spellcheck="false" /></label>
+          <div class="row"><button id="getpack">Fetch this pack</button></div>
+        </section>
+
+        <section>
+          <h2>Start again</h2>
+          <p class="quiet">This forgets the home network and every other setting, and leaves the knob as it was when new. Its
+            firmware, its games and its welcome stay.</p>
+          <div class="row">
+            <button class="danger" id="reset">Forget everything</button>
+            <button id="keep" hidden>No, keep it</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <p id="said" role="status" hidden></p>
+
+    <script>
+      const $ = id => document.getElementById(id);
+      // The key from the settings code, which the knob may replace with the one to post with.
+      const came_with = new URLSearchParams(location.search).get('k') || '';
+      let key = came_with;
+
+      // What the knob answered, shown until the next thing is done.
+      const say = (text, bad) => {
+        $('said').textContent = text;
+        $('said').className = bad ? 'bad' : '';
+        $('said').hidden = false;
+      };
+      const answered = response => response.text().then(text => say(text, !response.ok));
+      const failed = error => say(`The knob didn’t answer: ${error.message}`, true);
+
+      const post = body => {
+        say('…');
+        return fetch('/config', { method: 'POST', body: JSON.stringify({ ...body, key }) }).then(answered, failed);
+      };
+      const picture = bytes => {
+        say('…');
+        return fetch(`/config/welcome?k=${encodeURIComponent(key)}`, { method: 'POST', body: bytes }).then(answered, failed);
+      };
+
+      // The knob's settings, put into the page.
+      const show = state => {
+        $('where').textContent = state.where;
+        $('battery').textContent = state.battery;
+        $('version').textContent = `Knob OS ${state.version}`;
+        $('dev').hidden = !state.dev;
+        $('locked').hidden = state.allowed;
+        $('settings').hidden = !state.allowed;
+        if (!state.allowed) return;
+
+        key = state.key;
+        $('ssid').value = state.ssid;
+        $('password-note').textContent = state.has_password ? 'Wi-Fi password (one is saved: leave this empty to keep it)' : 'Wi-Fi password';
+        $('join').hidden = state.home;
+        $('own').hidden = !state.home;
+        $('brightness').value = state.brightness;
+        $('welcome').value = state.welcome;
+        $('welcome').maxLength = state.longest_welcome;
+        $('url').value = state.url;
+        $('status').textContent = state.status;
+      };
+      const load = () =>
+        fetch(`/config/state?k=${encodeURIComponent(came_with)}`)
+          .then(response => response.json())
+          .then(show, failed);
+      load();
+
+      // The home network and the firmware's address are saved together, whichever button it is.
+      const form = more => {
+        const body = { ssid: $('ssid').value, url: $('url').value, ...more };
+        if ($('password').value) body.password = $('password').value;
+        return body;
+      };
+      $('save').onclick = () => post(form({})).then(load);
+      $('join').onclick = () => post(form({ home: true }));
+      $('own').onclick = () => post(form({ home: false }));
+      $('go').onclick = () => post(form({ go: true }));
+      $('turn').onclick = () => post({ turn: true });
+      $('brightness').onchange = () => post({ brightness: Number($('brightness').value) });
+      $('words').onclick = () => post({ welcome: $('welcome').value });
+      $('getpack').onclick = () => post({ pack: $('pack').value });
+
+      // Forgetting everything takes a second press of the same button, which says so.
+      const sure = on => {
+        $('reset').classList.toggle('sure', on);
+        $('reset').textContent = on ? 'Yes, forget everything' : 'Forget everything';
+        $('keep').hidden = !on;
+      };
+      $('reset').onclick = () => ($('reset').classList.contains('sure') ? (sure(false), post({ reset: true })) : sure(true));
+      $('keep').onclick = () => sure(false);
+
+      // The phone makes the picture what the knob shows: the middle of it, 360 pixels square, in
+      // two bytes a pixel of RGB565, low byte first, as tools/art makes a pack's.
+      $('art').onchange = async () => {
+        const file = $('art').files[0];
+        if (!file) return;
+        let image;
+        try {
+          image = await createImageBitmap(file);
+        } catch {
+          return say('That picture couldn’t be read. Try a photo or a PNG.', true);
+        }
+        const side = 360;
+        const canvas = $('preview');
+        const context = canvas.getContext('2d');
+        const scale = Math.max(side / image.width, side / image.height);
+        context.drawImage(image, (side - image.width * scale) / 2, (side - image.height * scale) / 2, image.width * scale, image.height * scale);
+        canvas.hidden = false;
+
+        const pixels = context.getImageData(0, 0, side, side).data;
+        const bytes = new Uint8Array(side * side * 2);
+        for (let pixel = 0; pixel < side * side; pixel++) {
+          const colour = ((pixels[4 * pixel] >> 3) << 11) | ((pixels[4 * pixel + 1] >> 2) << 5) | (pixels[4 * pixel + 2] >> 3);
+          bytes[2 * pixel] = colour & 255;
+          bytes[2 * pixel + 1] = colour >> 8;
+        }
+        picture(bytes);
+      };
+      $('noart').onclick = () => {
+        $('preview').hidden = true;
+        picture(new Uint8Array(0));
+      };
+    </script>
+  </body>
+</html>

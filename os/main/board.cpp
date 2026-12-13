@@ -8,11 +8,14 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
+#include <cstring>
 #include <cstdio>
 #include <dirent.h>
 #include <memory>
 #include <mutex>
 #include <set>
+#include <sys/stat.h>
 #include "../../engine/gestures.h"
 #include "config.h"
 #include "esp_log.h"
@@ -260,17 +263,17 @@ class Knob : public engine::Board {
   }
 
  private:
-  // A fetched pack is waiting at `arrival`. It replaces the file at `path` here, on the
-  // engine's task, where nothing can be reading the old one, and then the engine is told.
+  // A file is waiting at arrival(path). It replaces the file at `path` here, on the engine's
+  // task, where nothing can be reading the old one, and then the engine is told.
   void arrived(const std::string &path) {
     const std::string full = std::string(card_root) + "/" + path;
     {
       // Nor is a page being sent from it: the phones' server holds this while it sends one.
       const std::lock_guard<std::mutex> guard(phones::card());
       remove(full.c_str());  // There on a replacement, and not on a first arrival.
-      if (rename(arrival, full.c_str()) != 0) {
-        ESP_LOGE(tag, "The fetched pack couldn't be put at %s: the card has no such pack now", full.c_str());
-        remove(arrival);
+      if (rename(arrival(path).c_str(), full.c_str()) != 0) {
+        ESP_LOGE(tag, "What arrived for %s couldn't be put there: the card has no such file now", full.c_str());
+        remove(arrival(path).c_str());
       } else {
         ESP_LOGI(tag, "%s is in place", full.c_str());
       }
@@ -286,7 +289,8 @@ class Knob : public engine::Board {
     }
     const std::string full = std::string(card_root) + "/" + std::string(path);
     FILE *file = fopen(full.c_str(), "rb");
-    if (!file) ESP_LOGW(tag, "Couldn't open %s", full.c_str());
+    // A file that isn't there is an answer, not a fault: a knob with no welcome has none.
+    if (!file && errno != ENOENT) ESP_LOGW(tag, "Couldn't open %s: %s", full.c_str(), strerror(errno));
     return file;
   }
 
@@ -375,14 +379,36 @@ void phone_gone(int phone) {
   if (!post({Kind::gone, phone})) ESP_LOGE(tag, "The event queue is full: phone %d leaving is lost", phone);
 }
 
+std::string arrival(const std::string &path) { return std::string(card_root) + "/" + path + ".arriving"; }
+
 void card_arrived(const std::string &path) {
   auto message = std::make_unique<std::string>(path);
   if (post({Kind::card, 0, message.get()})) {
     message.release();  // The event has it now, and handle() frees it.
     return;
   }
-  ESP_LOGE(tag, "The event queue is full: the fetched %s is not put in place", path.c_str());
-  remove(arrival);
+  ESP_LOGE(tag, "The event queue is full: what arrived for %s is not put in place", path.c_str());
+  remove(arrival(path).c_str());
+}
+
+bool put(const std::string &path, std::string_view bytes) {
+  // Its folder, which a new card doesn't have.
+  const size_t slash = path.rfind('/');
+  if (slash != std::string::npos) mkdir((std::string(card_root) + "/" + path.substr(0, slash)).c_str(), 0775);
+
+  const std::string into = arrival(path);
+  bool written;
+  {
+    const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(into.c_str(), "wb"), fclose);
+    written = file && fwrite(bytes.data(), 1, bytes.size(), file.get()) == bytes.size();
+  }
+  if (!written) {
+    ESP_LOGE(tag, "Couldn't write %s to the card", path.c_str());
+    remove(into.c_str());
+    return false;
+  }
+  card_arrived(path);
+  return true;
 }
 
 }  // namespace board

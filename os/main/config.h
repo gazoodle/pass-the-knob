@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The knob's configuration, all of it, done from a phone at /config: which Wi-Fi the knob is on
-// (wifi.h), the screen's way up and brightness, and fetching a new firmware from an address.
-// The knob has no settings screens of its own.
+// (wifi.h), the screen's way up and brightness, the welcome on the knob's first page, and
+// fetching a new firmware or a game from an address. The knob has no settings screens of its own.
 //
 // Anyone on the knob's network can open the page, so it works only with the key that link()
 // puts in the page's address. The knob shows that address as a code, so whoever can see the
@@ -27,12 +27,21 @@ std::string link();
 // key, or by the factory reset page on the knob's own screen.
 bool forget_everything();
 
-// The page at /config, for whoever came with this key.
-std::string page(std::string_view key);
+// The settings as JSON, for the page at /config (settings.h) and for whoever came with this
+// key. Everyone is told "version", "where" the knob is, its "battery", whether it is a "dev"
+// build, and whether they are "allowed" to change anything. Someone who is allowed is also told
+// the "key" to post with, "ssid", "has_password", "home", "brightness", "url", the update's
+// "status", and the "welcome" words with "longest_welcome".
+std::string state(std::string_view key);
 // Handles what the page posts, a JSON object. "key" is the key the page came with. To save:
 // "ssid", "password", "url" and "brightness" (a missing one is left as it is). To act: "turn":
 // true turns the screen a quarter, "home": true or false changes the Wi-Fi mode and restarts,
-// and "go": true fetches the firmware. Returns what to tell the person, and whether it was accepted.
+// and "go": true fetches the firmware. "welcome" saves the welcome's words, "pack" fetches a
+// pack, and "reset": true forgets everything; each of those does nothing else. Returns what to
+// tell the person, and whether it was accepted.
 std::string post(std::string_view body, bool &accepted);
+// What the page posts to /config/welcome: the welcome's picture, a whole screen as the engine
+// takes one (engine/picture.h), or nothing, to take the picture away. Answers as post() does.
+std::string welcome_picture(std::string_view key, std::string_view bytes, bool &accepted);
 
 }  // namespace config

@@ -4,8 +4,12 @@
   SPDX-License-Identifier: GPL-3.0-or-later
 
   The console's own page: what a phone shows while no game is running. It takes a seat at the
-  table and shows who else is there. When the knob starts a game, table.js loads that game's
-  page in its place. It is one file with no build step, served from the card's console.pack.
+  table and shows who else is there. It may instead be made the big screen, for the room to
+  watch: that takes no seat, and shows who is at the table in large letters. The first at the
+  table may pick the game here, and then
+  the knob offers only that one (engine/navigator.h). When the knob starts a game, table.js
+  loads that game's page in its place. It is one file with no build step, served from the
+  card's console.pack.
 -->
 <html lang="en">
   <head>
@@ -100,6 +104,50 @@
         margin: 0;
         color: var(--faint);
       }
+      .games {
+        display: grid;
+        gap: 0.6rem;
+      }
+      .games button {
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--line);
+        background: var(--ground);
+        color: inherit;
+        text-align: left;
+      }
+      .games button.picked {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      .games small {
+        display: block;
+        color: var(--faint);
+        font-weight: 400;
+      }
+      .plain {
+        display: block;
+        margin: 1.2rem auto 0;
+        padding: 0.4rem;
+        background: none;
+        color: var(--faint);
+        font-weight: 400;
+        text-decoration: underline;
+      }
+      /* The big screen: read from across the room, so everything is large and centred. */
+      .big main {
+        max-width: none;
+        text-align: center;
+        font-size: clamp(1.2rem, 3vw, 2.6rem);
+      }
+      .big h1 {
+        font-size: 2.2em;
+      }
+      .big #screen ul {
+        justify-content: center;
+        gap: 0.5em;
+        margin: 1em 0;
+        font-size: 1.3em;
+      }
       .bad {
         margin: 0.8rem 0 0;
         color: #ff7864;
@@ -126,13 +174,28 @@
       <section id="seated" hidden>
         <h2 id="hello"></h2>
         <ul id="mine"></ul>
-        <p class="quiet">Waiting for a game to be chosen on the knob.</p>
+        <p class="quiet" id="waiting"></p>
+      </section>
+
+      <section id="pick" hidden>
+        <h2>Pick the game</h2>
+        <p class="quiet">You were first at the table, so you may pick. The knob then offers only that game, and whoever
+          holds it starts it. Or leave it for the knob to choose.</p>
+        <div class="games" id="games"></div>
       </section>
 
       <section id="others" hidden>
         <h2>At the table</h2>
         <ul id="theirs"></ul>
       </section>
+
+      <div id="screen" hidden>
+        <ul id="everyone"></ul>
+        <p id="news"></p>
+      </div>
+
+      <button class="plain" id="become" hidden>Use this as the big screen</button>
+      <button class="plain" id="leave" hidden>Stop being the big screen</button>
     </main>
 
     <script type="module">
@@ -149,9 +212,36 @@
           }),
         );
 
+      // One button for each game, and one to leave the choice to the knob. Picking the one
+      // already picked takes the pick back.
+      const choices = (games, picked) =>
+        $('games').replaceChildren(
+          ...games.map(game => {
+            const button = document.createElement('button');
+            button.textContent = game.title;
+            if (game.description) button.append(Object.assign(document.createElement('small'), { textContent: game.description }));
+            if (game.name === picked) button.className = 'picked';
+            button.onclick = () => table.say(game.name === picked ? 'pick' : `pick ${game.name}`);
+            return button;
+          }),
+        );
+
       const table = connect('', state => {
         const seated = state.you >= 0;
         $('looking').hidden = true;
+        // A big screen shows the room who is at the table and what was picked, and nothing to press
+        // but the way back. Someone with a seat is not offered it: they are a player.
+        document.body.className = state.display ? 'big' : '';
+        $('screen').hidden = $('leave').hidden = !state.display;
+        $('become').hidden = state.display || seated;
+        if (state.display) {
+          for (const id of ['join', 'seated', 'others', 'pick']) $(id).hidden = true;
+          chips($('everyone'), state.table, -1);
+          $('news').textContent = state.picked
+            ? `${state.table[0]} picked ${state.picked.title}. Whoever holds the knob starts it.`
+            : state.count ? 'Waiting for a game to be chosen on the knob.' : 'Nobody is at the table yet. Scan the code on the knob.';
+          return;
+        }
         $('join').hidden = seated;
         $('seated').hidden = !seated;
         // Someone who hasn't joined yet sees who is already there.
@@ -159,7 +249,18 @@
         $('hello').textContent = `Hello, ${state.name}`;
         chips($('mine'), state.table, state.you);
         chips($('theirs'), state.table, -1);
+
+        // Only the first at the table is told the games, and so only they may pick.
+        const picked = state.picked;
+        $('waiting').textContent = picked
+          ? `${state.you === 0 ? 'You' : state.table[0]} picked ${picked.title}. Whoever holds the knob starts it.`
+          : 'Waiting for a game to be chosen on the knob.';
+        $('pick').hidden = !seated || !state.games?.length;
+        if (state.games) choices(state.games, picked?.name);
       });
+
+      $('become').onclick = () => table.display(true);
+      $('leave').onclick = () => table.display(false);
 
       document.querySelector('form').onsubmit = async event => {
         event.preventDefault();

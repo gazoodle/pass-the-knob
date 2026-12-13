@@ -75,9 +75,10 @@ bool fetch(const std::string &url, std::string &news) {
   const std::string path = console ? name : "games/" + name;
 
   mkdir((std::string(board::card_root) + "/games").c_str(), 0775);  // Already there, on all but a new card.
+  const std::string arrival = board::arrival(path);
   std::string why;
-  if (!download(url, board::arrival, why)) {
-    remove(board::arrival);
+  if (!download(url, arrival.c_str(), why)) {
+    remove(arrival.c_str());
     news = "Not fetched: " + why + ".";
     return false;
   }
@@ -86,7 +87,7 @@ bool fetch(const std::string &url, std::string &news) {
   engine::Pack pack;
   size_t size = 0;
   {
-    const File file(fopen(board::arrival, "rb"), fclose);
+    const File file(fopen(arrival.c_str(), "rb"), fclose);
     const bool whole = file && pack.open([&](uint64_t offset, size_t length, uint8_t *into) {
       return fseek(file.get(), static_cast<long>(offset), SEEK_SET) == 0 && fread(into, 1, length, file.get()) == length;
     });
@@ -94,7 +95,7 @@ bool fetch(const std::string &url, std::string &news) {
   }
   const bool right = console ? pack.find("web/index.html") || pack.find("web/index.html.gz") : pack.find("game.wasm") && pack.find("title");
   if (!right) {
-    remove(board::arrival);
+    remove(arrival.c_str());
     news = "Not fetched: what is at that address is not a " + std::string(console ? "pack of the console's pages" : "game pack") + ".";
     return false;
   }

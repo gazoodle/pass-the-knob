@@ -5,6 +5,13 @@ the engine are, and they run with a blank card.
 
     console.pack        the console's own pages, shown while no game is running
     games/<name>.pack   one game
+    welcome/words       the words on the knob's first page, if it was given its own: up to
+                        100 characters, on one line
+    welcome/art         the picture behind them, as a pack's `art` below. Empty for none
+
+The welcome is set on the settings page, which makes the picture from a photo on the phone. A
+factory reset keeps it, as it keeps the games. A file that is arriving is written beside its
+place first, with `.arriving` added to its name, and then takes its place.
 
 ## A pack
 
@@ -30,7 +37,11 @@ Only `title` and `game.wasm` must be there. A game with no `players` is for any 
 table is not the size a game says, the knob objects before it starts, and plays it all the
 same if asked again. A game with no `art` is given a picture the engine paints from its name.
 
-`console.pack` has `web/`, and may have an `art` for the knob's page that opens the games. A
+`console.pack` has `web/`, and may have an `art` for the knob's page that opens the games. It
+may also have a skin for the settings page in `web/config/`, with `index.html` at its top,
+which the knob serves at `/config` in place of the firmware's own. A skin names its other
+files from the root, as `/config/<file>`, and gets and changes the settings as
+`os/main/settings.h` says. A
 pack in `games/` with no `title` or no `game.wasm` is not
 offered on the knob, and the knob's log says so.
 

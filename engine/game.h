@@ -9,6 +9,7 @@
 // A game is given seats, never connections. The table (table.h) knows which phone is in which
 // seat, so a phone that loads its page again is the same player to the game.
 #pragma once
+#include <cstdio>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -16,6 +17,24 @@
 #include "canvas.h"
 
 namespace engine {
+
+// Text as a JSON string, quotes and all, for Console::tell().
+inline std::string quoted(std::string_view text) {
+  std::string out = "\"";
+  for (const char character : text) {
+    if (character == '"' || character == '\\') {
+      out += '\\';
+      out += character;
+    } else if (static_cast<unsigned char>(character) < 0x20) {
+      char code[8];
+      std::snprintf(code, sizeof code, "\\u%04x", character);
+      out += code;
+    } else {
+      out += character;
+    }
+  }
+  return out + "\"";
+}
 
 // A game on the card: its pack's name without ".pack", and what its `title` file calls it.
 struct Choice {
@@ -46,8 +65,10 @@ class Console {
   virtual int seats() = 0;
   virtual std::string seat_name(int seat) = 0;  // Empty if there is no such seat.
   // What the phones in a seat are to show: a JSON object, which the game's page is given as
-  // it is. Seat -1 is every phone that has no seat. The table keeps the last one for each, so
-  // a phone that connects later is told, and a phone is not told the same thing twice.
+  // it is. Seat -1 is every phone that has no seat, and seat -2 every big screen (table.h),
+  // which are shown what seat -1 is until they are told something of their own. The table
+  // keeps the last one for each, so a phone that connects later is told, and a phone is not
+  // told the same thing twice.
   virtual void tell(int seat, std::string_view state) = 0;
   // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
   virtual void nudge(int seat) = 0;
@@ -68,6 +89,13 @@ class Console {
   // The picture in a game's pack (its `art` file), or in the console's own pack for the name
   // "": the whole screen, as Canvas::pixels() takes it. False, with nothing, if it has none.
   virtual bool picture(std::string_view game, std::vector<uint8_t> &into) = 0;
+  // The welcome the knob was given, in welcome/ on the card, which a factory reset keeps: its
+  // words, empty if it has none, and its picture, as picture() gives one.
+  virtual std::string welcome_words() = 0;
+  virtual bool welcome_picture(std::vector<uint8_t> &into) = 0;
+  // Phones with one of the knob's pages open now, whether or not they have a seat. A big
+  // screen is not one of them (table.h).
+  virtual int phones() = 0;
   // Runs a game from the card, once the navigator has finished with what it is being told now.
   virtual void play(const Choice &game) = 0;
   // Why the last game from the card stopped by itself or couldn't start. Empty if it didn't.
@@ -97,9 +125,12 @@ class Game {
   // asked to be redrawn.
   virtual void draw(Canvas &canvas) = 0;
 
-  // For the navigator. Something in Console::network(), or the games on the card, has changed.
+  // For the navigator. Something in Console::network() has changed; something on the card
+  // has (a game, the console's pack or the welcome); or the table has (a phone came or went,
+  // the table was emptied, or a game from the card has ended and the navigator is back).
   virtual void network_changed() {}
   virtual void games_changed() {}
+  virtual void table_changed() {}
 };
 
 }  // namespace engine

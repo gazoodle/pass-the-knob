@@ -60,7 +60,7 @@ privacy enforced by its accessors, every invalid call refused. Keep those as the
   slow for "first to buzz". A fastest-finger game needs a push channel or a much faster poll.
 - **Remote play (E)** changes where the game runs: on a server, with the knob as one controller.
   Proposal: don't design for it now. Keeping engines portable C++ is what keeps the door open.
-- **Ten phones.** The chip's access point takes ten; the engine seats twelve.
+- **Twelve phones.** The knob's access point is set to take twelve, as many as the engine seats. The chip allows 15.
 
 ## Storage
 

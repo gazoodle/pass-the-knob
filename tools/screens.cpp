@@ -117,7 +117,7 @@ void tictactoe(const std::string &folder, const std::string &built) {
     board.advance(450);
   };
 
-  board.turn(1);
+  board.turn(1), board.turn(1);
   board.tap(180, 180);
   shot("tictactoe-00-page");
   board.tap(180, 180);
@@ -133,6 +133,45 @@ void tictactoe(const std::string &folder, const std::string &built) {
   shot("console-ring-fourth");
 }
 
+// The welcome a knob was given: words alone, longer words, and words on a picture. Then the
+// round once someone is at the table, and a game the first at the table picked.
+void modes(const std::string &folder) {
+  const auto welcome = [&](const std::string &name, const std::string &words, bool pictured) {
+    FakeBoard board;
+    board.files[welcome_words_path] = bytes_of(words);
+    if (pictured) placeholder("a gift", board.files[welcome_art_path]);
+    Navigator navigator;
+    Engine engine(board, navigator);
+    save(*board.frame, folder + "/welcome-" + name + ".bmp");
+  };
+  welcome("short", "Merry Christmas, Ann!", false);
+  welcome("long", "Happy Christmas to Ann and Bob, with love from all of us at number twelve. Pass it round, and enjoy!", false);
+  welcome("pictured", "Merry Christmas, Ann!", true);
+  welcome("pictured-long", "Happy Christmas to Ann and Bob, with love from all of us at number twelve.", true);
+
+  FakeBoard board;
+  board.net = {true, "Pass the Knob", "http://192.168.4.1", 2, false};
+  board.files["games/tictactoe.pack"] = make_pack({{"title", file_bytes("games/tictactoe/title")},
+                                                   {"description", file_bytes("games/tictactoe/description")},
+                                                   {"players", file_bytes("games/tictactoe/players")},
+                                                   {"game.wasm", bytes_of("x")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  const int rowan = board.connect();
+  board.say(rowan, "hello");
+  board.say(rowan, "join Rowan");
+  for (int twist = 0; twist < 6; ++twist) board.turn(-1);
+  for (int page = 1, shown = 0; board.shown != shown; ++page) {
+    shown = board.shown;
+    save(*board.frame, folder + "/gathering-" + std::to_string(page) + ".bmp");
+    board.turn(1);
+  }
+  board.say(rowan, "game pick tictactoe");
+  save(*board.frame, folder + "/gathering-picked.bmp");
+  board.tap(180, 180);
+  save(*board.frame, folder + "/gathering-picked-objection.bmp");
+}
+
 }  // namespace
 
 int main(int count, char **arguments) {
@@ -142,4 +181,5 @@ int main(int count, char **arguments) {
   walk(arguments[1], "home", {false, "", "http://192.168.1.50", 0, true});
   yule(arguments[1], arguments[2]);
   tictactoe(arguments[1], arguments[2]);
+  modes(arguments[1]);
 }

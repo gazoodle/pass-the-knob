@@ -7,7 +7,7 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob runs Knob OS 0.10.1, a development build, on the owner's home network, with
+The knob runs Knob OS 0.11.1, a development build, on the owner's home network, with
 `console.pack`, `games/tictactoe.pack` and `games/yule.pack` on its card. 0.10.0 went on over
 USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
 a code.
@@ -16,8 +16,23 @@ Shown on the knob so far, from its log: the engine starts on its thread, the car
 packs are fetched and put in place, both games are accepted, the console's pages are served
 from its pack, and an update over Wi-Fi restarts into the new firmware.
 
-Nobody has yet touched the knob with 0.10.1 on it. Nothing below has been seen there: the
+Nobody has yet touched the knob since 0.10.1 went on. Nothing below has been seen there: the
 games level, a hold, tic-tac-toe, Yule, or any phone on a page.
+
+Later on 2026-12-13 the usage modes were built, in the firmware and in `console.pack`: the round of pages follows who is
+about (`engine/navigator.h`), the first at the table may pick the game on their phone, the table
+empties after ten minutes with no page open, and a knob can be given its own welcome at
+`/config`. A phone can be made the big screen, which Yule's page shows the lobby, the table's
+progress and the leaderboard on (`engine/table.h`, `games/yule/web/src/BigScreen.jsx`); the
+new `yule.pack` has it. The web server now closes a dead phone's connection by TCP keepalive within a
+minute, which the emptying depends on. Those packs and 0.11.1 went onto the knob over Wi-Fi the same day; nobody has touched it since.
+0.11.1 added the settings page restyled as `os/main/settings.html`, its
+data at `/config/state`, a skin for it from the console's pack, twelve phones on the knob's own
+Wi-Fi, and no warning for a welcome that isn't there. Its page was looked at once in a real
+browser with settings showing; the locked view and the buttons were run under Node only.
+Host tests, `tools/screens` and the pick through
+`tools/sim` with two scripted phones all pass; the settings page's new script was run under
+Node only, never in a browser.
 
 - The first fault the knob found was in `engine/pack.h`: on a 32-bit chip, stepping past an
   entry of no length (a folder in the tar) went 4 GB down the pack, so every game was left
@@ -27,10 +42,15 @@ games level, a hold, tic-tac-toe, Yule, or any phone on a page.
 
 ## The knob trial, which is next
 
+0.11.1 and the new `console.pack` and `yule.pack` are on the knob.
+
 1. Twist to the games, tap, and play tic-tac-toe: it needs no phones, so it tries WAMR and
    the touch screen with nothing else in the way. Hold to leave it, and hold to go back up.
-2. Play Yule with real phones.
-3. Read `/log` afterwards, whatever happened.
+2. Play Yule with real phones. The first to join picks it on their phone; the settings code and
+   the reset should be gone from the round from the first page opened. Open
+   `http://pass-the-knob.local/?big-screen` on a television or an iPad first, and watch it.
+3. Give the knob a welcome with words and a photo at `/config`.
+4. Read `/log` afterwards, whatever happened.
 
 What only the knob can show, in the order it would fail:
 
@@ -43,6 +63,9 @@ What only the knob can show, in the order it would fail:
 - Ten phones at once. The sim had three, and one at a time loading pages.
 - Frame time with a game drawing. Yule redraws only when what it shows changes.
 - A picture read from the card as a game's page is reached: 259 KB each time (`BACKLOG.md`).
+- A locked or departed phone's connection closing by keepalive, and so the table emptying ten
+  minutes later. If an iPhone keeps answering keepalives while locked, its page still counts.
+- The welcome's photo made in the phone's browser and posted, 259 KB in one request.
 - A hold on the glass: the games level and tic-tac-toe both go back on one.
 - Whether the darkened pictures and the dithering look right on the real panel.
 

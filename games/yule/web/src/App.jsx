@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { join, post, useGame } from './api.js';
+import BigScreen from './BigScreen.jsx';
 import Keepsake, { useTally } from './Keepsake.jsx';
 import Laggards, { taunts } from './Laggards.jsx';
 import Meter from './Meter.jsx';
@@ -94,6 +95,10 @@ function Confetti() {
 }
 
 function Screen({ game, refresh }) {
+  if (game.display) {
+    const final = game.phase === 'finished';
+    return <BigScreen game={game} question={game.title && <Question game={game} />} scores={game.scores && <Scores game={game} heading={final ? undefined : 'Leaderboard'} />} />;
+  }
   if (game.phase === 'finished') {
     return (
       <>

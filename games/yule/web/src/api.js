@@ -30,6 +30,9 @@ export async function post(path, body = {}) {
   if (!mock) actions[path](body);
 }
 
+// Makes a big screen a phone again (web/table.js).
+export const stopDisplay = () => table?.display(false);
+
 export async function join(name) {
   return mock ? true : table.join(name);
 }
