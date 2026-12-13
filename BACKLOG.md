@@ -141,3 +141,58 @@ The About page, recorded on 2026-12-13.
   `os/main/settings.html`). Point it at the console's repository once that is public.
 - **The knob's built-in landing page is still plain** (`own_page()` in `os/main/phones.cpp`),
   the one a blank card gets. It should look like the settings and About pages.
+
+- **The horse race: jumps, power-ups and hazards** (owner, 2026-12-13, after the first cups were
+  played). Hazards are hurdles on the track, cleared by pressing both buttons at once to jump.
+  A power-up makes each left-and-right pair a double or a treble stride. A dog may run across
+  the track. None of them turns up in the first race of a cup. What the knob's rider does to
+  jump, having no buttons, is not decided.
+- **The horse race gives a phone no sign of a mistake** (owner, 2026-12-13): a press on the
+  wrong side, or one that came too soon, counts for nothing and the page says nothing. It
+  wants a sound or a buzz, an "oops".
+- **The big screen did not change at the end of a horse race** (owner, 2026-12-13, on the
+  knob). Not reproduced: in `tools/sim` it shows the result, and the knob's log for that
+  session has no message that failed to queue or send. Which device the big screen was, and
+  what it went on showing, are not yet known.
+- **The horses move a little jerkily** (owner, 2026-12-13, on the knob). The knob tells the
+  pages where they are five times a second and the page glides each for 200 ms. Not measured.
+  Two things to try, measuring before and after: whether the knob's small messages are held
+  back waiting for the last to be acknowledged (`TCP_NODELAY` is not set in `os/main`), and a
+  glide a little longer than the gap between messages.
+- **The horse race's handicap after its first evening** (2026-12-13, from the knob's log): a
+  race took 20 to 23 seconds, and the knob's rider rode about 4.2 swings a second. In the last
+  three cups the knob's rider won seven races of eight. `knob_stride` in
+  `games/horserace/game.h` is the number, if that is too easy.
+- **Game controllers for people with no phone** (owner, 2026-12-13): the second chip connects
+  to one or more Xbox controllers over Bluetooth, and each is a player. It needs the second
+  chip to host the controllers, the serial link between the chips (untested,
+  `docs/design-notes.md`) to carry their buttons to the OS, a place at the table that is not a
+  phone, and a way for a game to hear a button. Bluepad32 is the maintained library to look at
+  first. A player with a controller has no page, so they need a big screen to see the game.
+- **Scores and leaderboards in the engine** (owner, 2026-12-13; decided in `CLAUDE.md`, not
+  started). It is what the engine was going to do for all games. The design proposed, which the
+  owner has not yet agreed in full:
+  - The table gets a place with a name and no phone for whoever holds the knob. The first
+    person on names it once for the evening on the console's page, and the naming box moves
+    there from the horse race's page. Controllers (above) would be places of the same kind.
+  - A game tells the engine each player's points as they change, and when the game is over.
+  - The engine draws a standard leaderboard on the dial when a game asks, and `web/table.js`
+    shows the same on phones and big screens. A game may keep its own look, as Yule does.
+  - The evening's leaderboard gives a gold, a silver and a bronze for each finished game and
+    ranks by medals, because one game's points don't compare with another's. It is a page in
+    the knob's round and on the console's page, and it clears when the table empties.
+  - It changes the contract between games and the engine (`games/sdk/knob.h`,
+    `engine/wasm_game.cpp`), so it needs a firmware update and new packs for Yule and the
+    horse race.
+  - Two questions are still the owner's: whether the horse race's spare horses are on the
+    leaderboards (suggested: on the game's, not the evening's), and what counts as a finished
+    game for the evening (suggested: a horse race cup and Yule's final scores, not tic-tac-toe).
+- **The games repeat each other** (found 2026-12-13, with four games written). These belong in
+  `games/sdk/knob.h`, which is compiled into each game and needs no firmware change: leaving on
+  a hold and telling a tap from a double tap (all four games), text wrapped for the round
+  screen (Yule and Colossal Cave), giving everyone at the table a place at the start, and
+  drawing again only when what is shown has changed (Yule and the horse race). A refactor, in
+  a commit of its own.
+- **The horse race's page has not been looked at when a spare horse gives way** to someone who
+  sits down between races. The rules' test covers it, and the page removes the lane, but no
+  picture of it was taken.

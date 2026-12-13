@@ -91,6 +91,16 @@ That is the "shared small fonts" step of Codex's plan done; its plan and the Cav
 not been changed to use them. Specimens of 48 and 64 are on the dev page, not yet looked at.
 The five older fonts are byte for byte as they were.
 
+The horse race (`games/horserace/`) was built on 2026-12-13 and played on the knob the same
+day, five cups with four phones, a big screen and a child on the knob. It was liked. Races took
+20 to 23 seconds. Two faults were seen, the big screen not changing at the end of a race and
+slightly jerky horses, and neither is explained: they are in `BACKLOG.md` with what is known,
+beside the handicap's numbers and the features asked for next. The owner has decided that
+scores and leaderboards move into the engine (`CLAUDE.md`), and that is not started: the
+design proposed, and the two questions left with the owner, are in `BACKLOG.md`, with game
+controllers on the second chip, which wants the same place at the table for a player with no
+phone.
+
 ## The knob trial, which is next
 
 0.11.5 and the new `console.pack`, `yule.pack` and `tictactoe.pack` are on the knob.

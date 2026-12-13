@@ -56,6 +56,9 @@ What is here:
   and Vite), the prototype's with only `src/api.js` changed, to use the table's WebSocket.
 - `games/tictactoe/`: tic-tac-toe against the knob, the second game, there to give the games
   level something to choose between. `game.h` is the rules and `main.cpp` the module.
+- `games/horserace/`: the horse race, the third game, for the whole table and a big screen.
+  `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
+  `web/index.html` the page for phones and big screens.
 - `web/`: the console's own page, shown while no game is running, and `table.js`, which every
   page uses to join the table and talk to the knob.
 - `storage/README.md`: what is on the card, and what a pack is.
@@ -338,6 +341,23 @@ with `esptool.py write_flash 0 <that file>`.
 - **Track the Colossal Cave artwork, including its full-resolution masters and previews**
   (owner, 2026-12-13). Start knob integration from the
   [artwork handover](games/colossal-cave/README.md).
+- **The horse race** (owner, 2026-12-13): a game a six-year-old can play with the adults.
+  - Whoever holds the knob always has a horse, needs no phone, and scores as everyone else does.
+  - A stride counts only on the other side from the last. A phone has a left and a right
+    button, and the knob is twisted left, then right, then left. Why: plain tapping rewards
+    four fingers on the glass, and a child would spin the knob one way like crazy.
+  - Everyone is named on the landing page as usual. The first at the table names the knob's
+    rider on their phone at the line-up, once. Renaming between races is left out until it is
+    wanted.
+  - A race has at least three horses. The knob makes up the number with horses of its own,
+    which run at a random pace, so one person can play on the knob alone.
+  - The knob's stride is longer than a phone's, as a handicap, and that and the other numbers
+    at the top of `games/horserace/game.h` are to be tuned with the real child.
+- **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
+  not built yet). There is a leaderboard for each game and one for the evening across games.
+  The engine draws a standard one on the dial and `web/table.js` shows one on phones and big
+  screens. Whoever holds the knob has a place on them too, though they have no phone. Why:
+  three games each kept their own scores, and only the engine can keep an evening's.
 - **Releases** (owner, 2026-12-13; the design is still being settled, so nothing is built):
   - The repository goes public, and a knob looks for updates in its GitHub releases.
   - A game pack updates without a new firmware. The OS and the engine are one firmware build.

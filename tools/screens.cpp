@@ -135,6 +135,54 @@ void tictactoe(const std::string &folder, const std::string &built) {
   shot("console-ring-fourth");
 }
 
+// A cup of the horse race with a full table, the longest name the knob's rider can have, and
+// each of its screens. The knob's horse is ridden in the first race and left at the start in
+// the second, to show the best place and the worst.
+void horserace(const std::string &folder, const std::string &built) {
+  FakeBoard board;
+  board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
+  board.files["games/horserace.pack"] = make_pack({{"title", file_bytes("games/horserace/title")},
+                                                   {"description", file_bytes("games/horserace/description")},
+                                                   {"players", file_bytes("games/horserace/players")},
+                                                   {"game.wasm", file_bytes(built + "/horserace.wasm")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  const auto shot = [&](const std::string &name) { save(*board.frame, folder + "/horserace-" + name + ".bmp"); };
+  // Every phone gallops, and the knob is rocked if asked, until the race is over.
+  const auto run = [&](bool ridden) {
+    for (int batch = 0; batch < 300 && board.logged.back().find(" is off") != std::string::npos; ++batch) {
+      for (int phone = 1; phone <= 12; ++phone) board.say(phone, "game go lr");
+      if (ridden) board.turn(2), board.turn(-2);
+      board.advance(200);
+    }
+  };
+
+  for (const char *name : {"Rowan", "Hazel", "Ash", "Bramble", "Cedar", "Elder", "Fern", "Gorse", "Holly", "Ivy", "Juniper", "Maximilian-Alexander"}) {
+    const int phone = board.connect();
+    board.say(phone, "hello");
+    board.say(phone, std::string("join ") + name);
+  }
+  while (navigator.page() != Navigator::Page::directory) board.turn(1);
+  board.tap(180, 180);
+  shot("00-page");
+  board.tap(180, 180);
+  shot("01-lineup");
+  board.say(1, "game name Wilhelmina Woods");
+  shot("02-lineup-named");
+  board.tap(180, 180), shot("03-countdown");
+  board.advance(3000), shot("04-off");
+  board.turn(2), shot("05-twist-left");
+  for (int swing = 0; swing < 20; ++swing) board.turn(-2), board.turn(2);
+  board.advance(200), shot("06-leading");
+  run(true), shot("07-result-won");
+  board.tap(180, 180), board.advance(3000);
+  for (int phone = 1; phone <= 12; ++phone) board.say(phone, "game go lr");
+  board.advance(200), shot("08-last");
+  run(false), shot("09-result-last");
+  board.tap(180, 180), board.advance(3000);
+  run(true), shot("10-cup");
+}
+
 // The welcome a knob was given: words alone, longer words, and words on a picture. Then the
 // round once someone is at the table, and a game the first at the table picked.
 void modes(const std::string &folder) {
@@ -183,5 +231,6 @@ int main(int count, char **arguments) {
   walk(arguments[1], "home", {false, "", "http://192.168.1.50", 0, true});
   yule(arguments[1], arguments[2]);
   tictactoe(arguments[1], arguments[2]);
+  horserace(arguments[1], arguments[2]);
   modes(arguments[1]);
 }

@@ -1,0 +1,196 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The horse race as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules
+// in game.h. Whoever holds the knob rides its horse by rocking it left and right, and the dial
+// shows only that horse: which way to go next, and its place. A tap starts each race. Every
+// phone and every big screen is told the same thing, the whole field, and the page (web/)
+// picks out its own horse. A hold leaves for the knob's menu, except during a race, when a
+// small hand gripping the glass must not end it.
+#include <array>
+#include <utility>
+#include "game.h"
+#include "knob.h"
+
+using namespace knob;
+using namespace horserace;
+
+namespace {
+
+constexpr Colour turf = rgb(14, 70, 38), rail = rgb(8, 44, 24), gold = rgb(255, 196, 64), faint = rgb(160, 200, 170);
+constexpr int middle = screen_size / 2;
+// How often the phones are told where the horses are during a race. Their pages glide each
+// horse from one place to the next, so this needn't be fast.
+constexpr int64_t tick_ms = 200;
+
+Game game;
+
+bool timed() { return game.phase() == Phase::countdown || game.phase() == Phase::racing; }
+int seconds_to_go() { return game.phase() == Phase::countdown ? static_cast<int>((game.go_at() - now() + 999) / 1000) : 0; }
+
+// What every phone and big screen is told: the whole field. web/table.js gives the page this
+// and the phone's place at the table as one object, so no name here may be one of the table's
+// (page, count, you, name, table).
+std::string state() {
+  static const char *const phases[] = {"lineup", "countdown", "racing", "result", "finished"};
+  Json root;
+  root.open('{').key("phase").value(phases[static_cast<int>(game.phase())]);
+  root.key("race").value(game.race()).key("races").value(races).key("go_in").value(seconds_to_go());
+  root.key("riders").open('[');
+  for (int rider = 0; rider < game.count(); ++rider) {
+    const Rider &horse = game.riders()[rider];
+    root.open('{').key("name").value(horse.name);
+    root.key("at").value(horse.distance / (track / 1000));  // Thousandths of the track.
+    root.key("place").value(game.position(rider)).key("points").value(horse.points).close('}');
+  }
+  return root.close(']').close('}').text;
+}
+
+// Moves the game on to now, and shows the dial and the phones whatever has changed.
+void update() {
+  static Phase was = Phase::lineup;
+  game.tick(now(), knob::random());
+
+  if (std::exchange(was, game.phase()) != game.phase()) {
+    const std::string race = "Race " + std::to_string(game.race());
+    if (game.phase() == Phase::countdown) log(race + " is about to start");
+    if (game.phase() == Phase::racing) log(race + " is off");
+    if (game.phase() == Phase::result || game.phase() == Phase::finished) log(race + " went to " + game.riders()[game.winner()].name);
+    if (game.phase() == Phase::finished) log("The cup went to " + game.riders()[game.leader()].name);
+    if (game.phase() != Phase::countdown) click(Click::tap);  // The off, and the end of a race.
+  }
+
+  // The dial is drawn again only when it has something new to show.
+  const Rider &mine = game.riders()[knob_rider];
+  static std::array<int, 7> shown{-1};
+  const std::array<int, 7> showing{static_cast<int>(game.phase()), seconds_to_go(), static_cast<int>(mine.last), game.position(knob_rider),
+                                   mine.distance, game.count(), static_cast<int>(std::hash<std::string>{}(mine.name))};
+  if (std::exchange(shown, showing) != showing) redraw();
+
+  // The table passes on only what has changed.
+  const std::string field = state();
+  for (int seat = -2; seat < seats(); ++seat) tell(seat, field);
+
+  if (timed()) wake_at(now() + tick_ms);
+}
+
+// "1 rider", "5 riders".
+std::string riders() { return std::to_string(game.count()) + (game.count() == 1 ? " rider" : " riders"); }
+
+const char *ordinal(int place) {
+  static const char *const names[] = {"", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th", "13th"};
+  return names[place];
+}
+
+// A broad arrow across the upper half of the glass: the way to twist next.
+void arrow(bool right) {
+  constexpr int shaft = 110, thick = 36, head = 60, spread = 45, row = 138;
+  const int join = right ? middle + 25 : middle - 25;  // Where the shaft meets the head.
+  rect(right ? join - shaft : join, row - thick / 2, shaft, thick, gold);
+  for (int line = -spread; line <= spread; ++line) {
+    const int length = head - std::abs(line) * head / spread;
+    if (length > 0) rect(right ? join : join - length, row + line, length, 1, gold);
+  }
+}
+
+}  // namespace
+
+KNOB_EXPORT(start) void start() {
+  // Whoever is at the table already has a horse.
+  for (int seat = 0; seat < seats(); ++seat) game.join(seat_name(seat));
+  log("A new cup, with " + riders());
+  update();
+}
+
+// Someone who sits down late gets a horse too, at the start of whatever race is on.
+KNOB_EXPORT(seated) int seated(int seat) {
+  game.join(seat_name(seat));
+  update();
+  return 1;
+}
+
+// Strides are felt and seen on the dial at once. The phones hear of them at the next tick.
+KNOB_EXPORT(turned) void turned(int detents) {
+  if (!game.twist(detents, now())) return;
+  click(Click::tick);
+  redraw();
+}
+
+KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
+  if (gesture == static_cast<int>(Gesture::hold) && !timed()) {
+    click(Click::tick);
+    log("Leaving, because the screen was held");
+    return quit();
+  }
+  if (gesture != static_cast<int>(Gesture::tap) && gesture != static_cast<int>(Gesture::double_tap)) return;
+  if (!game.next(now(), knob::random())) return;
+
+  click(Click::tap);
+  if (game.phase() == Phase::lineup) log("A new cup, with " + riders());
+  update();
+}
+
+// What a phone's page sends: "go" and its strides in order, as "go lrlr", a few times a second
+// while its buttons are being pressed, or from the first seat "name" and who is riding the knob.
+KNOB_EXPORT(said) void said(int seat, int size) {
+  const std::string_view words = message(size);
+  if (words.substr(0, 3) == "go ") {
+    for (const char side : words.substr(3)) game.stride(seat + 1, side == 'l' ? Side::left : side == 'r' ? Side::right : Side::none, now());
+  } else if (words.substr(0, 5) == "name " && seat == 0 && game.name_knob(words.substr(5))) {
+    log("The knob's rider is " + game.riders()[knob_rider].name);
+    update();
+  }
+}
+
+KNOB_EXPORT(woke) void woke() { update(); }
+
+KNOB_EXPORT(draw) void draw() {
+  const Rider &mine = game.riders()[knob_rider];
+  const std::string of = std::string(ordinal(game.position(knob_rider))) + " of " + std::to_string(game.count());
+  fill(turf);
+
+  switch (game.phase()) {
+    case Phase::lineup:
+      text(Font::plain, "Hold to leave", middle, 42, faint);
+      text(Font::title, "Horse Race", middle, 112, gold);
+      text(Font::plain, "Riding the knob", middle, 162, faint);
+      text(Font::body, mine.name, middle, 196, white);
+      text(Font::small, riders(), middle, 240, faint);
+      text(Font::body, "Tap to start", middle, 296, white);
+      break;
+
+    case Phase::countdown:
+      text(Font::body, "Race " + std::to_string(game.race()) + " of " + std::to_string(races), middle, 70, faint);
+      text(Font::poster, std::to_string(seconds_to_go()), middle, 222, gold);
+      text(Font::body, "Get ready", middle, 296, white);
+      break;
+
+    case Phase::racing: {
+      if (mine.place != 0) {
+        text(Font::giant, ordinal(mine.place), middle, 170, gold);
+      } else {
+        arrow(mine.last != Side::right);  // A new race starts with a twist to the right.
+      }
+      text(Font::large, of, middle, 236, white);
+      // How far along the track.
+      constexpr int length = 220, thick = 14;
+      rect(middle - length / 2, 262, length, thick, rail);
+      rect(middle - length / 2, 262, length * (mine.distance / 100) / (track / 100), thick, gold);
+      break;
+    }
+
+    case Phase::result:
+    case Phase::finished: {
+      const bool cup = game.phase() == Phase::finished;
+      const int best = cup ? game.leader() : game.winner();
+      text(Font::plain, cup ? "The cup" : "Race " + std::to_string(game.race()) + " of " + std::to_string(races), middle, 46, faint);
+      text(Font::giant, ordinal(cup ? game.standing(knob_rider) : mine.place), middle, 128, gold);
+      text(Font::body, game.riders()[best].name, middle, 182, white);
+      text(Font::small, cup ? "wins the cup" : "won the race", middle, 210, faint);
+      text(Font::small, std::to_string(mine.points) + (mine.points == 1 ? " point" : " points") + (cup ? "" : " so far"), middle, 248, faint);
+      text(Font::body, cup ? "Tap for a new cup" : "Tap for the next race", middle, 296, white);
+      text(Font::plain, "Hold to leave", middle, 326, faint);
+      break;
+    }
+  }
+}
