@@ -70,6 +70,9 @@ class Navigator : public Game {
   void reset_step(bool right, const char *done);
   const Choice &chosen() const { return console_->games()[game_]; }
   void backdrop(Canvas &canvas, const std::string &game);
+  // Words that both the log and the pages use.
+  static std::string made_for(const Choice &game);
+  static std::string at_the_table(int seats, const char *nobody);
 
   Console *console_ = nullptr;
   Network network_{};

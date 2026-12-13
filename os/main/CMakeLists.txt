@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS main.cpp diag.cpp wifi.cpp config.cpp packs.cpp board.cpp phones.cpp battery.cpp screen.cpp panel_init.c knob.cpp haptic.cpp
-         ../../engine/canvas.cpp ../../engine/navigator.cpp ../../engine/wasm_game.cpp ../../engine/fonts/font_data.cpp
+         ../../engine/canvas.cpp ../../engine/navigator/navigator.cpp ../../engine/navigator/drawing.cpp ../../engine/wasm_game.cpp ../../engine/fonts/font_data.cpp
          ../../engine/third_party/qrcodegen/qrcodegen.c
     INCLUDE_DIRS . ../../engine
     REQUIRES app_update esp_adc esp_app_format esp_http_client esp_https_ota json mbedtls esp_event esp_http_server esp_lcd esp_netif esp_wifi
