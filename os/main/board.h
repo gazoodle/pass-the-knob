@@ -24,6 +24,8 @@ engine::Board &start(i2c_master_bus_handle_t bus);
 void phone_joined(int phone);
 void phone_said(int phone, std::unique_ptr<std::string> message);
 void phone_gone(int phone);
+// Turns the screen a quarter clockwise and shows the picture that way up. From any task.
+void turn_screen();
 // Where a file for this path on the card, from the card's root, is written before it takes
 // its place: beside it, so that two arriving at once are kept apart.
 std::string arrival(const std::string &path);
@@ -33,5 +35,9 @@ void card_arrived(const std::string &path);
 // Writes a small file to the card, at a path from its root, in the same way. False, with
 // nothing changed, if the card couldn't be written to.
 bool put(const std::string &path, std::string_view bytes);
+// Removes a file from the card, or a folder with everything in it: a path from the card's
+// root that starts with a slash, or nothing for everything on the card. False if any of it
+// is still there. It tells nobody, so it is for what the engine has no file open on.
+bool erase(const std::string &path);
 
 }  // namespace board

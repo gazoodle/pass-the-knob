@@ -3,7 +3,7 @@ idf_component_register(
          ../../engine/canvas.cpp ../../engine/navigator/navigator.cpp ../../engine/navigator/drawing.cpp ../../engine/wasm_game.cpp ../../engine/fonts/font_data.cpp
          ../../engine/third_party/qrcodegen/qrcodegen.c
     INCLUDE_DIRS . ../../engine
-    EMBED_TXTFILES settings.html about.html
+    EMBED_TXTFILES settings.html about.html help.html
     REQUIRES app_update esp_adc esp_app_format esp_http_client esp_https_ota json mbedtls esp_event esp_http_server esp_lcd esp_netif esp_wifi
              esp_driver_gpio esp_driver_i2c esp_driver_ledc esp_driver_spi esp_driver_sdmmc
              esp_timer fatfs nvs_flash pthread sdmmc)

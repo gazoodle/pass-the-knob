@@ -10,10 +10,12 @@
 // own pages in console.pack, and the welcome the knob was given in welcome/.
 //
 // The table empties by itself once no phone has had a page open for ten minutes, so that
-// people who have gone home stop counting, and the knob is back where it started. It never
+// people who have gone home stop counting, and the knob is back where it started. The
+// evening's scores (scores.h) go with it. It never
 // empties under a game from the card: the time starts again when that game ends.
 #pragma once
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <memory>
 #include <utility>
@@ -101,6 +103,17 @@ class Engine : public Events, private Console {
   }
   static constexpr uint64_t empty_after_ms = 10 * 60 * 1000;
   static std::string pack_path(const std::string &name) { return "games/" + name + ".pack"; }
+  // Where the game that is running keeps a file. A game arrives over the air, so the name it
+  // gives is checked, and so is how much it asks to keep.
+  static constexpr size_t most_kept = 256 * 1024;
+  static bool plain(std::string_view name) {
+    return !name.empty() && name.size() <= 40 && std::all_of(name.begin(), name.end(), [](unsigned char letter) {
+      return std::isalnum(letter) || letter == '-' || letter == '_';
+    });
+  }
+  std::string kept_path(std::string_view name) const {
+    return std::string(state_folder) + "/" + playing_.name + "/" + std::string(name);
+  }
 
   Game &game() { return loaded_ ? *loaded_ : navigator_; }
 
@@ -118,11 +131,32 @@ class Engine : public Events, private Console {
   std::string seat_name(int seat) override { return table_.name(seat); }
   void tell(int seat, std::string_view state) override { table_.tell(seat, state); }
   void nudge(int seat) override { table_.nudge(seat); }
+  std::string knob_name() override { return table_.knob_name(); }
+  void score(int who, std::string_view name, int points) override {
+    // A game arrives over the air, so what it reports is checked. A name that isn't UTF-8
+    // would close every phone's connection when it was told to them.
+    const bool seat = who >= 0 && who < table_.seats();
+    const bool made_up = who == Scores::spare && !name.empty() && name.size() <= Table::longest_name && Table::utf8(name);
+    if (!seat && who != Scores::knob && !made_up) return board_.log("A score was left off the leaderboard: it was for nobody the knob knows");
+    scores_.score(who, seat ? table_.name(who) : who == Scores::knob ? table_.knob_name() : std::string(name), points);
+  }
+  void scored(bool final) override {
+    scores_.scored(final);
+    if (final) board_.log(playing_.title + " is over, and its medals are given");
+  }
+  const Scores &scores() override { return scores_; }
   bool read(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
     into.clear();
     const Pack::File *file = loaded_ ? pack_.find(name) : nullptr;
     if (!file || offset > file->size) return false;
     return board_.read(pack_path(playing_.name), file->offset + offset, std::min<uint64_t>(size, file->size - offset), into);
+  }
+  bool save(std::string_view name, std::string_view bytes) override {
+    return loaded_ && plain(name) && bytes.size() <= most_kept && board_.write(kept_path(name), bytes);
+  }
+  bool load(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
+    into.clear();
+    return loaded_ && plain(name) && board_.read(kept_path(name), offset, size, into);
   }
   void quit(std::string_view fault) override {
     leaving_ = true;
@@ -152,6 +186,15 @@ class Engine : public Events, private Console {
     std::replace(words.begin(), words.end(), '\n', ' ');
     return words;
   }
+  bool accepted() override {
+    std::vector<uint8_t> bytes;
+    return board_.read(accepted_path, 0, 1, bytes) && !bytes.empty();
+  }
+  bool accept() override { return board_.write(accepted_path, "1"); }
+  bool welcome_bare() override {
+    std::vector<uint8_t> bytes;
+    return board_.read(welcome_bare_path, 0, 1, bytes) && !bytes.empty();
+  }
   bool welcome_picture(std::vector<uint8_t> &into) override { return screen_at(welcome_art_path, into); }
   std::vector<std::string> dev_pictures() override {
     // An empty file is a picture that was taken away, as with the welcome's.
@@ -173,6 +216,7 @@ class Engine : public Events, private Console {
     // A game's module is not left, or thrown away, while it is still running: that is why
     // quit() and play() only ask.
     while (leaving_ || !next_.name.empty()) change_game();
+    if (scores_.take_changed()) table_.leaderboard(scores_.json());
     if (!stale_) return;
     stale_ = false;
     game().draw(canvas_);
@@ -183,6 +227,7 @@ class Engine : public Events, private Console {
     if (loaded_) {
       board_.log(playing_.title + " has ended");
       loaded_.reset();
+      scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
       arm();
     }
@@ -212,6 +257,7 @@ class Engine : public Events, private Console {
     if (loaded_ || table_.seats() == 0) return;  // A game's end starts the time again.
     board_.log("The table is emptied: nobody has had a page open for ten minutes");
     table_.empty();
+    scores_.forget_evening();
     navigator_.table_changed();
   }
 
@@ -308,6 +354,7 @@ class Engine : public Events, private Console {
   Board &board_;
   Game &navigator_;
   Table table_;
+  Scores scores_;
   std::vector<Choice> games_;
 
   std::unique_ptr<Game> loaded_;  // The game from the card, while one is running.

@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Puts an index at the front of a pack: tools/index-pack <pack>, which tools/pack runs.
+
+The index is the pack's first file. Its first line is "end <offset>", where the archive's empty
+last blocks start, and each line after is "<offset> <size> <name>" for one file. Offsets count
+from the block after the index. engine/pack.h reads it in place of every file's header, which
+on the knob's card took five seconds for a pack of 200 files (2026-12-13).
+"""
+import io
+import sys
+import tarfile
+
+path = sys.argv[1]
+with tarfile.open(path) as tar:
+    files = [f"{member.offset_data} {member.size} {member.name.removeprefix('./')}" for member in tar if member.isfile()]
+    end = tar.offset
+index = "\n".join([f"end {end}", *files, ""]).encode()
+
+# The index as tar would hold it, without the empty blocks that would end the archive there.
+front = io.BytesIO()
+with tarfile.open(fileobj=front, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+    about = tarfile.TarInfo("index")
+    about.size = len(index)
+    tar.addfile(about, io.BytesIO(index))
+blocks = 512 + (len(index) + 511) // 512 * 512
+
+with open(path, "rb") as pack:
+    rest = pack.read()
+with open(path, "wb") as pack:
+    pack.write(front.getvalue()[:blocks])
+    pack.write(rest)

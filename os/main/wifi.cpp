@@ -91,6 +91,12 @@ bool join() {
     // A name or password that fills its field has no terminator, which is how the radio wants it.
     name.copy(reinterpret_cast<char *>(config.sta.ssid), sizeof config.sta.ssid);
     password.copy(reinterpret_cast<char *>(config.sta.password), sizeof config.sta.password);
+
+    // A home network may have several access points. The chip joins the first it hears unless
+    // told to listen on every channel and take the strongest: joined to a far one at -94 dBm,
+    // a 55 MB pack came at 60 KB a second and never finished (2026-12-13).
+    config.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+    config.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
   }
   xSemaphoreTake(got_address, 0);  // Forget an address from an earlier join.
   stay = true;

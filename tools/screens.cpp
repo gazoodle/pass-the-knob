@@ -7,6 +7,7 @@
 // grey. Run it with tools/screens.
 #include <cstdio>
 #include <string>
+#include "../engine/guide.h"
 #include "../engine/engine.h"
 #include "../engine/fake_board.h"
 #include "../engine/navigator.h"
@@ -162,13 +163,12 @@ void horserace(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + name);
   }
+  board.say(1, "knob Wilhelmina Woods");
   while (navigator.page() != Navigator::Page::directory) board.turn(1);
   board.tap(180, 180);
   shot("00-page");
   board.tap(180, 180);
   shot("01-lineup");
-  board.say(1, "game name Wilhelmina Woods");
-  shot("02-lineup-named");
   board.tap(180, 180), shot("03-countdown");
   board.advance(3000), shot("04-off");
   board.turn(2), shot("05-twist-left");
@@ -181,14 +181,143 @@ void horserace(const std::string &folder, const std::string &built) {
   run(false), shot("09-result-last");
   board.tap(180, 180), board.advance(3000);
   run(true), shot("10-cup");
+
+  // The cup gave its medals, so the evening's leaderboard follows the games in the round.
+  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.turn(1);
+  save(*board.frame, folder + "/evening.bmp");
+}
+
+// A round of Ravenous Raptors with a full pen, for the screens the dial shows. Everyone
+// munches as often as they may, and whoever holds the knob has the longest name the table takes.
+void raptors(const std::string &folder, const std::string &built) {
+  FakeBoard board;
+  board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
+  board.files["games/raptors.pack"] = make_pack({{"title", file_bytes("games/raptors/title")},
+                                                 {"description", file_bytes("games/raptors/description")},
+                                                 {"players", file_bytes("games/raptors/players")},
+                                                 {"game.wasm", file_bytes(built + "/raptors.wasm")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  const auto shot = [&](const std::string &name) { save(*board.frame, folder + "/raptors-" + name + ".bmp"); };
+
+  for (const char *name : {"Rowan", "Hazel", "Ash", "Bramble", "Maximilian-Alexander"}) {
+    const int phone = board.connect();
+    board.say(phone, "hello");
+    board.say(phone, std::string("join ") + name);
+  }
+  board.say(1, "knob Bartholomew Fotheringay-Phipps");
+  while (navigator.page() != Navigator::Page::directory) board.turn(1);
+  board.tap(180, 180), board.tap(180, 180);
+  shot("01-lineup");
+  board.tap(180, 180), shot("02-countdown");
+  board.advance(3000), shot("03-playing");
+  // A tap after the round has ended would start the next, so each is looked at first.
+  const auto over = [&] { return board.logged.back().find("medals") != std::string::npos; };
+  for (int tick = 0; tick < 400 && !over(); ++tick) {
+    for (int phone = 1; phone <= 5 && !over(); ++phone) board.say(phone, "game m");
+    if (!over()) board.tap(180, 180);
+    board.advance(200);
+  }
+  shot("04-result");
+}
+
+// The two leaderboards the engine draws (engine/scores.h) at their longest: a full table and
+// whoever holds the knob, the longest name the table takes, and medals of every kind.
+void leaderboards(const std::string &folder) {
+  Scores scores;
+  const auto report = [&](int best) {
+    scores.score(Scores::knob, "Bartholomew Fotheringay-Phipps \xC3\xA9", best == 12 ? 123456 : 5);
+    for (int seat = 0; seat < 12; ++seat) scores.score(seat, seat % 3 ? "Seat " + std::to_string(seat) : "Maximilian-Alexander the " + std::to_string(seat), seat == best ? 99 : 60 - seat);
+    scores.scored(true);
+  };
+  for (int game = 0; game <= 12; ++game) report(game % 5 == 0 ? 12 : game);
+
+  const auto frame = std::make_unique<Frame>();
+  Canvas canvas(*frame);
+  canvas.fill(rgb(14, 70, 38));
+  leaderboard::draw_board(canvas, scores, 66, 266, white, leaderboard::gold);
+  save(*frame, folder + "/leaderboard-long.bmp");
+  canvas.fill(rgb(10, 22, 58));
+  leaderboard::draw_evening(canvas, scores, 106, 316, white);
+  save(*frame, folder + "/evening-long.bmp");
+}
+
+// The Cave pack has its own build. Show its dial views when it is available.
+void colossal_cave(const std::string &folder) {
+  auto pack = file_bytes("build/packs/colossal-cave.pack");
+  if (pack.empty()) return;
+  FakeBoard board;
+  board.net = {false, "", "http://192.168.1.50", 0, true};
+  board.files["games/colossal-cave.pack"] = std::move(pack);
+  Navigator navigator;
+  Engine engine(board, navigator);
+  int number = 0;
+  const auto shot = [&](const std::string &name) {
+    char file[64];
+    std::snprintf(file, sizeof file, "/cave-%02d-%s.bmp", ++number, name.c_str());
+    save(*board.frame, folder + file);
+  };
+  const auto tap = [&]() { board.tap(180, 320); };
+  const auto hold = [&]() { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
+  const auto swipe = [&]() { board.touch(Gesture::west, {250, 180}, {100, 180}); };
+  // From the Interact list: the other actions, the last of which but one is typing.
+  const auto type = [&](const std::string &words) {
+    static const std::string keys = "abcdefghijklmnopqrstuvwxyz0123456789 -'";
+    board.turn(-1), tap(), board.turn(-2), tap();
+    int at = 0;
+    for (const char letter : words) {
+      const int want = 2 + static_cast<int>(keys.find(letter));
+      board.turn(want - at), at = want, tap();
+    }
+    shot("keyboard");
+    board.turn(-at), tap();
+  };
+
+  // The question the game opens with, the first room, and the room with things in it.
+  board.turn(1), board.turn(1);
+  board.tap(180, 180), board.tap(180, 180);
+  shot("question");
+  tap(), shot("room");
+  hold(), shot("reading"), hold();
+  tap(), shot("room-with-things");
+
+  // Interact: a thing chosen by turning, what can be done with it, and one taken.
+  swipe(), shot("interact");
+  tap(), shot("thing");
+  tap(), shot("taken");
+  tap(), tap(), board.tap(162, 250), tap(), shot("thing-tapped-and-taken");
+
+  // What is carried, and what can be done with one of them.
+  board.turn(-2), tap(), shot("inventory");
+  board.turn(1), tap(), board.turn(3), shot("inventory-thing");
+  hold(), hold();
+
+  // A magic word typed a letter at a time, darkness, and the lamp lit where the word is written.
+  type("xyzzy"), shot("dark");
+  swipe(), tap(), shot("lit");
+  board.turn(1), shot("second-way");
+  swipe(), board.turn(-1), tap(), board.turn(1), shot("other-actions-with-a-word");
+  hold(), hold(), shot("reading-long");
+  board.touch(Gesture::north, {180, 250}, {180, 100}), shot("reading-next-page");
+  hold();
+
+  // Leaving, and coming back to the choice of going on. Then a card that can't be written.
+  board.turn(-1), tap(), board.turn(-1), tap();
+  board.tap(180, 180), shot("kept");
+  tap(), board.advance(1000), shot("continued");
+  board.writable = false;
+  tap(), shot("not-saved");
 }
 
 // The welcome a knob was given: words alone, longer words, and words on a picture. Then the
 // round once someone is at the table, and a game the first at the table picked.
 void modes(const std::string &folder) {
-  const auto welcome = [&](const std::string &name, const std::string &words, bool pictured) {
+  const auto welcome = [&](const std::string &name, const std::string &words, bool pictured, bool bare = false) {
     FakeBoard board;
     board.files[welcome_words_path] = bytes_of(words);
+    if (bare) board.files[welcome_bare_path] = bytes_of("1");
     if (pictured) placeholder("a gift", board.files[welcome_art_path]);
     Navigator navigator;
     Engine engine(board, navigator);
@@ -198,6 +327,19 @@ void modes(const std::string &folder) {
   welcome("long", "Happy Christmas to Ann and Bob, with love from all of us at number twelve. Pass it round, and enjoy!", false);
   welcome("pictured", "Merry Christmas, Ann!", true);
   welcome("pictured-long", "Happy Christmas to Ann and Bob, with love from all of us at number twelve.", true);
+  // With the knob's own words left off: the picture alone, words on it, and words alone.
+  welcome("bare-picture", "", true, true);
+  welcome("bare-pictured", "Merry Christmas, Ann!", true, true);
+  welcome("bare-words", "Merry Christmas, Ann!", false, true);
+
+  // A clean knob's first instructions, a step at a time.
+  {
+    FakeBoard clean;
+    clean.files.erase(accepted_path);
+    Navigator navigator;
+    Engine engine(clean, navigator);
+    for (size_t step = 0; step < std::size(what_next); ++step) clean.turn(1), save(*clean.frame, folder + "/what-next-" + std::to_string(step + 1) + ".bmp");
+  }
 
   FakeBoard board;
   board.net = {true, "Pass the Knob", "http://192.168.4.1", 2, false};
@@ -232,5 +374,8 @@ int main(int count, char **arguments) {
   yule(arguments[1], arguments[2]);
   tictactoe(arguments[1], arguments[2]);
   horserace(arguments[1], arguments[2]);
+  raptors(arguments[1], arguments[2]);
+  leaderboards(arguments[1]);
+  colossal_cave(arguments[1]);
   modes(arguments[1]);
 }

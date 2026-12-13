@@ -88,6 +88,13 @@ int main(int count, char **arguments) {
       words >> x >> y;
       if (word == "tap") board.tap(x, y);
       else board.touch(Gesture::hold, {x, y}, {x, y});
+    } else if (word == "swipe") {
+      // A drag across the dial, told as the swipe it would be on the glass: the way it mostly went.
+      Point down{}, up{};
+      words >> down.x >> down.y >> up.x >> up.y;
+      const int across = up.x - down.x, along = up.y - down.y;
+      const bool sideways = std::abs(across) > std::abs(along);
+      board.touch(sideways ? (across > 0 ? Gesture::east : Gesture::west) : (along > 0 ? Gesture::south : Gesture::north), down, up);
     } else if (word == "open") {
       // Said before the engine hears of it, so the server knows the number when messages come.
       // The fake board numbers its phones from 1 in the order they connect.

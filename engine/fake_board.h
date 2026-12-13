@@ -25,7 +25,9 @@ class FakeBoard : public Board {
   std::string serving;                           // The pack the phones' pages come from.
 
   // What the test supplies.
-  std::map<std::string, std::vector<uint8_t>, std::less<>> files;
+  // A knob whose first instructions were accepted, unless the test takes that file away.
+  std::map<std::string, std::vector<uint8_t>, std::less<>> files{{accepted_path, {'1'}}};
+  bool writable = true;      // False for a card that can't be written to.
   uint32_t next_random = 1;  // random() counts up from here, so a test can know what comes.
   Network net{true, "Fake Knob", "http://knob.test", 0, false};  // Change it with change().
 
@@ -104,6 +106,12 @@ class FakeBoard : public Board {
       if (path.compare(0, under.size(), under) == 0 && path.find('/', under.size()) == std::string::npos)
         names.push_back(path.substr(under.size()));
     return names;
+  }
+  bool write(std::string_view path, std::string_view bytes) override {
+    if (!writable) return false;
+    if (bytes.empty()) files.erase(std::string(path));
+    else files[std::string(path)].assign(bytes.begin(), bytes.end());
+    return true;
   }
   void serve(std::string_view pack) override { serving = pack; }
   uint64_t now() override { return now_; }

@@ -65,7 +65,43 @@ void a_broken_pack_holds_nothing() {
 
 }  // namespace
 
+// An index as tools/index-pack writes one, in front of the files it is told of.
+std::vector<uint8_t> indexed(const std::string &index, const std::vector<uint8_t> &rest) {
+  std::vector<uint8_t> tar;
+  add_to_pack(tar, "index", bytes_of(index));
+  tar.insert(tar.end(), rest.begin(), rest.end());
+  return tar;
+}
+
+void an_index_saves_reading_every_header() {
+  const std::vector<uint8_t> rest = make_pack({{"game.wasm", bytes_of(std::string(3000, 'w'))}, {"title", bytes_of("A game\n")}});
+  const size_t end = rest.size() - 1024;
+  const std::string index = "end " + std::to_string(end) + "\n512 3000 game.wasm\n4096 7 title\n";
+  const std::vector<uint8_t> tar = indexed(index, rest);
+
+  // Three reads: the first header, the index and the archive's end.
+  Pack pack;
+  int reads = 0;
+  const Pack::Reader read = reader(tar);
+  assert(pack.open([&](uint64_t offset, size_t size, uint8_t *into) { return ++reads, read(offset, size, into); }));
+  assert(reads == 3);
+  const Pack::File *title = pack.find("title");
+  assert(title && title->size == 7 && std::memcmp(&tar[title->offset], "A game\n", 7) == 0);
+  const Pack::File *game = pack.find("game.wasm");
+  assert(game && game->size == 3000 && tar[game->offset] == 'w' && tar[game->offset + 2999] == 'w');
+
+  // A pack cut short has no end where its index says, and holds nothing.
+  std::vector<uint8_t> cut = tar;
+  cut.resize(cut.size() - 1024);
+  assert(!pack.open(reader(cut)) && pack.empty());
+
+  // A wrong index is not believed: the files are found the long way, the index among them.
+  const std::vector<uint8_t> wrong = indexed("end " + std::to_string(end) + "\n512 999999 game.wasm\n", rest);
+  assert(pack.open(reader(wrong)) && pack.find("game.wasm")->size == 3000 && pack.find("index"));
+}
+
 int main() {
   files_are_found_where_they_lie();
+  an_index_saves_reading_every_header();
   a_broken_pack_holds_nothing();
 }

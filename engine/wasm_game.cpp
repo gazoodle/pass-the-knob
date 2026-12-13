@@ -159,6 +159,16 @@ void tell(wasm_exec_env_t env, int32_t seat, const char *state, uint32_t size) {
   WasmGame::of(env).console().tell(seat, text(state, size));
 }
 void nudge(wasm_exec_env_t env, int32_t seat) { WasmGame::of(env).console().nudge(seat); }
+// As seat_name(), for whoever holds the knob.
+int32_t holder_name(wasm_exec_env_t env, char *into, uint32_t room) {
+  const std::string name = WasmGame::of(env).console().knob_name();
+  std::memcpy(into, name.data(), std::min<size_t>(name.size(), room));
+  return static_cast<int32_t>(name.size());
+}
+void score(wasm_exec_env_t env, int32_t who, const char *name, uint32_t size, int32_t points) {
+  WasmGame::of(env).console().score(who, text(name, size), points);
+}
+void scored(wasm_exec_env_t env, int32_t final) { WasmGame::of(env).console().scored(final != 0); }
 // Reads part of a file in the game's pack. How many bytes were read, or -1 if it can't be.
 int32_t read(wasm_exec_env_t env, const char *name, uint32_t name_size, int64_t offset, uint8_t *into, uint32_t room) {
   std::vector<uint8_t> bytes;
@@ -167,6 +177,16 @@ int32_t read(wasm_exec_env_t env, const char *name, uint32_t name_size, int64_t 
   return static_cast<int32_t>(bytes.size());
 }
 void quit(wasm_exec_env_t env) { WasmGame::of(env).console().quit(""); }
+// Keeps a file for the game on the card, and reads one back as read() reads from the pack.
+int32_t save(wasm_exec_env_t env, const char *name, uint32_t name_size, const char *bytes, uint32_t size) {
+  return WasmGame::of(env).console().save(text(name, name_size), text(bytes, size));
+}
+int32_t load(wasm_exec_env_t env, const char *name, uint32_t name_size, int64_t offset, uint8_t *into, uint32_t room) {
+  std::vector<uint8_t> bytes;
+  if (offset < 0 || !WasmGame::of(env).console().load(text(name, name_size), offset, room, bytes)) return -1;
+  std::memcpy(into, bytes.data(), bytes.size());
+  return static_cast<int32_t>(bytes.size());
+}
 
 // The Canvas, as a module calls it. Only inside draw().
 void fill(wasm_exec_env_t env, int32_t colour) {
@@ -195,6 +215,11 @@ void pixels(wasm_exec_env_t env, int32_t left, int32_t top, int32_t width, int32
   Canvas *canvas = WasmGame::of(env).canvas();
   if (!canvas || width <= 0 || height <= 0 || static_cast<uint64_t>(width) * height * 2 > size) return;
   canvas->pixels(left, top, width, height, data);
+}
+// The game's leaderboard (scores.h), in the rows from `top` to `bottom`.
+void draw_leaderboard(wasm_exec_env_t env, int32_t top, int32_t bottom, int32_t colour, int32_t leader) {
+  WasmGame &game = WasmGame::of(env);
+  if (Canvas *canvas = game.canvas()) leaderboard::draw_board(*canvas, game.console().scores(), top, bottom, static_cast<Colour>(colour), static_cast<Colour>(leader));
 }
 
 // What the C library in a module asks of an operating system. There is none: what it writes
@@ -249,6 +274,14 @@ NativeSymbol console[] = {
     NATIVE("font_ascent", font_ascent, "(i)i"),
     NATIVE("font_line", font_line, "(i)i"),
     NATIVE("pixels", pixels, "(iiii*~)"),
+    // Engine 0.3.0.
+    NATIVE("holder_name", holder_name, "(*~)i"),
+    NATIVE("score", score, "(i*~i)"),
+    NATIVE("scored", scored, "(i)"),
+    NATIVE("leaderboard", draw_leaderboard, "(iiii)"),
+    // Engine 0.4.0.
+    NATIVE("save", save, "(*~*~)i"),
+    NATIVE("load", load, "(*~I*~)i"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

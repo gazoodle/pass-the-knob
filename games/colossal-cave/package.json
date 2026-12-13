@@ -1,0 +1,7 @@
+{
+  "name": "pass-the-knob-colossal-cave",
+  "private": true,
+  "devDependencies": {
+    "binaryen": "123.0.0"
+  }
+}

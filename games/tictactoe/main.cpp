@@ -52,12 +52,7 @@ int down(int cell) { return top + (cell / 3) * pitch + cell_size / 2; }
 KNOB_EXPORT(start) void start() { begin(); }
 
 KNOB_EXPORT(touched) void touched(int gesture, int x, int y, int, int) {
-  if (gesture == static_cast<int>(Gesture::hold)) {
-    click(Click::tick);
-    log("Leaving, because the screen was held");
-    return quit();
-  }
-  if (gesture != static_cast<int>(Gesture::tap) && gesture != static_cast<int>(Gesture::double_tap)) return;
+  if (left_on_hold(gesture) || !is_tap(gesture)) return;
 
   if (game.over()) {
     click(Click::tap);

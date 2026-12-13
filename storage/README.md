@@ -8,19 +8,29 @@ the engine are, and they run with a blank card.
     welcome/words       the words on the knob's first page, if it was given its own: up to
                         100 characters, on one line
     welcome/art         the picture behind them, as a pack's `art` below. Empty for none
+    welcome/bare        not empty if the knob's own words are left off the first page
     dev/<name>          pictures for whoever is developing the knob, each a whole screen as
                         an `art` is, shown on the knob's dev page. Empty for one taken away
+    state/<game>/<name> what a game keeps from one time it is played to the next, such as
+                        Colossal Cave's `journal`
+    state/console/accepted  there once the knob's first instructions have been accepted
 
 The welcome is set on the settings page, which makes the picture from a photo on the phone. A
 factory reset keeps it, as it keeps the games. A file that is arriving is written beside its
 place first, with `.arriving` added to its name, and then takes its place.
+
+A game writes what it keeps with `knob::save()` (`games/sdk/knob.h`). The new file is written
+whole beside the old one, with `.new` added to its name, and then takes its place, so a knob
+that goes off part-way still has one of the two. A factory reset deletes `state/`, and nothing
+else on the card: it is what the knob has learnt, not what it was given.
 
 ## A pack
 
 A pack is everything one game needs, in one file, so that a game is fetched, replaced and
 removed as one thing. It is a tar archive in the plain "ustar" form, which keeps each file's
 bytes as they are. The knob reads a file from where it lies in the pack and never unpacks it
-(`engine/pack.h`).
+(`engine/pack.h`). Its first file is an `index` of where the others lie, which `tools/pack` adds,
+so the knob doesn't read every file's header to find one. A pack without it still works.
 
     title          one line: what the knob's menu calls the game
     description    a sentence for the game's page on the knob: about 70 characters fit

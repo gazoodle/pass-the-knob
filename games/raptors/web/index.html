@@ -1,0 +1,303 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Ravenous Raptors on a big screen and on a phone. The game is watched on the big screen, which
+  shows the pen with the knob's raptor at the bottom. A phone shows the pen too, turned so its
+  own raptor is at the bottom, above the three buttons it plays with. The knob runs the game
+  (../main.cpp): this page sends each press and draws what it is told, carrying the food on at
+  its speed between one telling and the next. It joins the table through table.js. One file
+  with no build step. tools/pack puts table.js beside it.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#143c2c" />
+    <title>Ravenous Raptors</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        background: #143c2c;
+        color: #fff;
+        font: 17px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        text-align: center;
+        overflow-wrap: anywhere;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body.display {
+        font-size: clamp(20px, 2.4vw, 56px);
+      }
+      h1 {
+        margin: 0.5rem 0 0;
+        color: #ffc440;
+        font-size: 1.5em;
+        line-height: 1.1;
+      }
+      #note {
+        margin: 0;
+        min-height: 1.35em;
+        color: #a0c8aa;
+      }
+      #pen {
+        flex: 1;
+        min-height: 0;
+        width: 100%;
+      }
+      form {
+        margin: 0.5rem auto;
+        max-width: 22rem;
+        padding: 0 0.8rem;
+      }
+      form[hidden],
+      #jaws[hidden] {
+        display: none;
+      }
+      label {
+        display: block;
+        margin-bottom: 0.4rem;
+      }
+      .row {
+        display: flex;
+        gap: 0.5rem;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        padding: 0.6rem 0.7rem;
+        border: 0;
+        border-radius: 0.5rem;
+        font: inherit;
+      }
+      form button {
+        padding: 0.6rem 1rem;
+        border: 0;
+        border-radius: 0.5rem;
+        background: #ffc440;
+        color: #1b2a12;
+        font: inherit;
+        font-weight: 700;
+      }
+      /* The three buttons a raptor is played with. */
+      #jaws {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr 1fr;
+        gap: 0.6rem;
+        height: 30dvh;
+        padding: 0.6rem 0.8rem calc(0.6rem + env(safe-area-inset-bottom));
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #jaws button {
+        border: 0;
+        border-radius: 1rem;
+        background: #1c6a4c;
+        color: #fff;
+        font: 700 2rem system-ui, sans-serif;
+      }
+      #jaws #munch {
+        background: #ffc440;
+        color: #1b2a12;
+        font-size: 1.5rem;
+      }
+      #jaws button:active {
+        filter: brightness(1.4);
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="head">Ravenous Raptors</h1>
+    <p id="note"></p>
+    <canvas id="pen"></canvas>
+
+    <form id="join" hidden>
+      <label for="who">Your name, for a raptor of your own</label>
+      <div class="row">
+        <input id="who" maxlength="16" autocomplete="off" />
+        <button>Join</button>
+      </div>
+    </form>
+
+    <div id="jaws" hidden>
+      <button id="left" type="button">&#9664;</button>
+      <button id="munch" type="button">MUNCH</button>
+      <button id="right" type="button">&#9654;</button>
+    </div>
+
+    <script type="module">
+      import { connect } from './table.js';
+
+      const $ = id => document.getElementById(id);
+      const pen = $('pen');
+      const ink = pen.getContext('2d');
+      const circle = 3600; // Angles are tenths of a degree, clockwise from the top, as the knob has them.
+
+      let state = null; // What the knob last said.
+      let told = 0; // When it said it.
+      let mine = -1; // This phone's raptor, or -1.
+      const bites = []; // When each raptor last munched, as this page saw it, and how many munches it had.
+
+      const table = connect('raptors', show);
+      const say = what => state?.phase === 'playing' && mine >= 0 && table.say(what);
+
+      function show(now) {
+        if (!now.raptors) return; // The table has been heard from, and the game not yet.
+        state = now;
+        told = performance.now();
+        // The knob's raptor is the first, and then one for each seat in order, while there is room.
+        mine = !now.display && now.you >= 0 && now.you + 1 < now.raptors.length && now.you < 5 ? now.you + 1 : -1;
+        document.body.className = `${now.display ? 'display' : 'phone'} ${now.phase}`;
+
+        now.raptors.forEach((raptor, index) => {
+          if (bites[index]?.munches !== raptor.munches) bites[index] = { munches: raptor.munches, at: bites[index] ? told : 0 };
+        });
+
+        const winners = now.raptors.filter(raptor => raptor.stash === now.best).map(raptor => raptor.name);
+        const [head, note] = {
+          lineup: ['Ravenous Raptors', 'Turn your head, and munch the food as it goes by. A tap on the knob starts.'],
+          countdown: [now.go_in, 'Get ready'],
+          playing: [now.left, 'Lean right over to bite a hole in the fence next door.'],
+          result: [`${winners.join(' and ')} ${winners.length > 1 ? 'win' : 'wins'}!`, 'A tap on the knob goes again.'],
+        }[now.phase];
+        $('head').textContent = head;
+        $('note').textContent = note;
+
+        $('join').hidden = now.display || now.you >= 0;
+        $('jaws').hidden = mine < 0;
+      }
+
+      // The pen, drawn afresh every frame.
+      function draw() {
+        requestAnimationFrame(draw);
+        if (!state) return;
+
+        const scale = devicePixelRatio || 1;
+        const width = pen.clientWidth, height = pen.clientHeight;
+        if (pen.width !== Math.round(width * scale) || pen.height !== Math.round(height * scale)) {
+          pen.width = Math.round(width * scale);
+          pen.height = Math.round(height * scale);
+        }
+        ink.setTransform(scale, 0, 0, scale, 0, 0);
+        ink.clearRect(0, 0, width, height);
+
+        const now = performance.now();
+        const { raptors, food, step } = state;
+        const size = Math.min(width, height) / 2 - 4;
+        const slot = circle / raptors.length;
+        // The pen is turned so that this phone's raptor, or on a big screen the knob's, is at the bottom.
+        const turned = circle / 2 - Math.max(mine, 0) * slot;
+        const at = (angle, radius) => {
+          const turn = ((angle + turned) / circle) * 2 * Math.PI;
+          return [width / 2 + Math.sin(turn) * radius * size, height / 2 - Math.cos(turn) * radius * size];
+        };
+        const emoji = (what, [x, y], em) => {
+          ink.font = `${em * size}px system-ui, sans-serif`;
+          ink.fillText(what, x, y);
+        };
+        ink.textAlign = 'center';
+        ink.textBaseline = 'middle';
+
+        // The ground, and the ring the food goes round.
+        ink.fillStyle = '#1f5a40';
+        ink.beginPath();
+        ink.arc(width / 2, height / 2, size, 0, 2 * Math.PI);
+        ink.fill();
+        ink.strokeStyle = '#2a7354';
+        ink.lineWidth = size * 0.16;
+        ink.beginPath();
+        ink.arc(width / 2, height / 2, size * 0.42, 0, 2 * Math.PI);
+        ink.stroke();
+
+        // The food, carried on from where the knob last said it was.
+        const since = state.phase === 'playing' ? (now - told) / 1000 : 0;
+        for (const [id, angle, speed] of food) emoji('\u{1F356}', at(angle + speed * since, 0.36 + (id % 3) * 0.06), 0.1);
+
+        raptors.forEach((raptor, index) => {
+          const home = index * slot;
+          const hue = (index * 137.5) % 360;
+          const lean = Math.abs(raptor.aim) === 2;
+          const biting = now - (bites[index]?.at || 0) < 180;
+
+          // Its fence, behind it, with a gap while it is broken.
+          ink.strokeStyle = raptor.broken ? '#e64632' : `hsl(${hue} 60% 55%)`;
+          ink.lineWidth = size * 0.035;
+          ink.setLineDash(raptor.broken ? [size * 0.03, size * 0.05] : []);
+          ink.beginPath();
+          for (let along = -0.42; along <= 0.42; along += 0.07) ink.lineTo(...at(home + along * slot, 0.78));
+          ink.stroke();
+          ink.setLineDash([]);
+
+          // Its stash and its name, outside the fence.
+          ink.fillStyle = index === mine ? '#ffc440' : '#fff';
+          ink.font = `700 ${size * 0.1}px system-ui, sans-serif`;
+          ink.fillText(`\u{1F356}${raptor.stash}`, ...at(home, 0.9));
+          ink.font = `600 ${size * 0.055}px system-ui, sans-serif`;
+          ink.fillText(raptor.name, ...at(home + (raptors.length > 3 ? 0.3 : 0.16) * slot, 0.9));
+
+          // Its body, and its head on the end of its neck. A raptor's right, looking into the
+          // pen, is anticlockwise. A lean puts the head out by the fence next door.
+          const body = at(home, 0.66);
+          const head = lean ? at(home - Math.sign(raptor.aim) * slot * 0.5, 0.72) : at(home - raptor.aim * step, 0.5);
+          ink.strokeStyle = `hsl(${hue} 60% 45%)`;
+          ink.lineWidth = size * 0.06;
+          ink.lineCap = 'round';
+          ink.beginPath();
+          ink.moveTo(...body);
+          ink.lineTo(...head);
+          ink.stroke();
+          ink.fillStyle = `hsl(${hue} 60% 45%)`;
+          ink.beginPath();
+          ink.arc(...body, size * 0.085, 0, 2 * Math.PI);
+          ink.fill();
+          ink.fillStyle = `hsl(${hue} 70% ${biting ? 75 : 55}%)`;
+          ink.beginPath();
+          ink.arc(...head, size * (biting ? 0.085 : 0.065), 0, 2 * Math.PI);
+          ink.fill();
+          // Its eyes, which go wide in a lean.
+          ink.fillStyle = '#fff';
+          for (const side of [-1, 1]) {
+            ink.beginPath();
+            ink.arc(head[0] + side * size * 0.028, head[1], size * (lean ? 0.03 : 0.018), 0, 2 * Math.PI);
+            ink.fill();
+          }
+          ink.fillStyle = '#000';
+          for (const side of [-1, 1]) {
+            ink.beginPath();
+            ink.arc(head[0] + side * size * 0.028, head[1], size * 0.009, 0, 2 * Math.PI);
+            ink.fill();
+          }
+          if (biting) emoji('\u{1F4A5}', head, lean ? 0.16 : 0.07);
+          if (state.phase === 'result' && raptor.stash === state.best) emoji('\u{1F451}', at(home, 0.66), 0.12);
+        });
+      }
+      draw();
+
+      for (const [id, what] of [['left', 'l'], ['munch', 'm'], ['right', 'r']])
+        $(id).addEventListener('pointerdown', event => {
+          event.preventDefault();
+          say(what);
+        });
+      // The arrow keys and the space bar play too, for a page open on a computer.
+      addEventListener('keydown', event => {
+        if (event.target.tagName === 'INPUT') return;
+        if (event.key === 'ArrowLeft') say('l');
+        if (event.key === 'ArrowRight') say('r');
+        if (event.key === ' ') say('m');
+      });
+
+      $('join').addEventListener('submit', async event => {
+        event.preventDefault();
+        const name = $('who').value.trim();
+        if (name && !(await table.join(name))) $('note').textContent = "The knob didn't take that name. Try another.";
+      });
+    </script>
+  </body>
+</html>

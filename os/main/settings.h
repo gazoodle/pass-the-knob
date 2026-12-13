@@ -13,6 +13,10 @@
 //   GET  /about           The About page: the firmware's own (about.html), or the console's
 //                         pack's web/about/index.html. It shows what /config/state tells
 //                         everyone, so it needs no key.
+//   GET  /help            The help page: the firmware's own (help.html), or the console's pack's
+//                         web/help/index.html, with its other files at /help/<file>.
+//   GET  /help/steps      The knob's first instructions (engine/guide.h), as JSON: a list of
+//                         {"heading", "words"}.
 //   GET  /config/<file>   A skin's other files, from web/config/ in the console's pack.
 //   POST /config          A change, as JSON (config::post()).
 //   POST /config/welcome  The welcome's picture (config::welcome_picture()).

@@ -8,6 +8,11 @@
 // The pages, one twist apart. Which are in the round depends on who is about: the players, who
 // have seats at the table, and the phones with one of the knob's pages open, seated or not.
 //
+//   Clean       The knob is new, or has been reset: the welcome and "What next", its first
+//               instructions (guide.h), and nothing else, whoever is about. A twist or a swipe
+//               reads on through them a step at a time, and a tap on the last accepts them.
+//               That is kept on the card, so they are not shown again until a factory reset.
+//                 welcome, what next
 //   Resting     Nobody at the table and no page open. The knob starts here, and comes back
 //               here when the table empties (engine.h).
 //                 welcome, [Wi-Fi code, instruction], page code, games, settings code, reset
@@ -16,6 +21,8 @@
 //   Gathering   One or more at the table: the joining pages and the games. The welcome has
 //               done its work.
 //                 [Wi-Fi code, instruction], page code, games
+//               Once a game has given medals, the evening's leaderboard follows the games
+//               (scores.h), until the table empties.
 //   Picked      The first at the table picked a game on their phone. Its page takes the games'
 //               place, and a tap there plays it.
 //                 [Wi-Fi code, instruction], page code, the picked game
@@ -52,8 +59,10 @@
 // the game stopped by itself, its page says why. A page that has no picture in its pack is
 // given one the engine paints (picture.h). A picked game's page objects in the same way.
 //
-// Where a twist leads is marked on every page: a dot for each page while there are fewer than
-// eight, and a ring round the edge with a solid part for this page when there are more.
+// Where a twist leads is marked on every page but the welcome and "What next": a dot for each
+// page while there are fewer than eight, and a ring round the edge with a solid part for this
+// page when there are more. The welcome is counted, so the others show there is a page to
+// twist back to.
 //
 // The moment someone takes a seat while one of the joining pages is showing, the screen says
 // they are in and asks for the knob to be passed on, as the Yule prototype did. A tap or a
@@ -74,7 +83,7 @@ namespace engine {
 
 class Navigator : public Game {
  public:
-  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, about, dev, passed };
+  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, about, dev, passed, evening, what_next };
 
   void start(Console &console) override;
   void turned(int detents) override;
@@ -101,6 +110,8 @@ class Navigator : public Game {
   void tell_phones();
   int index_of(const std::string &game) const;  // In the games on the card, or -1.
   void reset_step(bool right, const char *done);
+  bool read_on(int by);
+  void accept();
   const Choice &chosen() const { return console_->games()[game_]; }
   // Draws the picture behind a page, and says whether there was one.
   bool backdrop(Canvas &canvas, const std::string &of);
@@ -114,8 +125,11 @@ class Navigator : public Game {
   std::vector<Page> pages_;  // The pages of the round there are now, in order.
   int at_ = 0;               // Which of them is showing, or was when the games were opened.
   bool gathering_ = false;   // Someone is at the table.
+  bool accepted_ = false;    // The first instructions have been accepted, so the round is the usual one.
+  int step_ = 0;             // Which step of them is showing.
   std::string picked_;       // The game the first at the table picked, by name, or nothing.
   std::string welcome_;      // The words of the welcome the knob was given, or nothing.
+  bool bare_ = false;        // The welcome has none of the knob's own words.
   std::vector<std::string> dev_;  // The pictures in the card's dev folder, which have a page if there are any.
   int dev_at_ = 0;                // Which of them is showing. A tap goes to the next.
   bool passed_ = false;      // The pass-on page is showing. It is not one of the round.

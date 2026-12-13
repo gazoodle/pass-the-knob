@@ -77,7 +77,7 @@ void a_phone_with_no_seat_is_told_who_is_at_the_table() {
   Room room;
   const int phone = room.phone();
   assert(room.count(phone) == 1);
-  assert(room.last(phone) == R"({"table":{"page":"","count":0,"you":-1,"name":"","table":[]}})");
+  assert(room.last(phone) == R"({"table":{"page":"","count":0,"you":-1,"name":"","knob":"The Knob","table":[]}})");
 }
 
 void joining_takes_a_seat_and_tells_everyone() {
@@ -90,16 +90,16 @@ void joining_takes_a_seat_and_tells_everyone() {
   const auto &sent = room.board.sent.at(rowan);
   assert(sent.size() == 4);
   assert(sent[1] == R"({"token":"00000001"})");
-  assert(sent[2] == R"({"table":{"page":"","count":1,"you":0,"name":"Rowan","table":["Rowan"],"nudge":0,"nudger":"The quizmaster","taunt":0}})");
+  assert(sent[2] == R"({"table":{"page":"","count":1,"you":0,"name":"Rowan","knob":"The Knob","table":["Rowan"],"nudge":0,"nudger":"The quizmaster","taunt":0}})");
   assert(sent[3] == R"({"game":{"hello":0}})");
 
   // The phone with no seat sees the table change, and is told nothing by the game.
   assert(room.count(watcher) == 2);
-  assert(room.last(watcher) == R"({"table":{"page":"","count":1,"you":-1,"name":"","table":["Rowan"]}})");
+  assert(room.last(watcher) == R"({"table":{"page":"","count":1,"you":-1,"name":"","knob":"The Knob","table":["Rowan"]}})");
 
   // A name with a quote and a backslash in it is still good JSON.
   const int awkward = room.player("Ann \"A\\B\" Lee");
-  assert(room.sent(awkward, R"({"table":{"page":"","count":2,"you":1,"name":"Ann \"A\\B\" Lee","table":["Rowan","Ann \"A\\B\" Lee"],"nudge":0,"nudger":"The quizmaster","taunt":0}})"));
+  assert(room.sent(awkward, R"({"table":{"page":"","count":2,"you":1,"name":"Ann \"A\\B\" Lee","knob":"The Knob","table":["Rowan","Ann \"A\\B\" Lee"],"nudge":0,"nudger":"The quizmaster","taunt":0}})"));
 }
 
 void a_page_loaded_again_is_the_same_player() {
@@ -138,7 +138,7 @@ void a_name_at_the_table_takes_its_seat_back() {
   assert(room.sent(back, R"({"game":{"hello":0}})"));
 
   // The phone that had the seat is signed out, and its old token is nobody's.
-  assert(room.sent(lost, R"({"table":{"page":"","count":2,"you":-1,"name":"","table":["Rowan","Hazel"]}})", before));
+  assert(room.sent(lost, R"({"table":{"page":"","count":2,"you":-1,"name":"","knob":"The Knob","table":["Rowan","Hazel"]}})", before));
   const int old = room.phone("00000001");
   assert(room.board.sent.at(old)[0].find("\"you\":-1") != std::string::npos);
 
@@ -177,7 +177,7 @@ void a_nudge_reaches_its_victim_and_then_rests() {
 
   room.board.say(rowan, "nudge 1 7");
   assert(room.count(hazel) == before + 1);
-  assert(room.last(hazel) == R"({"table":{"page":"","count":2,"you":1,"name":"Hazel","table":["Rowan","Hazel"],"nudge":1,"nudger":"Rowan","taunt":7}})");
+  assert(room.last(hazel) == R"({"table":{"page":"","count":2,"you":1,"name":"Hazel","knob":"The Knob","table":["Rowan","Hazel"],"nudge":1,"nudger":"Rowan","taunt":7}})");
 
   // One nudge in two seconds for each victim, from the phones.
   room.board.say(rowan, "nudge 1 8");
@@ -259,7 +259,7 @@ void a_big_screen_watches_and_is_nobody() {
   // It is told the table, with no seat, and what the phones with no seat are told.
   const int screen = room.board.connect();
   room.board.say(screen, "display");
-  assert(room.board.sent.at(screen)[0] == R"({"table":{"page":"","count":1,"you":-1,"name":"","table":["Rowan"]}})");
+  assert(room.board.sent.at(screen)[0] == R"({"table":{"page":"","count":1,"you":-1,"name":"","knob":"The Knob","table":["Rowan"]}})");
   assert(room.last(screen) == R"({"game":{"for":"watchers"}})");
   room.table.tell(Table::nobody, R"({"for":"watchers still"})");
   assert(room.last(screen) == R"({"game":{"for":"watchers still"}})");
@@ -288,7 +288,7 @@ void a_big_screen_watches_and_is_nobody() {
   room.board.say(second, "display");
   assert(room.last(second) == R"({"game":{"for":"screens"}})");
   room.player("Hazel");
-  assert(room.sent(second, R"({"table":{"page":"","count":2,"you":-1,"name":"","table":["Rowan","Hazel"]}})"));
+  assert(room.sent(second, R"({"table":{"page":"","count":2,"you":-1,"name":"","knob":"The Knob","table":["Rowan","Hazel"]}})"));
 
   // A new page starts the big screens afresh, with the watchers'.
   room.table.page("yule");
@@ -296,9 +296,48 @@ void a_big_screen_watches_and_is_nobody() {
   assert(room.last(screen) == R"({"game":{"for":"the new page"}})");
 }
 
+void the_first_at_the_table_names_whoever_holds_the_knob() {
+  Room room;
+  const int rowan = room.player("Rowan"), hazel = room.player("Hazel");
+  assert(room.table.knob_name() == "The Knob");
+
+  // Only the first at the table may, and everyone is told.
+  room.board.say(hazel, "knob Pip");
+  assert(room.table.knob_name() == "The Knob");
+  room.board.say(rowan, "knob   Pip  ");
+  assert(room.table.knob_name() == "Pip" && room.last(hazel).find(R"("name":"Hazel","knob":"Pip")") != std::string::npos);
+  // A name the table wouldn't seat is not taken, and no name takes the naming back.
+  room.board.say(rowan, "knob \xff");
+  room.board.say(rowan, "knob " + std::string(Table::longest_name + 1, 'x'));
+  assert(room.table.knob_name() == "Pip");
+  room.board.say(rowan, "knob");
+  assert(room.table.knob_name() == "The Knob");
+
+  // The name goes when the table empties.
+  room.board.say(rowan, "knob Pip");
+  room.table.empty();
+  assert(room.table.knob_name() == "The Knob");
+}
+
+void every_phone_is_told_the_scores() {
+  Room room;
+  const int rowan = room.player("Rowan");
+  const int screen = room.board.connect();
+  room.board.say(screen, "display");
+  const int silent = room.board.connect();  // It hasn't said hello, so it is told nothing yet.
+  const size_t before = room.count(silent);
+
+  room.table.leaderboard(R"({"board":[]})");
+  assert(room.last(rowan) == R"({"leaderboard":{"board":[]}})" && room.last(screen) == room.last(rowan) && room.count(silent) == before);
+  // A phone that says hello later is told too.
+  assert(room.last(room.phone()) == R"({"leaderboard":{"board":[]}})");
+}
+
 }  // namespace
 
 int main() {
+  the_first_at_the_table_names_whoever_holds_the_knob();
+  every_phone_is_told_the_scores();
   a_phone_with_no_seat_is_told_who_is_at_the_table();
   joining_takes_a_seat_and_tells_everyone();
   a_page_loaded_again_is_the_same_player();

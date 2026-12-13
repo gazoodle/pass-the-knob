@@ -1,0 +1,173 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Ravenous Raptors as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the
+// rules in game.h. The game is watched on a big screen. Whoever holds the knob turns their
+// raptor's head with a twist and munches with a tap, and the dial shows only which way that
+// head is turned and its stash. Every phone and big screen is told the same thing, the whole
+// pen, and the page (web/) draws it. A hold leaves for the knob's menu, except during a round.
+#include <utility>
+#include "game.h"
+#include "knob.h"
+
+using namespace knob;
+using namespace raptors;
+
+namespace {
+
+constexpr Colour swamp = rgb(20, 60, 44), dim = rgb(10, 36, 26), gold = rgb(255, 196, 64), faint = rgb(160, 200, 170), red = rgb(230, 70, 50);
+constexpr int middle = screen_size / 2;
+constexpr int knob_raptor = 0;
+// How often the phones are told where the food is during a round. Their pages carry each piece
+// on at its speed between times, so this needn't be fast.
+constexpr int64_t tick_ms = 200;
+
+Game game;
+
+bool timed() { return game.phase() == Phase::countdown || game.phase() == Phase::playing; }
+int seconds(int64_t until) { return static_cast<int>(std::max<int64_t>(0, until - now() + 999) / 1000); }
+
+// What every phone and big screen is told: the whole pen. web/table.js gives the page this and
+// the phone's place at the table as one object, so no name here may be one of the table's
+// (page, count, you, name, table).
+std::string state() {
+  static const char *const phases[] = {"lineup", "countdown", "playing", "result"};
+  Json root;
+  root.open('{').key("phase").value(phases[static_cast<int>(game.phase())]);
+  root.key("go_in").value(game.phase() == Phase::countdown ? seconds(game.go_at()) : 0);
+  root.key("left").value(game.phase() == Phase::playing ? seconds(game.ends_at()) : 0);
+  root.key("step").value(game.step()).key("best").value(game.best());
+  root.key("raptors").open('[');
+  for (const Raptor &raptor : game.raptors()) {
+    root.open('{').key("name").value(raptor.name).key("stash").value(raptor.stash).key("aim").value(raptor.aim);
+    root.key("munches").value(raptor.munches).key("broken").value(raptor.broken_until > now()).close('}');
+  }
+  root.close(']').key("food").open('[');
+  for (const Food &piece : game.food()) root.open('[').value(piece.id).value(piece.angle).value(piece.speed).close(']');
+  return root.close(']').close('}').text;
+}
+
+// A round's stashes, for the engine's leaderboards: the knob's raptor, one for each seat in
+// the pen, and then the knob's own raptors, which are on the round's and win no medal. Each
+// round is a game of its own for the evening's medals.
+void report() {
+  for (int raptor = 0; raptor < game.count(); ++raptor) {
+    const Raptor &one = game.raptors()[raptor];
+    if (raptor == knob_raptor) score(holder, one.stash);
+    else if (raptor < game.players()) score(raptor - 1, one.stash);
+    else score(one.name, one.stash);
+  }
+  finished();
+}
+
+// Moves the game on to now, and shows the dial and the phones whatever has changed.
+void update() {
+  static Phase was = Phase::lineup;
+  game.tick(now());
+
+  if (std::exchange(was, game.phase()) != game.phase()) {
+    if (game.phase() == Phase::playing) log("A round is off, with " + std::to_string(game.count()) + " raptors");
+    if (game.phase() == Phase::result) log("The round ended, and the biggest stash was " + std::to_string(game.best()));
+    if (game.phase() == Phase::result) report();
+    if (game.phase() != Phase::countdown) click(Click::tap);  // The off, and the end.
+  }
+
+  // The dial is drawn again only when it has something new to show.
+  const Raptor &mine = game.raptors()[knob_raptor];
+  static Shown shown;
+  shown(game.phase(), seconds(game.go_at()), seconds(game.ends_at()), mine.aim, mine.stash, game.count());
+
+  // The table passes on only what has changed.
+  tell_everyone(state());
+
+  if (timed()) wake_at(now() + tick_ms);
+}
+
+}  // namespace
+
+KNOB_EXPORT(start) void start() {
+  // Whoever holds the knob has the first raptor, under the name the table has for them, and
+  // whoever is at the table already has one, up to the most a pen takes.
+  game.name_knob(holder_name());
+  for (const std::string &name : table()) game.join(name);
+  log("A new pen, with " + std::to_string(game.count()) + " raptors");
+  update();
+}
+
+// Someone who sits down late gets a raptor at the next round.
+KNOB_EXPORT(seated) int seated(int seat) {
+  game.join(seat_name(seat));
+  update();
+  return 1;
+}
+
+// A click of the knob is a step of the head.
+KNOB_EXPORT(turned) void turned(int detents) {
+  if (!game.turn(knob_raptor, detents, now())) return;
+  click(Click::tick);
+  update();
+}
+
+KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
+  if ((!timed() && left_on_hold(gesture)) || !is_tap(gesture)) return;
+
+  if (game.phase() == Phase::playing) {
+    if (game.munch(knob_raptor, now()) != 0) click(Click::tap);
+  } else if (game.next(now(), knob::random())) {
+    click(Click::tap);
+  }
+  update();
+}
+
+// What a phone's page sends: "l" or "r" for a step of its raptor's head, and "m" for a munch.
+KNOB_EXPORT(said) void said(int seat, int size) {
+  const std::string_view words = message(size);
+  if (words == "m") {
+    if (game.munch(seat + 1, now()) == 0) return;
+  } else if ((words != "l" && words != "r") || !game.turn(seat + 1, words == "r" ? 1 : -1, now())) {
+    return;
+  }
+  update();
+}
+
+KNOB_EXPORT(woke) void woke() { update(); }
+
+KNOB_EXPORT(draw) void draw() {
+  const Raptor &mine = game.raptors()[knob_raptor];
+  fill(swamp);
+
+  switch (game.phase()) {
+    case Phase::lineup:
+      text(Font::plain, "Hold to leave", middle, 42, faint);
+      text(Font::heading, "Ravenous\nRaptors", middle, 104, gold);
+      text(Font::small, "Twist to turn your head\nTap to munch", middle, 200, faint);
+      text(Font::small, std::to_string(game.count()) + " raptors", middle, 258, faint);
+      text(Font::body, "Tap to start", middle, 300, white);
+      break;
+
+    case Phase::countdown:
+      text(Font::poster, std::to_string(seconds(game.go_at())), middle, 222, gold);
+      text(Font::body, "Get ready", middle, 296, white);
+      break;
+
+    case Phase::playing: {
+      text(Font::body, std::to_string(seconds(game.ends_at())), middle, 52, faint);
+      text(Font::giant, std::to_string(mine.stash), middle, 150, gold);
+      // Where the head is turned: five spots, with the leans at the ends in red.
+      for (int aim = -2; aim <= 2; ++aim) {
+        const bool lean = std::abs(aim) == 2;
+        disc(middle + aim * 56, 216, aim == mine.aim ? 24 : 12, aim == mine.aim ? (lean ? red : gold) : dim);
+      }
+      text(Font::body, std::abs(mine.aim) == 2 ? "Munch the fence!" : "Tap to munch", middle, 296, white);
+      break;
+    }
+
+    // The round is the engine's leaderboard, as every game's is: everyone's stash, best first.
+    case Phase::result:
+      text(Font::plain, "The round", middle, 46, faint);
+      leaderboard(66, 266, white, gold);
+      text(Font::body, "Tap to go again", middle, 296, white);
+      text(Font::plain, "Hold to leave", middle, 326, faint);
+      break;
+  }
+}

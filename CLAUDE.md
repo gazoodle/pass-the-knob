@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.12.2 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.15.2 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -39,17 +39,19 @@ What is here:
   (`font.h`: Roboto, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
   (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
   game. `table.h` is the table: seats, tokens, rejoining, nudges, and what each phone was last
-  told. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  told. `scores.h` is the scores: a game's leaderboard and the evening's medals. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
   welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
   page for each game on the card), the settings code and the factory reset. `picture.h` is the
-  picture behind a page, and the one the engine paints where a pack has none. Colossal Cave is
-  not started.
+  picture behind a page, and the one the engine paints where a pack has none. `guide.h` is
+  the words of "What next".
 - `os/esp32/`: the second chip's firmware, version 0.1.0. It only takes a new firmware over its
   own Wi-Fi (below).
 
-- `games/sdk/knob.h`: what a game's module includes to call the engine.
+- `games/sdk/knob.h`: what a game's module includes to call the engine, and what most games
+  do the same way (leaving on a hold, a tap, seating the table, telling everyone, drawing
+  only on a change).
 - `games/yule/`: Would I Lie to Yule. `game.h` is the rules, a header-only C++17 state machine,
   and `questions.h` its content. `main.cpp` is the module: the dial's screens, ported from the
   prototype's `firmware/yule.h`, and what each phone is told. `web/` is its phone page (React
@@ -59,6 +61,16 @@ What is here:
 - `games/horserace/`: the horse race, the third game, for the whole table and a big screen.
   `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
   `web/index.html` the page for phones and big screens.
+- `games/raptors/`: Ravenous Raptors, the fourth game, watched on a big screen. `game.h` is
+  the rules, with the numbers to tune at its top, `main.cpp` the module and `web/index.html`
+  the page.
+- `games/colossal-cave/`: Colossal Cave, the fifth game: the original 350-point adventure
+  (`runtime/`, BSD Games' C, stopped for its input with Binaryen's Asyncify) behind a dial of
+  paintings. `main.cpp` is the dial, and its header says how it is worked. `view.h` chooses the
+  painting and what lies in it, `names.h` is the words commands are built from, `text.h` fits
+  the game's words to the dial, and `journal.h` is what is kept on the card. Its pack has its
+  own build (`prepare-pack`, which `tools/pack` runs) and is 55 MB, nearly all paintings.
+  `README.md` there is the artwork's catalogue, and `IMPLEMENTATION-PLAN.md` the first plan.
 - `web/`: the console's own page, shown while no game is running, and `table.js`, which every
   page uses to join the table and talk to the knob.
 - `storage/README.md`: what is on the card, and what a pack is.
@@ -131,7 +143,8 @@ must keep that update page, or the next change needs the plug turned over and
 is up is rolled back at the next boot.
 
 A development build lists the card's files at `/card`, a line each with its size, and
-`/card/<path>` is that file. The card as it was on 2026-12-13, with the 420 MB of demo files
+`/card/<path>` is that file. `curl -X DELETE` on one removes it, or a folder with all that is
+in it, and on `/card` alone everything on the card. The card as it was on 2026-12-13, with the 420 MB of demo files
 it shipped with, is backed up outside the repository in `~/esp/backups/knob-sd-card-2026-12-13/`.
 
 From this computer, look the knob up with IPv4 only (`curl -4`), or use its address: a plain
@@ -256,8 +269,9 @@ with `esptool.py write_flash 0 <that file>`.
   Why: a reset is for a knob whose settings are wrong, and fetching the games again would need
   the very network it has just forgotten.
 - **Whatever a game keeps on the card goes in `state/`** (2026-12-13), and a factory reset
-  deletes that folder and nothing else on the card. No game keeps anything yet, so the folder
-  and the deleting are not built (`BACKLOG.md`). The saved log is kept across a reset. Why: the
+  deletes that folder and nothing else on the card. A game keeps a file with `knob::save()`
+  and reads it with `knob::load()`, in `state/<game>/` (engine 0.4.0). The saved log is kept
+  across a reset. Why: the
   reset must not need to know each game, and the log from before a reset is the one wanted
   when the reset was the cure for a fault.
 - **The games are a level of their own** (owner, 2026-12-13). The round has one page for
@@ -265,6 +279,20 @@ with `esptool.py write_flash 0 <that file>`.
   description. A hold goes back up. A game leaves for the menu on a hold too, where it has no
   other use for one. Pages are marked by dots while there are fewer than eight and by a ring
   round the edge from eight. Why: the round stays short however many games are on the card.
+- **A clean knob shows its welcome and "What next", and nothing else** (owner, 2026-12-13):
+  "What next" is the knob's first instructions, read a step at a time (`engine/guide.h`), and
+  the rest of the round appears once they are accepted. That is kept in `state/` on the card,
+  so it survives a restart and a factory reset brings the instructions back. The landing page
+  has a prominent Help button, and `/help` is those instructions and the rest of how the knob
+  is used; it can be skinned as the settings page can. The owner approves the words of both.
+  Why: a knob straight after a factory reset gave no idea what to do with it.
+- **The welcome has no page marks of its own, but is counted in the others'** (owner,
+  2026-12-13, after trying it uncounted on the knob). Why: marks on a welcome with a picture
+  spoil it, and with the welcome uncounted nothing on the next page showed there was a page to
+  twist back to.
+- **A welcome may leave the knob's own words off** (owner, 2026-12-13): a checkbox at
+  `/config`, kept as `welcome/bare`, removes "Pass the Knob" and "Twist the knob to begin".
+  Why: some welcome pictures collide with the words.
 - **Every page that takes a picture has one** (owner, 2026-12-13): a pack's `art` file, a whole
   screen, or else a placeholder the engine paints from the game's name (`engine/picture.h`).
   The games' own page takes its picture from `console.pack`. The engine darkens any picture
@@ -346,18 +374,49 @@ with `esptool.py write_flash 0 <that file>`.
   - A stride counts only on the other side from the last. A phone has a left and a right
     button, and the knob is twisted left, then right, then left. Why: plain tapping rewards
     four fingers on the glass, and a child would spin the knob one way like crazy.
-  - Everyone is named on the landing page as usual. The first at the table names the knob's
-    rider on their phone at the line-up, once. Renaming between races is left out until it is
-    wanted.
+  - Everyone is named on the landing page as usual. The knob's rider is whoever the first at
+    the table says is holding the knob, on the console's page (scores, below).
   - A race has at least three horses. The knob makes up the number with horses of its own,
     which run at a random pace, so one person can play on the knob alone.
   - The knob's stride is longer than a phone's, as a handicap, and that and the other numbers
     at the top of `games/horserace/game.h` are to be tuned with the real child.
+- **Ravenous Raptors** (owner, 2026-12-13): the game is played on the big screen, and the
+  phones and the knob are only what it is played with. A pen takes six raptors to start with,
+  and more may be tried later. A lean over the fence is a step the player takes, not a chance.
+  Why: six will work better at first, and a child needs to see what a press did.
+- **Colossal Cave** (owner, 2026-12-13, after two rounds of its dial with Codex):
+  - The room has two lists, Move and Interact, and a swipe left or right changes between
+    them. Why: as tabs to tap they were 3 mm high, and a tap beside them walked into a room.
+  - A way out is called by its compass direction where it has one, with the room's name under
+    it once the player has been there.
+  - A thing is chosen first, in the room or in the inventory, and then what to do with it.
+    The same verbs are offered for every thing, so the list gives no puzzle away.
+  - A thing lying in a room keeps its place while the player stays there.
+  - The room shows the start of the game's words at 14 pixels, cut at a word, and the full
+    text keeps the game's paragraphs. A swipe up or down reads on by a page.
+  - A magic word the game has said, or the player has typed, is offered as an action from
+    then on. A phone at the table can type a command, and so can the dial, a letter at a time.
+  - The adventure is kept on the card after every command, and starting the game again
+    offers Continue or a new one. What is kept is the seed and the commands, played again
+    (`games/colossal-cave/journal.h`). Why: nothing of the game's insides is saved, so a new
+    build can read an old save, and it is exact even in the middle of a question.
+  - The card was cleared of everything on 2026-12-13, the demo files it shipped with
+    included, to make room. Its backup is where the paragraph above on `/card` says.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
-  not built yet). There is a leaderboard for each game and one for the evening across games.
-  The engine draws a standard one on the dial and `web/table.js` shows one on phones and big
-  screens. Whoever holds the knob has a place on them too, though they have no phone. Why:
-  three games each kept their own scores, and only the engine can keep an evening's.
+  built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
+  the evening across games. The engine draws a standard one on the dial and `web/table.js`
+  shows one on phones and big screens. Whoever holds the knob has a place on them too, though
+  they have no phone: the first at the table names them on the console's page, once for the
+  evening. Why: three games each kept their own scores, and only the engine can keep an
+  evening's.
+  - The evening is ranked by medals, a gold, a silver and a bronze for each finished game,
+    because one game's points don't compare with another's. It is a page in the knob's round
+    and on the console's page, and it goes when the table empties.
+  - An entrant a game makes up, such as the horse race's spare horses, is on the game's
+    leaderboard and wins no medal.
+  - A finished game is a horse race cup, Yule's final scores or a round of Ravenous Raptors.
+    Tic-tac-toe gives no medals.
+  - A game may keep its own look, as Yule does.
 - **Releases** (owner, 2026-12-13; the design is still being settled, so nothing is built):
   - The repository goes public, and a knob looks for updates in its GitHub releases.
   - A game pack updates without a new firmware. The OS and the engine are one firmware build.

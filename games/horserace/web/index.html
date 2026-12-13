@@ -5,7 +5,7 @@
 
   The horse race on a phone and on a big screen. Both show the whole field, a lane for each
   horse. A phone also has the two buttons its horse is ridden with, pressed left and right in
-  turn, and the first phone at the table is asked who is riding the knob. The knob runs the
+  turn. Who is riding the knob is said on the console's page, before the game. The knob runs the
   race (../main.cpp): this page sends its presses a few at a time and draws what it is told.
   It joins the table through table.js. One file with no build step. tools/pack puts table.js
   beside it.
@@ -184,14 +184,6 @@
       <p id="note"></p>
       <div id="track"></div>
 
-      <form id="namer" hidden>
-        <label for="rider">Who is riding the knob?</label>
-        <div class="row">
-          <input id="rider" maxlength="16" autocomplete="off" placeholder="The Knob" />
-          <button>Set</button>
-        </div>
-      </form>
-
       <form id="join" hidden>
         <label for="who">Your name, for a horse of your own</label>
         <div class="row">
@@ -240,6 +232,7 @@
       }
 
       function show(now) {
+        if (!now.riders) return; // The table has been heard from, and the game not yet.
         if (now.phase !== state?.phase) last = '';
         state = now;
         const { phase, riders } = now;
@@ -286,7 +279,6 @@
           lane.querySelector('.points').textContent = rider.points;
         });
 
-        $('namer').hidden = !(phase === 'lineup' && now.you === 0 && !now.display);
         $('join').hidden = now.display || now.you >= 0;
         $('hooves').hidden = mine < 0 || (phase !== 'countdown' && phase !== 'racing');
         light();
@@ -303,11 +295,6 @@
         if (event.key === 'ArrowRight') press('r');
       });
 
-      $('namer').addEventListener('submit', event => {
-        event.preventDefault();
-        table.say(`name ${$('rider').value}`);
-        $('rider').blur();
-      });
       $('join').addEventListener('submit', async event => {
         event.preventDefault();
         const name = $('who').value.trim();

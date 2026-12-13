@@ -227,11 +227,18 @@ void update(int turned) {
     if (choosing || game.phase() == yule::Phase::reveal) skip_dealt(turned < 0 ? -1 : 1);
   }
 
+  // The engine keeps the scores too, for the evening's medals. The leaderboards on the dial
+  // and the phones stay Yule's own.
+  static yule::Phase scored = yule::Phase::lobby;
+  const yule::Phase phase = game.phase();
+  if (std::exchange(scored, phase) != phase && (phase == yule::Phase::reveal || phase == yule::Phase::finished)) {
+    for (int seat = 0; seat < game.count(); ++seat) knob::score(seat, game.score(seat));
+    if (phase == yule::Phase::finished) knob::finished(); else knob::scored();
+  }
+
   // The screen is drawn again only when it has something new to show.
-  static std::array<int, 11> shown{-1};
-  const std::array<int, 11> now{board, warned, static_cast<int>(game.phase()), pick, screen, choosing, game.count(),
-                               game.votes_in(), game.ready_in(), game.stuck_in(), game.turn()};
-  if (std::exchange(shown, now) != now) knob::redraw();
+  static knob::Shown shown;
+  shown(board, warned, game.phase(), pick, screen, choosing, game.count(), game.votes_in(), game.ready_in(), game.stuck_in(), game.turn());
 
   // Every seat is told what it may know, and the phones with no seat. The table passes on
   // only what has changed.
@@ -264,15 +271,14 @@ std::string of(int count, int total, const char *what) { return std::to_string(c
 
 KNOB_EXPORT(start) void start() {
   // Whoever is at the table already is in the game.
-  for (int seat = 0; seat < knob::seats(); ++seat) game.join(knob::seat_name(seat));
+  for (const std::string &name : knob::table()) game.join(name);
   update(0);
 }
 
 KNOB_EXPORT(turned) void turned(int detents) { update(detents); }
 
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
-  // The second of two quick taps is told as a double tap.
-  if (gesture != static_cast<int>(knob::Gesture::tap) && gesture != static_cast<int>(knob::Gesture::double_tap)) return;
+  if (!knob::is_tap(gesture)) return;
   tap();
   update(0);
 }

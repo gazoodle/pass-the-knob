@@ -24,7 +24,11 @@ else
   for about in description players; do
     [ ! -f "$game/$about" ] || cp "$game/$about" "$stage/$about"
   done
-  tools/wasm "$game/main.cpp" "$stage/game.wasm"
+  if [ -f "$game/prepare-pack" ]; then
+    sh "$game/prepare-pack" "$stage"
+  else
+    tools/wasm "$game/main.cpp" "$stage/game.wasm"
+  fi
   # The game's page, if it has one, is built by its own package.
   if [ -f "$game/web/package.json" ]; then
     (cd "$game/web" && { [ -d node_modules ] || npm ci --silent; } && npm run build --silent >/dev/null)
@@ -44,4 +48,5 @@ fi
 find "$stage/web" -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.svg' \) -exec gzip -9 -n {} +
 # The plain old form of tar, which engine/pack.h reads, without macOS's extra files.
 COPYFILE_DISABLE=1 tar --format ustar -cf "build/packs/$name.pack" -C "$stage" .
+tools/index-pack "build/packs/$name.pack"
 echo "build/packs/$name.pack"

@@ -108,6 +108,20 @@ esp_err_t file(httpd_req_t *req) {
   return httpd_resp_send_chunk(req, nullptr, 0);
 }
 
+// Removes a file from the card, or a folder with everything in it. With no path it removes
+// everything on the card, which leaves a knob with no games and no pages until they are sent again.
+esp_err_t erase(httpd_req_t *req) {
+  std::string path = path_of(req);
+  if (path == "/") path.clear();
+  if (path.find("..") != std::string::npos) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not on the card");
+
+  const std::lock_guard<std::mutex> guard(phones::card());
+  const bool gone = board::erase(path);
+  ESP_LOGW(tag, "Asked to remove %s from the card: %s", path.empty() ? "everything" : path.c_str(), gone ? "it is gone" : "some of it is still there");
+  if (!gone) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Some of it couldn't be removed");
+  return httpd_resp_sendstr(req, "Removed.\n");
+}
+
 // A picture for the knob's dev page, or nothing, to take one away.
 esp_err_t dev_picture(httpd_req_t *req) {
   const std::string name = path_of(req).substr(std::string_view(engine::dev_folder).size() + 2);
@@ -133,6 +147,12 @@ void serve([[maybe_unused]] httpd_handle_t server) {
   uri.method = HTTP_GET;
   uri.handler = file;
   ESP_ERROR_CHECK(httpd_register_uri_handler(server, &uri));
+
+  httpd_uri_t remove{};
+  remove.uri = "/card*";
+  remove.method = HTTP_DELETE;
+  remove.handler = erase;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &remove));
 
   httpd_uri_t post{};
   post.uri = "/card/dev/*";

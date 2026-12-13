@@ -1,6 +1,18 @@
 # Colossal Cave artwork handover
 
-This is the artwork catalog for the Crowther & Woods 350-point edition. It covers 128 playable locations, 11 player-facing transitions, seven matched alternate room views, and 50 inventory and overlay states. The original location and inventory object IDs are preserved. Knob integration is the next task.
+This is the artwork catalogue for the Crowther & Woods 350-point edition. It covers 128 playable locations, 11 player-facing transitions, seven matched alternate room views, and 50 inventory and overlay states. The original location and inventory object IDs are preserved.
+
+## Build the playable prototype
+
+Use the repository's WASI SDK and Node.js. The asset build also needs Pillow, and uses `/usr/bin/python3`, which has it on a Mac. Set `CAVE_PYTHON` to use another Python. Run these commands from the repository root.
+
+```sh
+tools/pack console
+tools/pack colossal-cave
+tools/sim
+```
+
+The pack builder installs the pinned Binaryen dependency for the game on its first run. The output is `build/packs/colossal-cave.pack`. In the simulator, open `/dial` for the knob and `/?big-screen` in a separate browser context for a seatless display. Tap **Start exploring**, then tap **Enter the well house** or turn to choose another way. Drag across the dial to swipe between the Move and Interact lists. The top of [main.cpp](main.cpp) says how the rest of the dial is worked. Every command is kept, so leaving and starting again offers **Continue**. See the [implementation and review plan](IMPLEMENTATION-PLAN.md) and [runtime notice](runtime/NOTICE) for the upstream source and remaining integration decisions.
 
 ## Find and review the artwork
 

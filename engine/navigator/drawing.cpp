@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include "../guide.h"
 #include "../picture.h"
 #include "../version.h"
 
@@ -112,7 +113,8 @@ bool Navigator::backdrop(Canvas &canvas, const std::string &of) {
     const bool welcome = of == welcome_art_path;
     const bool found = welcome ? console_->welcome_picture(picture) : console_->picture(of, picture);
     if (!found && !welcome) placeholder(of.empty() ? "the games" : of, picture);
-    if (!picture.empty()) behind_words(picture, background);
+    // A welcome with no words on it is shown as it is.
+    if (!picture.empty() && !(welcome && bare_ && welcome_.empty())) behind_words(picture, background);
   }
   if (kept->second.empty()) return false;
   canvas.pixels(0, 0, screen_size, screen_size, kept->second.data());
@@ -167,19 +169,34 @@ void Navigator::draw(Canvas &canvas) {
       // The words the knob was given are as big as its own name when they fit in two short
       // lines, and smaller the more there are, so that all of them fit.
       const bool pictured = backdrop(canvas, welcome_art_path);
-      const std::string big = welcome_.empty() ? "Pass\nthe Knob" : wrapped(welcome_, 12), body = wrapped(welcome_, 18);
+      // A bare welcome has only the words it was given, which may be none.
+      const std::string big = !welcome_.empty() ? wrapped(welcome_, 12) : bare_ ? "" : "Pass\nthe Knob", body = wrapped(welcome_, 18);
       const bool large = lines(big) <= 2, medium = !large && lines(body) <= 4;
       const Font &font = large ? title_font : medium ? body_font : small_font;
       const std::string words = large ? big : medium ? body : at_most(wrapped(welcome_, 24), 6);
       if (pictured) {
         // Low down, where the picture is darkened for them, so it shows above.
         canvas.text(font, words, middle, 250 - (lines(words) - 1) * font.line(), white);
-        canvas.text(small_font, "Twist the knob to begin", middle, 303, accent);
+        if (!bare_) canvas.text(small_font, "Twist the knob to begin", middle, 303, accent);
       } else {
         canvas.text(font, words, middle, 138 - (lines(words) - 1) * font.line() / 2 + (large ? 0 : -10), white);
-        canvas.text(body_font, "Twist the knob\nto begin", middle, 238, accent);
+        if (!bare_) canvas.text(body_font, "Twist the knob\nto begin", middle, 238, accent);
       }
-      break;
+      return;  // It has no marker of its own, though it is counted in the others'.
+    }
+    case Page::what_next: {
+      const Step &step = what_next[step_];
+      const std::string words = wrapped(step.words, 24);
+      canvas.text(body_font, step.heading, middle, 84, accent);
+      canvas.text(plain_font, words, middle, 196 - (lines(words) - 1) * plain_font.line() / 2, white);
+      if (step_ + 1 < static_cast<int>(std::size(what_next))) {
+        canvas.text(small_font, "Twist to read on", middle, 303, accent);
+      } else {
+        // The last is accepted with a tap, so it has a button to tap.
+        canvas.rect(middle - 74, 280, 148, 36, button);
+        canvas.text(small_font, "Understood", middle, 305, white);
+      }
+      return;  // No marker: it is the only page there is to twist to.
     }
     case Page::wifi:
       coded("1. Join the Wi-Fi", "Scan with your camera");
@@ -238,6 +255,10 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(body_font, next[static_cast<int>(reset_)], middle, 250, accent);
       break;
     }
+    case Page::evening:
+      canvas.text(body_font, "This evening", middle, 76, accent);
+      leaderboard::draw_evening(canvas, console_->scores(), 106, 316, white);
+      break;
     case Page::dev: {
       // The picture as it is, with nothing drawn on it, since it is there to be looked at.
       const std::string key = std::string(dev_folder) + "/" + dev_[dev_at_];

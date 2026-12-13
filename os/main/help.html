@@ -1,0 +1,245 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The knob's help page, as the firmware has it built in. It begins with what the knob says of
+  itself on its own screen, "What next", which it fetches from the knob so that they are written once
+  (engine/guide.h), and then says the rest of how the knob is used. A skin in the console's
+  pack replaces it; /help?plain is always this one.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a163a" />
+    <title>Help with Pass the Knob</title>
+    <style>
+      /* The console's colours (web/index.html). */
+      :root {
+        color-scheme: dark;
+        --ground: #0a163a;
+        --card: #13224f;
+        --line: #2a3a70;
+        --gold: #ffc440;
+        --faint: #9aa6cf;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: radial-gradient(120% 60% at 50% 0%, #16296a, var(--ground) 70%) fixed;
+        color: #fff;
+        font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 30rem;
+        margin: 0 auto;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1rem 2rem;
+      }
+      h1 {
+        margin: 0.4rem 0 0.2rem;
+        font-size: 1.9rem;
+        line-height: 1.15;
+      }
+      .quiet {
+        color: var(--faint);
+      }
+      h1,
+      .quiet,
+      footer {
+        text-align: center;
+      }
+      h2 {
+        margin: 0 0 0.6rem;
+        font-size: 1.2rem;
+      }
+      section {
+        margin-top: 1rem;
+        padding: 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--card);
+      }
+      p,
+      ol,
+      ul {
+        margin: 0 0 0.7rem;
+      }
+      section > :last-child {
+        margin-bottom: 0;
+      }
+      ol,
+      ul {
+        padding-left: 1.3rem;
+      }
+      li {
+        margin-bottom: 0.5rem;
+      }
+      b {
+        color: var(--gold);
+      }
+      a {
+        color: var(--gold);
+      }
+      footer {
+        margin-top: 1.6rem;
+        color: var(--faint);
+        font-size: 0.9rem;
+      }
+      footer a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Pass the Knob</h1>
+      <div class="quiet">How to use it</div>
+
+      <section>
+        <h2>What it is</h2>
+        <div id="steps"><p>Asking the knob&hellip;</p></div>
+      </section>
+
+      <section>
+        <h2>The knob</h2>
+        <p>Twist the knob to move from one page to the next. The dots at the bottom of the screen show which page you
+          are on, and a knob with a lot of pages shows a ring round the edge instead.</p>
+        <p>Tap the screen to choose what the page offers. Hold a finger on it to go back, and to leave a game.</p>
+        <p>The screen dims after two minutes with nothing happening. A twist or a touch brings it back.</p>
+      </section>
+
+      <section>
+        <h2>Joining the table</h2>
+        <p>The knob has a Wi-Fi of its own, called Pass the Knob, so it plays anywhere. Joining takes two codes, each
+          scanned with a phone&rsquo;s camera:</p>
+        <ol>
+          <li>The first code joins your phone to the knob&rsquo;s Wi-Fi. Your phone may say that this Wi-Fi has no
+            internet. That is right, so stay on it.</li>
+          <li>Twist the knob on, and scan the second code. It opens the knob&rsquo;s page.</li>
+        </ol>
+        <p>A knob that has been joined to your home Wi-Fi shows only the second code, for phones already on that Wi-Fi.</p>
+        <p>Type your name on the page and press Join. The knob says you are in, and asks to be passed to the next
+          player. Twelve phones can join.</p>
+      </section>
+
+      <section>
+        <h2>If your page closes</h2>
+        <p>A phone&rsquo;s page closes when its screen locks. Open it again and you are back in your seat, in the
+          middle of the game if one is running.</p>
+      </section>
+
+      <section>
+        <h2>Choosing a game</h2>
+        <p>Whoever holds the knob twists to Games and taps to open them. Each game has a page, with a twist between
+          them. A tap starts the game, and a hold goes back.</p>
+        <p>Each game says how many players it is for. If the table is the wrong size the knob says so once, and a second
+          tap plays the game all the same.</p>
+        <p>The first person to join may pick the game on their phone instead. The knob then offers that game, and
+          whoever holds the knob starts it.</p>
+      </section>
+
+      <section>
+        <h2>Whoever holds the knob</h2>
+        <p>In some games the person holding the knob plays with it and needs no phone. The first person to join can
+          type that person&rsquo;s name on the knob&rsquo;s page, so the scores show it.</p>
+      </section>
+
+      <section>
+        <h2>A big screen</h2>
+        <p>A television, a computer or a tablet can show the game to the whole room. Open the knob&rsquo;s page on it
+          and choose &ldquo;Use this as the big screen&rdquo;. A big screen takes no seat at the table.</p>
+        <p>Many televisions have no browser, or a slow one. Then make a spare phone, tablet or computer the big
+          screen, and show its screen on the television, by screen mirroring or with a cable. Keep it awake: its page
+          closes when its screen locks.</p>
+        <ul id="mirror">
+          <li data-on="apple"><b>iPhone or iPad</b> Open Control Centre, tap Screen Mirroring, and choose an Apple TV
+            or a television that takes AirPlay.</li>
+          <li data-on="android"><b>Android</b> Swipe down for the quick settings and tap Cast, Screen Cast or Smart
+            View, then choose the television or a Chromecast.</li>
+          <li data-on="mac"><b>Mac</b> Open Control Centre and choose Screen Mirroring. Chrome can also cast one tab,
+            from Cast in its menu.</li>
+          <li data-on="windows"><b>Windows</b> Press the Windows key and K, and choose the television. Chrome and Edge
+            can also cast one tab, from their menus.</li>
+        </ul>
+        <!-- One of these two is shown, once the knob has said which Wi-Fi it is on. -->
+        <p id="on-own" hidden>This knob is on its own Wi-Fi now, and so is anything that has its page open. A
+          television on your home Wi-Fi usually can&rsquo;t be mirrored to from there. Either use a cable, or join the
+          knob to your home Wi-Fi in its settings, so that everything is on one network.</p>
+        <p id="on-home" hidden>This knob is on your home Wi-Fi, so anything on that Wi-Fi can open its page and mirror
+          to a television on it.</p>
+      </section>
+
+      <section>
+        <h2>Scores</h2>
+        <p>Each game has a leaderboard. Each finished game also gives a gold, a silver and a bronze medal, and the
+          evening is ranked by medals, on the knob and on the knob&rsquo;s page.</p>
+      </section>
+
+      <section>
+        <h2>When everyone has gone</h2>
+        <p>Ten minutes after the last page closes, with no game running, the table empties and the knob goes back to
+          its welcome. The evening&rsquo;s medals go with it.</p>
+      </section>
+
+      <section>
+        <h2>Settings</h2>
+        <p>The knob&rsquo;s settings are a page for a phone. With nobody at the table and no page open, twist towards
+          the end of the knob&rsquo;s pages to the Settings code and scan it.</p>
+        <p>There you can change the screen&rsquo;s brightness and which way up it is, give the knob a welcome of your
+          own with words and a picture, join it to your home Wi-Fi, update it and fetch more games. The knob needs a
+          home Wi-Fi only for updates and new games.</p>
+      </section>
+
+      <section>
+        <h2>Starting again</h2>
+        <p>The page after the Settings code is the factory reset. Tap it twice, twist left, then twist right, as the
+          page asks. Anything else cancels it.</p>
+        <p>The knob forgets its Wi-Fi, its settings, the scores and whatever its games had saved. It keeps its games
+          and its welcome, and shows its first instructions again.</p>
+      </section>
+
+      <p style="margin-top: 1.4rem; text-align: center"><a href="/">Back to the table</a> &middot; <a href="/about">About</a></p>
+      <footer>Made with &#10084;&#65039; by <a href="https://github.com/gazoodle">@gazoodle</a> &copy; 2026 GPLv3</footer>
+    </main>
+
+    <script>
+      // The knob's own first instructions, each a heading and its words.
+      const list = document.getElementById('steps');
+      const item = (heading, words) => {
+        const step = document.createElement('p');
+        if (heading) step.append(Object.assign(document.createElement('b'), { textContent: heading }), ' ');
+        step.append(words);
+        return step;
+      };
+      fetch('/help/steps')
+        .then(response => response.json())
+        .then(steps => list.replaceChildren(...steps.map(step => item(step.heading, step.words))))
+        .catch(error => list.replaceChildren(item('', `The knob didn’t answer: ${error.message}`)));
+
+      // Mirroring, for the device this is read on first. An iPad says it is a Mac, but a Mac has
+      // no touch screen.
+      const agent = navigator.userAgent;
+      const device = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'apple'
+        : /Android/.test(agent) ? 'android' : /Macintosh/.test(agent) ? 'mac' : /Windows/.test(agent) ? 'windows' : '';
+      const mine = document.querySelector(`#mirror [data-on="${device}"]`);
+      if (mine) {
+        mine.firstElementChild.textContent = `This ${mine.firstElementChild.textContent.replace('iPhone or iPad', /iPad|Macintosh/.test(agent) ? 'iPad' : 'iPhone')}`;
+        mine.parentNode.prepend(mine);
+      }
+
+      // Which Wi-Fi the knob is on decides whether mirroring can work. If the knob doesn't say,
+      // neither is claimed.
+      fetch('/config/state')
+        .then(response => response.json())
+        .then(state => {
+          if (typeof state.own_wifi === 'boolean') document.getElementById(state.own_wifi ? 'on-own' : 'on-home').hidden = false;
+        })
+        .catch(() => {}); // The steps above already say that the knob didn't answer.
+    </script>
+  </body>
+</html>

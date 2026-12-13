@@ -104,6 +104,10 @@
         font: inherit;
         font-size: 1rem;
       }
+      input[type='checkbox'] {
+        margin-right: 0.4rem;
+        accent-color: var(--gold);
+      }
       input:focus-visible,
       button:focus-visible {
         outline: 2px solid var(--gold);
@@ -122,6 +126,7 @@
       }
       button,
       .file {
+        margin: 0;
         padding: 0.7rem 1.1rem;
         border: 1px solid var(--line);
         border-radius: 0.7rem;
@@ -241,6 +246,8 @@
             such as for a knob given as a present. A factory reset keeps them. The knob&rsquo;s letters are plain ones, with no
             accents or emoji.</p>
           <label>Words, or none for the knob&rsquo;s own <input id="welcome" type="text" autocomplete="off" /></label>
+          <label><input id="bare" type="checkbox" />Leave the knob&rsquo;s own words off: &ldquo;Pass the Knob&rdquo; and
+            &ldquo;Twist the knob to begin&rdquo;</label>
           <div class="welcome">
             <canvas id="preview" width="360" height="360" hidden></canvas>
             <div class="row">
@@ -326,6 +333,7 @@
         $('brightness').value = state.brightness;
         $('welcome').value = state.welcome;
         $('welcome').maxLength = state.longest_welcome;
+        $('bare').checked = state.welcome_bare;
         $('url').value = state.url;
         $('status').textContent = state.status;
       };
@@ -348,6 +356,7 @@
       $('turn').onclick = () => post({ turn: true });
       $('brightness').onchange = () => post({ brightness: Number($('brightness').value) });
       $('words').onclick = () => post({ welcome: $('welcome').value });
+      $('bare').onchange = () => post({ welcome_bare: $('bare').checked });
       $('getpack').onclick = () => post({ pack: $('pack').value });
 
       // Forgetting everything takes a second press of the same button, which says so.

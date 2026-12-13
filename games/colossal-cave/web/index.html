@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colossal Cave</title>
+  <link rel="stylesheet" href="cave.css">
+</head>
+<body>
+  <main>
+    <div id="scene" aria-hidden="true"></div>
+    <section aria-live="polite">
+      <h1 id="title">Colossal Cave</h1>
+      <p id="text">Connecting to the knob…</p>
+      <form id="command" hidden>
+        <input id="words" type="text" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Command">
+        <button type="submit">Send</button>
+      </form>
+      <button id="display" type="button" hidden></button>
+    </section>
+  </main>
+  <script type="module" src="cave.js"></script>
+</body>
+</html>

@@ -7,7 +7,8 @@
   table and shows who else is there. It may instead be made the big screen, for the room to
   watch: that takes no seat, and shows who is at the table in large letters. The first at the
   table may pick the game here, and then
-  the knob offers only that one (engine/navigator.h). When the knob starts a game, table.js
+  the knob offers only that one (engine/navigator.h). They also say who is holding the knob,
+  who plays with no phone. Once a game has given medals the evening's leaderboard is here too. When the knob starts a game, table.js
   loads that game's page in its place. It is one file with no build step, served from the
   card's console.pack.
 -->
@@ -52,6 +53,22 @@
       h2 {
         margin: 0 0 0.8rem;
         font-size: 1.25rem;
+      }
+      /* How to use the knob (/help), the last thing above the maker's line. A big screen has no
+         use for it. */
+      .help {
+        display: block;
+        margin: 1.4rem 0 0;
+        padding: 0.75rem;
+        border: 2px solid var(--gold);
+        border-radius: 0.7rem;
+        color: var(--gold);
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+      }
+      .big .help {
+        display: none;
       }
       section {
         margin-bottom: 1rem;
@@ -152,8 +169,13 @@
         margin: 0.8rem 0 0;
         color: #ff7864;
       }
+      .big #evening {
+        max-width: 22em;
+        margin: 1em auto;
+        text-align: left;
+      }
       [hidden] {
-        display: none;
+        display: none !important;
       }
     </style>
   </head>
@@ -177,11 +199,26 @@
         <p class="quiet" id="waiting"></p>
       </section>
 
+      <section id="evening" hidden>
+        <h2>This evening</h2>
+        <ol id="medals"></ol>
+      </section>
+
       <section id="pick" hidden>
         <h2>Pick the game</h2>
         <p class="quiet">You were first at the table, so you may pick. The knob then offers only that game, and whoever
           holds it starts it. Or leave it for the knob to choose.</p>
         <div class="games" id="games"></div>
+      </section>
+
+      <section id="holder" hidden>
+        <h2>Who is holding the knob?</h2>
+        <p class="quiet" style="margin-bottom: 0.8rem">They play too, and need no phone. Their name goes on the
+          leaderboards.</p>
+        <form id="holding">
+          <input id="held" placeholder="The Knob" maxlength="32" enterkeyhint="done" autocomplete="off" />
+          <button>Set</button>
+        </form>
       </section>
 
       <section id="others" hidden>
@@ -196,10 +233,11 @@
 
       <button class="plain" id="become" hidden>Use this as the big screen</button>
       <button class="plain" id="leave" hidden>Stop being the big screen</button>
+      <a class="help" href="/help">Help</a>
     </main>
 
     <script type="module">
-      import { connect } from './table.js';
+      import { connect, leaderboard } from './table.js';
 
       const $ = id => document.getElementById(id);
       const chips = (list, names, me) =>
@@ -232,6 +270,12 @@
         // A big screen shows the room who is at the table and what was picked, and nothing to press
         // but the way back. Someone with a seat is not offered it: they are a player.
         document.body.className = state.display ? 'big' : '';
+        // The evening's medals, for phones and big screens alike, once there are any.
+        $('evening').hidden = state.leaderboard.evening.length === 0;
+        leaderboard($('medals'), state.leaderboard.evening, state.display ? -1 : state.you);
+        // Only the first at the table says who holds the knob. What they are typing is left alone.
+        $('holder').hidden = state.display || state.you !== 0;
+        if (document.activeElement !== $('held')) $('held').value = state.knob === 'The Knob' ? '' : state.knob;
         $('screen').hidden = $('leave').hidden = !state.display;
         $('become').hidden = state.display || seated;
         if (state.display) {
@@ -261,6 +305,12 @@
 
       $('become').onclick = () => table.display(true);
       $('leave').onclick = () => table.display(false);
+
+      $('holding').onsubmit = event => {
+        event.preventDefault();
+        table.holder($('held').value.trim());
+        $('held').blur();
+      };
 
       document.querySelector('form').onsubmit = async event => {
         event.preventDefault();

@@ -119,7 +119,8 @@ std::string own_page() {
   return std::string(
              "<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'><title>Pass the Knob</title></head>"
              "<body style='font-family:sans-serif;overflow-wrap:anywhere'><h1>Pass the Knob</h1>"
-             "<p id=state>Connecting to the knob...</p><p>The knob's card has no pages for this yet. They are fetched "
+             "<p id=state>Connecting to the knob...</p><p><a href=/help style='display:inline-block;padding:.7em 1.4em;border-radius:.6em;"
+             "background:#ffc440;color:#1b1300;font-weight:bold;text-decoration:none'>Help</a></p><p>The knob's card has no pages for this yet. They are fetched "
              "from the knob's settings.</p>") +
          (wifi::network().empty()
               ? "<p>The knob plays as it is. In <a href=/config>its settings</a> it can be given your home Wi-Fi, which "
@@ -231,7 +232,7 @@ void start_server() {
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
-  config.max_uri_handlers = 12;  // Eleven are registered: three here, six by settings and two by files.
+  config.max_uri_handlers = 15;  // Fifteen are registered: three here, nine by settings and three by files.
   // A phone that went out of range or flat never closes its connection, and would count as
   // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
   // keepalive closes it within a minute.

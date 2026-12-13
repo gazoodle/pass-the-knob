@@ -102,12 +102,22 @@ class Events {
 // `longest_welcome` bytes of UTF-8, and its picture, a whole screen as Canvas::pixels() takes
 // it. The board writes them from its settings page, and the engine reads them.
 inline constexpr char welcome_words_path[] = "welcome/words", welcome_art_path[] = "welcome/art";
+// A file here that isn't empty leaves the knob's own words off its welcome: its name, where it
+// was given no words, and "Twist the knob to begin".
+inline constexpr char welcome_bare_path[] = "welcome/bare";
 inline constexpr size_t longest_welcome = 100;  // The most the screen has room for.
 
 // Pictures for whoever is developing the knob to look at on its screen: every file in this
 // folder of the card is a whole screen, as Canvas::pixels() takes it, and the navigator shows
 // them on a page of their own. A card with none has no such page.
 inline constexpr char dev_folder[] = "dev";
+
+// What games keep on the card, each in a folder of its own under this one: state/<game>/. It
+// is what the knob has learnt, so a factory reset deletes the folder, and nothing else on the
+// card.
+inline constexpr char state_folder[] = "state";
+// There, and not empty, once the knob's first instructions have been accepted (navigator.h).
+inline constexpr char accepted_path[] = "state/console/accepted";
 
 class Board {
  public:
@@ -143,6 +153,11 @@ class Board {
   // The names of the files in a folder of the card, in alphabetical order. None if there is no
   // such folder.
   virtual std::vector<std::string> list(std::string_view folder) = 0;
+  // Writes a whole file on the card, by its path from the card's root, in place of any that is
+  // there, and makes the folders it is in. Given nothing to write, it removes the file. A write
+  // that is cut short, as by the power going, leaves the file that was there whole. False if
+  // the card couldn't be written to.
+  virtual bool write(std::string_view path, std::string_view bytes) = 0;
   // From now on the phones' pages are the files under web/ in this pack (pack.h), by its path
   // from the card's root. Where the pack has no such page the board serves a page of its own.
   virtual void serve(std::string_view pack) = 0;

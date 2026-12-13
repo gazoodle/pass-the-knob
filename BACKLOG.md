@@ -2,14 +2,9 @@
 
 Unfinished parts of the move from the prototype, recorded on 2026-12-12.
 
-- **The Yule page is not embedded in any firmware.** The prototype's `embed.mjs` folded it into a
-  header for ESPHome and was left behind. Pages are to be served from the SD card.
-- **The prototype's `docs/firmware-release.md`** was not brought over. It was not on the list the
-  owner cleared.
-- **The prototype was retired on 2026-12-12 but is still read.** Its files are read-only and its
-  agent files point here. It can be archived once the two items above that still live only
-  there (`embed.mjs` if wanted, `docs/firmware-release.md`) are moved or
-  dropped.
+- **The prototype can be archived.** It was retired on 2026-12-12, and on 2026-12-13 the owner
+  dropped the last two things that lived only there, `embed.mjs` and
+  `docs/firmware-release.md`: neither is coming over. Archiving it is the owner's to do.
 
 Knob OS, recorded on 2026-12-12.
 
@@ -52,13 +47,25 @@ The console and Yule, recorded on 2026-12-13.
 - **A pack that arrives while a page is being sent waits for the page** on the engine's task
   (`os/main/phones.cpp`).
 - **Packs can be fetched but not removed** from the settings page.
-- **`games/yule/main.cpp` is 417 lines**, past the 400 where a file gets a warning.
+- **`games/yule/main.cpp` is 422 lines**, past the 400 where a file gets a warning.
 
 The games level, recorded on 2026-12-13.
 
-- **`state/` is not built.** A game can't keep anything on the card yet. When the first one
-  needs to (Colossal Cave's saved games, most likely), it goes in `state/` and the factory
-  reset deletes that folder (`CLAUDE.md`).
+- **Colossal Cave is slow to answer on the knob.** Measured from its log on 2026-12-13, the
+  first time it ran there (Knob OS 0.14.6): a tap that only runs a command takes 0.7 s with
+  no card read, so that is the game's own code in the interpreter. A tap that brings a new
+  painting takes 1.7 to 3 s, of which 0.7 to 1.6 s is reading its 259 KB: the painting lies
+  deep in a 30 MB file and FAT follows the file's chain from its start to get there
+  (`CONFIG_FATFS_USE_FASTSEEK` is off). Starting the game takes 1.9 s. Not yet measured:
+  Continue on a long adventure, which plays the commands again 100 ms at a time. Not yet
+  judged by the owner: the swipe, the 14 pixel words and the gold box on the glass.
+- **A fetched pack is written beside the one it replaces**, so a card needs room for two. The
+  Cave's is 55 MB of a 498 MB card.
+- **The Cave's `main.cpp` is over 500 lines**, past the 400 where a file gets a warning.
+- **The Cave's pack still builds the font trial** (`font-samples.cpp`, `web/font-sample.html`),
+  which chose the fonts and has no use now.
+- **The factory reset's emptying of `state/` has not been tried on the knob**, and nor has a
+  save cut off by the power going.
 - **A game with no page of its own strands the phones.** The knob then serves its built-in
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
@@ -169,30 +176,24 @@ The About page, recorded on 2026-12-13.
   `docs/design-notes.md`) to carry their buttons to the OS, a place at the table that is not a
   phone, and a way for a game to hear a button. Bluepad32 is the maintained library to look at
   first. A player with a controller has no page, so they need a big screen to see the game.
-- **Scores and leaderboards in the engine** (owner, 2026-12-13; decided in `CLAUDE.md`, not
-  started). It is what the engine was going to do for all games. The design proposed, which the
-  owner has not yet agreed in full:
-  - The table gets a place with a name and no phone for whoever holds the knob. The first
-    person on names it once for the evening on the console's page, and the naming box moves
-    there from the horse race's page. Controllers (above) would be places of the same kind.
-  - A game tells the engine each player's points as they change, and when the game is over.
-  - The engine draws a standard leaderboard on the dial when a game asks, and `web/table.js`
-    shows the same on phones and big screens. A game may keep its own look, as Yule does.
-  - The evening's leaderboard gives a gold, a silver and a bronze for each finished game and
-    ranks by medals, because one game's points don't compare with another's. It is a page in
-    the knob's round and on the console's page, and it clears when the table empties.
-  - It changes the contract between games and the engine (`games/sdk/knob.h`,
-    `engine/wasm_game.cpp`), so it needs a firmware update and new packs for Yule and the
-    horse race.
-  - Two questions are still the owner's: whether the horse race's spare horses are on the
-    leaderboards (suggested: on the game's, not the evening's), and what counts as a finished
-    game for the evening (suggested: a horse race cup and Yule's final scores, not tic-tac-toe).
-- **The games repeat each other** (found 2026-12-13, with four games written). These belong in
-  `games/sdk/knob.h`, which is compiled into each game and needs no firmware change: leaving on
-  a hold and telling a tap from a double tap (all four games), text wrapped for the round
-  screen (Yule and Colossal Cave), giving everyone at the table a place at the start, and
-  drawing again only when what is shown has changed (Yule and the horse race). A refactor, in
-  a commit of its own.
+- **What the scores left open** (2026-12-13, built that day: `CLAUDE.md`, `engine/scores.h`).
+  - The horse race's cup and Raptors' round now end on the engine's leaderboard on the dial,
+    in place of the screens they had: the cup no longer shows the knob rider's place in big
+    figures. The owner has not yet judged either on the knob.
+  - The dial's leaderboards show the rows that fit, six for a game and seven for the evening.
+    A phone's page shows them all.
+  - Whoever holds the knob is one name for the whole evening, though the knob is passed round.
+  - The horse race's and Raptors' pages keep their own look for the scores, and no game's
+    page uses the standard leaderboard in `web/table.js` yet: only the console's page does.
+  - Colossal Cave and tic-tac-toe report no scores.
+  - Game controllers (above) would be places at the table of the same kind as the knob's.
+- **Text wrapped for the round screen is still each game's own** (2026-12-13). Yule wraps by
+  counting characters, as the prototype did, and Colossal Cave by measuring its own text in
+  pixels. Sharing one in `games/sdk/knob.h` would change where Yule's lines break, so it needs
+  the owner's eye on Yule's screens. The rest of what the games repeated is in `knob.h` now
+  (`is_tap`, `left_on_hold`, `table`, `tell_everyone`, `Shown`), and Yule, tic-tac-toe, the
+  horse race and Ravenous Raptors use it. Colossal Cave does not yet: it was being brought
+  over by another session at the time, and its `touched()` and its seats are the places.
 - **The horse race's page has not been looked at when a spare horse gives way** to someone who
   sits down between races. The rules' test covers it, and the page removes the lane, but no
   picture of it was taken.

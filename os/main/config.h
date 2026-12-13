@@ -28,21 +28,22 @@ std::string link();
 bool forget_everything();
 
 // The settings as JSON, for the page at /config (settings.h) and for whoever came with this
-// key. Everyone is told the firmware's "version" and the "engine"'s, "where" the knob is, its
-// "power", how many "games" are on the card, the "card" in words and its size and free space in
+// key. Everyone is told the firmware's "version" and the "engine"'s, "where" the knob is and
+// whether that is its "own_wifi", its "power", how many "games" are on the card, the "card" in words and its size and free space in
 // bytes ("card_bytes", "card_free"), whether it is a "dev" build, and whether they are "allowed" to
 // change anything. The About page shows those. Someone who is allowed is also told
 // the "key" to post with, "ssid", "has_password", "home", "brightness", "url", the update's
-// "status", and the "welcome" words with "longest_welcome".
+// "status", and the "welcome" words with "longest_welcome" and "welcome_bare".
 std::string state(std::string_view key);
 // How much of the card is free, as the About pages say it: "84% free of 499 MB", "No card".
 std::string card();
 // Handles what the page posts, a JSON object. "key" is the key the page came with. To save:
 // "ssid", "password", "url" and "brightness" (a missing one is left as it is). To act: "turn":
 // true turns the screen a quarter, "home": true or false changes the Wi-Fi mode and restarts,
-// and "go": true fetches the firmware. "welcome" saves the welcome's words, "pack" fetches a
-// pack, and "reset": true forgets everything; each of those does nothing else. Returns what to
-// tell the person, and whether it was accepted.
+// and "go": true fetches the firmware. "welcome" saves the welcome's words and "welcome_bare"
+// whether the knob's own are left off, "pack" fetches a pack, and "reset": true forgets
+// everything; each of those does nothing else. Returns what to tell the person, and whether it
+// was accepted.
 std::string post(std::string_view body, bool &accepted);
 // What the page posts to /config/welcome: the welcome's picture, a whole screen as the engine
 // takes one (engine/picture.h), or nothing, to take the picture away. Answers as post() does.

@@ -22,11 +22,14 @@
 //   nudge <seat> <line>  Nudges that seat. The line is a number the pages give meaning to:
 //                        which taunt goes with it.
 //   game <anything>      For the game, which hears it with the seat it came from.
+//   knob <name>          From the first at the table: who is holding the knob, who has a
+//                        place in the games though they have no phone. No name takes it back.
 // What a phone is told, as JSON:
 //   {"table": {...}}     Its place at the table: see tell_table().
 //   {"token": "..."}     Its seat's token, after a join that worked.
 //   {"refused": true}    After a join that didn't.
 //   {"game": {...}}      What the game last said its seat should show.
+//   {"leaderboard": {...}}  The scores, whenever they change (scores.h).
 // web/table.js is the other end of this.
 #pragma once
 #include <algorithm>
@@ -48,6 +51,7 @@ class Table {
   static constexpr int nobody = -1;   // Console::tell() for the phones with no seat.
   static constexpr int display = -2;  // And for the big screens.
   static constexpr size_t longest_name = 32;
+  static constexpr char unnamed_knob[] = "The Knob";  // Whoever holds the knob, until they are named.
   // One nudge in this long for each victim, or twelve phones could make it constant.
   static constexpr uint64_t nudge_rest_ms = 2000;
 
@@ -63,9 +67,19 @@ class Table {
     seats_.clear();
     watching_.clear();
     displayed_.clear();
+    knob_name_ = unnamed_knob;
     for (const auto &[phone, seat] : phones_) tell_table(phone);  // The big screens.
   }
   std::string name(int seat) const { return has(seat) ? seats_[seat].name : ""; }
+  const std::string &knob_name() const { return knob_name_; }
+
+  // The scores have changed (scores.h). Every phone and big screen is told, and so is one
+  // that says hello later.
+  void leaderboard(std::string json) {
+    leaderboard_ = std::move(json);
+    for (const auto &[phone, seat] : phones_)
+      if (seat != unknown) tell_leaderboard(phone);
+  }
 
   // The page the phones should be showing: a game's name, or nothing for the console's own.
   // A phone showing another loads its page again. What the last game told the seats is
@@ -110,6 +124,9 @@ class Table {
       found->second = word == "display" ? display : seat_with(rest);
       tell_table(phone);
       tell_game(phone);
+      tell_leaderboard(phone);
+    } else if (word == "knob") {
+      name_knob(found->second, rest);
     } else if (word == "join") {
       join(phone, rest, game);
     } else if (word == "nudge") {
@@ -123,6 +140,20 @@ class Table {
     } else {
       board_.log("A phone said something the table doesn't know: " + std::string(message.substr(0, 40)));
     }
+  }
+
+  // A browser closes a connection that is sent text which isn't UTF-8, so a name that isn't
+  // would shut every phone out when it was told to them.
+  static bool utf8(std::string_view text) {
+    for (size_t at = 0; at < text.size();) {
+      const unsigned char lead = text[at];
+      const int more = lead < 0x80 ? 0 : (lead & 0xE0) == 0xC0 ? 1 : (lead & 0xF0) == 0xE0 ? 2 : (lead & 0xF8) == 0xF0 ? 3 : -1;
+      if (more < 0 || at + more >= text.size()) return false;
+      for (int byte = 1; byte <= more; ++byte)
+        if ((static_cast<unsigned char>(text[at + byte]) & 0xC0) != 0x80) return false;
+      at += more + 1;
+    }
+    return true;
   }
 
  private:
@@ -190,6 +221,18 @@ class Table {
     for (const int other : ousted) tell_game(other);
   }
 
+  // Only the first at the table names whoever holds the knob.
+  void name_knob(int seat, std::string_view name) {
+    if (seat != 0) return board_.log("Only the first at the table says who holds the knob");
+    name = name.substr(std::min(name.find_first_not_of(' '), name.size()));
+    name = name.substr(0, name.find_last_not_of(' ') + 1);
+    if (name.size() > longest_name || !utf8(name)) return board_.log("The knob's holder was not named: the table won't have that name");
+
+    knob_name_ = name.empty() ? std::string(unnamed_knob) : std::string(name);
+    board_.log(seats_[0].name + " says " + knob_name_ + " is holding the knob");
+    for (const auto &[phone, its] : phones_) tell_table(phone);
+  }
+
   void refuse(int phone, std::string_view name, const char *why) {
     board_.log("\"" + std::string(name.substr(0, 40)) + "\" was not seated: " + why);
     board_.send(phone, "{\"refused\":true}");
@@ -209,12 +252,13 @@ class Table {
   //   page    the page it should be showing
   //   count   how many seats are taken, and `table` their names in seat order
   //   you     its seat, or -1, and `name` its name
+  //   knob    the name of whoever holds the knob
   //   nudge   how many nudges its seat has had, `nudger` who sent the last, and `taunt` the
   //           number that came with it. Only for a phone with a seat.
   void tell_table(int phone) {
     const int seat = std::max(phones_.at(phone), nobody);  // A big screen is told it has no seat.
     std::string json = "{\"table\":{\"page\":" + quoted(page_) + ",\"count\":" + std::to_string(seats()) + ",\"you\":" +
-                       std::to_string(seat) + ",\"name\":" + quoted(name(seat)) + ",\"table\":[";
+                       std::to_string(seat) + ",\"name\":" + quoted(name(seat)) + ",\"knob\":" + quoted(knob_name_) + ",\"table\":[";
     for (int other = 0; other < seats(); ++other) json += (other ? "," : "") + quoted(seats_[other].name);
     json += "]";
     if (has(seat)) {
@@ -231,24 +275,14 @@ class Table {
     if (!told.empty()) board_.send(phone, "{\"game\":" + told + "}");
   }
 
+  void tell_leaderboard(int phone) {
+    if (!leaderboard_.empty()) board_.send(phone, "{\"leaderboard\":" + leaderboard_ + "}");
+  }
+
   static bool same(std::string_view one, std::string_view other) {
     return std::equal(one.begin(), one.end(), other.begin(), other.end(), [](unsigned char a, unsigned char b) {
       return std::tolower(a) == std::tolower(b);
     });
-  }
-
-  // A browser closes a connection that is sent text which isn't UTF-8, so a name that isn't
-  // would shut every phone out when it was told to them.
-  static bool utf8(std::string_view text) {
-    for (size_t at = 0; at < text.size();) {
-      const unsigned char lead = text[at];
-      const int more = lead < 0x80 ? 0 : (lead & 0xE0) == 0xC0 ? 1 : (lead & 0xF0) == 0xE0 ? 2 : (lead & 0xF8) == 0xF0 ? 3 : -1;
-      if (more < 0 || at + more >= text.size()) return false;
-      for (int byte = 1; byte <= more; ++byte)
-        if ((static_cast<unsigned char>(text[at + byte]) & 0xC0) != 0x80) return false;
-      at += more + 1;
-    }
-    return true;
   }
 
   Board &board_;
@@ -257,6 +291,8 @@ class Table {
   std::string page_;
   std::string watching_;       // What the game last told the phones with no seat.
   std::string displayed_;      // And the big screens, if anything.
+  std::string knob_name_ = unnamed_knob;
+  std::string leaderboard_;    // The scores as the phones were last told them, or nothing yet.
 };
 
 }  // namespace engine

@@ -132,6 +132,15 @@ void files_are_read_in_parts_and_listed() {
   assert(engine.heard == "card:games/new.pack ");
   assert(board.read("games/new.pack", 0, Board::whole, into) && into == std::vector<uint8_t>{7});
 
+  // A file that is written is there to read, in place of the one before, with its folders.
+  // Writing nothing removes it, and a card that can't be written to says so.
+  assert(board.write("state/cave/journal", "one") && board.write("state/cave/journal", "two"));
+  assert(board.read("state/cave/journal", 0, Board::whole, into) && into == std::vector<uint8_t>({'t', 'w', 'o'}));
+  assert((board.list("state/cave") == std::vector<std::string>{"journal"}));
+  assert(board.write("state/cave/journal", "") && !board.read("state/cave/journal", 0, Board::whole, into));
+  board.writable = false;
+  assert(!board.write("state/cave/journal", "three"));
+
   // The pack the pages come from is the last one named.
   board.serve("console.pack");
   board.serve("games/yule.pack");

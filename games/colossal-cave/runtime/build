@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+game=$(cd "$(dirname "$0")/.." && pwd)
+runtime="$game/runtime"
+sdk="${WASI_SDK:-$HOME/esp/wasi-sdk-35.0-arm64-macos}"
+build=$1
+mkdir -p "$build"
+
+# The original data file, as the array the runtime reads in place of a file.
+python3 "$runtime/data.py" "$runtime/glorkz" > "$build/data.c"
+
+for source in main init io subr done vocab; do
+  "$sdk/bin/clang" -std=gnu17 -Os -Wno-deprecated-non-prototype -Wno-empty-body \
+    -DCAVE_TERMINAL -include "$runtime/platform.h" -c "$runtime/$source.c" -o "$build/$source.o"
+done
+"$sdk/bin/clang" -std=c17 -Os -c "$runtime/platform.c" -o "$build/platform.o"
+"$sdk/bin/clang" -std=c17 -Os -c "$build/data.c" -o "$build/data.o"
+"$sdk/bin/clang++" -std=c++17 -Os -Wall -Wextra -Werror -fno-exceptions -fno-rtti \
+  -mexec-model=reactor -I "$game/../sdk" -I "$build" \
+  "${CAVE_ENTRY:-$game/main.cpp}" \
+  "$build/main.o" "$build/init.o" "$build/io.o" \
+  "$build/subr.o" "$build/done.o" "$build/vocab.o" "$build/platform.o" "$build/data.o" -o "$build/linked.wasm"
+node "$runtime/suspend.mjs" "${CAVE_BINARYEN:-$game/node_modules/binaryen/index.js}" "$build/linked.wasm" "$2"

@@ -83,7 +83,7 @@ void the_navigator_starts_a_game_from_the_card() {
   // Before it, the console's page was told that nothing is picked.
   const auto &sent = knob.board->sent.at(watcher);
   assert(sent[1] == R"({"game":{"picked":null}})");
-  assert(sent[2] == R"({"table":{"page":"probe","count":0,"you":-1,"name":"","table":[]}})");
+  assert(sent[2] == R"({"table":{"page":"probe","count":0,"you":-1,"name":"","knob":"The Knob","table":[]}})");
   assert(sent[3] == R"({"game":{"probe":"watching"}})");
 
   // The game drew the screen: a blue ground, a red box, white text, and a block of its own pixels.
@@ -270,7 +270,90 @@ void the_table_never_empties_under_a_game() {
   assert(knob.logged(emptied) && knob.navigator.page() == Page::welcome);
 }
 
+void a_game_keeps_score_and_the_evening_gets_its_medals() {
+  Knob knob;
+  const int rowan = knob.player("Rowan");
+  knob.board->say(rowan, "knob Pip");
+  knob.play();
+
+  // The scores as they stand: the game's board, best first, with no medals yet. The entrant
+  // whose name is not text is left off, because it would close every phone's connection.
+  knob.board->say(rowan, "game score");
+  const std::string board = R"("board":[{"who":-2,"name":"Dobbin","points":9},{"who":-1,"name":"Pip","points":5},{"who":0,"name":"Rowan","points":3}])";
+  assert(knob.last(rowan) == "{\"leaderboard\":{" + board + R"(,"final":false,"evening":[]}})");
+  assert(knob.logged("A score was left off the leaderboard: it was for nobody the knob knows"));
+  // The game was told who holds the knob, and drew the leaderboard: its leader is in red.
+  const auto &sent = knob.board->sent.at(rowan);
+  assert(std::find(sent.begin(), sent.end(), R"({"game":{"holder":"Pip"}})") != sent.end());
+  bool red = false;
+  for (int x = 100; x < 260; ++x)
+    for (int y = 200; y < 230; ++y) red = red || knob.pixel(x, y) == rgb(255, 0, 0);
+  assert(red);
+
+  // The game is over: the people get medals and the spare gets none.
+  knob.board->say(rowan, "game finish");
+  const std::string evening = R"("evening":[{"who":-1,"name":"Pip","gold":1,"silver":0,"bronze":0},{"who":0,"name":"Rowan","gold":0,"silver":1,"bronze":0}])";
+  assert(knob.last(rowan) == "{\"leaderboard\":{" + board + ",\"final\":true," + evening + "}}");
+  assert(knob.logged("The Probe is over, and its medals are given"));
+
+  // When the game ends its board goes, and the evening has a page in the knob's round, after
+  // the games. A phone that opens its page later is told the evening too.
+  knob.board->turn(9);
+  assert(knob.last(rowan).find("{\"leaderboard\":{\"board\":[],\"final\":false," + evening) == 0);
+  knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
+  assert(knob.navigator.page() == Page::directory);
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::evening);
+  const int late = knob.board->connect();
+  knob.board->say(late, "hello");
+  assert(knob.last(late).find(evening) != std::string::npos);
+
+  // The evening goes when the table empties, and its page with it.
+  knob.board->disconnect(rowan);
+  knob.board->disconnect(late);
+  knob.board->advance(10 * 60 * 1000);
+  assert(knob.navigator.page() == Page::welcome);
+  const int next = knob.board->connect();
+  knob.board->say(next, "hello");
+  assert(knob.last(next) == R"({"leaderboard":{"board":[],"final":false,"evening":[]}})");
+  for (int twist = 0; twist < 8; ++twist) {
+    knob.board->turn(1);
+    assert(knob.navigator.page() != Page::evening);
+  }
+}
+
 }  // namespace
+
+void a_game_keeps_files_of_its_own_on_the_card() {
+  Knob knob;
+  const int hazel = knob.player("Hazel");
+  knob.play();
+
+  // What it saves is in its own folder under state/, and it reads it back from part way in.
+  knob.board->say(hazel, "game keep journal north");
+  assert(knob.last(hazel) == R"({"game":{"saved":true}})");
+  assert(knob.board->files.at("state/probe/journal") == std::vector<uint8_t>({'n', 'o', 'r', 't', 'h'}));
+  knob.board->say(hazel, "game kept journal");
+  assert(knob.last(hazel) == R"({"game":{"got":4,"back":"orth"}})");
+
+  // Saving again replaces it, and saving nothing removes it.
+  knob.board->say(hazel, "game keep journal south");
+  assert(knob.board->files.at("state/probe/journal").front() == 's');
+  knob.board->say(hazel, "game keep journal");
+  assert(knob.board->files.count("state/probe/journal") == 0);
+  knob.board->say(hazel, "game kept journal");
+  assert(knob.last(hazel) == R"({"game":{"got":-1,"back":""}})");
+
+  // A name that would reach outside its folder is refused, and so is a card that can't be written.
+  knob.board->say(hazel, "game keep ../yule/x north");
+  assert(knob.last(hazel) == R"({"game":{"saved":false}})");
+  knob.board->say(hazel, "game kept ../../games/probe.pack");
+  assert(knob.last(hazel) == R"({"game":{"got":-1,"back":""}})");
+  knob.board->writable = false;
+  knob.board->say(hazel, "game keep journal north");
+  assert(knob.last(hazel) == R"({"game":{"saved":false}})");
+  assert(knob.board->files.count("state/probe/journal") == 0);
+}
 
 int main(int count, char **arguments) {
   assert(count == 2);
@@ -285,4 +368,6 @@ int main(int count, char **arguments) {
   a_pack_that_is_not_a_game_is_left_out_or_refused();
   a_pack_that_arrives_is_offered_and_restarts_its_game();
   the_table_never_empties_under_a_game();
+  a_game_keeps_score_and_the_evening_gets_its_medals();
+  a_game_keeps_files_of_its_own_on_the_card();
 }

@@ -26,6 +26,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "packs.h"
+#include "phones.h"
 #include "screen.h"
 #include "sdkconfig.h"
 #include "wifi.h"
@@ -131,6 +132,9 @@ void restart_soon(void *what) {
     esp_wifi_stop();  // It keeps settings of its own, and must not write them while they are erased.
     nvs_flash_deinit();
     const esp_err_t err = nvs_flash_erase();
+    // What the games kept is something the knob has learnt, and goes too (engine/board.h).
+    const std::lock_guard<std::mutex> guard(phones::card());
+    if (!board::erase(std::string("/") + engine::state_folder)) ESP_LOGE(tag, "What the games kept on the card couldn't all be removed");
     if (err == ESP_OK) ESP_LOGI(tag, "Every setting is erased");
     else ESP_LOGE(tag, "The settings couldn't be erased, and are as they were: %s", esp_err_to_name(err));
   }
@@ -151,13 +155,13 @@ int games_on_card() {
   return games;
 }
 
-// The welcome's words as they are on the card, or nothing.
-std::string welcome_words() {
-  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen((std::string(board::card_root) + "/" + engine::welcome_words_path).c_str(), "rb"), fclose);
+// The start of one of the welcome's files as it is on the card, or nothing.
+std::string welcome_file(const char *path, size_t most) {
+  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen((std::string(board::card_root) + "/" + path).c_str(), "rb"), fclose);
   if (!file) return "";
-  std::string words(engine::longest_welcome, '\0');
-  words.resize(fread(words.data(), 1, words.size(), file.get()));
-  return words;
+  std::string bytes(most, '\0');
+  bytes.resize(fread(bytes.data(), 1, bytes.size(), file.get()));
+  return bytes;
 }
 
 }  // namespace
@@ -215,6 +219,7 @@ std::string state(std::string_view with) {
   // What anyone who can reach the knob may know.
   text("version", esp_app_get_description()->version);
   text("where", wifi::where());
+  cJSON_AddBoolToObject(json.get(), "own_wifi", wifi::own());
   text("power", battery::power());
   text("card", card());
   text("engine", engine::version);
@@ -244,7 +249,8 @@ std::string state(std::string_view with) {
     cJSON_AddNumberToObject(json.get(), "brightness", screen::brightness());
     text("url", url);
     text("status", status);
-    text("welcome", welcome_words());
+    text("welcome", welcome_file(engine::welcome_words_path, engine::longest_welcome));
+    cJSON_AddBoolToObject(json.get(), "welcome_bare", !welcome_file(engine::welcome_bare_path, 1).empty());
     cJSON_AddNumberToObject(json.get(), "longest_welcome", engine::longest_welcome);
   }
 
@@ -292,16 +298,20 @@ std::string post(std::string_view body, bool &accepted) {
     return "The fetch has started. Load this page again, or read the knob's log, to see how it went.";
   }
 
-  // The welcome's words, which change nothing else.
-  if (const char *words = text("welcome")) {
-    if (strlen(words) > engine::longest_welcome) return "Those words are too long for the knob's screen.";
-    if (!board::put(engine::welcome_words_path, words)) return "The words couldn't be written to the card.";
+  // The welcome's words, and whether the knob's own are left off, which change nothing else.
+  const char *words = text("welcome");
+  const cJSON *bare = cJSON_GetObjectItem(json.get(), "welcome_bare");
+  if (words || cJSON_IsBool(bare)) {
+    if (words && strlen(words) > engine::longest_welcome) return "Those words are too long for the knob's screen.";
+    if (words && !board::put(engine::welcome_words_path, words)) return "The words couldn't be written to the card.";
+    if (cJSON_IsBool(bare) && !board::put(engine::welcome_bare_path, cJSON_IsTrue(bare) ? "1" : ""))
+      return "That couldn't be written to the card.";
     accepted = true;
-    return "Saved. The knob's welcome page shows them now.";
+    return "Saved. The knob's welcome page shows it now.";
   }
 
   // The screen, which changes at once.
-  if (cJSON_IsTrue(cJSON_GetObjectItem(json.get(), "turn"))) screen::rotate(screen::rotation() + 1);
+  if (cJSON_IsTrue(cJSON_GetObjectItem(json.get(), "turn"))) board::turn_screen();
   if (const cJSON *brightness = cJSON_GetObjectItem(json.get(), "brightness"); cJSON_IsNumber(brightness))
     screen::dim(brightness->valueint);
 

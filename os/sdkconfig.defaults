@@ -28,6 +28,12 @@ CONFIG_LWIP_TCP_WND_DEFAULT=65534
 CONFIG_LWIP_TCP_RECVMBOX_SIZE=64
 CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=64
 CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# The Wi-Fi driver must be able to hold a window's worth of packets too, which is 45. With
+# ESP-IDF's 32 a file reached the knob at one window a second, 68 KB, because the end of each
+# burst was dropped and sent again a second later (measured 2026-12-13). These are the
+# figures of ESP-IDF's own throughput example.
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=64
+CONFIG_ESP_WIFI_RX_BA_WIN=32
 # The main task starts the board, then hands over to the engine's thread (main.cpp).
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 # Games are WebAssembly modules, run by WAMR's plain interpreter. The host tests build the same

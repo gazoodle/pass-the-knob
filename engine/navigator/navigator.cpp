@@ -6,12 +6,15 @@
 #include "../navigator.h"
 
 #include <algorithm>
+#include <iterator>
+#include "../guide.h"
 
 namespace engine {
 namespace {
 
 constexpr const char *names[] = {"the welcome",   "the Wi-Fi code", "the instruction",   "the page's code",   "the games",       "the picked game",
-                                 "a game's page", "the objection",  "the settings code", "the factory reset", "the About page",  "the dev page",      "the pass-on page"};
+                                 "a game's page", "the objection",  "the settings code", "the factory reset", "the About page",  "the dev page",      "the pass-on page",
+                                 "the evening's leaderboard", "What next"};
 
 }  // namespace
 
@@ -19,6 +22,8 @@ void Navigator::start(Console &console) {
   console_ = &console;
   network_ = console.network();
   welcome_ = console.welcome_words();
+  bare_ = console.welcome_bare();
+  accepted_ = console.accepted();
   dev_ = console.dev_pictures();
   arrange();
   tell_phones();
@@ -33,11 +38,19 @@ bool Navigator::arrange() {
   const bool resting = !gathering_ && console_->phones() == 0;
   if (!picked_.empty() && index_of(picked_) < 0) picked_.clear();  // Its game has left the card.
 
+  // A clean knob has its welcome and its first instructions, and nothing else.
+  if (!accepted_) {
+    pages_ = {Page::welcome, Page::what_next};
+    at_ = std::max(first(was), 0);
+    return true;
+  }
+
   pages_.clear();
   if (!gathering_) pages_.push_back(Page::welcome);
   if (network_.own) pages_.insert(pages_.end(), {Page::wifi, Page::joined});
   pages_.push_back(Page::page);
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
+  if (!console_->scores().evening().empty()) pages_.push_back(Page::evening);
   if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset, Page::about});
   // Whoever is developing the knob has its page open on a computer, so this one doesn't rest.
   if (!dev_.empty()) pages_.push_back(Page::dev);
@@ -68,6 +81,7 @@ void Navigator::show(int at, const std::string &why) {
   at_ = at;
   passed_ = browsing_ = objecting_ = false;
   if (pages_[at_] == Page::settings) settings_link_ = console_->config_link();
+  step_ = 0;
   if (pages_[at_] != Page::reset && reset_ != Reset::idle && reset_ != Reset::done) {
     reset_ = Reset::idle;
     console_->log("Factory reset cancelled: its page went, because " + why);
@@ -141,6 +155,28 @@ void Navigator::reset_step(bool right, const char *done) {
   console_->redraw();
 }
 
+// Moves through the first instructions by a step. False if that leaves them at the top, for
+// the welcome.
+bool Navigator::read_on(int by) {
+  const int to = step_ + by;
+  if (to < 0) return false;
+  if (to >= static_cast<int>(std::size(what_next))) return true;
+  step_ = to;
+  console_->click(Click::tick);
+  console_->redraw();
+  return true;
+}
+
+// The first instructions were accepted: the usual round takes their place, from its first page
+// after the welcome.
+void Navigator::accept() {
+  accepted_ = true;
+  if (!console_->accept()) console_->log("The card can't be written to, so the instructions are shown again after a restart");
+  arrange();
+  console_->click(Click::tap);
+  show(pages_[0] == Page::welcome ? 1 : 0, "the instructions were accepted");
+}
+
 void Navigator::touched(const Touch &touch) {
   // A drag's movements are not actions of their own: the swipe that ends it is.
   if (touch.gesture == Gesture::moving) return;
@@ -166,6 +202,13 @@ void Navigator::touched(const Touch &touch) {
     if (!tap || console_->games().empty()) return;
     console_->click(Click::tap);
     return browse(std::min(game_, static_cast<int>(console_->games().size()) - 1), "the games were opened");
+  }
+  if (pages_[at_] == Page::what_next) {
+    // A finger moving up the screen reads on, as a twist to the right does.
+    if (touch.gesture == Gesture::north) read_on(1);
+    if (touch.gesture == Gesture::south) read_on(-1);
+    if (tap && step_ == static_cast<int>(std::size(what_next)) - 1) accept();
+    return;
   }
   if (pages_[at_] == Page::dev) {
     if (!tap) return;
@@ -205,6 +248,8 @@ void Navigator::turned(int detents) {
   if (reset_ == Reset::tapped) return reset_step(false, "the knob was turned when a tap was wanted");
   if (reset_ == Reset::armed) return reset_step(detents < 0, detents < 0 ? "twisted left" : "twisted right first");
   if (reset_ == Reset::left) return reset_step(detents > 0, detents > 0 ? "twisted right, so everything is forgotten" : "twisted left again");
+
+  if (pages_[at_] == Page::what_next && read_on(detents > 0 ? 1 : -1)) return;
 
   const int to = std::clamp(at_ + (detents > 0 ? 1 : -1), 0, static_cast<int>(pages_.size()) - 1);
   if (to == at_) return;
@@ -259,7 +304,7 @@ void Navigator::network_changed() {
   const Page was = pages_[at_];
   if (!arrange()) return show(at_, "the network changed");
   if (passed_) return console_->redraw();
-  if (before.joined == 0 && network_.joined > 0 && (was == Page::welcome || was == Page::wifi))
+  if (before.joined == 0 && network_.joined > 0 && (was == Page::welcome || was == Page::wifi) && first(Page::joined) >= 0)
     return show(first(Page::joined), "a phone joined the knob's Wi-Fi");
   // The link on show leads to the old address.
   if (was == Page::settings && network_.address != before.address) return show(at_, "the knob's address changed");
@@ -269,6 +314,7 @@ void Navigator::network_changed() {
 void Navigator::games_changed() {
   pictures_.clear();  // A pack that was replaced may have a new picture, and so may the welcome.
   welcome_ = console_->welcome_words();
+  bare_ = console_->welcome_bare();
   dev_ = console_->dev_pictures();
   dev_at_ = std::min(dev_at_, std::max(0, static_cast<int>(dev_.size()) - 1));
   const bool kept = arrange();

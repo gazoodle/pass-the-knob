@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+game=$(cd "$(dirname "$0")" && pwd)
+stage=$1
+build=$(mktemp -d "${TMPDIR:-/tmp}/colossal-cave.XXXXXX")
+trap 'rm -rf "$build"' EXIT
+
+if [ -z "${CAVE_BINARYEN:-}" ] && [ ! -f "$game/node_modules/binaryen/index.js" ]; then
+  npm ci --prefix "$game" --silent
+fi
+# The Python that has Pillow on a Mac is the system's (CLAUDE.md); CAVE_PYTHON names another.
+python="${CAVE_PYTHON:-/usr/bin/python3}"
+"$python" "$game/pack-art.py" "$stage" "$build"
+sh "$game/runtime/build" "$build" "$stage/game.wasm"
+mkdir -p "$stage/web/fonts"
+c++ -std=c++17 -Os "$game/font-samples.cpp" "$game/../../engine/fonts/font_data.cpp" -o "$build/font-samples"
+"$build/font-samples" "$build"
+"$python" - "$build" "$stage/web/fonts" <<'PY'
+from pathlib import Path
+import sys
+from PIL import Image
+
+for source in Path(sys.argv[1]).glob('*.pgm'):
+    with Image.open(source) as mask:
+        image = Image.new('RGBA', mask.size, '#f1e8d5')
+        image.putalpha(mask)
+        image.save(Path(sys.argv[2]) / (source.stem + '.png'))
+PY
+cp "$game/runtime/NOTICE" "$stage/NOTICE"
+cp "$game/../../engine/fonts/OFL.txt" "$stage/font-OFL.txt"

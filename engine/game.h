@@ -15,26 +15,10 @@
 #include <vector>
 #include "board.h"
 #include "canvas.h"
+#include "quoted.h"
+#include "scores.h"
 
 namespace engine {
-
-// Text as a JSON string, quotes and all, for Console::tell().
-inline std::string quoted(std::string_view text) {
-  std::string out = "\"";
-  for (const char character : text) {
-    if (character == '"' || character == '\\') {
-      out += '\\';
-      out += character;
-    } else if (static_cast<unsigned char>(character) < 0x20) {
-      char code[8];
-      std::snprintf(code, sizeof code, "\\u%04x", character);
-      out += code;
-    } else {
-      out += character;
-    }
-  }
-  return out + "\"";
-}
 
 // A game on the card: its pack's name without ".pack", and what its `title` file calls it.
 struct Choice {
@@ -73,8 +57,26 @@ class Console {
   // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
   virtual void nudge(int seat) = 0;
 
+  // Whoever holds the knob has a place at the table though they have no phone, and this is
+  // their name: the one the first at the table gave them, or "The Knob".
+  virtual std::string knob_name() = 0;
+  // Scores (scores.h). A game reports the points of everyone in it, each a seat, Scores::knob
+  // for whoever holds the knob, or Scores::spare with a name for an entrant it made up, and
+  // then says scored(): what was reported since the last time is the game's leaderboard, on
+  // the phones as well. `final` says the game is over, and gives the evening's medals.
+  virtual void score(int who, std::string_view name, int points) = 0;
+  virtual void scored(bool final) = 0;
+  virtual const Scores &scores() = 0;
+
   // Reads a file from the game's own pack, as Board::read() reads one from the card.
   virtual bool read(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) = 0;
+
+  // What the game keeps on the card, in a folder of its own under state/ (board.h), which a
+  // factory reset empties. save() writes a whole file in place of the last of that name, as
+  // Board::write() does, and load() reads one as read() does. A name is plain: up to 40 letters,
+  // digits, - and _. Both are false for any other name.
+  virtual bool save(std::string_view name, std::string_view bytes) = 0;
+  virtual bool load(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) = 0;
 
   // Ends the game. The navigator is running again once the game has finished with what it is
   // being told now. `fault` is empty when the game ends as it meant to, and otherwise says
@@ -85,6 +87,10 @@ class Console {
   virtual Network network() = 0;
   virtual std::string config_link() = 0;  // As Board::config_link(): each call ends the last link.
   virtual void factory_reset() = 0;       // As Board::factory_reset().
+  // Whether the knob's first instructions have been accepted, which is kept on the card until
+  // a factory reset (board.h). accept() is false if it couldn't be kept.
+  virtual bool accepted() = 0;
+  virtual bool accept() = 0;
   virtual About about() = 0;              // As Board::about().
   virtual const std::vector<Choice> &games() = 0;  // The games on the card, in order.
   // The picture in a game's pack (its `art` file), or in the console's own pack for the name
@@ -93,6 +99,7 @@ class Console {
   // The welcome the knob was given, in welcome/ on the card, which a factory reset keeps: its
   // words, empty if it has none, and its picture, as picture() gives one.
   virtual std::string welcome_words() = 0;
+  virtual bool welcome_bare() = 0;  // The knob's own words are left off it (board.h).
   virtual bool welcome_picture(std::vector<uint8_t> &into) = 0;
   // The pictures in the card's dev folder (board.h), by name and in order, and one of them.
   virtual std::vector<std::string> dev_pictures() = 0;

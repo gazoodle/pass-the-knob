@@ -7,10 +7,23 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob runs Knob OS 0.12.2, a development build, on the owner's home network, with
-`console.pack`, `games/tictactoe.pack` and `games/yule.pack` on its card. 0.10.0 went on over
+The knob runs Knob OS 0.15.2, a development build, on the owner's home network, with
+`console.pack` and five games on its card, and nothing else (below). 0.10.0 went on over
 USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
 a code.
+
+0.14.7 (2026-12-13) turns the screen on the board's task and sends the last frame again, since
+the turn used to change nothing until the next page was drawn, and adds `welcome/bare`, a
+checkbox at `/config` that leaves the knob's own words off the welcome. From the log the knob
+takes both; nobody has yet watched the screen turn or seen the bare welcome on it.
+
+0.15.0 with engine 0.5.0 (2026-12-13) gives a clean knob two pages, the welcome and "What
+next" (`engine/guide.h`), until the instructions are accepted, which `state/console/accepted`
+on the card records. The welcome has no page marks of its own. It is counted in the
+others' again from 0.15.1, after the owner tried it uncounted. `/help` is a new
+firmware page (`os/main/help.html`) with a Help button to it on the landing page. The owner
+has not yet approved the words of "What next" or of the help page: both are drafts.
+`tools/look` now photographs whole pages, and `tools/sim` starts as an accepted knob.
 
 Shown on the knob so far, from its log: the engine starts on its thread, the card is listed,
 packs are fetched and put in place, both games are accepted, the console's pages are served
@@ -101,6 +114,62 @@ design proposed, and the two questions left with the owner, are in `BACKLOG.md`,
 controllers on the second chip, which wants the same place at the table for a player with no
 phone.
 
+Later on 2026-12-13 the scores went into the engine, uncommitted: 0.13.0 with engine 0.3.0
+(`engine/scores.h`, and `CLAUDE.md` for what was decided). A game reports points and says
+when it is over, the engine draws a leaderboard on the dial and tells the phones, and the
+evening's medals have a page in the knob's round and a place on the console's page. The first
+at the table says who holds the knob on the console's page, and the horse race's naming box is
+gone. What the four games did the same way is in `games/sdk/knob.h`. The firmware and new
+packs for the console, Yule, tic-tac-toe, the horse race and Ravenous Raptors are on the knob,
+which restarted into 0.13.0 and put each pack in place. A horse race cup was played through
+in `tools/sim` with two phones and a big screen in a real browser, and the screens were looked
+at (`tools/screens` now draws Raptors, the evening and the longest leaderboards). Nothing of
+it has been seen on the knob itself: nobody has played a game on 0.13.0. `BACKLOG.md` lists
+what the scores left open, the first being that the horse race's cup and Raptors' round now
+end on the standard leaderboard, which the owner has not judged. Colossal Cave was being
+brought over by another session at the same time and was not touched: its pack was not
+rebuilt or pushed, and it does not use the new helpers or the scores.
+
+Colossal Cave was brought over later on 2026-12-13, uncommitted: 0.14.0 with engine 0.4.0,
+and `colossal-cave.pack`. Codex had built a playable slice with two rounds of dial design
+(`games/colossal-cave/IMPLEMENTATION-PLAN.md`, which is its plan and is not kept up). A review
+found the object names one out from the sixth on, so the bird was "door" and the food could
+not be taken, and the owner chose a third round of the dial, which `CLAUDE.md` records. What
+was built:
+
+- The dial as `games/colossal-cave/main.cpp`'s header describes it, and saving: every command
+  is kept on the card and the game offers Continue. That needed the games' contract to grow by
+  `knob::save()` and `knob::load()`, and the board's by `Board::write()`.
+- A factory reset now empties `state/`. A development build removes files at `/card` with
+  `curl -X DELETE`, and the owner had the whole card cleared that way: it was 84% full of what
+  it shipped with. `console.pack` and the four other games were pushed back afterwards.
+- `tools/sim`'s dial takes a drag as a swipe. `tools/screens` draws twenty of the Cave's
+  screens if its pack has been built, and `tools/test` checks the Cave's words against the
+  original program's vocabulary (`games/colossal-cave/cave_test.cpp`).
+- The Cave's pack builds with the Pillow that `/usr/bin/python3` has.
+- The pack is on the knob, and getting it there took 0.14.1 to 0.14.4. It first came at 68 KB
+  a second and broke off four times. The cause was the Wi-Fi driver's 32 receive buffers
+  against a TCP window of 45 packets, so the end of every burst was dropped and sent again a
+  second later. With 64 buffers (`os/sdkconfig.defaults`) all 53 MB arrived in 90 seconds.
+  The knob also now joins the strongest of a network's access points (`os/main/wifi.cpp`): it
+  had once joined one at -94 dBm. A fetch logs every 4 MB how long the Wi-Fi and the card
+  have each taken (`os/main/packs.cpp`).
+
+- With the Cave's pack on the card, opening the games restarted the knob: finding a file in a
+  pack read every file's header, each read opened the pack afresh, and the Cave's has 205.
+  0.14.5 keeps a file open for the length of one event (`os/main/board.cpp`), and 0.14.6 with
+  engine 0.4.1 reads an index that `tools/pack` puts at the front of every pack
+  (`tools/index-pack`, `engine/pack.h`). The games then opened in 0.3 s, where it had been
+  over 10. A pack built before the index is still read the long way, about 7 s for the
+  Cave's, so rebuild and push any old one.
+
+The owner started the Cave on the knob on 2026-12-13 and it ran, slowly (`BACKLOG.md`).
+Played through on this computer: the engine with the real pack in a throwaway harness
+(taking, the inventory, a phone's typed command, darkness, leaving and Continue, which came
+back to the same words), and in `tools/sim` with a phone and a big screen in a real browser.
+Nobody has played it on the knob. `BACKLOG.md` lists what only the knob can show, first of
+all how long a room takes to appear.
+
 ## The knob trial, which is next
 
 0.11.5 and the new `console.pack`, `yule.pack` and `tictactoe.pack` are on the knob.
@@ -158,16 +227,12 @@ page's steps, the turn and brightness controls, and the restart when the engine 
 
 ## For the owner to decide
 
-- The prototype still holds `embed.mjs` and `docs/firmware-release.md` (`BACKLOG.md`). Pages
-  now come from packs, so `embed.mjs` has no use here.
 - Both sessions' work is committed. Nothing has been pushed.
 - The paintings: one for the games' page and one for each game, 360 by 360 (`BACKLOG.md`).
 
 ## After the trial
 
-Colossal Cave, the second target game, and whatever the trial finds. The
-[Colossal Cave artwork handover](games/colossal-cave/README.md) links the galleries, masters,
-previews, and manifest. Knob integration is the next Colossal Cave task.
+Whatever the trial finds, and the owner playing Colossal Cave on the knob for the first time.
 
 ## Working with the knob
 

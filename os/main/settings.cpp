@@ -4,7 +4,9 @@
 
 #include <cstring>
 #include <string>
+#include "../../engine/guide.h"
 #include "../../engine/picture.h"
+#include "../../engine/quoted.h"
 #include "config.h"
 #include "esp_log.h"
 #include "phones.h"
@@ -17,6 +19,8 @@ extern const char own_start[] asm("_binary_settings_html_start");
 extern const char own_end[] asm("_binary_settings_html_end");
 extern const char about_start[] asm("_binary_about_html_start");
 extern const char about_end[] asm("_binary_about_html_end");
+extern const char help_start[] asm("_binary_help_html_start");
+extern const char help_end[] asm("_binary_help_html_end");
 
 constexpr char skin_pack[] = "console.pack";
 
@@ -51,6 +55,18 @@ esp_err_t skinned(httpd_req_t *req, const char *skin, const char *start, const c
 
 esp_err_t page(httpd_req_t *req) { return skinned(req, "/config/index.html", own_start, own_end); }
 esp_err_t about(httpd_req_t *req) { return skinned(req, "/about/index.html", about_start, about_end); }
+esp_err_t help(httpd_req_t *req) { return skinned(req, "/help/index.html", help_start, help_end); }
+
+// The knob's first instructions, as its own screen shows them, for the help page.
+esp_err_t help_steps(httpd_req_t *req) {
+  std::string json = "[";
+  for (const engine::Step &step : engine::what_next)
+    json += std::string(json.size() > 1 ? "," : "") + "{\"heading\":" + engine::quoted(step.heading) + ",\"words\":" + engine::quoted(step.words) + "}";
+  json += "]";
+  httpd_resp_set_hdr(req, "Connection", "close");
+  httpd_resp_set_type(req, "application/json");
+  return httpd_resp_send(req, json.data(), json.size());
+}
 
 esp_err_t state(httpd_req_t *req) {
   const std::string json = config::state(key_of(req));
@@ -60,13 +76,14 @@ esp_err_t state(httpd_req_t *req) {
   return httpd_resp_send(req, json.data(), json.size());
 }
 
-// One of a skin's files: /config/<file> is web/config/<file> in the console's pack.
+// One of a skin's files: /config/<file> is web/config/<file> in the console's pack, and /help/<file>
+// is web/help/<file>.
 esp_err_t skin_file(httpd_req_t *req) {
   std::string path(req->uri);
   path.resize(std::min(path.find('?'), path.size()));
   esp_err_t sent;
   if (phones::send_page(req, skin_pack, path, sent)) return sent;
-  return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not in the settings skin");
+  return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not in the skin");
 }
 
 esp_err_t change(httpd_req_t *req) {
@@ -93,7 +110,8 @@ void serve(httpd_handle_t server) {
     httpd_method_t method;
     esp_err_t (*handler)(httpd_req_t *);
   } addresses[] = {{"/config", HTTP_GET, page},      {"/config/state", HTTP_GET, state}, {"/config/*", HTTP_GET, skin_file},
-                   {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}, {"/about", HTTP_GET, about}};
+                   {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}, {"/about", HTTP_GET, about},
+                   {"/help", HTTP_GET, help},        {"/help/steps", HTTP_GET, help_steps}, {"/help/*", HTTP_GET, skin_file}};
   for (const auto &address : addresses) {
     httpd_uri_t uri{};
     uri.uri = address.uri;

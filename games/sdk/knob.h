@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #define KNOB_IMPORT(name) __attribute__((import_module("knob"), import_name(#name)))
 // Put before a function to export it under this name: KNOB_EXPORT(start) void start() {...}
@@ -47,6 +49,14 @@ KNOB_IMPORT(text_width) int knob_text_width(int font, const char *text, uint32_t
 KNOB_IMPORT(font_ascent) int knob_font_ascent(int font);
 KNOB_IMPORT(font_line) int knob_font_line(int font);
 KNOB_IMPORT(pixels) void knob_pixels(int left, int top, int width, int height, const void *data, uint32_t size);
+// From engine 0.3.0.
+KNOB_IMPORT(holder_name) int knob_holder_name(char *into, uint32_t room);
+KNOB_IMPORT(score) void knob_score(int who, const char *name, uint32_t size, int points);
+KNOB_IMPORT(scored) void knob_scored(int final);
+KNOB_IMPORT(leaderboard) void knob_leaderboard(int top, int bottom, int colour, int leader);
+// From engine 0.4.0.
+KNOB_IMPORT(save) int knob_save(const char *name, uint32_t name_size, const void *data, uint32_t size);
+KNOB_IMPORT(load) int knob_load(const char *name, uint32_t name_size, int64_t offset, void *into, uint32_t room);
 }
 
 namespace knob {
@@ -60,7 +70,7 @@ enum class Click { tick, tap };
 
 // The engine's fonts, all Roboto: 40 pixels bold, 26 and 20 medium, 30 and 20 regular, then
 // 12, 14 and 16 medium, 48, 64 and 96 bold, and 36 medium. Those seven need engine 0.2.2: an
-// older engine draws the ones it doesn't have as `small`.
+// older engine draws the ones it doesn't have as `small`. The scores need engine 0.3.0.
 enum class Font { title, body, small, large, plain, fine, reading, note, banner, giant, poster, heading };
 
 // A colour is RGB565, as the screen has it.
@@ -99,10 +109,43 @@ inline void tell(int seat, std::string_view state) { knob_tell(seat, state.data(
 // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
 inline void nudge(int seat) { knob_nudge(seat); }
 
+// Whoever holds the knob has a place in a game though they have no phone. This is their name:
+// the one the first at the table gave them on the console's page, or "The Knob".
+inline std::string holder_name() {
+  std::string name(64, '\0');
+  name.resize(knob_holder_name(name.data(), name.size()));
+  return name;
+}
+
+// Scores, which the engine keeps for every game (engine/scores.h). A game reports the points
+// of everyone in it, and then says scored(): what it reported since the last time is its
+// leaderboard, best first, which the engine draws on the dial with leaderboard() and tells
+// the phones, whose pages are given it as `leaderboard`. Report everyone each time, so nobody
+// who has left stays on it. finished() is scored() for a game that is over: the first three
+// people get the evening's medals. An entrant the game made up, such as a spare horse, is
+// scored by name: it is on the game's leaderboard and wins no medal.
+inline constexpr int holder = -1;  // Whoever holds the knob, where a seat is asked for.
+inline void score(int who, int points) { knob_score(who, "", 0, points); }
+inline void score(std::string_view made_up, int points) { knob_score(-2, made_up.data(), made_up.size(), points); }
+inline void scored() { knob_scored(0); }
+inline void finished() { knob_scored(1); }
+
 // Reads up to `room` bytes of a file in the game's pack, from `offset` bytes in. How many were
 // read, or -1 if the file can't be read.
 inline int read(std::string_view name, int64_t offset, void *into, uint32_t room) {
   return knob_read(name.data(), name.size(), offset, into, room);
+}
+// What the game keeps on the knob's card from one time it is played to the next, which needs
+// engine 0.4.0. save() writes the whole of a file, in place of the last of that name, and
+// removes it when given nothing. If the knob goes off part-way through, the last one saved is
+// still there whole. False if it couldn't be kept. load() reads one back as read() reads from
+// the pack, and gives -1 for one that was never saved. A name is up to 40 letters, digits, -
+// and _. A factory reset removes everything kept.
+inline bool save(std::string_view name, std::string_view data) {
+  return knob_save(name.data(), name.size(), data.data(), data.size()) != 0;
+}
+inline int load(std::string_view name, int64_t offset, void *into, uint32_t room) {
+  return knob_load(name.data(), name.size(), offset, into, room);
 }
 // Ends the game, and the navigator takes over.
 inline void quit() { knob_quit(); }
@@ -118,10 +161,59 @@ inline void text(Font font, std::string_view text, int centre, int baseline, Col
 inline int text_width(Font font, std::string_view line) { return knob_text_width(static_cast<int>(font), line.data(), line.size()); }
 inline int font_ascent(Font font) { return knob_font_ascent(static_cast<int>(font)); }  // From the baseline to the line's top.
 inline int font_line(Font font) { return knob_font_line(static_cast<int>(font)); }      // From one baseline to the next.
+// The game's leaderboard, in draw(): a row for each name and its points between the rows
+// `top` and `bottom` of the screen, as many as fit, with whoever leads in the `leader` colour.
+// The game draws its own title and hint around it.
+inline void leaderboard(int top, int bottom, Colour colour, Colour leader) { knob_leaderboard(top, bottom, colour, leader); }
 // A block of pixels, each two bytes of RGB565 with the low byte first, row by row.
 inline void pixels(int left, int top, int width, int height, const uint16_t *data) {
   knob_pixels(left, top, width, height, data, static_cast<uint32_t>(width) * height * 2);
 }
+
+// What most games do the same way. These are compiled into each game, so the engine knows
+// nothing of them.
+
+// A tap. The second of two quick taps is told as a double tap, and a game with no use for
+// that takes it as a tap too.
+inline bool is_tap(int gesture) { return gesture == static_cast<int>(Gesture::tap) || gesture == static_cast<int>(Gesture::double_tap); }
+
+// Leaves for the knob's menu if the screen was held, as a hold goes back up there. First in
+// touched(), wherever a hold may end the game: if (left_on_hold(gesture)) return;
+inline bool left_on_hold(int gesture) {
+  if (gesture != static_cast<int>(Gesture::hold)) return false;
+  click(Click::tick);
+  log("Leaving, because the screen was held");
+  quit();
+  return true;
+}
+
+// The names of everyone at the table, in seat order: who a game gives a place to in start().
+inline std::vector<std::string> table() {
+  std::vector<std::string> names;
+  for (int seat = 0; seat < seats(); ++seat) names.push_back(seat_name(seat));
+  return names;
+}
+
+// Tells every seat, every phone with no seat and every big screen the same thing.
+inline void tell_everyone(std::string_view state) {
+  for (int seat = -2; seat < seats(); ++seat) tell(seat, state);
+}
+
+// Asks for draw() only when what the screen shows has changed. A game keeps one, and gives it
+// every number its screen depends on each time something happens:
+//   static Shown shown;  shown(phase, pick, count);
+class Shown {
+ public:
+  template <typename... Parts> void operator()(Parts... parts) {
+    std::vector<int> now{static_cast<int>(parts)...};
+    if (now == last_) return;
+    last_ = std::move(now);
+    redraw();
+  }
+
+ private:
+  std::vector<int> last_;  // Empty until the first time, which therefore always draws.
+};
 
 // Where the engine puts a phone's message before it calls said().
 inline std::string inbox;

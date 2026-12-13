@@ -48,6 +48,32 @@ KNOB_EXPORT(said) void said(int seat, int size) {
   const std::string_view words = message(size);
   if (words == "nudge") return nudge(seat);
   if (words == "print") return void(std::printf("seat %d printed\n", seat));
+  // Scores: this seat, whoever holds the knob, an entrant of the game's own, and one whose
+  // name is not text. "score" leaves the game going, and "finish" ends it.
+  if (words == "score" || words == "finish") {
+    score(seat, 3);
+    score(holder, 5);
+    score("Dobbin", 9);
+    score("Bad\xff", 1);
+    if (words == "finish") finished(); else scored();
+    tell(seat, Json().open('{').key("holder").value(holder_name()).close('}').text);
+    return redraw();
+  }
+  // Keeping: "keep <name> <words>" saves the words under the name, and "kept <name>" reads
+  // them back from their second letter on.
+  if (words.substr(0, 5) == "keep " || words.substr(0, 5) == "kept ") {
+    const auto name = words.substr(5, words.find(' ', 5) - 5);
+    Json answer;
+    answer.open('{');
+    if (words[3] == 'p') {
+      answer.key("saved").value(save(name, words.substr(std::min(words.size(), 6 + name.size()))));
+    } else {
+      char back[64];
+      const int got = load(name, 1, back, sizeof back);
+      answer.key("got").value(got).key("back").value(std::string_view(back, got < 0 ? 0 : got));
+    }
+    return tell(seat, answer.close('}').text);
+  }
   if (words == "read") {
     char notes[64];
     const int got = read("notes.txt", 2, notes, sizeof notes);
@@ -66,6 +92,7 @@ KNOB_EXPORT(draw) void draw() {
   text(Font::large, "Hi", 180, 100, white);
   static const uint16_t block[4] = {0x1234, 0x5678, 0x9abc, 0xdef0};
   pixels(300, 300, 2, 2, block);
+  leaderboard(200, 290, white, rgb(255, 0, 0));
   log("drawn " + std::to_string(drawn) + " width " + std::to_string(text_width(Font::large, "Hi")) + " ascent " +
       std::to_string(font_ascent(Font::large)) + " line " + std::to_string(font_line(Font::large)));
 }

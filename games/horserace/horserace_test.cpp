@@ -27,11 +27,13 @@ struct Knob {
   std::unique_ptr<Engine> engine;
   int rowan = 0, hazel = 0;  // Their phones. Rowan sat down first.
 
-  Knob() {
+  // `holder` is who the first at the table says is holding the knob, if they say.
+  explicit Knob(const std::string &holder = "") {
     board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
     board.files["games/horserace.pack"] = make_pack({{"title", bytes_of("Horse Race\n")}, {"players", bytes_of("1-12\n")}, {"game.wasm", module}});
     engine = std::make_unique<Engine>(board, navigator);
     rowan = join("Rowan"), hazel = join("Hazel");
+    if (!holder.empty()) board.say(rowan, "knob " + holder);
     while (navigator.page() != Page::directory) board.turn(1);
     board.tap(180, 180);
     board.tap(180, 180);
@@ -44,8 +46,12 @@ struct Knob {
     return phone;
   }
   bool said(const std::string &sentence) const { return board.logged.back() == sentence; }
-  // Whether the last thing a phone was sent has this in it.
-  bool told(int phone, const std::string &part) { return board.sent[phone].back().find(part) != std::string::npos; }
+  // Whether the last thing a phone was sent, the scores aside, has this in it.
+  bool told(int phone, const std::string &part) {
+    const auto &sent = board.sent[phone];
+    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"leaderboard\"", 0) != 0; });
+    return last != sent.rend() && last->find(part) != std::string::npos;
+  }
   // Taps, waits out the countdown, and has a phone gallop until the race is over.
   void race(int phone) {
     board.tap(180, 180);
@@ -57,14 +63,30 @@ struct Knob {
   }
 };
 
-void the_first_seat_names_the_knobs_rider() {
-  Knob knob;
-  assert(knob.told(knob.hazel, "\"phase\":\"lineup\"") && knob.told(knob.hazel, "\"name\":\"The Knob\""));
+void the_knobs_rider_is_whoever_the_table_says_holds_the_knob() {
+  Knob unnamed;
+  assert(unnamed.told(unnamed.hazel, "\"phase\":\"lineup\"") && unnamed.told(unnamed.hazel, "\"name\":\"The Knob\""));
+  Knob knob("Pip");
+  assert(knob.told(knob.hazel, "\"phase\":\"lineup\"") && knob.told(knob.hazel, "\"name\":\"Pip\""));
+}
 
-  knob.board.say(knob.hazel, "game name Hazel's choice");
-  assert(knob.said("A new cup, with 3 riders"));
-  knob.board.say(knob.rowan, "game name Pip");
-  assert(knob.said("The knob's rider is Pip") && knob.told(knob.hazel, "\"name\":\"Pip\""));
+// The last the phone was told of the scores.
+std::string leaderboard(Knob &knob, int phone) {
+  const auto &sent = knob.board.sent[phone];
+  const auto found = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"leaderboard\"", 0) == 0; });
+  return found == sent.rend() ? "" : *found;
+}
+
+void the_cup_is_the_engines_leaderboard_and_gives_medals() {
+  Knob knob("Pip");
+  // Rowan gallops and wins. Hazel and the knob's rider never leave the start, and get nothing.
+  knob.race(knob.rowan);
+  assert(leaderboard(knob, knob.hazel) ==
+         R"({"leaderboard":{"board":[{"who":0,"name":"Rowan","points":10},{"who":-1,"name":"Pip","points":0},{"who":1,"name":"Hazel","points":0}],"final":false,"evening":[]}})");
+  knob.race(knob.rowan);
+  knob.race(knob.rowan);
+  assert(leaderboard(knob, knob.hazel) ==
+         R"({"leaderboard":{"board":[{"who":0,"name":"Rowan","points":30},{"who":-1,"name":"Pip","points":0},{"who":1,"name":"Hazel","points":0}],"final":true,"evening":[{"who":0,"name":"Rowan","gold":1,"silver":0,"bronze":0}]}})");
 }
 
 void a_race_is_counted_down_run_and_won() {
@@ -107,7 +129,9 @@ void a_cup_is_three_races_and_then_another() {
   knob.race(knob.hazel), knob.race(knob.rowan);
   assert(knob.said("Race 2 went to Rowan"));
   knob.race(knob.hazel);
-  assert(knob.said("The cup went to Hazel") && knob.told(knob.rowan, "\"phase\":\"finished\""));
+  // The engine gives the evening's medals as the cup ends.
+  assert(knob.board.logged[knob.board.logged.size() - 2] == "The cup went to Hazel" && knob.said("Horse Race is over, and its medals are given"));
+  assert(knob.told(knob.rowan, "\"phase\":\"finished\""));
 
   // Nothing more happens by itself. A tap is a new cup's line-up, and a hold leaves.
   const size_t logged = knob.board.logged.size();
@@ -179,7 +203,8 @@ int main(int count, char **arguments) {
   module = file_bytes(std::string(arguments[1]) + "/horserace.wasm");
   assert(!module.empty());
 
-  the_first_seat_names_the_knobs_rider();
+  the_knobs_rider_is_whoever_the_table_says_holds_the_knob();
+  the_cup_is_the_engines_leaderboard_and_gives_medals();
   a_race_is_counted_down_run_and_won();
   a_cup_is_three_races_and_then_another();
   a_hold_between_races_leaves_the_cup();

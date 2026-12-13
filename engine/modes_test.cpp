@@ -4,6 +4,7 @@
 // Which pages are in the navigator's round as people arrive, sit down and leave, the game the
 // first at the table may pick, and the welcome the knob was given, played on the fake board
 // through the engine. Prints nothing and exits 0 when it passes. Run it with tools/test.
+#include "guide.h"
 #include "test_knob.h"
 
 using namespace engine;
@@ -163,7 +164,7 @@ void a_big_screen_counts_for_nothing() {
   knob.board->advance(ten_minutes);
   assert(knob.logged("The table is emptied: nobody has had a page open for ten minutes"));
   const std::vector<std::string> &sent = knob.board->sent.at(screen);
-  assert(sent[sent.size() - 2] == R"({"table":{"page":"","count":0,"you":-1,"name":"","table":[]}})");
+  assert(sent[sent.size() - 2] == R"({"table":{"page":"","count":0,"you":-1,"name":"","knob":"The Knob","table":[]}})");
 }
 
 // The last thing the game told this phone.
@@ -253,6 +254,22 @@ void the_welcome_is_the_one_the_knob_was_given() {
   assert(green_at_the_top(pictured));
   pictured.fits_the_round_screen();
 
+  // With the knob's own words left off, a picture alone is shown exactly as it is, and words
+  // are still drawn. An empty file leaves nothing off.
+  Knob alone(clean, {{"welcome/art", green}, {"welcome/bare", bytes_of("1")}});
+  for (const int y : {60, 180, 250, 303}) assert(alone.pixel(180, y) == 0x07E0);  // Inside the pages' marks.
+  Knob worded(clean, {{"welcome/art", green}, {"welcome/bare", bytes_of("1")}, {"welcome/words", bytes_of("Merry Christmas, Ann!")}});
+  assert(green_at_the_top(worded) && worded.pixel(180, 303) != 0x07E0);  // Darkened for the words it has.
+  // The same words with the knob's own: the two differ only where "Twist the knob to begin" is.
+  Knob prompted(clean, {{"welcome/art", green}, {"welcome/words", bytes_of("Merry Christmas, Ann!")}});
+  int differing = 0;
+  for (int y = 0; y < screen_size; ++y)
+    for (int x = 0; x < screen_size; ++x)
+      if (worded.pixel(x, y) != prompted.pixel(x, y)) assert(y > 285 && y < 320), ++differing;
+  assert(differing > 0);
+  Knob unticked(clean, {{"welcome/art", green}, {"welcome/bare", {}}});
+  assert(*unticked.board->frame == *pictured.board->frame);
+
   // An empty picture is none, and says nothing. One that is not a whole screen is left out.
   Knob empty(clean, {{"welcome/art", {}}});
   assert(*empty.board->frame == own && !empty.logged("The picture in welcome/art is not a whole screen, and is left out"));
@@ -266,6 +283,73 @@ void the_welcome_is_the_one_the_knob_was_given() {
   assert(*plain.board->frame == own);
 }
 
+// A clean knob has its welcome and its first instructions and nothing else, until they are
+// accepted. That is kept on the card, where a factory reset removes it.
+void a_clean_knob_shows_what_next_until_it_is_accepted() {
+  const int steps = static_cast<int>(std::size(what_next));
+  Knob knob(clean, {{accepted_path, {}}});
+  assert(knob.navigator.page() == Page::welcome);
+
+  // A twist reads on, a step at a time, and stops at the last. Every step fits the screen.
+  knob.board->turn(1);
+  for (int step = 0; step < steps; ++step) {
+    assert(knob.navigator.page() == Page::what_next);
+    knob.fits_the_round_screen();
+    const Frame before = *knob.board->frame;
+    // A tap accepts only on the last step.
+    if (step + 1 < steps) knob.board->tap(180, 180), assert(*knob.board->frame == before);
+    knob.board->turn(1);
+    assert((*knob.board->frame != before) == (step + 1 < steps));
+  }
+
+  // A swipe reads back and on, and a twist back from the top is the welcome.
+  knob.board->touch(Gesture::south, {180, 100}, {180, 260});
+  const Frame last_but_one = *knob.board->frame;
+  for (int step = 0; step < steps; ++step) knob.board->turn(-1);
+  assert(knob.navigator.page() == Page::welcome);
+  for (int step = 0; step < steps - 1; ++step) knob.board->turn(1);
+  assert(*knob.board->frame == last_but_one);
+  knob.board->touch(Gesture::north, {180, 260}, {180, 100});
+
+  // Whoever is about, the round is the same two pages.
+  knob.board->change(with_joined(clean, 1));
+  const int phone = knob.player("Rowan");
+  assert(knob.navigator.page() == Page::what_next);
+  knob.board->disconnect(phone);
+
+  // Accepted: the usual round, from its first page, and the card says so from then on.
+  knob.board->tap(180, 180);
+  assert(knob.navigator.page() == Page::wifi && knob.logged("Showing the Wi-Fi code, because the instructions were accepted"));
+  assert(knob.board->files.at(accepted_path) == bytes_of("1"));
+
+  // A card that can't be written to: accepted all the same, for this run, and the log says so.
+  Knob cardless(at_home, {{accepted_path, {}}});
+  cardless.board->writable = false;
+  for (int step = 0; step < steps; ++step) cardless.board->turn(1);
+  cardless.board->tap(180, 180);
+  assert(cardless.navigator.page() == Page::page);
+  assert((round_of(cardless) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
+  assert(cardless.logged("The card can't be written to, so the instructions are shown again after a restart"));
+}
+
+// The welcome has no marks of its own, but is counted in the others': the page after it is the
+// second, which shows there is one to twist back to.
+void the_welcome_is_not_marked() {
+  const auto marked = [](const Knob &knob) {
+    for (int x = 100; x < 260; ++x)
+      if (knob.pixel(x, 332) != knob.pixel(0, 0)) return true;
+    return false;
+  };
+  Knob knob(clean);
+  assert(knob.navigator.page() == Page::welcome && !marked(knob));
+  // On a home network there are six pages, so dots, and this page's is the second.
+  Knob home(at_home);
+  assert(!marked(home));
+  home.board->turn(1);
+  assert(home.pixel(180 - 5 * 8, 332) != white && home.pixel(180 - 3 * 8, 332) == white && marked(home));
+  assert(home.pixel(180 + 5 * 8, 332) != home.pixel(0, 0) && home.pixel(180 + 7 * 8, 332) == home.pixel(0, 0));
+}
+
 }  // namespace
 
 int main() {
@@ -277,4 +361,6 @@ int main() {
   a_big_screen_counts_for_nothing();
   the_first_at_the_table_picks_the_game();
   the_welcome_is_the_one_the_knob_was_given();
+  a_clean_knob_shows_what_next_until_it_is_accepted();
+  the_welcome_is_not_marked();
 }

@@ -36,11 +36,12 @@ namespace board {
 namespace {
 
 const char *const tag = "board";
+const char *const fresh = ".new";  // On the end of a file's name while Board::write() is writing it.
 
-// The first seven only say "look": at the knob, the finger, a timer, the network. One of each
+// The first eight only say "look": at the knob, the finger, a timer, the network. One of each
 // waiting is enough, however many times it happened. The next three each carry a phone, and
 // the last a file's path on the card, as its message.
-enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, network, joined, said, gone, card };
+enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, rotate, network, joined, said, gone, card };
 constexpr int looks = static_cast<int>(Kind::network) + 1;
 struct Event {
   Kind kind;
@@ -128,10 +129,18 @@ class Knob : public engine::Board {
 
   void listen(engine::Events &events) override { events_ = &events; }
 
+  // Closes the file read() keeps open. run() does it after every event, so a file is never
+  // held while the knob waits, and the card's files can be replaced and removed then.
+  void let_go() {
+    kept_.reset();
+    kept_path_.clear();
+  }
+
   void show(const engine::Frame &frame) override {
     static_assert(engine::screen_size == screen::size);
     const int64_t began = esp_timer_get_time();
     screen::show(frame.data());
+    shown_ = &frame;
     sending_us += esp_timer_get_time() - began;
     // Said once at start-up, as a measure to watch, and for every frame when debugging.
     static bool said = false;
@@ -154,21 +163,67 @@ class Knob : public engine::Board {
   bool read(std::string_view path, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
     into.clear();
     const Stopwatch reading(reading_us);
-    const std::unique_ptr<FILE, int (*)(FILE *)> file(open(path), fclose);
-    if (!file) return false;
 
-    fseek(file.get(), 0, SEEK_END);
-    const long length = ftell(file.get());
-    if (length < 0) return false;
-    if (offset >= static_cast<uint64_t>(length)) return true;  // Nothing there to read.
+    // The file stays open until the event is over, and its length is asked for, not sought.
+    // On FAT a seek follows the file's chain from its start, and a file opened afresh starts
+    // there again. Opened and sought to its end for every read, listing the 205 files of
+    // Colossal Cave's 55 MB pack took over 10 seconds and the watchdog restarted the knob
+    // (2026-12-13). Kept open, going through a pack's headers follows the chain once.
+    if (!kept_ || kept_path_ != path) {
+      let_go();
+      kept_.reset(open(path));
+      // A write() that the power cut off between its two steps left the whole new file here.
+      if (!kept_) kept_.reset(open(std::string(path) + fresh));
+      if (!kept_) return false;
+      kept_path_ = path;
+    }
+    struct stat about {};
+    if (fstat(fileno(kept_.get()), &about) != 0) return let_go(), false;
+    const uint64_t length = about.st_size;
+
+    if (offset >= length) return true;  // Nothing there to read.
     into.resize(std::min<uint64_t>(size, length - offset));
-    fseek(file.get(), static_cast<long>(offset), SEEK_SET);
-    if (fread(into.data(), 1, into.size(), file.get()) != into.size()) {
+    if (fseek(kept_.get(), static_cast<long>(offset), SEEK_SET) != 0 || fread(into.data(), 1, into.size(), kept_.get()) != into.size()) {
       ESP_LOGE(tag, "Couldn't read all that was asked of %.*s", static_cast<int>(path.size()), path.data());
       into.clear();
+      let_go();
       return false;
     }
     return true;
+  }
+
+  // The new file is written whole beside the old one and then takes its place, so the old one
+  // is there until the new one is. FAT can't put one file over another in one step: between
+  // the two, the new file is found by read() under its own name.
+  bool write(std::string_view path, std::string_view bytes) override {
+    if (path.find("..") != std::string_view::npos) return false;
+    const Stopwatch writing(reading_us);
+    let_go();  // FAT won't replace a file that is open.
+    const std::string full = std::string(card_root) + "/" + std::string(path), arriving = full + fresh;
+    const std::lock_guard<std::mutex> guard(phones::card());  // /card is not listing it meanwhile.
+
+    if (bytes.empty()) {
+      remove(arriving.c_str());
+      return remove(full.c_str()) == 0 || errno == ENOENT;
+    }
+    for (size_t slash = full.find('/', strlen(card_root) + 1); slash != std::string::npos; slash = full.find('/', slash + 1)) {
+      mkdir(full.substr(0, slash).c_str(), 0775);  // Already there, after the first time.
+    }
+    bool written;
+    {
+      const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(arriving.c_str(), "wb"), fclose);
+      written = file && fwrite(bytes.data(), 1, bytes.size(), file.get()) == bytes.size() && fflush(file.get()) == 0 &&
+                fsync(fileno(file.get())) == 0;
+    }
+    if (written) {
+      remove(full.c_str());
+      written = rename(arriving.c_str(), full.c_str()) == 0;
+    }
+    if (!written) {
+      ESP_LOGE(tag, "Couldn't write %s to the card: %s", full.c_str(), strerror(errno));
+      remove(arriving.c_str());
+    }
+    return written;
   }
 
   std::vector<std::string> list(std::string_view folder) override {
@@ -268,6 +323,13 @@ class Knob : public engine::Board {
         break;
       case Kind::idle:
         break;  // Dealt with above.
+      case Kind::rotate:
+        // The panel turns only what it is sent from now on, and the engine draws only on a
+        // change, so the frame it last showed is sent again. Done here, not on the web server's
+        // task, so that it can't come in the middle of a frame being sent.
+        screen::rotate(screen::rotation() + 1);
+        if (shown_) show(*shown_);
+        break;
       case Kind::network:
         events_->network_changed();
         break;
@@ -296,6 +358,7 @@ class Knob : public engine::Board {
     {
       // Nor is a page being sent from it: the phones' server holds this while it sends one.
       const std::lock_guard<std::mutex> guard(phones::card());
+      let_go();
       remove(full.c_str());  // There on a replacement, and not on a first arrival.
       if (rename(arrival(path).c_str(), full.c_str()) != 0) {
         ESP_LOGE(tag, "What arrived for %s couldn't be put there: the card has no such file now", full.c_str());
@@ -306,6 +369,9 @@ class Knob : public engine::Board {
     }
     events_->card_changed(path);
   }
+
+  std::unique_ptr<FILE, int (*)(FILE *)> kept_{nullptr, fclose};  // The file read() last read from.
+  std::string kept_path_;
 
   // Opens a file on the card for reading, or says why not and returns nullptr.
   static FILE *open(std::string_view path) {
@@ -349,6 +415,7 @@ class Knob : public engine::Board {
   }
 
   engine::Events *events_ = nullptr;
+  const engine::Frame *shown_ = nullptr;  // The engine's one frame, which lasts as long as it does.
   std::set<int> phones_;  // The connections the engine knows and hasn't dropped.
   uint64_t wake_ = never;
   Timer wake_timer_{Kind::wake}, hold_timer_{Kind::hold}, release_timer_{Kind::finger_check}, idle_timer_{Kind::idle};
@@ -392,6 +459,7 @@ void run() {
         ESP_LOGW(tag, "Event %d took %lld ms: %lld reading the card, %lld sending the frame", static_cast<int>(kind), took,
                  the_knob.reading_us / 1000, the_knob.sending_us / 1000);
     }
+    the_knob.let_go();
     esp_task_wdt_reset();
   }
 }
@@ -415,6 +483,8 @@ void phone_gone(int phone) {
   if (!post({Kind::gone, phone})) ESP_LOGE(tag, "The event queue is full: phone %d leaving is lost", phone);
 }
 
+void turn_screen() { look(Kind::rotate); }
+
 std::string arrival(const std::string &path) { return std::string(card_root) + "/" + path + ".arriving"; }
 
 void card_arrived(const std::string &path) {
@@ -425,6 +495,27 @@ void card_arrived(const std::string &path) {
   }
   ESP_LOGE(tag, "The event queue is full: what arrived for %s is not put in place", path.c_str());
   remove(arrival(path).c_str());
+}
+
+bool erase(const std::string &path) {
+  const std::string full = std::string(card_root) + path;
+  struct stat about {};
+  if (stat(full.c_str(), &about) != 0) return errno == ENOENT;
+  if (!S_ISDIR(about.st_mode)) return remove(full.c_str()) == 0;
+
+  // What is in a folder goes first. The names are taken before anything is removed, so the
+  // folder is not changed while it is being read.
+  std::vector<std::string> names;
+  {
+    const std::unique_ptr<DIR, int (*)(DIR *)> entries(opendir(full.c_str()), closedir);
+    for (const dirent *entry = entries ? readdir(entries.get()) : nullptr; entry; entry = readdir(entries.get())) {
+      names.emplace_back(entry->d_name);
+    }
+  }
+  bool all = true;
+  for (const std::string &name : names) all = erase(path + "/" + name) && all;
+  // The card's root is where it is mounted, and stays.
+  return path.empty() ? all : rmdir(full.c_str()) == 0 && all;
 }
 
 bool put(const std::string &path, std::string_view bytes) {

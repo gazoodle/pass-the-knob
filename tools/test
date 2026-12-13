@@ -15,8 +15,25 @@ tools/wasm engine/testdata/probe.cpp "$out/probe.wasm"
 tools/wasm games/yule/main.cpp "$out/yule.wasm"
 tools/wasm games/tictactoe/main.cpp "$out/tictactoe.wasm"
 tools/wasm games/horserace/main.cpp "$out/horserace.wasm"
+tools/wasm games/raptors/main.cpp "$out/raptors.wasm"
 
-for test in games/yule/game games/tictactoe/game games/horserace/game engine/board engine/gestures engine/canvas engine/pack engine/table engine/navigator engine/games_level engine/modes engine/engine games/yule/yule games/tictactoe/tictactoe games/horserace/horserace; do
+for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game engine/board engine/gestures engine/canvas engine/pack engine/table engine/scores engine/navigator engine/games_level engine/modes engine/engine games/yule/yule games/tictactoe/tictactoe games/horserace/horserace; do
   c++ $flags "${test}_test.cpp" $engine -o "$out/$(basename "$test")-test"
   "$out/$(basename "$test")-test" "$out"
 done
+
+# Colossal Cave's words are checked against the original program, built for this computer.
+# It is third-party C of its time, so it is not held to our warnings.
+cave=games/colossal-cave
+python3 "$cave/runtime/data.py" "$cave/runtime/glorkz" > "$out/cave-data.c"
+cave_objects=
+for source in main init io subr done vocab; do
+  cc -std=gnu17 -w -DCAVE_TERMINAL -include "$cave/runtime/platform.h" -c "$cave/runtime/$source.c" -o "$out/cave-$source.o"
+  cave_objects="$cave_objects $out/cave-$source.o"
+done
+for source in "$cave/runtime/platform.c" "$out/cave-data.c"; do
+  cc -std=c17 -w -I "$cave/runtime" -c "$source" -o "$out/cave-$(basename "$source" .c).o"
+  cave_objects="$cave_objects $out/cave-$(basename "$source" .c).o"
+done
+c++ $flags "$cave/cave_test.cpp" $cave_objects -o "$out/cave-test"
+"$out/cave-test"
