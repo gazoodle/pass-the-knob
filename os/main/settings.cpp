@@ -35,20 +35,6 @@ esp_err_t answer(httpd_req_t *req, const std::string &answer, bool accepted) {
   return httpd_resp_send(req, answer.data(), answer.size());
 }
 
-// Reads a request's body, of at most `longest` bytes. False if it is longer, when the request
-// has been answered, or if it broke off: the connection is then to be closed.
-bool receive(httpd_req_t *req, size_t longest, std::string &body) {
-  if (req->content_len > longest) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Too long"), false;
-  body.assign(req->content_len, '\0');
-  for (size_t have = 0; have < body.size();) {
-    const int got = httpd_req_recv(req, body.data() + have, body.size() - have);
-    if (got == HTTPD_SOCK_ERR_TIMEOUT) continue;
-    if (got <= 0) return false;
-    have += got;
-  }
-  return true;
-}
-
 // Sends a page: its skin from the console's pack if there is one and the address doesn't say
 // ?plain, and otherwise the firmware's own, which ends with a zero that isn't sent.
 esp_err_t skinned(httpd_req_t *req, const char *skin, const char *start, const char *end) {
@@ -85,7 +71,7 @@ esp_err_t skin_file(httpd_req_t *req) {
 
 esp_err_t change(httpd_req_t *req) {
   std::string body;
-  if (!receive(req, 1024, body)) return ESP_FAIL;
+  if (!phones::receive(req, 1024, body)) return ESP_FAIL;
   bool accepted;
   return answer(req, config::post(body, accepted), accepted);
 }
@@ -93,7 +79,7 @@ esp_err_t change(httpd_req_t *req) {
 // The welcome's picture, which is too big to go as JSON.
 esp_err_t welcome(httpd_req_t *req) {
   std::string body;
-  if (!receive(req, engine::picture_bytes, body)) return ESP_FAIL;
+  if (!phones::receive(req, engine::picture_bytes, body)) return ESP_FAIL;
   bool accepted;
   return answer(req, config::welcome_picture(key_of(req), body, accepted), accepted);
 }

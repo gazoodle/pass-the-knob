@@ -104,6 +104,11 @@ class Events {
 inline constexpr char welcome_words_path[] = "welcome/words", welcome_art_path[] = "welcome/art";
 inline constexpr size_t longest_welcome = 100;  // The most the screen has room for.
 
+// Pictures for whoever is developing the knob to look at on its screen: every file in this
+// folder of the card is a whole screen, as Canvas::pixels() takes it, and the navigator shows
+// them on a page of their own. A card with none has no such page.
+inline constexpr char dev_folder[] = "dev";
+
 class Board {
  public:
   virtual ~Board() = default;

@@ -74,7 +74,7 @@ namespace engine {
 
 class Navigator : public Game {
  public:
-  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, about, passed };
+  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, about, dev, passed };
 
   void start(Console &console) override;
   void turned(int detents) override;
@@ -116,6 +116,8 @@ class Navigator : public Game {
   bool gathering_ = false;   // Someone is at the table.
   std::string picked_;       // The game the first at the table picked, by name, or nothing.
   std::string welcome_;      // The words of the welcome the knob was given, or nothing.
+  std::vector<std::string> dev_;  // The pictures in the card's dev folder, which have a page if there are any.
+  int dev_at_ = 0;                // Which of them is showing. A tap goes to the next.
   bool passed_ = false;      // The pass-on page is showing. It is not one of the round.
   bool browsing_ = false;    // The games are open, and one's page is showing.
   int game_ = 0;             // Which game's, and the one the games open at next time.

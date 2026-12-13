@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.11.8 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.12.2 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -81,6 +81,10 @@ into the folder as a `.bmp` picture, so the screens can be looked at without a k
 `tools/look <folder>` photographs the firmware's own pages (`os/main/*.html`) on a phone and on
 a computer, for a usual knob and for the longest and oddest answers a knob can give. With
 `KNOB=http://pass-the-knob.local` it photographs a knob's pages with its own data.
+
+`tools/show <picture>` puts a picture on the knob's dev page, to be judged on the real screen,
+and `tools/show --clear <name>` takes it away. `tools/font-specimen <Roboto's .ttf> <folder>`
+draws text at trial sizes for it, and needs Pillow, which `/usr/bin/python3` has.
 
 `tools/pack <game>` makes `build/packs/<game>.pack`, and `tools/pack console` the console's
 pages. An `art.png` in the game's folder, or in `web/` for the console, becomes the pack's
@@ -300,6 +304,18 @@ with `esptool.py write_flash 0 <that file>`.
   the battery, and can be skinned as the settings page can. The knob's own About page is the
   last of its round (owner, 2026-12-13), after the factory reset and there only when they are:
   the same five facts as `/about` and the maker's line, with a red heart drawn in it.
+- **The engine's fonts are Roboto at 12, 14, 16, 20, 26, 30, 36, 40, 48, 64 and 96 pixels** (owner,
+  2026-12-13, chosen on the knob's own screen): 10 is too small to read, 12 is the smallest
+  that is, and 14 suits a long description. A game names a font by its number, which never
+  changes meaning, so a new one goes on the end of the list (`games/sdk/knob.h`,
+  `engine/wasm_game.cpp`). `tools/make_font.py` keeps the fonts already drawn and draws only
+  new ones. Why: 18 and 24 were left out as too close to 20 and 26, which Yule and the
+  navigator are laid out with.
+- **The knob has a dev page** (owner, 2026-12-13): the last page of its round whenever the
+  card's `dev/` folder holds a picture, each a whole screen shown with nothing drawn on it,
+  and a tap goes to the next. A development build takes them at `/card/dev/<name>`. Why:
+  something that has to be judged on the real screen, such as a font's size, should get there
+  in one command, with no firmware change.
 - **Push to the development knob without asking** (owner, 2026-12-13): while the knob runs a
   development build, `tools/push` a firmware or a pack whenever the work needs it. Commits and
   anything else that leaves the machine are still asked for. Why: asking before every push

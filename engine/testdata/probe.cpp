@@ -14,6 +14,10 @@ int drawn = 0;
 
 KNOB_EXPORT(start) void start() {
   log("probe started with " + std::to_string(seats()) + " seated, first " + seat_name(0));
+  // The fonts added after the first five, by the numbers a module names them with.
+  std::string lines = "font lines";
+  for (const Font font : {Font::fine, Font::reading, Font::note, Font::banner, Font::giant, Font::poster, Font::heading}) lines += " " + std::to_string(font_line(font));
+  log(lines);
   tell(-1, Json().open('{').key("probe").value("watching").close('}').text);
   redraw();
 }

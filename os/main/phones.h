@@ -22,6 +22,10 @@ void serve(std::string_view pack);
 // Answers a request with web/<path> from a pack on the card, named from the card's root, and
 // puts how that went in `sent`. False, with nothing sent, if the pack has no such file.
 bool send_page(httpd_req_t *req, const std::string &pack, const std::string &path, esp_err_t &sent);
+
+// Reads what a request posted, if it is no longer than `longest`. False if it was too long,
+// which the request has then been told, or if whoever sent it went away.
+bool receive(httpd_req_t *req, size_t longest, std::string &body);
 // Held by whoever replaces a pack on the card, so that no page is being sent from it.
 std::mutex &card();
 

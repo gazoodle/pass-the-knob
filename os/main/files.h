@@ -2,7 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The card's files, for whoever is developing the knob: /card lists every file with its size,
-// and /card/<path> is that file. Only a development build (CONFIG_KNOB_DEV) serves them, as
+// and /card/<path> is that file. A whole-screen picture posted to /card/dev/<name> goes into
+// the card's dev folder, which the knob shows on its dev page (engine/board.h), and nothing
+// posted there takes that picture away. Only a development build (CONFIG_KNOB_DEV) serves them, as
 // the card holds the welcome a knob was given and whatever else was put on it.
 // The web server does one thing at a time, so the phones wait while a big file is sent.
 #pragma once

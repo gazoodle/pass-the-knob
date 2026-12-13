@@ -58,8 +58,10 @@ inline constexpr int screen_size = 360;
 enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving };
 enum class Click { tick, tap };
 
-// The engine's fonts, all Roboto: 40 pixels bold, 26 and 20 medium, 30 and 20 regular.
-enum class Font { title, body, small, large, plain };
+// The engine's fonts, all Roboto: 40 pixels bold, 26 and 20 medium, 30 and 20 regular, then
+// 12, 14 and 16 medium, 48, 64 and 96 bold, and 36 medium. Those seven need engine 0.2.2: an
+// older engine draws the ones it doesn't have as `small`.
+enum class Font { title, body, small, large, plain, fine, reading, note, banner, giant, poster, heading };
 
 // A colour is RGB565, as the screen has it.
 using Colour = uint16_t;

@@ -231,7 +231,7 @@ void start_server() {
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
-  config.max_uri_handlers = 12;  // Ten are registered: three here, six by settings and one by files.
+  config.max_uri_handlers = 12;  // Eleven are registered: three here, six by settings and two by files.
   // A phone that went out of range or flat never closes its connection, and would count as
   // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
   // keepalive closes it within a minute.
@@ -349,6 +349,20 @@ void serve(std::string_view pack) {
 }
 
 std::mutex &card() { return card_lock; }
+
+// Reads a request's body, of at most `longest` bytes. False if it is longer, when the request
+// has been answered, or if it broke off: the connection is then to be closed.
+bool receive(httpd_req_t *req, size_t longest, std::string &body) {
+  if (req->content_len > longest) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Too long"), false;
+  body.assign(req->content_len, '\0');
+  for (size_t have = 0; have < body.size();) {
+    const int got = httpd_req_recv(req, body.data() + have, body.size() - have);
+    if (got == HTTPD_SOCK_ERR_TIMEOUT) continue;
+    if (got <= 0) return false;
+    have += got;
+  }
+  return true;
+}
 
 void drop(int phone) {
   int socket;

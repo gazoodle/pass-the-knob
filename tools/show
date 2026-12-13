@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Puts a picture on the knob's dev page, to be looked at on its real screen.
+
+    tools/show <picture> [...]     each becomes a picture on the dev page, named as its file
+    tools/show --clear <name> [...]   takes pictures away
+
+A picture is any file macOS's sips can read, and is scaled to the whole screen, 360 by 360
+(tools/art). The dev page is the last on the knob: tap it to go to the next picture, in order
+of their names. It needs a development build of Knob OS. KNOB names another knob than
+http://pass-the-knob.local.
+"""
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+tools = Path(__file__).resolve().parent
+knob = urllib.parse.urlsplit(os.environ.get("KNOB", "http://pass-the-knob.local"))
+clear = sys.argv[1:2] == ["--clear"]
+names = sys.argv[2:] if clear else sys.argv[1:]
+if not names:
+    sys.exit(__doc__)
+# Looked up for IPv4 only: a Mac waits five seconds for an IPv6 answer the knob doesn't give.
+base = f"http://{socket.gethostbyname(knob.hostname)}:{knob.port or 80}/card/dev/"
+
+for name in names:
+    with tempfile.TemporaryDirectory() as folder:
+        body = b""
+        if not clear:
+            art = Path(folder) / "art"
+            subprocess.run([tools / "art", name, art], check=True)
+            body = art.read_bytes()
+        called = name if clear else Path(name).stem
+        try:
+            with urllib.request.urlopen(urllib.request.Request(base + urllib.parse.quote(called), body, method="POST"), timeout=30) as answer:
+                print(f"{called}: {answer.read().decode().strip()}")
+        except urllib.error.HTTPError as error:
+            sys.exit(f"tools/show: the knob refused {called}: {error.read().decode().strip()}")

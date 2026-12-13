@@ -54,6 +54,35 @@ void the_round_follows_who_is_about() {
   assert((round_of(home) == Round{Page::page, Page::directory}));
 }
 
+void the_dev_page_shows_the_cards_dev_pictures() {
+  // A card with pictures in dev/ has a page for them, the last, whoever is about. A tap goes
+  // to the next picture, and round again.
+  Knob knob(at_home);
+  assert(round_of(knob).back() == Page::about);
+  std::vector<uint8_t> red(picture_bytes, 0), short_one(100, 0);
+  red[0] = 0x00, red[1] = 0xF8;
+  knob.board->put("dev/a-fonts", std::vector<uint8_t>(picture_bytes, 0xFF));
+  knob.board->put("dev/b-red", red);
+  knob.board->put("dev/c-short", short_one);
+  assert(round_of(knob).back() == Page::dev);
+  assert((*knob.board->frame)[0] == 0xFFFF);
+
+  knob.board->tap(180, 180);
+  assert((*knob.board->frame)[0] == 0xF800 && knob.logged("Showing b-red on the dev page, because it was tapped"));
+  knob.board->tap(180, 180);  // Not a whole screen: said, not shown.
+  assert(knob.logged("The picture in dev/c-short is not a whole screen, and is left out"));
+  knob.board->tap(180, 180);
+  assert((*knob.board->frame)[0] == 0xFFFF);
+
+  // It stays while someone is at the table.
+  watcher(knob);
+  assert(round_of(knob).back() == Page::dev);
+
+  // A picture is taken away by putting nothing in its place, and the page goes with the last.
+  for (const char *name : {"dev/a-fonts", "dev/b-red", "dev/c-short"}) knob.board->put(name, {});
+  assert(round_of(knob).back() != Page::dev);
+}
+
 void the_settings_and_the_reset_go_when_a_page_opens() {
   // The settings code is showing when a phone opens the page: the knob shows the page's code.
   Knob knob(at_home);
@@ -242,6 +271,7 @@ void the_welcome_is_the_one_the_knob_was_given() {
 int main() {
   the_round_follows_who_is_about();
   the_settings_and_the_reset_go_when_a_page_opens();
+  the_dev_page_shows_the_cards_dev_pictures();
   someone_sitting_down_moves_the_knob_on();
   the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes();
   a_big_screen_counts_for_nothing();

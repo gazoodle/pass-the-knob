@@ -8,6 +8,8 @@ the engine are, and they run with a blank card.
     welcome/words       the words on the knob's first page, if it was given its own: up to
                         100 characters, on one line
     welcome/art         the picture behind them, as a pack's `art` below. Empty for none
+    dev/<name>          pictures for whoever is developing the knob, each a whole screen as
+                        an `art` is, shown on the knob's dev page. Empty for one taken away
 
 The welcome is set on the settings page, which makes the picture from a photo on the phone. A
 factory reset keeps it, as it keeps the games. A file that is arriving is written beside its

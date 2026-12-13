@@ -11,7 +11,7 @@ namespace engine {
 namespace {
 
 constexpr const char *names[] = {"the welcome",   "the Wi-Fi code", "the instruction",   "the page's code",   "the games",       "the picked game",
-                                 "a game's page", "the objection",  "the settings code", "the factory reset", "the About page",  "the pass-on page"};
+                                 "a game's page", "the objection",  "the settings code", "the factory reset", "the About page",  "the dev page",      "the pass-on page"};
 
 }  // namespace
 
@@ -19,6 +19,7 @@ void Navigator::start(Console &console) {
   console_ = &console;
   network_ = console.network();
   welcome_ = console.welcome_words();
+  dev_ = console.dev_pictures();
   arrange();
   tell_phones();
   show(0, "the knob started");
@@ -38,6 +39,8 @@ bool Navigator::arrange() {
   pages_.push_back(Page::page);
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
   if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset, Page::about});
+  // Whoever is developing the knob has its page open on a computer, so this one doesn't rest.
+  if (!dev_.empty()) pages_.push_back(Page::dev);
 
   // A pick takes the games' place in the round, and the games take it back.
   const Page games = picked_.empty() ? Page::directory : Page::picked;
@@ -164,6 +167,13 @@ void Navigator::touched(const Touch &touch) {
     console_->click(Click::tap);
     return browse(std::min(game_, static_cast<int>(console_->games().size()) - 1), "the games were opened");
   }
+  if (pages_[at_] == Page::dev) {
+    if (!tap) return;
+    dev_at_ = (dev_at_ + 1) % static_cast<int>(dev_.size());
+    console_->click(Click::tap);
+    console_->log("Showing " + dev_[dev_at_] + " on the dev page, because it was tapped");
+    return console_->redraw();
+  }
   if (pages_[at_] != Page::reset || reset_ == Reset::done) return;
 
   if (reset_ == Reset::idle) {
@@ -259,6 +269,8 @@ void Navigator::network_changed() {
 void Navigator::games_changed() {
   pictures_.clear();  // A pack that was replaced may have a new picture, and so may the welcome.
   welcome_ = console_->welcome_words();
+  dev_ = console_->dev_pictures();
+  dev_at_ = std::min(dev_at_, std::max(0, static_cast<int>(dev_.size()) - 1));
   const bool kept = arrange();
   tell_phones();
   if (!browsing_) return kept ? console_->redraw() : show(at_, "the picked game left the card");

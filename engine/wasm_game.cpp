@@ -20,7 +20,10 @@ constexpr uint32_t stack_bytes = 32 * 1024;
 constexpr uint32_t most_pages = 64;
 
 // The fonts a module names by number, in this order.
-const Font *const fonts[] = {&title_font, &body_font, &small_font, &large_font, &plain_font};
+// A number is a font for good: packs on people's cards name them. New ones go on the end.
+const Font *const fonts[] = {&title_font, &body_font,    &small_font, &large_font,  &plain_font,
+                             &fine_font,  &reading_font, &note_font,  &banner_font, &giant_font,
+                             &poster_font, &heading_font};
 
 class WasmGame : public Game {
  public:

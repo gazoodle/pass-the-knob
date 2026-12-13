@@ -12,6 +12,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "../../engine/picture.h"
 #include "board.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -106,6 +107,21 @@ esp_err_t file(httpd_req_t *req) {
   }
   return httpd_resp_send_chunk(req, nullptr, 0);
 }
+
+// A picture for the knob's dev page, or nothing, to take one away.
+esp_err_t dev_picture(httpd_req_t *req) {
+  const std::string name = path_of(req).substr(std::string_view(engine::dev_folder).size() + 2);
+  if (name.empty() || name.size() > 40 || name.find('/') != std::string::npos || name.find("..") != std::string::npos)
+    return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Give the picture a plain name of up to 40 characters");
+  std::string body;
+  if (!phones::receive(req, engine::picture_bytes, body)) return ESP_FAIL;
+  if (!body.empty() && body.size() != engine::picture_bytes)
+    return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "That isn't a whole screen: 360 by 360, two bytes a pixel");
+  if (!board::put(std::string(engine::dev_folder) + "/" + name, body))
+    return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "The card couldn't be written to");
+  ESP_LOGI(tag, "%s %s the dev page", name.c_str(), body.empty() ? "is taken off" : "is on");
+  return httpd_resp_sendstr(req, body.empty() ? "Taken away.\n" : "On the knob's dev page.\n");
+}
 #endif
 
 }  // namespace
@@ -117,6 +133,12 @@ void serve([[maybe_unused]] httpd_handle_t server) {
   uri.method = HTTP_GET;
   uri.handler = file;
   ESP_ERROR_CHECK(httpd_register_uri_handler(server, &uri));
+
+  httpd_uri_t post{};
+  post.uri = "/card/dev/*";
+  post.method = HTTP_POST;
+  post.handler = dev_picture;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &post));
 #endif
 }
 

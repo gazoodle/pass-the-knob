@@ -238,6 +238,19 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(body_font, next[static_cast<int>(reset_)], middle, 250, accent);
       break;
     }
+    case Page::dev: {
+      // The picture as it is, with nothing drawn on it, since it is there to be looked at.
+      const std::string key = std::string(dev_folder) + "/" + dev_[dev_at_];
+      auto kept = pictures_.find(key);
+      if (kept == pictures_.end()) {
+        if (pictures_.size() >= most_pictures) pictures_.clear();
+        kept = pictures_.emplace(key, std::vector<uint8_t>()).first;
+        console_->dev_picture(dev_[dev_at_], kept->second);
+      }
+      if (kept->second.empty()) canvas.text(body_font, wrapped(dev_[dev_at_] + " is not a whole screen", 20), middle, 170, accent);
+      else canvas.pixels(0, 0, screen_size, screen_size, kept->second.data());
+      return;  // No marker either.
+    }
     case Page::about: {
       // The same five facts as the page at /about, in the same words. Each row is a name, quietly,
       // and what it is, with the pair centred.

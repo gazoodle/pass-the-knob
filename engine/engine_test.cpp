@@ -70,6 +70,13 @@ void the_navigator_starts_a_game_from_the_card() {
   knob.play();
   assert(knob.logged("Starting The Probe, because its page was tapped") && knob.logged("The Probe is starting"));
   assert(knob.logged("probe started with 0 seated, first "));
+  // A module's font numbers reach the fonts they name, the later ones too.
+  std::string lines = "font lines";
+  for (const Font *font : {&fine_font, &reading_font, &note_font, &banner_font, &giant_font, &poster_font, &heading_font}) lines += " " + std::to_string(font->line());
+  assert(knob.logged(lines));
+  assert(fine_font.line() < reading_font.line() && reading_font.line() < note_font.line() && note_font.line() < small_font.line());
+  assert(title_font.line() < banner_font.line() && banner_font.line() < giant_font.line() && giant_font.line() < poster_font.line());
+  assert(large_font.line() < heading_font.line() && heading_font.line() < title_font.line());
 
   // The phones are sent to the game's page, which comes from its pack, and told what the game says.
   assert(knob.board->serving == "games/probe.pack");

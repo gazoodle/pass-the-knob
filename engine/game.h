@@ -94,6 +94,9 @@ class Console {
   // words, empty if it has none, and its picture, as picture() gives one.
   virtual std::string welcome_words() = 0;
   virtual bool welcome_picture(std::vector<uint8_t> &into) = 0;
+  // The pictures in the card's dev folder (board.h), by name and in order, and one of them.
+  virtual std::vector<std::string> dev_pictures() = 0;
+  virtual bool dev_picture(const std::string &name, std::vector<uint8_t> &into) = 0;
   // Phones with one of the knob's pages open now, whether or not they have a seat. A big
   // screen is not one of them (table.h).
   virtual int phones() = 0;

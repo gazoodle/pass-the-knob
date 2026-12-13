@@ -7,7 +7,7 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob runs Knob OS 0.11.8, a development build, on the owner's home network, with
+The knob runs Knob OS 0.12.2, a development build, on the owner's home network, with
 `console.pack`, `games/tictactoe.pack` and `games/yule.pack` on its card. 0.10.0 went on over
 USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
 a code.
@@ -78,6 +78,18 @@ Wi-Fi. A file now leaves at 1.0 MB a second, up from 0.26: 97 MB took 59 s readi
 One outage is unexplained: after a download was cut off at 33 MB the knob answered nothing,
 not even a ping by address, for about four minutes. Reading its USB console to see why
 restarted it, so the evidence went. It has not recurred in two later downloads.
+
+0.11.9, uncommitted, adds the dev page (`CLAUDE.md`), `tools/show` and `tools/font-specimen`.
+Seven pictures are on the knob for the owner to choose the small font sizes the Cave wants:
+a line at each of 10, 12, 14, 16, 18 and 20 px, then a screenful at each. Codex's plan for the
+sizes is in `games/colossal-cave/IMPLEMENTATION-PLAN.md`.
+The owner chose, and 0.12.0 with engine 0.2.0 has them: five more fonts, 12, 14 and 16 medium
+and 48 and 64 bold, as `Font::fine`, `reading`, `note`, `banner` and `giant` (`CLAUDE.md`).
+0.12.1 with engine 0.2.1 adds 96 bold, `Font::poster`, and 0.12.2 with engine 0.2.2 adds 36
+medium, `Font::heading`.
+That is the "shared small fonts" step of Codex's plan done; its plan and the Cave's code have
+not been changed to use them. Specimens of 48 and 64 are on the dev page, not yet looked at.
+The five older fonts are byte for byte as they were.
 
 ## The knob trial, which is next
 

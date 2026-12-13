@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Draws pictures of text at trial sizes, to judge on the knob's screen with tools/show.
+
+    tools/font-specimen <Roboto's .ttf> <folder> [size ...]
+
+The glyphs are made by tools/make_font.py, as the engine's are, so a size looks here as it
+would in the firmware. The first picture has a line at every size; the rest are a paragraph
+at one size each, wrapped to the round screen. Without sizes: 10 12 14 16 18 20.
+"""
+import math
+import runpy
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+if len(sys.argv) < 3:
+    sys.exit(__doc__)
+ttf, folder = sys.argv[1], Path(sys.argv[2])
+sizes = [int(size) for size in sys.argv[3:]] or [10, 12, 14, 16, 18, 20]
+draw_font = runpy.run_path(str(Path(__file__).resolve().parent / "make_font.py"))["draw"]
+SIDE, GROUND, WHITE, GOLD = 360, (10, 22, 58), (255, 255, 255), (255, 196, 64)
+PARAGRAPH = ("You are standing at the end of a road before a small brick building. Around you is a forest. "
+             "A small stream flows out of the building and down a gully. There are some keys on the ground here. "
+             "There is a shiny brass lamp nearby. There is food here. There is a bottle of water here.").split()
+
+
+class Font:
+    def __init__(self, size):
+        self.size = size
+        # Bold from 40 pixels, as the engine's big fonts are, and medium below.
+        self.ascent, self.descent, self.glyphs, self.coverage = draw_font(ttf, size, 700 if size >= 40 else 500)
+
+    def width(self, text):
+        return sum(self.glyphs[ord(char) - 32][5] for char in text)
+
+    def draw(self, image, text, centre, baseline, colour):
+        pen = centre - self.width(text) // 2
+        for char in text:
+            offset, width, height, left, top, advance = self.glyphs[ord(char) - 32]
+            for y in range(height):
+                for x in range(width):
+                    packed = self.coverage[offset + y * ((width + 1) // 2) + x // 2]
+                    alpha = ((packed & 15) if x % 2 else packed >> 4) / 15
+                    at = (pen + left + x, baseline + top + y)
+                    if alpha and 0 <= at[0] < SIDE and 0 <= at[1] < SIDE:
+                        image.putpixel(at, tuple(round(g + (c - g) * alpha) for g, c in zip(GROUND, colour)))
+            pen += advance
+
+
+def room(row):
+    """How wide the round screen is at a row, less a margin."""
+    return max(0, 2 * int(math.sqrt(max(0, 172 ** 2 - (row - SIDE // 2) ** 2))))
+
+
+fonts = [Font(size) for size in sizes]
+label = Font(16)  # Each page says its size in this one, which fits at the top of the round.
+folder.mkdir(parents=True, exist_ok=True)
+
+# Every size, a line each.
+page = Image.new("RGB", (SIDE, SIDE), GROUND)
+gap = (SIDE - 110) // len(fonts)
+for at, font in enumerate(fonts):
+    font.draw(page, f"{font.size}: You see keys. 0123", SIDE // 2, 70 + at * gap + font.ascent, WHITE)
+page.save(folder / "fonts-0-sizes.png")
+
+# A paragraph at each size.
+for font in fonts:
+    page = Image.new("RGB", (SIDE, SIDE), GROUND)
+    step, baseline, words = font.ascent + font.descent + max(1, font.size // 8), 44 + font.ascent, PARAGRAPH * 6  # Enough to fill the screen at the smallest size.
+    label.draw(page, f"{font.size} px", SIDE // 2, 34, GOLD)
+    while words and baseline + font.descent < SIDE - 24:
+        fits = min(room(baseline - font.ascent), room(baseline + font.descent))
+        line = []
+        while words and font.width(" ".join(line + [words[0]])) <= fits:
+            line.append(words.pop(0))
+        font.draw(page, " ".join(line), SIDE // 2, baseline, WHITE)
+        baseline += step
+    page.save(folder / f"fonts-{font.size}.png")
+print(f"{len(fonts) + 1} pictures in {folder}")

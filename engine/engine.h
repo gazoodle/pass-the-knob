@@ -89,6 +89,16 @@ class Engine : public Events, private Console {
 
  private:
   static constexpr char own_pages[] = "console.pack";
+
+  // A file on the card that is one whole screen. False, with nothing, if it is anything else.
+  bool screen_at(const std::string &path, std::vector<uint8_t> &into) {
+    // One byte more than a picture, to see whether there is more. An empty file is how a
+    // picture is taken away again.
+    if (board_.read(path, 0, picture_bytes + 1, into) && into.size() == picture_bytes) return true;
+    if (!into.empty()) board_.log("The picture in " + path + " is not a whole screen, and is left out");
+    into.clear();
+    return false;
+  }
   static constexpr uint64_t empty_after_ms = 10 * 60 * 1000;
   static std::string pack_path(const std::string &name) { return "games/" + name + ".pack"; }
 
@@ -142,14 +152,17 @@ class Engine : public Events, private Console {
     std::replace(words.begin(), words.end(), '\n', ' ');
     return words;
   }
-  bool welcome_picture(std::vector<uint8_t> &into) override {
-    // One byte more than a picture, to see whether there is more. An empty file is how the
-    // picture is taken away again.
-    if (board_.read(welcome_art_path, 0, picture_bytes + 1, into) && into.size() == picture_bytes) return true;
-    if (!into.empty()) board_.log(std::string("The picture in ") + welcome_art_path + " is not a whole screen, and is left out");
-    into.clear();
-    return false;
+  bool welcome_picture(std::vector<uint8_t> &into) override { return screen_at(welcome_art_path, into); }
+  std::vector<std::string> dev_pictures() override {
+    // An empty file is a picture that was taken away, as with the welcome's.
+    // ponytail: the empty files stay on the card. Delete them when a board can delete a file.
+    std::vector<std::string> names;
+    std::vector<uint8_t> first;
+    for (const std::string &name : board_.list(dev_folder))
+      if (board_.read(std::string(dev_folder) + "/" + name, 0, 1, first) && !first.empty()) names.push_back(name);
+    return names;
   }
+  bool dev_picture(const std::string &name, std::vector<uint8_t> &into) override { return screen_at(std::string(dev_folder) + "/" + name, into); }
   int phones() override { return table_.phones(); }
   void play(const Choice &game) override { next_ = game; }
   const std::string &fault() override { return fault_; }

@@ -29,5 +29,12 @@ extern const Font body_font;   // 26 pixels.
 extern const Font small_font;  // 20 pixels.
 extern const Font large_font;  // 30 pixels, regular weight.
 extern const Font plain_font;  // 20 pixels, regular weight.
+extern const Font fine_font;     // 12 pixels: the smallest that reads on the knob.
+extern const Font reading_font;  // 14 pixels: a long description.
+extern const Font note_font;     // 16 pixels.
+extern const Font banner_font;   // 48 pixels, bold.
+extern const Font giant_font;    // 64 pixels, bold: a score, a countdown.
+extern const Font heading_font;  // 36 pixels, medium weight.
+extern const Font poster_font;   // 96 pixels, bold: a number or a word that fills the screen.
 
 }  // namespace engine
