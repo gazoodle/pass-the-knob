@@ -20,6 +20,12 @@ namespace engine {
 // A game on the card: its pack's name without ".pack", and what its `title` file calls it.
 struct Choice {
   std::string name, title;
+  std::string description;  // Its `description` file, as one line. Empty if it has none.
+  // Its `players` file: the fewest and the most seats at the table it is for. A game played
+  // on the knob alone has 0 and 0. `most` is negative where the game sets no limit.
+  int fewest = 0, most = -1;
+
+  bool suits(int seats) const { return seats >= fewest && (most < 0 || seats <= most); }
 };
 
 class Console {
@@ -59,6 +65,9 @@ class Console {
   virtual std::string config_link() = 0;  // As Board::config_link(): each call ends the last link.
   virtual void factory_reset() = 0;       // As Board::factory_reset().
   virtual const std::vector<Choice> &games() = 0;  // The games on the card, in order.
+  // The picture in a game's pack (its `art` file), or in the console's own pack for the name
+  // "": the whole screen, as Canvas::pixels() takes it. False, with nothing, if it has none.
+  virtual bool picture(std::string_view game, std::vector<uint8_t> &into) = 0;
   // Runs a game from the card, once the navigator has finished with what it is being told now.
   virtual void play(const Choice &game) = 0;
   // Why the last game from the card stopped by itself or couldn't start. Empty if it didn't.

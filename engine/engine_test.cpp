@@ -24,7 +24,7 @@ std::vector<uint8_t> probe_pack() {
   return make_pack({{"title", bytes_of("The Probe\n")}, {"game.wasm", probe_module}, {"notes.txt", bytes_of("0123456789")}});
 }
 
-// A knob on a home network, so its first page is the page's code and its second the first game.
+// A knob on a home network, so its first page is the page's code and its second the games.
 struct Knob {
   explicit Knob(std::map<std::string, std::vector<uint8_t>> card) : board(with(std::move(card))), engine(*board, navigator) {}
   Knob() : Knob({{"games/probe.pack", probe_pack()}}) {}
@@ -38,10 +38,11 @@ struct Knob {
   Navigator navigator;
   Engine engine;
 
-  // Twists to the first game's page and taps it. If someone has just sat down the pass-on page
-  // is showing, and the first twist only leaves it.
+  // Twists to the games, opens them and taps the first game's page. If someone has just sat
+  // down the pass-on page is showing, and the first twist only leaves it.
   void play() {
-    for (int twist = 0; twist < 2 && navigator.page() != Page::game; ++twist) board->turn(1);
+    for (int twist = 0; twist < 2 && navigator.page() != Page::directory; ++twist) board->turn(1);
+    board->tap(180, 180);
     assert(navigator.page() == Page::game);
     board->tap(180, 180);
   }
@@ -185,6 +186,7 @@ void a_game_that_fails_is_stopped_and_the_navigator_says_so() {
   assert(*knob.board->frame != quit);  // Its page says it stopped.
 
   // The knob goes on working.
+  knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::settings);
 }
@@ -196,7 +198,8 @@ void a_pack_that_is_not_a_game_is_left_out_or_refused() {
              {"games/noise.pack", bytes_of(std::string(2048, 'n'))},
              {"games/readme.txt", bytes_of("not a pack")}});
   knob.board->turn(1);
-  assert(knob.navigator.page() == Page::settings);
+  knob.board->tap(180, 180);
+  assert(knob.navigator.page() == Page::directory);
   assert(knob.logged("games/untitled.pack is not a game pack, and is left out") && knob.logged("games/noise.pack is not a game pack, and is left out"));
   assert(!knob.logged("games/readme.txt is not a game pack, and is left out"));
 
@@ -210,12 +213,13 @@ void a_pack_that_is_not_a_game_is_left_out_or_refused() {
 void a_pack_that_arrives_is_offered_and_restarts_its_game() {
   Knob knob(std::map<std::string, std::vector<uint8_t>>{});
   knob.board->turn(1);
-  assert(knob.navigator.page() == Page::settings);
+  knob.board->tap(180, 180);
+  assert(knob.navigator.page() == Page::directory);
 
-  // The game appears before the settings, and the page that was showing stays.
+  // The games' page now has a game to open.
   knob.board->put("games/probe.pack", probe_pack());
-  assert(knob.navigator.page() == Page::settings);
-  knob.board->turn(-1);
+  assert(knob.navigator.page() == Page::directory);
+  knob.board->tap(180, 180);
   assert(knob.navigator.page() == Page::game);
   const int rowan = knob.player("Rowan");
   knob.board->tap(180, 180);

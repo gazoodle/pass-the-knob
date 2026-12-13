@@ -15,18 +15,30 @@ rm -rf "$stage"
 mkdir -p "$stage/web" build/packs
 
 if [ "$name" = console ]; then
+  game=web
   cp web/index.html web/table.js "$stage/web/"
 else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }
   cp "$game/title" "$stage/title"
+  for about in description players; do
+    [ ! -f "$game/$about" ] || cp "$game/$about" "$stage/$about"
+  done
   tools/wasm "$game/main.cpp" "$stage/game.wasm"
   # The game's page, if it has one, is built by its own package.
   if [ -f "$game/web/package.json" ]; then
     (cd "$game/web" && { [ -d node_modules ] || npm ci --silent; } && npm run build --silent >/dev/null)
     cp -R "$game/web/dist/." "$stage/web/"
+  elif [ -f "$game/web/index.html" ]; then
+    # A page with no build step is copied as it is, with table.js beside it.
+    cp -R "$game/web/." "$stage/web/"
+    cp web/table.js "$stage/web/"
   fi
 fi
+
+# The picture behind the pack's page on the knob: the games' page for the console's pack.
+# Without one the engine paints its own.
+[ ! -f "$game/art.png" ] || tools/art "$game/art.png" "$stage/art"
 
 # Text is kept compressed, and the knob sends it as it is. Pictures are compressed already.
 find "$stage/web" -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.svg' \) -exec gzip -9 -n {} +

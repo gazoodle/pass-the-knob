@@ -5,7 +5,7 @@
 // The engine on this computer, standing in for a knob: tools/sim runs it under tools/sim.mjs,
 // which is its web server. The card is a folder of packs. What people do comes in as lines on
 // the standard input, and what the engine does to the board goes out as lines:
-//   in   time <ms> | turn <detents> | tap <x> <y> | open | say <phone> <text> | close <phone>
+//   in   time <ms> | turn <detents> | tap <x> <y> | hold <x> <y> | open | say <phone> <text> | close <phone>
 //        | put <path on the card> <the file on this computer>
 //   out  opened <phone> | send <phone> <text> | drop <phone> | frame | serve <pack> | click
 //        | wake <ms or never> | log <sentence>
@@ -83,10 +83,11 @@ int main(int count, char **arguments) {
       int detents = 0;
       words >> detents;
       if (detents != 0) board.turn(detents);
-    } else if (word == "tap") {
+    } else if (word == "tap" || word == "hold") {
       int x = 0, y = 0;
       words >> x >> y;
-      board.tap(x, y);
+      if (word == "tap") board.tap(x, y);
+      else board.touch(Gesture::hold, {x, y}, {x, y});
     } else if (word == "open") {
       // Said before the engine hears of it, so the server knows the number when messages come.
       // The fake board numbers its phones from 1 in the order they connect.

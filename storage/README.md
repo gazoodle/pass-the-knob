@@ -14,6 +14,11 @@ bytes as they are. The knob reads a file from where it lies in the pack and neve
 (`engine/pack.h`).
 
     title          one line: what the knob's menu calls the game
+    description    a sentence for the game's page on the knob: about 70 characters fit
+    players        who it is for: the fewest and most seats at the table, as `3-12`, or one
+                   number for both. A game played on the knob alone says `0`
+    art            the picture behind the game's page: the whole screen, 360 by 360, two bytes
+                   a pixel of RGB565, low byte first. `tools/art` makes one from a painting
     game.wasm      the game, a WebAssembly module (`games/sdk/knob.h`)
     web/           the game's page for the phones, with `index.html` at its top
     anything else  the game's own files, which it reads with `knob::read()`
@@ -21,7 +26,12 @@ bytes as they are. The knob reads a file from where it lies in the pack and neve
 A file in `web/` may be kept compressed, with `.gz` added to its name. The knob sends it as it
 is and tells the phone it is compressed, so text is sent at about a third of its size.
 
-`console.pack` has only `web/`. A pack in `games/` with no `title` or no `game.wasm` is not
+Only `title` and `game.wasm` must be there. A game with no `players` is for any table. If the
+table is not the size a game says, the knob objects before it starts, and plays it all the
+same if asked again. A game with no `art` is given a picture the engine paints from its name.
+
+`console.pack` has `web/`, and may have an `art` for the knob's page that opens the games. A
+pack in `games/` with no `title` or no `game.wasm` is not
 offered on the knob, and the knob's log says so.
 
 The engine's name for a game is its pack's file name without `.pack`. The phones' page says the
@@ -31,7 +41,9 @@ knows to load the right one.
 ## Making one and getting it onto the knob
 
 `tools/pack <name>` makes `build/packs/<name>.pack` from `games/<name>/`, or from `web/` for
-`console`.
+`console`. A painting called `art.png` in that folder becomes the pack's `art`. A game's page
+is built by its own package if it has one, and is otherwise copied as it is with `table.js`
+beside it.
 
 The knob fetches a pack from an address, as it fetches its firmware: the settings page has the
 address and a button. `tools/push <name>` does both ends from this computer for a knob on the

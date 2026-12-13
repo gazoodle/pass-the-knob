@@ -133,11 +133,14 @@ const dial = `<!doctype html><meta name=viewport content="width=device-width"><t
 img{width:360px;height:360px;border-radius:50%;border:14px solid #555;cursor:pointer;display:block;margin:1em auto}
 button{font-size:1.5em;margin:.3em;padding:.3em 1em}</style>
 <img id=glass src=/dial.bmp><div><button id=left>&#8634; left</button><button id=right>right &#8635;</button></div>
-<p>Click the screen to tap. The arrow keys turn the knob.</p>
+<p>Click the screen to tap, or press it for half a second to hold. The arrow keys turn the knob.</p>
 <script>const ws=new WebSocket('ws://'+location.host+'/dial/ws');
 ws.onmessage=e=>{if(e.data==='frame')glass.src='/dial.bmp?'+Date.now()};
 left.onclick=()=>ws.send('turn -1');right.onclick=()=>ws.send('turn 1');
-glass.onclick=e=>ws.send('tap '+Math.round(e.offsetX)+' '+Math.round(e.offsetY));
+let held=false,holding;const at=e=>Math.round(e.offsetX)+' '+Math.round(e.offsetY);
+glass.onpointerdown=e=>{held=false;holding=setTimeout(()=>{held=true;ws.send('hold '+at(e))},500)};
+glass.onpointerup=glass.onpointerleave=()=>clearTimeout(holding);
+glass.onclick=e=>held||ws.send('tap '+at(e));
 onkeydown=e=>{if(e.key==='ArrowLeft')ws.send('turn -1');if(e.key==='ArrowRight')ws.send('turn 1')}</script>`;
 
 const server = createServer((request, response) => {

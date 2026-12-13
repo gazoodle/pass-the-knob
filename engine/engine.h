@@ -9,10 +9,13 @@
 // The card holds a pack for each game (pack.h, storage/README.md) in games/, and the console's
 // own pages in console.pack.
 #pragma once
+#include <algorithm>
+#include <cstdio>
 #include <memory>
 #include "board.h"
 #include "game.h"
 #include "pack.h"
+#include "picture.h"
 #include "table.h"
 #include "wasm_game.h"
 
@@ -95,6 +98,18 @@ class Engine : public Events, private Console {
   std::string config_link() override { return board_.config_link(); }
   void factory_reset() override { board_.factory_reset(); }
   const std::vector<Choice> &games() override { return games_; }
+  bool picture(std::string_view game, std::vector<uint8_t> &into) override {
+    into.clear();
+    const std::string path = game.empty() ? own_pages : pack_path(std::string(game));
+    Pack pack;
+    const Pack::File *art = open(path, pack) ? pack.find("art") : nullptr;
+    if (!art) return false;
+    if (art->size == picture_bytes && board_.read(path, art->offset, art->size, into) && into.size() == picture_bytes) return true;
+
+    board_.log("The picture in " + path + " is not a whole screen, and is left out");
+    into.clear();
+    return false;
+  }
   void play(const Choice &game) override { next_ = game; }
   const std::string &fault() override { return fault_; }
 
@@ -168,16 +183,37 @@ class Engine : public Events, private Console {
       const std::string name = file.substr(0, file.size() - ending.size());
 
       Pack pack;
-      std::vector<uint8_t> title;
-      const Pack::File *titled = open(pack_path(name), pack) && pack.find("game.wasm") ? pack.find("title") : nullptr;
-      if (!titled || !board_.read(pack_path(name), titled->offset, std::min<size_t>(titled->size, 60), title)) {
+      Choice game;
+      game.name = name;
+      if (open(pack_path(name), pack) && pack.find("game.wasm")) game.title = words(name, pack, "title", 60);
+      game.title.resize(std::min(game.title.find('\n'), game.title.size()));
+      if (game.title.empty()) {
         board_.log("games/" + file + " is not a game pack, and is left out");
         continue;
       }
-      std::string text(title.begin(), title.end());
-      text.resize(std::min(text.find('\n'), text.size()));
-      games_.push_back({name, text});
+
+      game.description = words(name, pack, "description", 160);
+      std::replace(game.description.begin(), game.description.end(), '\n', ' ');
+      const std::string players = words(name, pack, "players", 12);
+      const int read = std::sscanf(players.c_str(), "%d-%d", &game.fewest, &game.most);
+      if (read == 1) game.most = game.fewest;
+      if (read < 1 || game.fewest < 0 || game.most < game.fewest) {
+        if (!players.empty()) board_.log("games/" + file + " says who it is for in a way the knob can't read: " + players);
+        game.fewest = 0, game.most = -1;
+      }
+      games_.push_back(std::move(game));
     }
+  }
+
+  // The start of a small text file in a game's pack, without the space at its end. Empty if
+  // the pack has no such file.
+  std::string words(const std::string &game, const Pack &pack, std::string_view name, size_t longest) {
+    std::vector<uint8_t> bytes;
+    const Pack::File *file = pack.find(name);
+    if (!file || !board_.read(pack_path(game), file->offset, std::min(file->size, longest), bytes)) return "";
+    std::string text(bytes.begin(), bytes.end());
+    text.erase(text.find_last_not_of(" \r\n") + 1);
+    return text;
   }
 
   Board &board_;

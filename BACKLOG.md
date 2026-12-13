@@ -50,3 +50,25 @@ The console and Yule, recorded on 2026-12-13.
   (`os/main/phones.cpp`).
 - **Packs can be fetched but not removed** from the settings page.
 - **`games/yule/main.cpp` is 417 lines**, past the 400 where a file gets a warning.
+
+The games level, recorded on 2026-12-13.
+
+- **The table can't be cleared.** Seats are never given up, so people who have gone home still
+  count, and the knob's objection to a game counts them. Only a restart empties the table.
+- **`state/` is not built.** A game can't keep anything on the card yet. When the first one
+  needs to (Colossal Cave's saved games, most likely), it goes in `state/` and the factory
+  reset deletes that folder (`CLAUDE.md`).
+- **A game with no page of its own strands the phones.** The knob then serves its built-in
+  page, which doesn't use `table.js`, so the phones don't come back to the console's page when
+  the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
+- **A picture is read from the card each time its page is reached**, 259 KB, and nobody has
+  timed that on the knob. If a twist through the games drags, draw the words first or keep
+  more than one picture.
+- **No game or page has a painting yet.** The games' page and both games show the engine's
+  placeholder. A painting goes in as `web/art.png`, `games/yule/art.png` and
+  `games/tictactoe/art.png`.
+- **Leaving a game is each game's own business.** Tic-tac-toe leaves on a hold, and Yule from
+  its lobby with a twist and a tap. If a third game does it a third way, give the engine one.
+- **`engine/navigator.cpp` is close to 400 lines**, where a file gets a warning, and
+  `engine/navigator_test.cpp` is 466, past it. The drawing and the games level's tests are the
+  parts to split off.

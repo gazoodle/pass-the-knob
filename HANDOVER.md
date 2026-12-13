@@ -1,7 +1,8 @@
 # Handover
 
-Written on 2026-12-13, at the end of the session that built the table, the WebAssembly host,
-packs, and Would I Lie to Yule as a game on the console. Read `CLAUDE.md` for the decisions and
+Written on 2026-12-13, at the end of the session that built the games level and tic-tac-toe.
+The session before it built the table, the WebAssembly host, packs, and Would I Lie to Yule as
+a game on the console. Read `CLAUDE.md` for the decisions and
 the commands. This file is what the next session needs to know that those don't say.
 
 ## Where things stand
@@ -21,17 +22,26 @@ knob.
   with both parts, a nudge from a player and from the quizmaster, a reload that kept its seat,
   the stories, the vote, the reveal, the final scores, and leaving for the menu. No page
   reported an error.
-- Knob OS 0.9.0 builds (`os/build/knob-os.bin`, 1.47 MB). It is a development build.
+- The navigator's round now has one page for the games, and a tap opens them: a page for each
+  game with its picture, name, description and the table's size. A hold goes back. The knob
+  objects before a game starts if the table is the wrong size for it, and plays it on a second
+  tap. Eight or more games are marked by a ring. Checked in the tests, in `tools/screens`, and
+  in `tools/sim` with the real packs, where a script played the knob.
+- Tic-tac-toe (`games/tictactoe/`) is the second game: played on the knob, against the knob.
+- No painting exists yet. Every picture on show is the engine's placeholder. `tools/art` was
+  tried on a made-up painting, which came out right behind tic-tac-toe's page in the sim.
+- Knob OS 0.10.0 builds (`os/build/knob-os.bin`, 1.49 MB). It is a development build.
 
 ## The knob trial, which is next
 
-1. Put 0.9.0 on the knob. Over USB from `os/`: `idf.py -p /dev/cu.usbmodem<n> flash monitor`.
-   Or without USB, one last scan of the settings code, as `CLAUDE.md` says. After 0.9.0,
+1. Put 0.10.0 on the knob. Over USB from `os/`: `idf.py -p /dev/cu.usbmodem<n> flash monitor`.
+   Or without USB, one last scan of the settings code, as `CLAUDE.md` says. After that,
    `tools/push firmware` needs no scan.
-2. `tools/pack console`, `tools/pack yule`, then `tools/push console` and `tools/push yule`.
+2. `tools/pack` and `tools/push` for each of `console`, `tictactoe` and `yule`.
    `/log` says when each is in place. Yule's pack needs `games/yule/web/.env.local` for the
    host's greeting. This session wrote that file from the prototype's page.
-3. Play Yule with real phones.
+3. Play tic-tac-toe first: it needs no phones, so it tries WAMR, the card and the touch
+   screen with nothing else in the way. Then play Yule with real phones.
 
 What only the knob can show, in the order it would fail:
 
@@ -43,6 +53,9 @@ What only the knob can show, in the order it would fail:
 - Pages sent compressed out of a pack. Yule's script is 208 KB compressed.
 - Ten phones at once. The sim had three, and one at a time loading pages.
 - Frame time with a game drawing. Yule redraws only when what it shows changes.
+- A picture read from the card as a game's page is reached: 259 KB each time (`BACKLOG.md`).
+- A hold on the glass: the games level and tic-tac-toe both go back on one.
+- Whether the darkened pictures and the dithering look right on the real panel.
 
 Still not seen on the knob from before: the pages on the knob's own Wi-Fi, the factory reset
 page's steps, the turn and brightness controls, and the restart when the engine hangs.
@@ -64,6 +77,9 @@ page's steps, the turn and brightness controls, and the restart when the engine 
   added, and about 130 of their 150,000 values changed. The navigator's tests still pass.
 - `os/sdkconfig` was made afresh from `sdkconfig.defaults` for 0.9.0. Apart from WAMR's
   options and `CONFIG_KNOB_DEV` it came out the same as the one before.
+- The fake games in `engine/navigator_test.cpp` are never run, so their `game.wasm` is a few
+  bytes of nothing. Only `title` and `game.wasm` being there makes a pack a game.
+- A hold in `tools/sim` is the screen pressed for half a second.
 - The dial page of `tools/sim` shows what the engine drew. It does not show what the knob's
   glass and touch do to it.
 
@@ -72,7 +88,8 @@ page's steps, the turn and brightness controls, and the restart when the engine 
 - **`games/colossal-cave/` is untracked**, and stays so until the owner says (`CLAUDE.md`).
 - The prototype still holds `embed.mjs` and `docs/firmware-release.md` (`BACKLOG.md`). Pages
   now come from packs, so `embed.mjs` has no use here.
-- Nothing from this session is committed, and nothing has been pushed.
+- Both sessions' work is committed. Nothing has been pushed.
+- The paintings: one for the games' page and one for each game, 360 by 360 (`BACKLOG.md`).
 
 ## After the trial
 

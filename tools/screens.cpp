@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Draws every page of the navigator, and every screen of Would I Lie to Yule?, into a folder
+// Draws every page of the navigator, and every screen of the games, into a folder
 // as .bmp pictures, to look at without a knob. What is outside the round glass is painted
 // grey. Run it with tools/screens.
 #include <cstdio>
@@ -43,7 +43,10 @@ void walk(const std::string &folder, const std::string &name, const Network &net
 void yule(const std::string &folder, const std::string &built) {
   FakeBoard board;
   board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
-  board.files["games/yule.pack"] = make_pack({{"title", bytes_of("Would I Lie to Yule?\n")}, {"game.wasm", file_bytes(built + "/yule.wasm")}});
+  board.files["games/yule.pack"] = make_pack({{"title", file_bytes("games/yule/title")},
+                                              {"description", file_bytes("games/yule/description")},
+                                              {"players", file_bytes("games/yule/players")},
+                                              {"game.wasm", file_bytes(built + "/yule.wasm")}});
   Navigator navigator;
   Engine engine(board, navigator);
   const auto shot = [&](const std::string &name) { save(*board.frame, folder + "/" + name + ".bmp"); };
@@ -62,8 +65,12 @@ void yule(const std::string &folder, const std::string &built) {
   join("Rowan");
   shot("console-passed-on");
   join("Hazel");
-  while (navigator.page() != Navigator::Page::game) board.turn(1);
+  while (navigator.page() != Navigator::Page::directory) board.turn(1);
+  shot("console-games");
+  board.tap(180, 180);
   shot("console-game");
+  board.tap(180, 180);
+  shot("console-objection");
   board.tap(180, 180);
 
   shot("yule-01-lobby-two");
@@ -93,6 +100,39 @@ void yule(const std::string &folder, const std::string &built) {
   board.turn(1), shot("yule-22-new-game");
 }
 
+// The games level with tic-tac-toe on the card and then with nine games, which are marked by
+// a ring, and a game of tic-tac-toe with each of its screens.
+void tictactoe(const std::string &folder, const std::string &built) {
+  FakeBoard board;
+  board.net = {false, "", "http://192.168.1.50", 0, true};
+  board.files["games/tictactoe.pack"] = make_pack({{"title", file_bytes("games/tictactoe/title")},
+                                                   {"description", file_bytes("games/tictactoe/description")},
+                                                   {"players", file_bytes("games/tictactoe/players")},
+                                                   {"game.wasm", file_bytes(built + "/tictactoe.wasm")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  const auto shot = [&](const std::string &name) { save(*board.frame, folder + "/" + name + ".bmp"); };
+  const auto take = [&](int cell) {
+    board.tap(112 + (cell % 3) * 68, 89 + (cell / 3) * 68);
+    board.advance(450);
+  };
+
+  board.turn(1);
+  board.tap(180, 180);
+  shot("tictactoe-00-page");
+  board.tap(180, 180);
+  shot("tictactoe-01-start");
+  take(0), shot("tictactoe-02-first-go");
+  for (int cell = 1; cell < 9 && board.logged.back().find(" won") == std::string::npos && board.logged.back() != "A draw"; ++cell) take(cell);
+  shot("tictactoe-03-over");
+  board.touch(Gesture::hold, {180, 180}, {180, 180});
+
+  for (int game = 1; game <= 8; ++game) board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}}));
+  shot("console-ring-last");
+  for (int twist = 0; twist < 5; ++twist) board.turn(-1);
+  shot("console-ring-fourth");
+}
+
 }  // namespace
 
 int main(int count, char **arguments) {
@@ -101,4 +141,5 @@ int main(int count, char **arguments) {
   walk(arguments[1], "own-joined", {true, "Pass the Knob", "http://192.168.4.1", 3, false});
   walk(arguments[1], "home", {false, "", "http://192.168.1.50", 0, true});
   yule(arguments[1], arguments[2]);
+  tictactoe(arguments[1], arguments[2]);
 }

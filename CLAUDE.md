@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.9.0 (built, not yet on the knob, which has 0.8.1). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.10.0 (built, not yet on the knob, which has 0.8.1). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -42,8 +42,10 @@ What is here:
   told. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
-  welcome, the codes that bring a phone to the knob, one page for each game on the card, the
-  settings code and the factory reset. Colossal Cave is not started.
+  welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
+  page for each game on the card), the settings code and the factory reset. `picture.h` is the
+  picture behind a page, and the one the engine paints where a pack has none. Colossal Cave is
+  not started.
 - `os/esp32/`: the second chip's firmware, version 0.1.0. It only takes a new firmware over its
   own Wi-Fi (below).
 
@@ -52,6 +54,8 @@ What is here:
   and `questions.h` its content. `main.cpp` is the module: the dial's screens, ported from the
   prototype's `firmware/yule.h`, and what each phone is told. `web/` is its phone page (React
   and Vite), the prototype's with only `src/api.js` changed, to use the table's WebSocket.
+- `games/tictactoe/`: tic-tac-toe against the knob, the second game, there to give the games
+  level something to choose between. `game.h` is the rules and `main.cpp` the module.
 - `web/`: the console's own page, shown while no game is running, and `table.js`, which every
   page uses to join the table and talk to the knob.
 - `storage/README.md`: what is on the card, and what a pack is.
@@ -71,11 +75,12 @@ fetches into `os/managed_components/`:
 
     tools/test
 
-`tools/screens <folder>` draws each of the navigator's pages and each of Yule's dial screens
+`tools/screens <folder>` draws each of the navigator's pages and each of the games' dial screens
 into the folder as a `.bmp` picture, so the screens can be looked at without a knob.
 
 `tools/pack <game>` makes `build/packs/<game>.pack`, and `tools/pack console` the console's
-pages. `tools/sim` then runs the engine and those packs on this computer: the knob's screen is
+pages. An `art.png` in the game's folder, or in `web/` for the console, becomes the pack's
+picture (`tools/art`). `tools/sim` then runs the engine and those packs on this computer: the knob's screen is
 at http://localhost:8080/dial and each browser tab at http://localhost:8080/ is a phone. Try a
 change there before it goes to the knob. `tools/push <game>`, `tools/push console` and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
@@ -224,6 +229,29 @@ with `esptool.py write_flash 0 <that file>`.
   the console is in development a build may accept changes without the key, so a new pack or
   firmware can be sent from the computer with nobody scanning a code. Why: getting a game onto
   the knob must not be a chore. That build must not leave the house (`BACKLOG.md`).
+- **A factory reset clears what the knob has learnt, not what it was given** (owner,
+  2026-12-13): Wi-Fi, settings, statistics and saved states go. The OS, the engine and the
+  games on the card stay, so a reset knob comes up on its own Wi-Fi with every game playable.
+  Why: a reset is for a knob whose settings are wrong, and fetching the games again would need
+  the very network it has just forgotten.
+- **Whatever a game keeps on the card goes in `state/`** (2026-12-13), and a factory reset
+  deletes that folder and nothing else on the card. No game keeps anything yet, so the folder
+  and the deleting are not built (`BACKLOG.md`). The saved log is kept across a reset. Why: the
+  reset must not need to know each game, and the log from before a reset is the one wanted
+  when the reset was the cure for a fault.
+- **The games are a level of their own** (owner, 2026-12-13). The round has one page for
+  them, with a picture, and a tap opens it: one page for each game, with its picture, name and
+  description. A hold goes back up. A game leaves for the menu on a hold too, where it has no
+  other use for one. Pages are marked by dots while there are fewer than eight and by a ring
+  round the edge from eight. Why: the round stays short however many games are on the card.
+- **Every page that takes a picture has one** (owner, 2026-12-13): a pack's `art` file, a whole
+  screen, or else a placeholder the engine paints from the game's name (`engine/picture.h`).
+  The games' own page takes its picture from `console.pack`. The engine darkens any picture
+  towards the bottom so the words can be read on it.
+- **The table gathers first, then whoever holds the knob chooses the game** (owner,
+  2026-12-13). A game says who it is for in its pack's `players` file. The knob never prevents
+  a game: if the table is the wrong size it objects once, before the game starts, and a second
+  tap plays all the same. Why: the table knows better than the knob whether a game will work.
 - **`games/colossal-cave/` stays untracked** (owner, 2026-12-13) until the owner says otherwise.
 - **Order:** build the OS and engine against two target games, Would I Lie to Yule and
   Colossal Cave, then add games. The prototype's three fixes (going back, the unready warning,

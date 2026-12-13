@@ -3,12 +3,13 @@
 # Copyright (c) 2026 Gazoodle
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Draws the navigator's pages and Yule's screens as pictures: tools/screens <folder>. Each line
+# Draws the navigator's pages and the games' screens as pictures: tools/screens <folder>. Each line
 # it prints is a picture's name and what the code on that page says.
 set -e
 folder=$(cd "$1" && pwd)
 cd "$(dirname "$0")/.."
 . tools/host.sh
 tools/wasm games/yule/main.cpp "$out/yule.wasm"
+tools/wasm games/tictactoe/main.cpp "$out/tictactoe.wasm"
 c++ $flags tools/screens.cpp $(engine_objects) -o "$out/screens"
 "$out/screens" "$folder" "$out"
