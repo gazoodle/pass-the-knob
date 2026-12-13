@@ -119,6 +119,9 @@ class Board {
   // link has one all the same, so that a page opened from it still works once one is saved.
   virtual std::string config_link() = 0;
 
+  // The version of the board's own firmware, for the About page: "0.11.2".
+  virtual std::string version() = 0;
+
   // Reads `size` bytes of a file on the card, by its path from the card's root, starting
   // `offset` bytes in. It reads fewer only where the file ends first, so `whole` from 0 reads
   // all of it. False, with `into` left empty, if the file can't be read.

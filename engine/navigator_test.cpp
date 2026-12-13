@@ -39,12 +39,18 @@ void a_clean_knob_brings_a_phone_to_its_page() {
   assert(knob.navigator.page() == Page::settings && knob.navigator.code() == "http://knob.test/config?k=1");
   knob.fits_the_round_screen();
 
-  // The factory reset is the last page: another twist changes nothing, and draws nothing.
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::reset && knob.navigator.code().empty());
   knob.fits_the_round_screen();
+
+  // The About page is the last: another twist changes nothing, and draws nothing. A twist
+  // back is to the factory reset, where the rest of this is done.
   knob.board->turn(1);
-  assert(knob.navigator.page() == Page::reset && knob.board->shown == 7 && knob.board->clicks.size() == 5);
+  assert(knob.navigator.page() == Page::about && knob.navigator.code().empty());
+  knob.fits_the_round_screen();
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::about && knob.board->shown == 8 && knob.board->clicks.size() == 6);
+  knob.board->turn(-1);
 
   // A second phone joining doesn't take the screen away from whoever is using it.
   knob.board->change(with_joined(clean, 2));

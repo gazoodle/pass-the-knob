@@ -19,6 +19,18 @@ const stored = { get: () => localStorage.knobSeat || '', set: token => (localSto
 if (new URLSearchParams(location.search).has('big-screen')) localStorage.knobDisplay = '1';
 const display = localStorage.knobDisplay === '1';
 
+// The line at the foot of every player's page, which a big screen doesn't have. It is here so
+// that every game's page has the same one without doing anything.
+// ponytail: the link goes to the maker's GitHub home until the console's repository is public.
+function credit() {
+  const foot = document.createElement('footer');
+  foot.style.cssText = 'margin:2rem 1rem 1.2rem;text-align:center;font:13px/1.6 system-ui,sans-serif;color:inherit;opacity:.7';
+  foot.innerHTML =
+    'Made with \u2764\uFE0F by <a href="https://github.com/gazoodle" style="color:inherit">@gazoodle</a> \u00A9 2026 GPLv3' +
+    ' \u00B7 <a href="/about" style="color:inherit">About</a>';
+  document.body.append(foot);
+}
+
 // Connects, and calls `show` with the state each time it changes. `page` is the name of the
 // page doing the asking: a game's name, or '' for the console's. Returns what the page can do.
 export function connect(page, show) {
@@ -39,6 +51,8 @@ export function connect(page, show) {
     sessionStorage.knobFollowed = Date.now();
     location.replace('/');
   };
+
+  if (!display) credit();
 
   const open = () => {
     socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);

@@ -120,6 +120,7 @@ class Engine : public Events, private Console {
   }
   Network network() override { return board_.network(); }
   std::string config_link() override { return board_.config_link(); }
+  std::string os_version() override { return board_.version(); }
   void factory_reset() override { board_.factory_reset(); }
   const std::vector<Choice> &games() override { return games_; }
   bool picture(std::string_view game, std::vector<uint8_t> &into) override {

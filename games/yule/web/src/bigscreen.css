@@ -18,3 +18,22 @@
   font-size: 0.9rem;
   opacity: 0.6;
 }
+/* A television can't be scrolled, so the lobby is one screen: the tree on the left, as tall
+   as the screen has room for, and the meter beside it. The tree has no "look closer", which
+   wants a finger. */
+.big .lobby {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5vw;
+}
+.big .scene {
+  flex: none;
+  width: 46vh;
+}
+.big .scene-control {
+  display: none;
+}
+.big .meter {
+  width: 40vh;
+}

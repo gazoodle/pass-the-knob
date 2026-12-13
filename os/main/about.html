@@ -1,0 +1,149 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The knob's About page, as the firmware has it built in: its versions, how many games are on
+  its card and how much room is left. It shows what the knob tells everyone (settings.h), so
+  it needs no key. A skin in the console's pack replaces it; /about?plain is always this one.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a163a" />
+    <title>About Pass the Knob</title>
+    <style>
+      /* The console's colours (web/index.html). */
+      :root {
+        color-scheme: dark;
+        --ground: #0a163a;
+        --card: #13224f;
+        --line: #2a3a70;
+        --gold: #ffc440;
+        --faint: #9aa6cf;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: radial-gradient(120% 60% at 50% 0%, #16296a, var(--ground) 70%) fixed;
+        color: #fff;
+        font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 30rem;
+        margin: 0 auto;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1rem 2rem;
+        text-align: center;
+      }
+      h1 {
+        margin: 0.4rem 0 0.2rem;
+        font-size: 1.9rem;
+        line-height: 1.15;
+      }
+      .quiet {
+        color: var(--faint);
+      }
+      dl {
+        margin: 1.4rem 0;
+        padding: 0.3rem 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--card);
+        text-align: left;
+      }
+      dl div {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 0;
+      }
+      dl div + div {
+        border-top: 1px solid var(--line);
+      }
+      dt {
+        color: var(--faint);
+      }
+      dd {
+        margin: 0;
+        font-weight: 600;
+        text-align: right;
+      }
+      /* How full the card is. */
+      .bar {
+        height: 0.4rem;
+        margin-top: 0.4rem;
+        border-radius: 99rem;
+        background: var(--ground);
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--gold);
+      }
+      a {
+        color: var(--gold);
+      }
+      footer {
+        margin-top: 1.6rem;
+        color: var(--faint);
+        font-size: 0.9rem;
+      }
+      footer a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Pass the Knob</h1>
+      <div class="quiet">A games console in a knob</div>
+
+      <dl>
+        <div><dt>Knob OS</dt><dd id="version">&hellip;</dd></div>
+        <div><dt>Game engine</dt><dd id="engine">&hellip;</dd></div>
+        <div><dt>Games on the card</dt><dd id="games">&hellip;</dd></div>
+        <div>
+          <dt>Card</dt>
+          <dd>
+            <span id="card">&hellip;</span>
+            <div class="bar" id="bar" hidden><i id="used"></i></div>
+          </dd>
+        </div>
+        <div><dt>Battery</dt><dd id="battery">&hellip;</dd></div>
+      </dl>
+
+      <p><a href="/">Back to the table</a></p>
+      <footer>Made with &#10084;&#65039; by <a href="https://github.com/gazoodle">@gazoodle</a> &copy; 2026 GPLv3</footer>
+    </main>
+
+    <script>
+      const $ = id => document.getElementById(id);
+      // A size as people say it: 120 MB, 0.5 GB.
+      const size = bytes => (bytes >= 5e8 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`);
+
+      fetch('/config/state')
+        .then(response => response.json())
+        .then(state => {
+          $('version').textContent = state.version + (state.dev ? ' (development)' : '');
+          $('engine').textContent = state.engine;
+          $('games').textContent = state.games;
+          $('battery').textContent = state.battery.replace(/^Battery: /, '');
+          if (state.card_bytes) {
+            const free = Math.round((100 * state.card_free) / state.card_bytes);
+            $('card').textContent = `${free}% free of ${size(state.card_bytes)}`;
+            $('used').style.width = `${100 - free}%`;
+            $('bar').hidden = false;
+          } else {
+            $('card').textContent = 'No card';
+          }
+        })
+        .catch(error => ($('version').textContent = `The knob didn’t answer: ${error.message}`));
+    </script>
+  </body>
+</html>

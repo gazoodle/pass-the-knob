@@ -33,7 +33,7 @@ constexpr uint64_t ten_minutes = 10 * 60 * 1000;
 void the_round_follows_who_is_about() {
   // Resting: nobody at the table and no page open.
   Knob knob(clean);
-  assert((round_of(knob) == Round{Page::welcome, Page::wifi, Page::joined, Page::page, Page::directory, Page::settings, Page::reset}));
+  assert((round_of(knob) == Round{Page::welcome, Page::wifi, Page::joined, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
 
   // Arriving: a page is open, so the settings and the reset go.
   const int phone = watcher(knob);
@@ -49,7 +49,7 @@ void the_round_follows_who_is_about() {
 
   // On a home network the same, without the knob's own Wi-Fi.
   Knob home(at_home);
-  assert((round_of(home) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset}));
+  assert((round_of(home) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
   home.player("Rowan");
   assert((round_of(home) == Round{Page::page, Page::directory}));
 }
@@ -66,9 +66,10 @@ void the_settings_and_the_reset_go_when_a_page_opens() {
   // Once the page closes they are back, and the page showing stays.
   knob.board->disconnect(phone);
   assert(knob.navigator.page() == Page::page);
-  assert((round_of(knob) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset}));
+  assert((round_of(knob) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
 
   // A factory reset under way is cancelled, not carried on later.
+  knob.board->turn(-1);  // Back from the About page, which is last.
   knob.board->tap(180, 180);
   watcher(knob);
   assert(knob.logged("Factory reset cancelled: its page went, because the phones at the table changed"));
@@ -107,7 +108,7 @@ void the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes() {
   knob.board->advance(1);
   assert(knob.logged("The table is emptied: nobody has had a page open for ten minutes"));
   assert(knob.navigator.page() == Page::welcome && knob.board->logged.back() == "Showing the welcome, because the table emptied");
-  assert((round_of(knob) == Round{Page::welcome, Page::wifi, Page::joined, Page::page, Page::directory, Page::settings, Page::reset}));
+  assert((round_of(knob) == Round{Page::welcome, Page::wifi, Page::joined, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
 
   // Nobody sitting down, nothing to empty.
   Knob idle(clean);
@@ -124,7 +125,7 @@ void a_big_screen_counts_for_nothing() {
   const int screen = knob.board->connect();
   knob.board->say(screen, "display");
   assert(knob.navigator.page() == Page::settings);
-  assert((round_of(knob) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset}));
+  assert((round_of(knob) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
   assert(knob.board->sent.at(screen).back() == R"({"game":{"picked":null}})");
 
   // It is told who sits down, but the table still empties with only it left, and it is told so.

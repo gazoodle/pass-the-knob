@@ -65,7 +65,7 @@
 //   {"games": [{"name": "...", "title": "...", "description": "..."}, ...]}
 // The first at the table says "pick <name>" to pick a game, and "pick" alone to take it back.
 #pragma once
-#include <optional>
+#include <map>
 #include <string>
 #include <vector>
 #include "game.h"
@@ -74,7 +74,7 @@ namespace engine {
 
 class Navigator : public Game {
  public:
-  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, passed };
+  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, about, passed };
 
   void start(Console &console) override;
   void turned(int detents) override;
@@ -121,9 +121,14 @@ class Navigator : public Game {
   int game_ = 0;             // Which game's, and the one the games open at next time.
   std::string browsed_;      // Its name, to find it again when the games on the card change.
   bool objecting_ = false;   // That game was tapped, and the table is the wrong size for it.
-  std::vector<uint8_t> picture_;         // The picture behind the page, ready for words.
-  // Whose it is: a game's name, "" for the games' page, or welcome_art_path for the welcome.
-  std::optional<std::string> pictured_;
+  // The pictures behind the pages, ready for words, kept once made: reading one from the card
+  // or painting one takes the knob half a second (measured 2026-12-13), which a twist must not
+  // wait for twice. Each is under a game's name, "" for the games' page, or welcome_art_path
+  // for the welcome, and is empty where there is none.
+  // ponytail: at most `most_pictures` are kept and then all are dropped. Drop the least used
+  // if a card ever holds more games than that.
+  static constexpr size_t most_pictures = 12;  // A quarter of a megabyte each, of the chip's eight.
+  std::map<std::string, std::vector<uint8_t>> pictures_;
   std::string newcomer_;     // Whose name is on it.
   std::string played_;       // The game last started here, whose page shows why it stopped.
   std::string settings_link_;  // Asked for on reaching the settings page: asking ends the last.

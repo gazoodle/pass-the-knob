@@ -21,6 +21,7 @@
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_task_wdt.h"
+#include "esp_app_desc.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -108,14 +109,29 @@ class Timer {
   esp_timer_handle_t timer_ = nullptr;
 };
 
+// Adds the time it lives for to a total.
+class Stopwatch {
+ public:
+  explicit Stopwatch(int64_t &total) : total_(total) {}
+  ~Stopwatch() { total_ += esp_timer_get_time() - began_; }
+
+ private:
+  int64_t &total_;
+  const int64_t began_ = esp_timer_get_time();
+};
+
 class Knob : public engine::Board {
  public:
+  // How long the event being handled has spent reading the card and sending frames, for run().
+  int64_t reading_us = 0, sending_us = 0;
+
   void listen(engine::Events &events) override { events_ = &events; }
 
   void show(const engine::Frame &frame) override {
     static_assert(engine::screen_size == screen::size);
     const int64_t began = esp_timer_get_time();
     screen::show(frame.data());
+    sending_us += esp_timer_get_time() - began;
     // Said once at start-up, as a measure to watch, and for every frame when debugging.
     static bool said = false;
     ESP_LOG_LEVEL(said ? ESP_LOG_DEBUG : ESP_LOG_INFO, tag, "Frame sent in %lld ms", (esp_timer_get_time() - began) / 1000);
@@ -136,6 +152,7 @@ class Knob : public engine::Board {
 
   bool read(std::string_view path, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
     into.clear();
+    const Stopwatch reading(reading_us);
     const std::unique_ptr<FILE, int (*)(FILE *)> file(open(path), fclose);
     if (!file) return false;
 
@@ -183,6 +200,7 @@ class Knob : public engine::Board {
   }
 
   std::string config_link() override { return config::link(); }
+  std::string version() override { return esp_app_get_description()->version; }
 
   void factory_reset() override { config::forget_everything(); }
 
@@ -355,7 +373,17 @@ void run() {
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
   while (true) {
     Event event;
-    if (xQueueReceive(queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE) the_knob.handle(event);
+    if (xQueueReceive(queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE) {
+      // A page that is slow to appear is felt as a stutter, so each slow event is said.
+      const int64_t began = esp_timer_get_time();
+      const Kind kind = event.kind;
+      the_knob.reading_us = the_knob.sending_us = 0;
+      the_knob.handle(event);
+      const int64_t took = (esp_timer_get_time() - began) / 1000;
+      if (took > 100)
+        ESP_LOGW(tag, "Event %d took %lld ms: %lld reading the card, %lld sending the frame", static_cast<int>(kind), took,
+                 the_knob.reading_us / 1000, the_knob.sending_us / 1000);
+    }
     esp_task_wdt_reset();
   }
 }

@@ -4,9 +4,11 @@
 
 #include <atomic>
 #include <cstring>
+#include <dirent.h>
 #include <memory>
 #include <mutex>
 #include "../../engine/picture.h"
+#include "../../engine/version.h"
 #include "battery.h"
 #include "board.h"
 #include "cJSON.h"
@@ -19,6 +21,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_random.h"
+#include "esp_vfs_fat.h"
 #include "esp_wifi.h"
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -134,6 +137,20 @@ void restart_soon(void *what) {
   restart();
 }
 
+// How many packs are in the card's games folder.
+// ponytail: a pack the engine leaves out, for having no game in it, is counted all the same.
+// Ask the engine, through the board, if the About page is ever seen to be wrong.
+int games_on_card() {
+  const std::unique_ptr<DIR, int (*)(DIR *)> folder(opendir((std::string(board::card_root) + "/games").c_str()), closedir);
+  int games = 0;
+  static constexpr std::string_view ending = ".pack";
+  for (const dirent *entry = folder ? readdir(folder.get()) : nullptr; entry; entry = readdir(folder.get())) {
+    const std::string_view name = entry->d_name;
+    if (name.size() > ending.size() && name.substr(name.size() - ending.size()) == ending) ++games;
+  }
+  return games;
+}
+
 // The welcome's words as they are on the card, or nothing.
 std::string welcome_words() {
   const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen((std::string(board::card_root) + "/" + engine::welcome_words_path).c_str(), "rb"), fclose);
@@ -189,6 +206,13 @@ std::string state(std::string_view with) {
   text("version", esp_app_get_description()->version);
   text("where", wifi::where());
   text("battery", battery::report());
+  text("engine", engine::version);
+  cJSON_AddNumberToObject(json.get(), "games", games_on_card());
+  uint64_t total = 0, free = 0;
+  if (esp_vfs_fat_info(board::card_root, &total, &free) == ESP_OK) {
+    cJSON_AddNumberToObject(json.get(), "card_bytes", static_cast<double>(total));
+    cJSON_AddNumberToObject(json.get(), "card_free", static_cast<double>(free));
+  }
 #ifdef CONFIG_KNOB_DEV
   cJSON_AddTrueToObject(json.get(), "dev");
 #else

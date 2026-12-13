@@ -28,8 +28,10 @@ std::string link();
 bool forget_everything();
 
 // The settings as JSON, for the page at /config (settings.h) and for whoever came with this
-// key. Everyone is told "version", "where" the knob is, its "battery", whether it is a "dev"
-// build, and whether they are "allowed" to change anything. Someone who is allowed is also told
+// key. Everyone is told the firmware's "version" and the "engine"'s, "where" the knob is, its
+// "battery", how many "games" are on the card, the card's size and free space in bytes
+// ("card_bytes", "card_free"), whether it is a "dev" build, and whether they are "allowed" to
+// change anything. The About page shows those. Someone who is allowed is also told
 // the "key" to post with, "ssid", "has_password", "home", "brightness", "url", the update's
 // "status", and the "welcome" words with "longest_welcome".
 std::string state(std::string_view key);

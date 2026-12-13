@@ -30,7 +30,9 @@ void walk(const std::string &folder, const std::string &name, const Network &net
     board.turn(1);
   }
 
-  // The last page is the factory reset: its steps, then a try that is cancelled.
+  // The last page is the About page, and the one before it the factory reset: its steps, then
+  // a try that is cancelled.
+  board.turn(-1);
   const auto step = [&](const char *called) { save(*board.frame, folder + "/" + name + "-reset-" + called + ".bmp"); };
   board.tap(180, 180), step("1-tapped");
   board.tap(180, 180), step("2-armed");

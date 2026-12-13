@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.11.1 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.11.5 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -96,7 +96,7 @@ The knob's settings are all at `/config` (`config.cpp`): the home network, the s
 and brightness, the firmware's address, and "Forget everything", which erases every setting
 and leaves the knob as it was when new. On a knob with a home network saved the page needs the
 key that `Board::config_link()` puts in its address, and the only way to get that is to scan
-the settings code, which is the last page on the knob's screen. So nothing can be changed from
+the settings code, which is a page on the knob's screen while nobody is about. So nothing can be changed from
 this computer alone: someone holding the knob scans the code, and can then read out the eight
 characters after `k=` if a change is to be posted from here. The exception is a development
 build (`CONFIG_KNOB_DEV`, on in `sdkconfig.defaults`), which needs no key and says so on
@@ -177,7 +177,7 @@ with `esptool.py write_flash 0 <that file>`.
   has no settings screens. Why: the phone has the keyboard and the browser, and settings
   screens on the knob would be a lot of work for a worse result.
 - **The factory reset is a page on the knob, the one thing it changes by itself** (owner,
-  2026-12-12): the navigator's last page. It takes two taps, a twist left and a twist right,
+  2026-12-12): a page of the navigator's, the last but for the About page. It takes two taps, a twist left and a twist right,
   the instruction changes at each, and a wrong action cancels the whole thing. It is also on
   `/config`. Why: a knob whose Wi-Fi settings are wrong, or whose owner has no phone to hand,
   must still be able to start again, and it must not happen by accident.
@@ -280,6 +280,13 @@ with `esptool.py write_flash 0 <that file>`.
   broken skin can't shut anyone out. Both use the same data (`os/main/settings.h`). The
   phones' landing page, the games' picture and the welcome follow the same pattern. Why: a knob
   with a blank card must work and look presentable, and a card can then make it lovely.
+- **Every player's page ends with the maker's line, and the knob has an About page** (owner,
+  2026-12-13): "Made with a heart by @gazoodle, (c) 2026 GPLv3", put there by `web/table.js`
+  so every game's page has it, and never on a big screen. `/about` shows the firmware's and
+  the engine's versions (`engine/version.h`), the games on the card, the card's free space and
+  the battery, and can be skinned as the settings page can. The knob's own About page is the
+  last of its round (owner, 2026-12-13), after the factory reset and there only when they are:
+  the two versions, the number of games and the maker's line, with a red heart drawn in it.
 - **The knob's own Wi-Fi takes twelve phones** (owner, 2026-12-13), as many as the table seats.
   The chip allows 15. The web server's sockets are the tighter limit (`BACKLOG.md`).
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at

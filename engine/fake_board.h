@@ -109,6 +109,7 @@ class FakeBoard : public Board {
   uint64_t now() override { return now_; }
   void wake_at(uint64_t time) override { wake_ = time; }
   void factory_reset() override { ++resets; }
+  std::string version() override { return "1.2.3"; }
   void log(std::string_view sentence) override { logged.emplace_back(sentence); }
   uint32_t random() override { return next_random++; }
 

@@ -11,7 +11,7 @@ namespace engine {
 namespace {
 
 constexpr const char *names[] = {"the welcome",   "the Wi-Fi code", "the instruction",   "the page's code",   "the games",       "the picked game",
-                                 "a game's page", "the objection",  "the settings code", "the factory reset", "the pass-on page"};
+                                 "a game's page", "the objection",  "the settings code", "the factory reset", "the About page",  "the pass-on page"};
 
 }  // namespace
 
@@ -37,7 +37,7 @@ bool Navigator::arrange() {
   if (network_.own) pages_.insert(pages_.end(), {Page::wifi, Page::joined});
   pages_.push_back(Page::page);
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
-  if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset});
+  if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset, Page::about});
 
   // A pick takes the games' place in the round, and the games take it back.
   const Page games = picked_.empty() ? Page::directory : Page::picked;
@@ -99,9 +99,8 @@ void Navigator::play() {
   objecting_ = false;
   picked_.clear();  // Used up, whichever game is played.
   arrange();
-  // The picture is a whole screen's worth of memory, which the game may want.
-  picture_ = {};
-  pictured_.reset();
+  // Each picture is a whole screen's worth of memory, which the game may want.
+  pictures_.clear();
   console_->click(Click::tap);
   console_->log("Starting " + chosen().title + ", because its page was tapped");
   console_->play(chosen());
@@ -258,7 +257,7 @@ void Navigator::network_changed() {
 }
 
 void Navigator::games_changed() {
-  pictured_.reset();  // A pack that was replaced may have a new picture, and so may the welcome.
+  pictures_.clear();  // A pack that was replaced may have a new picture, and so may the welcome.
   welcome_ = console_->welcome_words();
   const bool kept = arrange();
   tell_phones();

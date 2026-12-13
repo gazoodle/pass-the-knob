@@ -88,8 +88,9 @@ bool join() {
   wifi_config_t config{};
   {
     const std::lock_guard<std::mutex> guard(lock);
-    std::strncpy(reinterpret_cast<char *>(config.sta.ssid), name.c_str(), sizeof config.sta.ssid);
-    std::strncpy(reinterpret_cast<char *>(config.sta.password), password.c_str(), sizeof config.sta.password);
+    // A name or password that fills its field has no terminator, which is how the radio wants it.
+    name.copy(reinterpret_cast<char *>(config.sta.ssid), sizeof config.sta.ssid);
+    password.copy(reinterpret_cast<char *>(config.sta.password), sizeof config.sta.password);
   }
   xSemaphoreTake(got_address, 0);  // Forget an address from an earlier join.
   stay = true;

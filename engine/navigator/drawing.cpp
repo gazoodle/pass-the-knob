@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include "../picture.h"
+#include "../version.h"
 
 namespace engine {
 namespace {
@@ -83,19 +84,38 @@ std::string Navigator::at_the_table(int seats, const char *nobody) {
   return seats == 0 ? nobody : std::to_string(seats) + (seats == 1 ? " is at the table" : " are at the table");
 }
 
+namespace {
+
+// A heart 17 pixels across, with its top at `top`: two discs, and a triangle below them.
+void heart(Canvas &canvas, int centre, int top, Colour colour) {
+  constexpr int radius = 4, height = 16;
+  canvas.disc({centre - radius, top + radius}, radius, colour);
+  canvas.disc({centre + radius, top + radius}, radius, colour);
+  for (int y = top + radius; y <= top + height; ++y) {
+    const int half = 2 * radius * (top + height - y) / (height - radius);
+    canvas.rect(centre - half, y, 2 * half + 1, 1, colour);
+  }
+}
+
+}  // namespace
+
 // Draws the picture behind a game's page, behind the games' page for the name "", or behind
 // the welcome for welcome_art_path. It is read and made ready once, and kept while the page is
 // the one showing. Only the welcome may have none: it has the knob's own look instead.
 bool Navigator::backdrop(Canvas &canvas, const std::string &of) {
-  if (pictured_ != of) {
+  auto kept = pictures_.find(of);
+  if (kept == pictures_.end()) {
+    if (pictures_.size() >= most_pictures) pictures_.clear();
+    kept = pictures_.emplace(of, std::vector<uint8_t>()).first;
+    std::vector<uint8_t> &picture = kept->second;
+
     const bool welcome = of == welcome_art_path;
-    const bool found = welcome ? console_->welcome_picture(picture_) : console_->picture(of, picture_);
-    if (!found && !welcome) placeholder(of.empty() ? "the games" : of, picture_);
-    if (!picture_.empty()) behind_words(picture_, background);
-    pictured_ = of;
+    const bool found = welcome ? console_->welcome_picture(picture) : console_->picture(of, picture);
+    if (!found && !welcome) placeholder(of.empty() ? "the games" : of, picture);
+    if (!picture.empty()) behind_words(picture, background);
   }
-  if (picture_.empty()) return false;
-  canvas.pixels(0, 0, screen_size, screen_size, picture_.data());
+  if (kept->second.empty()) return false;
+  canvas.pixels(0, 0, screen_size, screen_size, kept->second.data());
   return true;
 }
 
@@ -216,6 +236,20 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(title_font, reset_ == Reset::done ? "Forgetting" : "Factory reset", middle, 118, begun ? accent : white);
       canvas.text(body_font, cancelled_ ? "Cancelled" : "Forgets everything\nthe knob has saved", middle, cancelled_ ? 182 : 166, white);
       canvas.text(body_font, next[static_cast<int>(reset_)], middle, 250, accent);
+      break;
+    }
+    case Page::about: {
+      const size_t games = console_->games().size();
+      canvas.text(title_font, "Pass the Knob", middle, 112, white);
+      canvas.text(body_font, "Knob OS " + console_->os_version() + "\nEngine " + version, middle, 162, white);
+      canvas.text(small_font, games == 1 ? "1 game on the card" : std::to_string(games) + " games on the card", middle, 232, soft);
+      // "Made with [a heart] by @gazoodle": the font has no heart, so one is drawn in the gap.
+      const std::string before = "Made with", after = "by @gazoodle";
+      const int gap = 30, left = middle - (Canvas::width(small_font, before) + gap + Canvas::width(small_font, after)) / 2;
+      canvas.text(small_font, before, left + Canvas::width(small_font, before) / 2, 272, accent);
+      heart(canvas, left + Canvas::width(small_font, before) + gap / 2, 257, rgb(226, 48, 62));
+      canvas.text(small_font, after, left + Canvas::width(small_font, before) + gap + Canvas::width(small_font, after) / 2, 272, accent);
+      canvas.text(small_font, "(c) 2026 GPLv3", middle, 296, accent);
       break;
     }
   }

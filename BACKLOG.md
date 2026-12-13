@@ -59,9 +59,23 @@ The games level, recorded on 2026-12-13.
 - **A game with no page of its own strands the phones.** The knob then serves its built-in
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
-- **A picture is read from the card each time its page is reached**, 259 KB, and nobody has
-  timed that on the knob. If a twist through the games drags, draw the words first or keep
-  more than one picture.
+- **The first visit to a page with a picture takes half a second**, measured on the knob on
+  2026-12-13 for the games' page with the placeholder painted. The navigator now keeps each
+  picture once made (`pictures_`), so only the first visit pays. If that still drags, draw
+  the words first. Not yet timed: a picture read from a pack, and the cache on 0.11.3.
+- **Turning the dial feels disconnected from its clicks** (owner, 2026-12-13, on 0.11.4):
+  better than it was, but the pages don't seem tied to the detents, and the owner is not sure
+  why. Measured on 0.11.4: of 320 pages shown, three took over 100 ms (184 to 211 ms, thought
+  to be first visits to a picture), and a frame sends in 23 ms. Not looked at: how long a
+  page takes under 100 ms, whether a fast spin shows one page for each detent or drops some,
+  when the haptic tick plays against the page appearing, and whether the page should move
+  with the dial. Measure before changing anything.
+- **`tools/push` says the knob has taken a file once it has been served**, even when the
+  knob's fetch then failed, as on 2026-12-13 when the home network dropped the knob part-way.
+  Have it read the knob's log for "is in place", the new version, or "Not updated".
+- **The settings code takes 111 ms to appear** (measured 2026-12-13), against under 100 ms for
+  the page's code. The firmware logs any event over 100 ms with its time reading the card and
+  sending the frame (`os/main/board.cpp`); read that before changing anything.
 - **No game or page has a painting yet.** The games' page and both games show the engine's
   placeholder. A painting goes in as `web/art.png`, `games/yule/art.png` and
   `games/tictactoe/art.png`.
@@ -98,3 +112,13 @@ The big screen, recorded on 2026-12-13.
   this is for a table with no big screen.
 - **No settings skin exists.** The firmware serves one from `web/config/` in the console's pack
   if it is there, and nothing has been written for it or tried on the knob.
+
+The About page, recorded on 2026-12-13.
+
+- **The About page says whether an update is available** (owner). It needs somewhere to look:
+  the releases of the console's public repository, which doesn't exist yet. Build it with
+  the release address (above), and check when the page is opened, not on a timer.
+- **The maker's line links to the maker's GitHub home** (`web/table.js`, `os/main/about.html`,
+  `os/main/settings.html`). Point it at the console's repository once that is public.
+- **The knob's built-in landing page is still plain** (`own_page()` in `os/main/phones.cpp`),
+  the one a blank card gets. It should look like the settings and About pages.

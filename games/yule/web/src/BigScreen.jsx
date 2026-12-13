@@ -22,11 +22,13 @@ function View({ game, question, scores }) {
   switch (game.phase) {
     case 'lobby':
       return (
-        <>
+        <div className="lobby">
           <Tree names={game.table} />
-          <Meter value={game.count} max={12} label="AT THE TABLE" />
-          <p className="quiet">{game.count < 3 ? 'It takes three to play. Pass the knob on.' : 'Waiting for the quizmaster to pick a question.'}</p>
-        </>
+          <div>
+            <Meter value={game.count} max={12} label="AT THE TABLE" />
+            <p className="quiet">{game.count < 3 ? 'It takes three to play. Pass the knob on.' : 'Waiting for the quizmaster to pick a question.'}</p>
+          </div>
+        </div>
       );
     case 'briefing':
       return (

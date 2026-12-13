@@ -7,7 +7,7 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob runs Knob OS 0.11.1, a development build, on the owner's home network, with
+The knob runs Knob OS 0.11.5, a development build, on the owner's home network, with
 `console.pack`, `games/tictactoe.pack` and `games/yule.pack` on its card. 0.10.0 went on over
 USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
 a code.
@@ -30,6 +30,10 @@ minute, which the emptying depends on. Those packs and 0.11.1 went onto the knob
 data at `/config/state`, a skin for it from the console's pack, twelve phones on the knob's own
 Wi-Fi, and no warning for a welcome that isn't there. Its page was looked at once in a real
 browser with settings showing; the locked view and the buttons were run under Node only.
+0.11.2 and its packs went onto the knob on 2026-12-13: an About page
+at `/about`, the maker's line at the foot of every player's page, and Yule's big-screen lobby
+fitted to one screen. These were looked at in a real browser, the Chromium that Playwright
+keeps in `~/Library/Caches/ms-playwright`, against `tools/sim` and a stand-in for the knob.
 Host tests, `tools/screens` and the pick through
 `tools/sim` with two scripted phones all pass; the settings page's new script was run under
 Node only, never in a browser.
@@ -40,9 +44,26 @@ Node only, never in a browser.
   `size_t` that subtracts is the thing to look for when the knob disagrees with the tests.
 - No painting exists yet. Every picture on show is the engine's placeholder.
 
+0.11.3 followed the same day, uncommitted like 0.11.2. The owner had found the menu stuttery,
+and 0.11.2's log of slow events showed why: 500 ms to reach the games' page whenever the
+welcome had been shown since, because one picture was kept and the welcome displaced it.
+0.11.3 keeps every picture once made, splits a slow event's time into card and frame in the
+log, and adds an About page as the last of the knob's round (`Board::version()` is new in the
+contract). On 0.11.3 the games' page took 495 ms once and under 100 ms after, but every page
+still took 70 to 110 ms, 46 of it sending the frame, and the owner still found it laggy.
+0.11.4 runs the chip at 240 MHz and compiles for speed (`os/sdkconfig.defaults`); both had
+been ESP-IDF's defaults, 160 MHz and `-Og`. A frame now sends in 23 ms. Page times on 0.11.4
+are not measured: nobody has twisted it yet. `-O2` objected to two `strncpy` calls in
+`os/main/wifi.cpp`, now `std::string::copy`, and the knob joined the home network with them.
+The first push of 0.11.4 failed when the home network dropped the knob part-way; the knob
+said so and kept 0.11.3, and the second push worked. The owner found 0.11.4 better but still
+not tied to the dial's clicks, and put that in `BACKLOG.md` to move on.
+0.11.5 and rebuilt packs went on the same day: a red heart drawn in the maker's line on the
+knob's About page, and the line reworded to "Made with [heart] by @gazoodle" everywhere.
+
 ## The knob trial, which is next
 
-0.11.1 and the new `console.pack` and `yule.pack` are on the knob.
+0.11.5 and the new `console.pack`, `yule.pack` and `tictactoe.pack` are on the knob.
 
 1. Twist to the games, tap, and play tic-tac-toe: it needs no phones, so it tries WAMR and
    the touch screen with nothing else in the way. Hold to leave it, and hold to go back up.

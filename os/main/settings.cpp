@@ -15,6 +15,8 @@ namespace {
 // The firmware's own page, built in from settings.html (CMakeLists.txt). It ends with a zero.
 extern const char own_start[] asm("_binary_settings_html_start");
 extern const char own_end[] asm("_binary_settings_html_end");
+extern const char about_start[] asm("_binary_about_html_start");
+extern const char about_end[] asm("_binary_about_html_end");
 
 constexpr char skin_pack[] = "console.pack";
 
@@ -47,17 +49,22 @@ bool receive(httpd_req_t *req, size_t longest, std::string &body) {
   return true;
 }
 
-esp_err_t page(httpd_req_t *req) {
+// Sends a page: its skin from the console's pack if there is one and the address doesn't say
+// ?plain, and otherwise the firmware's own, which ends with a zero that isn't sent.
+esp_err_t skinned(httpd_req_t *req, const char *skin, const char *start, const char *end) {
   char query[64] = "";
   httpd_req_get_url_query_str(req, query, sizeof query);
   const bool plain = std::strcmp(query, "plain") == 0 || std::strncmp(query, "plain&", 6) == 0 || std::strstr(query, "&plain") != nullptr;
 
   esp_err_t sent;
-  if (!plain && phones::send_page(req, skin_pack, "/config/index.html", sent)) return sent;
+  if (!plain && phones::send_page(req, skin_pack, skin, sent)) return sent;
   httpd_resp_set_hdr(req, "Connection", "close");
   httpd_resp_set_type(req, "text/html");
-  return httpd_resp_send(req, own_start, own_end - own_start - 1);
+  return httpd_resp_send(req, start, end - start - 1);
 }
+
+esp_err_t page(httpd_req_t *req) { return skinned(req, "/config/index.html", own_start, own_end); }
+esp_err_t about(httpd_req_t *req) { return skinned(req, "/about/index.html", about_start, about_end); }
 
 esp_err_t state(httpd_req_t *req) {
   const std::string json = config::state(key_of(req));
@@ -100,7 +107,7 @@ void serve(httpd_handle_t server) {
     httpd_method_t method;
     esp_err_t (*handler)(httpd_req_t *);
   } addresses[] = {{"/config", HTTP_GET, page},      {"/config/state", HTTP_GET, state}, {"/config/*", HTTP_GET, skin_file},
-                   {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}};
+                   {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}, {"/about", HTTP_GET, about}};
   for (const auto &address : addresses) {
     httpd_uri_t uri{};
     uri.uri = address.uri;

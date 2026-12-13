@@ -39,7 +39,8 @@ same if asked again. A game with no `art` is given a picture the engine paints f
 
 `console.pack` has `web/`, and may have an `art` for the knob's page that opens the games. It
 may also have a skin for the settings page in `web/config/`, with `index.html` at its top,
-which the knob serves at `/config` in place of the firmware's own. A skin names its other
+which the knob serves at `/config` in place of the firmware's own, and one for the About page
+as `web/about/index.html`, served at `/about`. A skin names its other
 files from the root, as `/config/<file>`, and gets and changes the settings as
 `os/main/settings.h` says. A
 pack in `games/` with no `title` or no `game.wasm` is not
