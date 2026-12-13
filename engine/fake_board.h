@@ -20,10 +20,13 @@ class FakeBoard : public Board {
   std::unique_ptr<Frame> frame = std::make_unique<Frame>();  // The last of them.
   std::vector<Click> clicks;
   std::map<int, std::vector<std::string>> sent;  // By phone, for the phones still connected.
+  std::vector<std::string> logged;
+  int resets = 0;                                // Factory resets asked for.
 
   // What the test supplies.
   std::map<std::string, std::vector<uint8_t>, std::less<>> files;
   uint32_t next_random = 1;  // random() counts up from here, so a test can know what comes.
+  Network net{true, "Fake Knob", "http://knob.test", 0, false};  // Change it with change().
 
   // The people. Each returns after the engine has dealt with it.
   void turn(int detents) { events().turned(detents); }
@@ -44,6 +47,11 @@ class FakeBoard : public Board {
     assert(erased == 1);
     (void)erased;
     events().gone(phone);
+  }
+  // A phone joins the Wi-Fi, the home network is found, or whatever else the test makes of it.
+  void change(const Network &network) {
+    net = network;
+    events().network_changed();
   }
   // Time passes, and each wake that comes due is delivered at its own time, in order.
   void advance(uint64_t ms) {
@@ -70,6 +78,10 @@ class FakeBoard : public Board {
     return true;
   }
   void drop(int phone) override { sent.erase(phone); }
+  Network network() override { return net; }
+  std::string config_link() override {
+    return net.address + "/config?k=" + std::to_string(++keys_);
+  }
   bool read(std::string_view path, std::vector<uint8_t> &into) override {
     const auto found = files.find(path);
     into = found == files.end() ? std::vector<uint8_t>{} : found->second;
@@ -77,6 +89,8 @@ class FakeBoard : public Board {
   }
   uint64_t now() override { return now_; }
   void wake_at(uint64_t time) override { wake_ = time; }
+  void factory_reset() override { ++resets; }
+  void log(std::string_view sentence) override { logged.emplace_back(sentence); }
   uint32_t random() override { return next_random++; }
 
  private:
@@ -87,6 +101,7 @@ class FakeBoard : public Board {
 
   Events *events_ = nullptr;
   int next_phone_ = 1;
+  int keys_ = 0;
   uint64_t now_ = 0, wake_ = never;
 };
 

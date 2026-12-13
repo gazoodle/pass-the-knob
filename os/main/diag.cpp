@@ -6,6 +6,10 @@
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
+#include <memory>
+#include <string_view>
+#include "battery.h"
+#include "board.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -17,9 +21,12 @@ namespace diag {
 namespace {
 
 const char *const tag = "diag";
+constexpr char saved_path[] = "/sd/last-run.log";
+static_assert(std::string_view(saved_path).substr(0, 3) == board::card_root);
 
-// ponytail: the log is kept in memory, so it is lost at a restart, and a crash's last lines go
-// with it. The reason for the restart is said at start-up. Keep it on the card if that isn't enough.
+// ponytail: the log is kept in memory and saved to the card only when the knob restarts itself
+// (save()). A crash's last lines are still lost, though the reason for the restart is said at
+// start-up. Write the log to the card as it goes if that isn't enough.
 constexpr size_t kept_bytes = 32 * 1024;
 char *kept = nullptr;
 size_t next = 0;       // Where the next byte goes.
@@ -74,16 +81,19 @@ void start() {
                 static_cast<int>(esp_reset_reason()));
 }
 
-std::string report() {
-  char state[256];
+namespace {
+
+// This run's state and log.
+std::string this_run() {
+  char state[384];
   const int64_t up = esp_timer_get_time() / 1000000;
   snprintf(state, sizeof state,
            "Knob OS %s\nUp for %lld min %lld s, started because %s\n"
-           "Internal memory free: %u bytes now, %u at its lowest\nOther memory free: %u bytes\n\n",
+           "Internal memory free: %u bytes now, %u at its lowest\nOther memory free: %u bytes\n%s\n\n",
            esp_app_get_description()->version, up / 60, up % 60, reason(),
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
            static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
-           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
+           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)), battery::report().c_str());
   std::string text(state);
   if (kept == nullptr) return text;
 
@@ -97,6 +107,26 @@ std::string report() {
   taskEXIT_CRITICAL(&lock);
   text.resize(start + old + next);
   return text;
+}
+
+}  // namespace
+
+std::string report() {
+  std::string text = this_run();
+
+  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(saved_path, "rb"), fclose);
+  if (!file) return text;
+  text += "\n\n======== Saved before the last restart the knob made itself ========\n\n";
+  char chunk[1024];
+  for (size_t got; (got = fread(chunk, 1, sizeof chunk, file.get())) > 0;) text.append(chunk, got);
+  return text;
+}
+
+void save() {
+  const std::string text = this_run();
+  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(saved_path, "wb"), fclose);
+  if (!file || fwrite(text.data(), 1, text.size(), file.get()) != text.size())
+    ESP_LOGE(tag, "Couldn't save the log to %s: the next start won't have it", saved_path);
 }
 
 }  // namespace diag

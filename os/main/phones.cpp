@@ -14,7 +14,7 @@
 #include "diag.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
-#include "update.h"
+#include "config.h"
 #include "wifi.h"
 
 namespace phones {
@@ -41,21 +41,24 @@ int phone_on(int socket) {
   return 0;
 }
 
-// A phone's WebSocket: once when it opens, then once for each frame.
+// A phone's WebSocket has opened. The server calls this, not socket_handler, when it has
+// answered the handshake, and only because CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT is set:
+// without that it tells nobody, which is how phones went unnoticed until 2026-12-12.
+esp_err_t socket_opened(httpd_req_t *req) {
+  int phone;
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    phone = next_phone++;
+    sockets[phone] = httpd_req_to_sockfd(req);
+  }
+  ESP_LOGI(tag, "Phone %d connected", phone);
+  board::phone_joined(phone);
+  return ESP_OK;
+}
+
+// Each frame a phone sends.
 esp_err_t socket_handler(httpd_req_t *req) {
   const int socket = httpd_req_to_sockfd(req);
-
-  if (req->method == HTTP_GET) {
-    int phone;
-    {
-      const std::lock_guard<std::mutex> guard(lock);
-      phone = next_phone++;
-      sockets[phone] = socket;
-    }
-    ESP_LOGI(tag, "Phone %d connected", phone);
-    board::phone_joined(phone);
-    return ESP_OK;
-  }
 
   httpd_ws_frame_t frame{};
   esp_err_t err = httpd_ws_recv_frame(req, &frame, 0);  // Only its length and kind.
@@ -97,16 +100,23 @@ void closed(httpd_handle_t, int socket) {
   close(socket);
 }
 
-// Shown when the card has no page: it says so, and lets the connection be tried by hand.
-constexpr char no_pages[] =
-    "<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'><title>Pass the Knob</title></head>"
-    "<body style='font-family:sans-serif;overflow-wrap:anywhere'><h1>Pass the Knob</h1>"
-    "<p>There is no page on the knob's card (web/index.html), so this is the knob's own test page.</p>"
-    "<p><input id=text placeholder='Say something'> <button id=send>Send</button></p><p><a href=/log>The knob's log</a> &middot; <a href=/update>Update the knob</a></p><pre id=log></pre>"
-    "<script>const say=t=>log.textContent=t+'\\n'+log.textContent;"
-    "const ws=new WebSocket('ws://'+location.host+'/ws');"
-    "ws.onopen=()=>say('Connected');ws.onclose=()=>say('Connection closed');ws.onmessage=e=>say('Knob: '+e.data);"
-    "send.onclick=()=>{ws.send(text.value);text.value=''}</script></body></html>";
+// The knob's own page, shown when the card has none. It holds a phone's connection open, so it
+// can say whether the knob is still there.
+std::string own_page() {
+  return std::string(
+             "<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'><title>Pass the Knob</title></head>"
+             "<body style='font-family:sans-serif;overflow-wrap:anywhere'><h1>Pass the Knob</h1>"
+             "<p id=state>Connecting to the knob...</p><p>There are no games on the knob's card yet.</p>") +
+         (wifi::network().empty()
+              ? "<p>The knob plays as it is. In <a href=/config>its settings</a> it can be given your home Wi-Fi, which "
+                "it needs only to fetch its updates.</p>"
+              : "<p>To change the knob's settings, twist the knob to its last page and scan the settings code there.</p>") +
+         "<p><a href=/log>The knob's log</a></p>"
+         "<script>const ws=new WebSocket('ws://'+location.host+'/ws');"
+         "ws.onopen=()=>state.textContent='Connected to the knob.';"
+         "ws.onclose=()=>state.textContent='The connection to the knob has closed. Load this page again to reconnect.'"
+         "</script></body></html>";
+}
 
 const char *type_of(const std::string &path) {
   static constexpr struct {
@@ -142,8 +152,9 @@ esp_err_t file_handler(httpd_req_t *req) {
       ESP_LOGW(tag, "No %s on the card", full.c_str());
       return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not on the card");
     }
+    const std::string page = own_page();
     httpd_resp_set_type(req, "text/html");
-    return httpd_resp_sendstr(req, no_pages);
+    return httpd_resp_send(req, page.data(), page.size());
   }
 
   httpd_resp_set_type(req, type_of(path));
@@ -164,14 +175,18 @@ esp_err_t log_handler(httpd_req_t *req) {
   return httpd_resp_send(req, report.data(), report.size());
 }
 
-esp_err_t update_page(httpd_req_t *req) {
-  const std::string page = update::page();
+esp_err_t config_page(httpd_req_t *req) {
+  // The key, if the address has one: /config?k=...
+  char query[64] = "", key[32] = "";
+  if (httpd_req_get_url_query_str(req, query, sizeof query) == ESP_OK) httpd_query_key_value(query, "k", key, sizeof key);
+
+  const std::string page = config::page(key);
   httpd_resp_set_hdr(req, "Connection", "close");
   httpd_resp_set_type(req, "text/html");
   return httpd_resp_send(req, page.data(), page.size());
 }
 
-esp_err_t update_post(httpd_req_t *req) {
+esp_err_t config_post(httpd_req_t *req) {
   constexpr size_t longest = 1024;
   if (req->content_len > longest) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Too long");
   std::string body(req->content_len, '\0');
@@ -183,7 +198,7 @@ esp_err_t update_post(httpd_req_t *req) {
   }
 
   bool accepted;
-  const std::string answer = update::post(body, accepted);
+  const std::string answer = config::post(body, accepted);
   httpd_resp_set_hdr(req, "Connection", "close");
   httpd_resp_set_type(req, "text/plain");
   if (!accepted) httpd_resp_set_status(req, "409 Conflict");
@@ -203,6 +218,7 @@ void start_server() {
   socket.method = HTTP_GET;
   socket.handler = socket_handler;
   socket.is_websocket = true;
+  socket.ws_post_handshake_cb = socket_opened;
   ESP_ERROR_CHECK(httpd_register_uri_handler(server, &socket));
 
   httpd_uri_t log{};
@@ -211,17 +227,17 @@ void start_server() {
   log.handler = log_handler;
   ESP_ERROR_CHECK(httpd_register_uri_handler(server, &log));
 
-  httpd_uri_t update_get{};
-  update_get.uri = "/update";
-  update_get.method = HTTP_GET;
-  update_get.handler = update_page;
-  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &update_get));
+  httpd_uri_t config_get{};
+  config_get.uri = "/config";
+  config_get.method = HTTP_GET;
+  config_get.handler = config_page;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &config_get));
 
-  httpd_uri_t update_send{};
-  update_send.uri = "/update";
-  update_send.method = HTTP_POST;
-  update_send.handler = update_post;
-  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &update_send));
+  httpd_uri_t config_send{};
+  config_send.uri = "/config";
+  config_send.method = HTTP_POST;
+  config_send.handler = config_post;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &config_send));
 
   httpd_uri_t files{};
   files.uri = "/*";

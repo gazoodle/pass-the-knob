@@ -1,10 +1,13 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Knob OS: everything that touches the chip. It starts the board and hands it to whatever
-// listens to it. Until the engine exists that is the bench (bench.cpp), a test screen.
-#include "bench.h"
+// Knob OS: everything that touches the chip. It starts the board and hands it to the engine,
+// which runs the navigator: the welcome, and the codes that bring a phone to the knob.
+#include "../../engine/engine.h"
+#include "../../engine/navigator.h"
+#include "battery.h"
 #include "board.h"
+#include "config.h"
 #include "diag.h"
 #include "driver/i2c_master.h"
 #include "driver/sdmmc_host.h"
@@ -13,7 +16,6 @@
 #include "esp_vfs_fat.h"
 #include "nvs_flash.h"
 #include "pins.h"
-#include "update.h"
 
 namespace {
 
@@ -76,8 +78,15 @@ extern "C" void app_main() {
   ESP_LOGI(tag, "Knob OS %s", esp_app_get_description()->version);
   start_settings();
   start_sd();
+  battery::start();
   engine::Board &knob = board::start(start_i2c());
-  update::start();  // Everything an update needs is up, so this firmware is kept.
-  bench::start(knob);
+
+  // These last as long as the firmware.
+  static engine::Navigator navigator;
+  static engine::Engine console(knob, navigator);
+
+  // The first screen is drawn and everything an update needs is up, so this firmware is kept.
+  // One that fails before here is rolled back at the next start.
+  config::start();
   board::run();
 }

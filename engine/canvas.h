@@ -1,0 +1,44 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The engine's drawing. A Canvas draws into a Frame, which the board only shows, so a host
+// test sees exactly the pixels the knob will. Anything that falls outside the frame is left
+// out and is not an error.
+#pragma once
+#include <string_view>
+#include "board.h"
+#include "font.h"
+
+namespace engine {
+
+using Colour = uint16_t;  // RGB565, as in a Frame.
+constexpr Colour rgb(int red, int green, int blue) {
+  return static_cast<Colour>(((red & 0xF8) << 8) | ((green & 0xFC) << 3) | (blue >> 3));
+}
+inline constexpr Colour black = rgb(0, 0, 0), white = rgb(255, 255, 255);
+
+class Canvas {
+ public:
+  explicit Canvas(Frame &frame) : frame_(frame) {}
+
+  void fill(Colour colour) { frame_.fill(colour); }
+  void rect(int left, int top, int width, int height, Colour colour);
+  void disc(Point centre, int radius, Colour colour);
+
+  // How wide one line of text is.
+  static int width(const Font &font, std::string_view line);
+  // Text, split into lines at '\n'. Each line is centred on the column `centre`, and the first
+  // line's baseline is the row `baseline`. A character the font doesn't have is drawn as '?'.
+  void text(const Font &font, std::string_view text, int centre, int baseline, Colour colour);
+
+  // A QR code for `text`, black on a white square `side` pixels across, centred on `centre`.
+  // False, with nothing drawn, if the text needs a code too fine to scan at that size.
+  bool qr(std::string_view text, Point centre, int side);
+
+ private:
+  void blend(int x, int y, Colour colour, int coverage);
+
+  Frame &frame_;
+};
+
+}  // namespace engine

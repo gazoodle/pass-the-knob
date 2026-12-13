@@ -15,6 +15,16 @@ namespace wifi {
 // its own access point for this run, and says so, so that it can always be reached.
 void start();
 
+// Calls `changed`, from the Wi-Fi's own task, whenever something below changes: a phone joins
+// or leaves the knob's Wi-Fi, the home network is found or lost, or one is saved where there
+// was none. Set it before start().
+void on_change(void (*changed)());
+
+bool own();               // The knob is its own Wi-Fi now, whatever its setting says.
+std::string own_name();   // The name of the knob's own Wi-Fi.
+std::string address();    // Where the knob's pages are, such as "http://192.168.4.1".
+int phones_joined();      // Phones on the knob's own Wi-Fi now.
+
 // Where the knob is and how to reach it, in a sentence.
 std::string where();
 bool home();              // The saved mode, which is the running one unless joining failed.

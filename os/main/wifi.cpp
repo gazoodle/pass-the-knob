@@ -18,7 +18,7 @@ namespace wifi {
 namespace {
 
 const char *const tag = "wifi";
-constexpr char own_name[] = "Pass the Knob";
+constexpr char own_name_text[] = "Pass the Knob";
 constexpr char host_name[] = "pass-the-knob";
 // The chip's limit for an access point.
 constexpr int most_phones = 10;
@@ -27,10 +27,12 @@ constexpr char settings_namespace[] = "wifi";
 
 // The settings and the address are read by the server's task and written by others.
 std::mutex lock;
-std::string name, password, address;
+std::string name, password, address_text;
 bool want_home = false;
 std::string trouble;  // Why the knob isn't where its setting says, if it isn't.
 
+void (*changed)() = nullptr;
+std::atomic<int> phones{0};       // On the knob's own Wi-Fi.
 std::atomic<bool> joined{false};  // The home network has given the knob an address.
 std::atomic<bool> stay{false};    // Rejoin if the home network lets go.
 SemaphoreHandle_t got_address = nullptr;
@@ -42,17 +44,23 @@ void on_event(void *, esp_event_base_t base, int32_t id, void *data) {
     esp_ip4addr_ntoa(&event->ip_info.ip, text, sizeof text);
     {
       const std::lock_guard<std::mutex> guard(lock);
-      address = text;
+      address_text = text;
     }
     joined = true;
     ESP_LOGI(tag, "On the home network at %s", text);
     xSemaphoreGive(got_address);
+    if (changed) changed();
+  } else if (base == WIFI_EVENT && (id == WIFI_EVENT_AP_STACONNECTED || id == WIFI_EVENT_AP_STADISCONNECTED)) {
+    phones += id == WIFI_EVENT_AP_STACONNECTED ? 1 : -1;
+    ESP_LOGI(tag, "A phone %s the knob's Wi-Fi: %d on it", id == WIFI_EVENT_AP_STACONNECTED ? "joined" : "left", phones.load());
+    if (changed) changed();
   } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
     const auto *event = static_cast<wifi_event_sta_disconnected_t *>(data);
     joined = false;
     ESP_LOGW(tag, "The home network let go, or wouldn't have us (reason %d)%s", event->reason,
              stay ? ": trying again" : "");
     if (stay) esp_wifi_connect();
+    if (changed) changed();
   }
 }
 
@@ -67,8 +75,8 @@ std::string load(nvs_handle_t settings, const char *key) {
 
 void set_access_point() {
   wifi_config_t config{};
-  std::strncpy(reinterpret_cast<char *>(config.ap.ssid), own_name, sizeof config.ap.ssid);
-  config.ap.ssid_len = std::strlen(own_name);
+  std::strncpy(reinterpret_cast<char *>(config.ap.ssid), own_name_text, sizeof config.ap.ssid);
+  config.ap.ssid_len = std::strlen(own_name_text);
   config.ap.authmode = WIFI_AUTH_OPEN;
   config.ap.max_connection = most_phones;
   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &config));
@@ -124,6 +132,8 @@ void start() {
   ESP_ERROR_CHECK(esp_wifi_init(&init));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, nullptr, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, on_event, nullptr, nullptr));
+  ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STACONNECTED, on_event, nullptr, nullptr));
+  ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STADISCONNECTED, on_event, nullptr, nullptr));
 
   bool at_home = false;
   if (want_home && !name.empty()) {
@@ -140,20 +150,34 @@ void start() {
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
     set_access_point();
     ESP_ERROR_CHECK(esp_wifi_start());
-    ESP_LOGI(tag, "Access point \"%s\" is up", own_name);
+    ESP_LOGI(tag, "Access point \"%s\" is up", own_name_text);
   }
   ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
   announce();
 }
 
+void on_change(void (*fn)()) { changed = fn; }
+
+bool own() { return !(stay && home()); }
+
+std::string own_name() { return own_name_text; }
+
+std::string address() {
+  if (own()) return "http://192.168.4.1";
+  const std::lock_guard<std::mutex> guard(lock);
+  return "http://" + address_text;
+}
+
+int phones_joined() { return phones; }
+
 std::string where() {
   const std::lock_guard<std::mutex> guard(lock);
   if (stay && want_home) {
-    return joined ? "The knob is on the home network \"" + name + "\" at http://" + address + "/ and http://" +
+    return joined ? "The knob is on the home network \"" + name + "\" at http://" + address_text + "/ and http://" +
                         host_name + ".local/."
                   : "The knob has lost the home network \"" + name + "\" and is trying to rejoin it.";
   }
-  return std::string("The knob is its own Wi-Fi, \"") + own_name + "\", at http://192.168.4.1/." +
+  return std::string("The knob is its own Wi-Fi, \"") + own_name_text + "\", at http://192.168.4.1/." +
          (trouble.empty() ? "" : " " + trouble);
 }
 
@@ -173,20 +197,29 @@ bool has_password() {
 }
 
 bool remember(const std::string &new_name, const std::string *new_password) {
-  const std::lock_guard<std::mutex> guard(lock);
-  name = new_name;
-  if (new_password != nullptr) password = *new_password;
-  if (name.empty()) password.clear();
+  bool had_none, has_none;
+  esp_err_t err;
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    had_none = name.empty();
+    name = new_name;
+    if (new_password != nullptr) password = *new_password;
+    if (name.empty()) password.clear();
+    has_none = name.empty();
 
-  nvs_handle_t settings;
-  esp_err_t err = nvs_open(settings_namespace, NVS_READWRITE, &settings);
-  if (err == ESP_OK) {
-    err = nvs_set_str(settings, "name", name.c_str());
-    if (err == ESP_OK) err = nvs_set_str(settings, "password", password.c_str());
-    if (err == ESP_OK) err = nvs_commit(settings);
-    nvs_close(settings);
+    nvs_handle_t settings;
+    err = nvs_open(settings_namespace, NVS_READWRITE, &settings);
+    if (err == ESP_OK) {
+      err = nvs_set_str(settings, "name", name.c_str());
+      if (err == ESP_OK) err = nvs_set_str(settings, "password", password.c_str());
+      if (err == ESP_OK) err = nvs_commit(settings);
+      nvs_close(settings);
+    }
   }
   if (err != ESP_OK) ESP_LOGE(tag, "Couldn't save the home network: %s", esp_err_to_name(err));
+
+  // Whether there is a home network decides which pages the screen offers, so it has to hear.
+  if (had_none != has_none && changed) changed();
   return err == ESP_OK;
 }
 

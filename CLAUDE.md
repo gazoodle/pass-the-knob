@@ -17,21 +17,26 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.5.0. It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.8.0. It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
-  `/ws` and pages served from the card's `web/` folder. Every event reaches its listener on one
-  task (`board.cpp`). Until the engine exists the listener is `bench.cpp`, a test screen whose
-  header says what to try. Away from a computer, http://192.168.4.1/log shows the knob's state
-  and the last 32 KB of its log (`diag.cpp`). The screen turns by quarter turns, with touch following it. It
-  updates itself by fetching a firmware (`update.cpp`, below). Not built: a settings screen.
-- `engine/`: only the contract between the engine and a board so far. `board.h` is the
-  interface, `fake_board.h` the board for host tests, and `board_test.cpp` states the contract.
+  `/ws` and pages served from the card's `web/` folder, or its own page if the card has none.
+  Every event reaches the engine on one task (`board.cpp`), which restarts the knob if the engine
+  hangs for 10 seconds and dims the screen after 2 minutes with nothing happening. `/log` shows
+  the knob's state, its battery, the last 32 KB of its log, and the log saved before the last
+  restart the knob made itself (`diag.cpp`). The screen turns by quarter turns, with touch
+  following it. It is configured, updated and reset from `/config` (below).
+- `engine/`: portable C++, tested on this computer. `board.h` is the contract with a board,
+  `fake_board.h` the board for host tests, and `board_test.cpp` states the contract.
   `gestures.h` turns a finger's movements into taps, double taps, holds, hold-drags, swipes
-  and the movements of a drag as it goes,
-  for a board to use.
-  There is no table, drawing or WebAssembly host yet.
+  and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
+  (`font.h`: Roboto, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
+  (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
+  game, `engine.h` runs one game on a board, and `navigator.h` is the first game: the welcome,
+  the codes that bring a phone to the knob's Wi-Fi, page and settings, and the factory reset.
+  There is no table, menu of games or WebAssembly host yet, and the engine does not pass
+  touches, phones or timers on to a game.
 - `os/esp32/`: the second chip's firmware, version 0.1.0. It only takes a new firmware over its
   own Wi-Fi (below).
 
@@ -48,14 +53,13 @@ are the masters. Its board knowledge is now in `os/`, except the access point's 
 
 ## Commands
 
-The game's host test prints nothing and exits 0 when it passes. Run it from the repository root:
+Every host test is built and run by one command, which prints nothing and exits 0 when they
+all pass:
 
-    c++ -std=c++17 -Wall -Wextra -Werror games/yule/game_test.cpp -o /tmp/yule-game-test && /tmp/yule-game-test
+    tools/test
 
-The board contract's test is run the same way:
-
-    c++ -std=c++17 -Wall -Wextra -Werror engine/board_test.cpp -o /tmp/board-test && /tmp/board-test
-    c++ -std=c++17 -Wall -Wextra -Werror engine/gestures_test.cpp -o /tmp/gestures-test && /tmp/gestures-test
+`tools/screens <folder>` draws each of the navigator's pages into the folder as a `.bmp`
+picture, and prints what each page's code says, so the screens can be looked at without a knob.
 
 The phone page, from `games/yule/web/`: `npm ci`, then `npm run build`, or `npm run dev` with
 `?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
@@ -63,15 +67,22 @@ host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in gi
 
 The OS, from `os/`, after `. ~/esp/esp-idf/export.sh`: `idf.py build`, then
 `idf.py -p /dev/cu.usbmodem<n> flash monitor`. The flash checks the chip is an ESP32-S3.
+The knob's settings are all at `/config` (`config.cpp`): the home network, the screen's way up
+and brightness, the firmware's address, and "Forget everything", which erases every setting
+and leaves the knob as it was when new. On a knob with a home network saved the page needs the
+key that `Board::config_link()` puts in its address, and the only way to get that is to scan
+the settings code, which is the last page on the knob's screen. So nothing can be changed from
+this computer alone: someone holding the knob scans the code, and can then read out the eight
+characters after `k=` if a change is to be posted from here.
+
 To update the knob without USB: serve the build (`python3 -m http.server 8000` in `os/build`),
-hold a finger on the middle of the knob's screen, which allows updates for five minutes, then
-open http://192.168.4.1/update on a phone on the knob's Wi-Fi (or
-http://pass-the-knob.local/update when the knob is on the home network). Give it the firmware's
-address (`http://<this computer>:8000/knob-os.bin`). The same page takes the home network's
-Wi-Fi name and password and switches the knob between its two modes. They are kept in the
-knob's settings, never in the repository. With the knob on the home network, its log can be
-read from this computer: `curl http://pass-the-knob.local/log`. A
-firmware that fails before `update::start()` is rolled back at the next start.
+scan the settings code, set the firmware's address on that page
+(`http://<this computer>:8000/knob-os.bin`) and press "Save, and update now". From this
+computer, with the knob on the home network: `curl http://pass-the-knob.local/log` reads its
+log, and posting `{"key": "<key>", "go": true}` to `/config` starts the update. Wi-Fi names and
+passwords are kept in the knob's settings, never in the repository. A firmware that fails
+before `config::start()`, which comes after the first screen is drawn, is rolled back at the
+next start.
 
 The second chip's firmware, from `os/esp32/`: `idf.py build`. It runs a WPA2 access point,
 "Pass the Knob ESP32", whose password is in `os/esp32/sdkconfig.secrets` (not in git; the build
@@ -135,6 +146,32 @@ with `esptool.py write_flash 0 <that file>`.
 - **This console is generic.** The owner's own old games go in a separate, small private
   repository, not here. Why: only the family would be interested in them.
 - **One repository** for all the parts.
+- **All of the knob's configuration is done from a phone, at `/config`** (2026-12-12). The knob
+  has no settings screens. Why: the phone has the keyboard and the browser, and settings
+  screens on the knob would be a lot of work for a worse result.
+- **The factory reset is a page on the knob, the one thing it changes by itself** (owner,
+  2026-12-12): the navigator's last page. It takes two taps, a twist left and a twist right,
+  the instruction changes at each, and a wrong action cancels the whole thing. It is also on
+  `/config`. Why: a knob whose Wi-Fi settings are wrong, or whose owner has no phone to hand,
+  must still be able to start again, and it must not happen by accident.
+- **The navigator is a game** (2026-12-12): the welcome and joining screens, the menu of games
+  and starting one use the same interface a game uses. It is compiled into the firmware, not
+  loaded from the card. Why: a clean knob with a blank card must still show its welcome.
+- **Joining is two codes with an instruction between** (2026-12-12), the same for the first
+  set-up and for every player: the Wi-Fi code; then, the moment a phone joins, a page of
+  instructions; then a twist to the code for the landing page. No captive portal. Why: on
+  2026-12-11 people scanned the Wi-Fi code and then did not scan the page's code.
+- **A knob plays without ever joining a home network** (owner, 2026-12-12). On its own Wi-Fi
+  it always offers the code for its page, and the settings code after it. A home network is
+  only for fetching updates and for reading the knob's log from a computer. Why: the knob
+  should play anywhere, straight out of the box.
+- **On a home network** the screen shows only the code for the page. A knob whose saved home
+  network can't be joined is its own Wi-Fi, and its codes lead to the same page.
+- **Permission to configure is a key in the config code** (2026-12-12): the code the knob shows
+  for `/config` carries a key that changes each time, so whoever can see the screen may
+  configure it. A knob with no home network saved needs no key. Its code carries one all the
+  same, so the page opened from it goes on working once a network is saved. Why: anyone on the network can
+  open the page, and the hold with a five-minute window was a stand-in.
 - **The knob's Wi-Fi has two modes** (2026-12-12): mode 1 is its own network, mode 2 is joined
   to a home network, where a computer can read its log directly. If mode 2 can't join, the
   knob falls back to mode 1 for that run. Why: the knob is developed away from the computer.

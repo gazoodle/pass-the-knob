@@ -30,6 +30,7 @@ struct Listener : Events {
     heard += "say" + std::to_string(phone) + ":" + std::string(message) + " ";
   }
   void gone(int phone) override { heard += "gone" + std::to_string(phone) + " "; }
+  void network_changed() override { heard += "network "; }
   void woke() override {
     wakes.push_back(board.now());
     if (wake_again_after != 0) board.wake_at(board.now() + wake_again_after);
@@ -150,6 +151,25 @@ void time_passes_and_wakes_come_once() {
   assert((engine.wakes == std::vector<uint64_t>{start + 100, start + 200, start + 300}));
 }
 
+void the_network_is_told_when_it_changes() {
+  FakeBoard board;
+  Listener engine(board);
+  board.listen(engine);
+
+  // A clean knob is its own Wi-Fi, with nobody on it.
+  assert(board.network().own && board.network().joined == 0 && !board.network().configured);
+
+  Network network = board.network();
+  network.joined = 1;
+  board.change(network);
+  assert(engine.heard == "network " && board.network().joined == 1);
+
+  // The link to the settings carries a key, new each time.
+  const std::string first = board.config_link(), second = board.config_link();
+  assert(first != second);
+  assert(first.rfind(network.address + "/config?k=", 0) == 0);
+}
+
 void random_numbers_differ() {
   FakeBoard board;
   assert(board.random() != board.random());
@@ -163,5 +183,6 @@ int main() {
   the_screen_and_the_hand();
   files_are_read_whole_or_not_at_all();
   time_passes_and_wakes_come_once();
+  the_network_is_told_when_it_changes();
   random_numbers_differ();
 }

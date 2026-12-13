@@ -1,0 +1,16 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Draws the navigator's pages as pictures: tools/screens <folder>. Each line it prints is a
+# picture's name and what the code on that page says.
+set -e
+folder=$(cd "$1" && pwd)
+cd "$(dirname "$0")/.."
+out="${TMPDIR:-/tmp}/pass-the-knob-tests"
+mkdir -p "$out"
+cc -c engine/third_party/qrcodegen/qrcodegen.c -o "$out/qrcodegen.o"
+c++ -std=c++17 -Wall -Wextra -Werror tools/screens.cpp engine/canvas.cpp engine/navigator.cpp engine/fonts/font_data.cpp \
+  "$out/qrcodegen.o" -o "$out/screens"
+"$out/screens" "$folder"

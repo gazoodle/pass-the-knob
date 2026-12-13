@@ -18,12 +18,22 @@ Knob OS, recorded on 2026-12-12.
 - **Firmware may be fetched over plain HTTP**, which suits a throw-away server on the bench. A
   release should be fetched over HTTPS only, and the Wi-Fi password is typed over the knob's
   open Wi-Fi. Decide both before the knob leaves the house.
-- **There is no settings screen.** The screen is turned by a double tap in the middle of the
-  bench's test screen, and updates are allowed by a hold there. Both go when the engine replaces
-  the bench, and need a home.
 - **Pages are served from a fixed `web/` folder on the card**, until `storage/` says how a game
   pack is laid out.
-- **The touch timings are untried guesses**: 40 pixels for a drag, 500 ms for a hold, 300 ms for
-  a double tap (`engine/gestures.h`) and 80 ms of silence for a finger lifting (`os/main/board.cpp`).
-- **The log at `/log` is kept in memory**, so it is lost at a restart, along with a crash's
-  last lines. Only the reason for the restart is said. Keep it on the card if that isn't enough.
+- **The finger-lifting time is close to the frame time**: 80 ms of silence is taken for a finger
+  lifting (`os/main/board.cpp`) and a frame takes 47 ms to send. The gestures passed their tests
+  on 2026-12-12, but a slower frame could split one touch into two.
+- **The log is saved to the card only when the knob restarts itself** (an update, a change of
+  Wi-Fi, a reset). After a crash or a watchdog restart only the reason is known. Write the log
+  to the card as it goes if that isn't enough.
+- **The battery's divider is unconfirmed**: `os/main/battery.cpp` takes the board to halve the
+  voltage, from a community project, and its percentage is a straight line. Check the voltage
+  at `/log` against a meter.
+- **Idle only dims the screen.** The knob does not sleep, and the second chip runs its access
+  point all the time, so the battery drains while nothing is happening.
+- **A phone that reaches the knob's page is not shown on the knob.** The engine does not pass
+  phones, touches or timers on to a game until the table is built (`engine/engine.h`).
+- **The knob's own page is built into the firmware** (`os/main/phones.cpp`), where it stands in
+  for the console's pages in `web/`.
+- **Updating a knob that has been reset means typing the firmware's address again** on a
+  phone, because a reset forgets it and there is no release address yet.

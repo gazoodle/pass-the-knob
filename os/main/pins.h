@@ -30,11 +30,14 @@ inline constexpr gpio_num_t knob_clockwise = GPIO_NUM_8, knob_anticlockwise = GP
 inline constexpr gpio_num_t sd_clock = GPIO_NUM_4, sd_command = GPIO_NUM_3;
 inline constexpr gpio_num_t sd_data[4] = {GPIO_NUM_5, GPIO_NUM_6, GPIO_NUM_42, GPIO_NUM_2};
 
-// Not used yet. From IngoDuesentrieb/esp32-s3-knob-hardware-explorer, which reports each one
-// working. muness/roon-knob puts the audio DAC on the second chip instead: check before use.
+// The battery's voltage, through a divider of two (battery.cpp). From
+// IngoDuesentrieb/esp32-s3-knob-hardware-explorer, which reports it working.
+inline constexpr gpio_num_t battery = GPIO_NUM_1;
+
+// Not used yet. From the same project, which reports each one working. muness/roon-knob puts
+// the audio DAC on the second chip instead: check before use.
 //   PCM5100A audio DAC: I2S clock 39, word select 40, data 41; enable 0 (high plays).
 //   PDM microphone: clock 45, data 46.
-//   Battery: ADC on 1, through a divider of two.
 // The second chip, an ESP32-U4WDH, is on a serial link: the S3 sends on 38 and receives on 48.
 // Its shipped firmware is a Bluetooth audio receiver that writes to I2S, which suggests the DAC
 // is wired to it.

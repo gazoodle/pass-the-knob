@@ -24,6 +24,14 @@ void show(const uint16_t *pixels);
 void rotate(int quarters);
 int rotation();
 
+// How bright the backlight is, from 10 to 100 per cent. Kept across power-off.
+void dim(int percent);
+int brightness();
+
+// Dims the backlight as far as it goes while nobody is using the knob, and puts it back. Not
+// kept: the knob always starts at its set brightness.
+void idle(bool dimmed);
+
 // The touch under a finger, in drawing coordinates, or false when nothing is touching.
 bool touched(int &x, int &y);
 

@@ -1,0 +1,96 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "canvas.h"
+
+#include <algorithm>
+#include <string>
+#include "third_party/qrcodegen/qrcodegen.h"
+
+namespace engine {
+namespace {
+
+const Glyph &glyph_for(const Font &font, char character) {
+  const bool known = character >= Font::first && character <= Font::last;
+  return font.glyphs[(known ? character : '?') - Font::first];
+}
+
+}  // namespace
+
+void Canvas::rect(int left, int top, int width, int height, Colour colour) {
+  const int right = std::min(left + width, screen_size), bottom = std::min(top + height, screen_size);
+  for (int y = std::max(top, 0); y < bottom; ++y)
+    for (int x = std::max(left, 0); x < right; ++x) frame_[y * screen_size + x] = colour;
+}
+
+void Canvas::disc(Point centre, int radius, Colour colour) {
+  for (int y = -radius; y <= radius; ++y)
+    for (int x = -radius; x <= radius; ++x)
+      if (x * x + y * y <= radius * radius) rect(centre.x + x, centre.y + y, 1, 1, colour);
+}
+
+// Lays `colour` over one pixel. Coverage is 0 to 15, as the fonts keep it, so the edges of
+// letters are smooth against whatever is already there.
+void Canvas::blend(int x, int y, Colour colour, int coverage) {
+  if (x < 0 || y < 0 || x >= screen_size || y >= screen_size) return;
+
+  Colour &pixel = frame_[y * screen_size + x];
+  const auto mixed = [&](int shift, int mask) {
+    const int under = (pixel >> shift) & mask, over = (colour >> shift) & mask;
+    return ((under * (15 - coverage) + over * coverage) / 15) << shift;
+  };
+  pixel = static_cast<Colour>(mixed(11, 0x1F) | mixed(5, 0x3F) | mixed(0, 0x1F));
+}
+
+int Canvas::width(const Font &font, std::string_view line) {
+  int width = 0;
+  for (const char character : line) width += glyph_for(font, character).advance;
+  return width;
+}
+
+void Canvas::text(const Font &font, std::string_view text, int centre, int baseline, Colour colour) {
+  while (true) {
+    const size_t end = text.find('\n');
+    const std::string_view line = text.substr(0, end);
+
+    int pen = centre - width(font, line) / 2;
+    for (const char character : line) {
+      const Glyph &glyph = glyph_for(font, character);
+      const uint8_t *row = font.coverage + glyph.offset;
+      for (int y = 0; y < glyph.height; ++y, row += (glyph.width + 1) / 2)
+        for (int x = 0; x < glyph.width; ++x) {
+          const int coverage = x % 2 ? row[x / 2] & 0x0F : row[x / 2] >> 4;
+          if (coverage) blend(pen + glyph.left + x, baseline + glyph.top + y, colour, coverage);
+        }
+      pen += glyph.advance;
+    }
+
+    if (end == std::string_view::npos) return;
+    text.remove_prefix(end + 1);
+    baseline += font.line();
+  }
+}
+
+bool Canvas::qr(std::string_view text, Point centre, int side) {
+  // Version 10 holds over 200 characters, far more than an address needs. The standard asks
+  // for four modules of white round a code; two is enough for phones, and the round screen has
+  // no room to spare. Modules under three pixels are too fine to scan off this screen.
+  constexpr int largest_version = 10, quiet = 2, smallest_module = 3;
+
+  uint8_t code[qrcodegen_BUFFER_LEN_FOR_VERSION(largest_version)], scratch[qrcodegen_BUFFER_LEN_FOR_VERSION(largest_version)];
+  const std::string terminated(text);
+  if (!qrcodegen_encodeText(terminated.c_str(), scratch, code, qrcodegen_Ecc_MEDIUM, qrcodegen_VERSION_MIN, largest_version,
+                            qrcodegen_Mask_AUTO, true))
+    return false;
+  const int modules = qrcodegen_getSize(code);
+  const int module = side / (modules + 2 * quiet);
+  if (module < smallest_module) return false;
+
+  rect(centre.x - side / 2, centre.y - side / 2, side, side, white);
+  const int left = centre.x - modules * module / 2, top = centre.y - modules * module / 2;
+  for (int y = 0; y < modules; ++y)
+    for (int x = 0; x < modules; ++x)
+      if (qrcodegen_getModule(code, x, y)) rect(left + x * module, top + y * module, module, module, black);
+  return true;
+}
+
+}  // namespace engine

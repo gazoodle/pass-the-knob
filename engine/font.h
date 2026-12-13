@@ -1,0 +1,31 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The engine's fonts: Roboto, drawn once on a computer by tools/make_font.py into
+// fonts/font_data.cpp, so the knob needs no font file and draws the same pixels as a host test.
+#pragma once
+#include <cstdint>
+
+namespace engine {
+
+struct Glyph {
+  uint32_t offset;      // Where its coverage starts.
+  uint8_t width, height;
+  int8_t left, top;     // From the pen, on the baseline, to the glyph's top left. Top is negative.
+  uint8_t advance;      // How far the pen moves on.
+};
+
+struct Font {
+  int ascent, descent;      // The line's height above and below the baseline.
+  const Glyph *glyphs;      // For ' ' to '~'.
+  const uint8_t *coverage;  // Each glyph's pixels, 0 to 15, two to a byte, each row from a new byte.
+
+  static constexpr char first = ' ', last = '~';
+  int line() const { return ascent + descent; }
+};
+
+extern const Font title_font;  // 40 pixels, bold.
+extern const Font body_font;   // 26 pixels.
+extern const Font small_font;  // 20 pixels.
+
+}  // namespace engine

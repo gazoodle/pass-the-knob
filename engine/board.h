@@ -10,6 +10,7 @@
 #include <array>
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -46,6 +47,15 @@ struct Touch {
   Point down, up;
 };
 
+// How the knob is reached.
+struct Network {
+  bool own;               // The knob is its own Wi-Fi. Otherwise it has joined a home network.
+  std::string wifi_name;  // The Wi-Fi a phone must be on to reach the knob. Open, if `own`.
+  std::string address;    // Where the knob's pages are from there, such as "http://192.168.4.1".
+  int joined;             // Phones on the knob's own Wi-Fi now. Always 0 on a home network.
+  bool configured;        // A home network has been saved, whether or not the knob is on it.
+};
+
 // What the hand feels. The board chooses the effect for each.
 enum class Click { tick, tap };
 
@@ -68,6 +78,10 @@ class Events {
   // The connection ended without the engine asking. Not called after drop().
   virtual void gone(int phone) = 0;
 
+  // Something in network() has changed: a phone joined or left the knob's Wi-Fi, or the home
+  // network was found or lost.
+  virtual void network_changed() = 0;
+
   // The time asked for with wake_at() has come.
   virtual void woke() = 0;
 };
@@ -87,6 +101,13 @@ class Board {
   // Ends a phone's connection. Its number means nothing afterwards.
   virtual void drop(int phone) = 0;
 
+  virtual Network network() = 0;
+  // The address of the knob's configuration page, for showing as a code. It carries a key, and
+  // each call makes a new key and ends the last, so only someone who can see the screen now may
+  // change the settings. A knob with no home network saved doesn't ask for the key, but its
+  // link has one all the same, so that a page opened from it still works once one is saved.
+  virtual std::string config_link() = 0;
+
   // Reads a whole file from the card, by its path from the card's root. False, with `into` left
   // empty, if it can't be read.
   virtual bool read(std::string_view path, std::vector<uint8_t> &into) = 0;
@@ -97,6 +118,14 @@ class Board {
   // wake: asking again replaces it, and `never` cancels it.
   static constexpr uint64_t never = std::numeric_limits<uint64_t>::max();
   virtual void wake_at(uint64_t time) = 0;
+
+  // Forgets everything the board has saved (the home network, the screen's settings, the
+  // firmware's address) and restarts it as it was when new. It returns first, so that a last
+  // frame can be shown.
+  virtual void factory_reset() = 0;
+
+  // Adds a sentence to the board's log: something the engine or a game did, and why.
+  virtual void log(std::string_view sentence) = 0;
 
   // A number nobody could guess, for tokens and for the game's chances.
   virtual uint32_t random() = 0;

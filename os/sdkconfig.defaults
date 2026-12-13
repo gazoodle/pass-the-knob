@@ -19,8 +19,15 @@ CONFIG_LWIP_MAX_SOCKETS=16
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
 # The log is also read as plain text at /log, where colour codes would only be noise.
 CONFIG_LOG_COLORS=n
-# A new firmware that fails before update::start() is rolled back at the next start, so a bad
+# A new firmware that fails before config::start() is rolled back at the next start, so a bad
 # update can't take away the way to update.
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 # Firmware may be fetched over plain HTTP, for a throw-away server on the bench.
 CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=y
+# Without this the server doesn't say when a phone's WebSocket opens.
+CONFIG_HTTPD_WS_POST_HANDSHAKE_CB_SUPPORT=y
+# Long file names on the card. Without them "index.html" can't be opened: it is not an 8.3 name.
+CONFIG_FATFS_LFN_HEAP=y
+# If the engine's task hangs for this long the knob restarts (board.cpp feeds the watchdog).
+CONFIG_ESP_TASK_WDT_PANIC=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=10

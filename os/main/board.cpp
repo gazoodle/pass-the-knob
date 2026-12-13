@@ -6,12 +6,15 @@
 // contract's promise of one thread is kept, and why nothing here or in the engine needs a lock.
 #include "board.h"
 
+#include <atomic>
 #include <cstdio>
 #include <memory>
 #include <set>
 #include "../../engine/gestures.h"
+#include "config.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -19,13 +22,17 @@
 #include "knob.h"
 #include "phones.h"
 #include "screen.h"
+#include "wifi.h"
 
 namespace board {
 namespace {
 
 const char *const tag = "board";
 
-enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, joined, said, gone };
+// The first seven only say "look": at the knob, the finger, a timer, the network. One of each
+// waiting is enough, however many times it happened. The last three each carry a phone.
+enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, network, joined, said, gone };
+constexpr int looks = static_cast<int>(Kind::network) + 1;
 struct Event {
   Kind kind;
   int phone = 0;
@@ -36,22 +43,36 @@ struct Event {
 // quiet when it lifts. This long without an interrupt is taken for the finger coming up.
 // Untried: if one touch is reported as several, raise it.
 constexpr uint64_t release_ms = 80;
+// With nothing done at the knob or by a phone for this long, the screen is dimmed to save the
+// battery. Anything done brings it back.
+constexpr uint64_t idle_ms = 2 * 60 * 1000;
 
 QueueHandle_t queue = nullptr;
 
 // False if the queue was full and the event is lost.
 bool post(const Event &event) { return xQueueSend(queue, &event, 0) == pdTRUE; }
 
-void post_or_log(Kind kind) {
-  if (!post({kind})) ESP_LOGE(tag, "The event queue is full: event %d is lost", static_cast<int>(kind));
+// Which looks are waiting in the queue. A look is queued only if one isn't waiting already, so
+// they can never fill the queue, however fast they come: on 2026-12-12 touch interrupts during
+// start-up filled it and the network's change was lost.
+std::atomic<bool> waiting[looks];
+
+void look(Kind kind) {
+  if (waiting[static_cast<int>(kind)].exchange(true)) return;
+  if (post({kind})) return;
+  // Only phones' events can have filled it. Not waiting after all, so the next one tries again.
+  waiting[static_cast<int>(kind)] = false;
+  ESP_LOGE(tag, "The event queue is full: event %d is lost", static_cast<int>(kind));
 }
 
-// Lost touch interrupts can't be logged from the interrupt, and don't matter: the next one, or
-// the release timer, catches up.
+// From the touch controller's interrupt.
 void finger_seen() {
+  if (waiting[static_cast<int>(Kind::finger)].exchange(true)) return;
   const Event event{Kind::finger};
   BaseType_t higher = pdFALSE;
-  xQueueSendFromISR(queue, &event, &higher);
+  // If the queue is full the look is lost, which can't be logged from an interrupt. It is not
+  // left marked as waiting, so the next interrupt, or the release timer, catches up.
+  if (xQueueSendFromISR(queue, &event, &higher) != pdTRUE) waiting[static_cast<int>(Kind::finger)] = false;
   portYIELD_FROM_ISR(higher);
 }
 
@@ -62,7 +83,7 @@ class Timer {
 
   void start() {
     esp_timer_create_args_t args{};
-    args.callback = [](void *self) { post_or_log(static_cast<Timer *>(self)->kind_); };
+    args.callback = [](void *self) { look(static_cast<Timer *>(self)->kind_); };
     args.arg = this;
     args.name = "board";
     ESP_ERROR_CHECK(esp_timer_create(&args, &timer_));
@@ -142,14 +163,49 @@ class Knob : public engine::Board {
 
   uint32_t random() override { return esp_random(); }
 
+  engine::Network network() override {
+    const bool own = wifi::own();
+    return {own, own ? wifi::own_name() : wifi::network(), wifi::address(), own ? wifi::phones_joined() : 0,
+            !wifi::network().empty()};
+  }
+
+  std::string config_link() override { return config::link(); }
+
+  void factory_reset() override { config::forget_everything(); }
+
+  void log(std::string_view sentence) override {
+    ESP_LOGI("engine", "%.*s", static_cast<int>(sentence.size()), sentence.data());
+  }
+
   void start_timers() {
     wake_timer_.start();
     hold_timer_.start();
     release_timer_.start();
+    idle_timer_.start();
+    idle_timer_.set(now() + idle_ms, now());
   }
 
   void handle(const Event &event) {
     const std::unique_ptr<std::string> message(event.message);
+    // Cleared before looking, so that anything happening from now on queues another look.
+    if (static_cast<int>(event.kind) < looks) waiting[static_cast<int>(event.kind)] = false;
+
+    // Somebody is there if the knob, the screen, a phone or the network did something.
+    if (event.kind == Kind::idle) {
+      dimmed_ = true;
+      screen::idle(true);
+      ESP_LOGI(tag, "Nothing has happened for %llu minutes: the screen is dimmed", idle_ms / 60000);
+      return;
+    }
+    if (event.kind != Kind::finger_check && event.kind != Kind::hold && event.kind != Kind::wake) {
+      if (dimmed_) {
+        dimmed_ = false;
+        screen::idle(false);
+        ESP_LOGI(tag, "The screen is back to its brightness");
+      }
+      idle_timer_.set(now() + idle_ms, now());
+    }
+
     switch (event.kind) {
       case Kind::turned:
         if (const int detents = knob::take()) events_->turned(detents);
@@ -170,6 +226,11 @@ class Knob : public engine::Board {
           wake_ = never;
           events_->woke();
         }
+        break;
+      case Kind::idle:
+        break;  // Dealt with above.
+      case Kind::network:
+        events_->network_changed();
         break;
       case Kind::joined:
         phones_.insert(event.phone);
@@ -217,7 +278,8 @@ class Knob : public engine::Board {
   engine::Events *events_ = nullptr;
   std::set<int> phones_;  // The connections the engine knows and hasn't dropped.
   uint64_t wake_ = never;
-  Timer wake_timer_{Kind::wake}, hold_timer_{Kind::hold}, release_timer_{Kind::finger_check};
+  Timer wake_timer_{Kind::wake}, hold_timer_{Kind::hold}, release_timer_{Kind::finger_check}, idle_timer_{Kind::idle};
+  bool dimmed_ = false;
   engine::Gestures gestures_;
   bool finger_ = false;
   uint64_t finger_at_ = 0;  // When the controller last reported the finger.
@@ -234,21 +296,20 @@ engine::Board &start(i2c_master_bus_handle_t bus) {
   the_knob.start_timers();
   screen::start(bus, finger_seen);
   haptic::start(bus);
-  knob::start([] { post_or_log(Kind::turned); });
+  knob::start([] { look(Kind::turned); });
+  wifi::on_change([] { look(Kind::network); });
   phones::start();
   return the_knob;
 }
 
 void run() {
+  // The watchdog is fed between events, at least once a second. If the engine or a game hangs
+  // while it is told something, the feeding stops and the knob restarts, saying why in its log.
+  ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
   while (true) {
     Event event;
-    xQueueReceive(queue, &event, portMAX_DELAY);
-    // The touch controller interrupts faster than a frame can be drawn. Each interrupt only says
-    // to look where the finger is now, so a run of them waiting is one look, at the latest place.
-    Event next;
-    while (event.kind == Kind::finger && xQueuePeek(queue, &next, 0) == pdTRUE && next.kind == Kind::finger)
-      xQueueReceive(queue, &next, 0);
-    the_knob.handle(event);
+    if (xQueueReceive(queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE) the_knob.handle(event);
+    esp_task_wdt_reset();
   }
 }
 

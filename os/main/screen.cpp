@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "screen.h"
 
+#include <algorithm>
+
 #include "driver/ledc.h"
 #include "driver/spi_master.h"
 #include "esp_check.h"
@@ -32,6 +34,7 @@ esp_lcd_touch_handle_t touch = nullptr;
 void (*touch_seen)() = nullptr;
 SemaphoreHandle_t sent = nullptr;  // Given when the panel has what it was sent.
 int quarters = 0;
+int percent = 100;
 
 // A frame goes to the panel in bands of this many rows, through one buffer in internal memory
 // that the SPI driver can send from directly. Handing it the whole frame from PSRAM made the
@@ -59,6 +62,11 @@ bool on_sent(esp_lcd_panel_io_handle_t, esp_lcd_panel_io_event_data_t *, void *)
   return higher == pdTRUE;
 }
 
+void light(int at) {
+  ESP_ERROR_CHECK(ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 1023 * at / 100));
+  ESP_ERROR_CHECK(ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0));
+}
+
 void start_backlight() {
   ledc_timer_config_t timer{};
   timer.speed_mode = LEDC_LOW_SPEED_MODE;
@@ -73,7 +81,7 @@ void start_backlight() {
   channel.speed_mode = LEDC_LOW_SPEED_MODE;
   channel.channel = LEDC_CHANNEL_0;
   channel.timer_sel = LEDC_TIMER_0;
-  channel.duty = 1023;  // Full brightness until settings can dim it.
+  channel.duty = 1023 * percent / 100;
   ESP_ERROR_CHECK(ledc_channel_config(&channel));
 }
 
@@ -148,28 +156,30 @@ void apply_rotation() {
   ESP_ERROR_CHECK(esp_lcd_panel_mirror(panel, mirror_x, mirror_y));
 }
 
-// The way up is kept across power-off, so the screen comes back the way its holder left it.
-constexpr char settings_namespace[] = "screen", rotation_key[] = "rotation";
+// The way up and the brightness are kept across power-off, so the screen comes back the way
+// its holder left it.
+constexpr char settings_namespace[] = "screen", rotation_key[] = "rotation", brightness_key[] = "brightness";
+constexpr int dimmest = 10;  // Any lower and the screen can't be read to turn it back up.
 
-int load_rotation() {
+uint8_t load(const char *key, uint8_t otherwise) {
   nvs_handle_t settings;
-  uint8_t saved = 0;
+  uint8_t saved = otherwise;
   if (nvs_open(settings_namespace, NVS_READONLY, &settings) == ESP_OK) {
-    nvs_get_u8(settings, rotation_key, &saved);
+    nvs_get_u8(settings, key, &saved);
     nvs_close(settings);
   }
-  return saved % 4;
+  return saved;
 }
 
-void save_rotation() {
+void save(const char *key, uint8_t value) {
   nvs_handle_t settings;
   esp_err_t err = nvs_open(settings_namespace, NVS_READWRITE, &settings);
   if (err == ESP_OK) {
-    err = nvs_set_u8(settings, rotation_key, quarters);
+    err = nvs_set_u8(settings, key, value);
     if (err == ESP_OK) err = nvs_commit(settings);
     nvs_close(settings);
   }
-  if (err != ESP_OK) ESP_LOGE(tag, "Couldn't save the screen's way up: %s", esp_err_to_name(err));
+  if (err != ESP_OK) ESP_LOGE(tag, "Couldn't save the screen's %s: %s", key, esp_err_to_name(err));
 }
 
 }  // namespace
@@ -182,7 +192,8 @@ void start(i2c_master_bus_handle_t bus, void (*on_touch)()) {
   if (band == nullptr) abort();  // Nothing can be shown, the fault included.
 
   start_panel();
-  quarters = load_rotation();
+  quarters = load(rotation_key, 0) % 4;
+  percent = std::clamp<int>(load(brightness_key, 100), dimmest, 100);
   apply_rotation();
   send(nullptr);  // Black, so the backlight doesn't light up whatever the panel held.
   start_backlight();
@@ -195,11 +206,22 @@ void show(const uint16_t *pixels) { send(pixels); }
 void rotate(int turn) {
   quarters = ((turn % 4) + 4) % 4;
   apply_rotation();
-  save_rotation();
+  save(rotation_key, quarters);
   ESP_LOGI(tag, "Turned to %d quarters", quarters);
 }
 
 int rotation() { return quarters; }
+
+void dim(int to) {
+  percent = std::clamp(to, dimmest, 100);
+  light(percent);
+  save(brightness_key, percent);
+  ESP_LOGI(tag, "Brightness %d%%", percent);
+}
+
+void idle(bool dimmed) { light(dimmed ? dimmest : percent); }
+
+int brightness() { return percent; }
 
 bool touched(int &x, int &y) {
   esp_lcd_touch_point_data_t point{};

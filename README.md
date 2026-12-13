@@ -8,9 +8,12 @@ game, brought over from the prototype, and the design notes.
 
 ## Layout
 
-- `os/`: Knob OS, the firmware layer, on ESP-IDF. It runs a test screen until the engine exists.
-- `engine/`: the game engine, portable C++ that is tested on a computer. Only its interface to
-  a board so far.
+- `os/`: Knob OS, the firmware layer, on ESP-IDF.
+- `engine/`: the game engine, portable C++ that is tested on a computer. So far it draws the
+  screen and runs the navigator, which is the welcome and the codes that bring a phone to the
+  knob.
+- `tools/`: `test` runs every test that needs no knob, and `screens` draws the knob's screens
+  as pictures.
 - `games/`: one directory per game. Games are WebAssembly modules that live on the SD card.
 - `storage/`: the format of a game pack on the SD card. Not started.
 - `web/`: the phone pages that belong to the console, not to one game. Not started.
