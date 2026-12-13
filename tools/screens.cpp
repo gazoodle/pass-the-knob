@@ -69,5 +69,5 @@ int main(int count, char **arguments) {
   if (count != 2) return std::fprintf(stderr, "usage: screens <folder>\n"), 2;
   walk(arguments[1], "own", {true, "Pass the Knob", "http://192.168.4.1", 0, false});
   walk(arguments[1], "own-joined", {true, "Pass the Knob", "http://192.168.4.1", 3, false});
-  walk(arguments[1], "home", {false, "Example Wi-Fi", "http://192.168.1.50", 0, true});
+  walk(arguments[1], "home", {false, "", "http://192.168.1.50", 0, true});
 }

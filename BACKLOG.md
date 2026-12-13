@@ -23,6 +23,8 @@ Knob OS, recorded on 2026-12-12.
 - **The finger-lifting time is close to the frame time**: 80 ms of silence is taken for a finger
   lifting (`os/main/board.cpp`) and a frame takes 47 ms to send. The gestures passed their tests
   on 2026-12-12, but a slower frame could split one touch into two.
+- **The log was not saved across a factory reset or a change of Wi-Fi** on 2026-12-12, though it
+  was across an update. The cause is not found (`HANDOVER.md`).
 - **The log is saved to the card only when the knob restarts itself** (an update, a change of
   Wi-Fi, a reset). After a crash or a watchdog restart only the reason is known. Write the log
   to the card as it goes if that isn't enough.

@@ -50,7 +50,8 @@ struct Touch {
 // How the knob is reached.
 struct Network {
   bool own;               // The knob is its own Wi-Fi. Otherwise it has joined a home network.
-  std::string wifi_name;  // The Wi-Fi a phone must be on to reach the knob. Open, if `own`.
+  std::string wifi_name;  // The knob's own Wi-Fi, which is open. Empty on a home network: its name
+                          // is never told to the engine, so no game can show it or send it on.
   std::string address;    // Where the knob's pages are from there, such as "http://192.168.4.1".
   int joined;             // Phones on the knob's own Wi-Fi now. Always 0 on a home network.
   bool configured;        // A home network has been saved, whether or not the knob is on it.

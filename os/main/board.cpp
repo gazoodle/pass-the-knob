@@ -165,8 +165,8 @@ class Knob : public engine::Board {
 
   engine::Network network() override {
     const bool own = wifi::own();
-    return {own, own ? wifi::own_name() : wifi::network(), wifi::address(), own ? wifi::phones_joined() : 0,
-            !wifi::network().empty()};
+    // The home network's name stays in the OS.
+    return {own, own ? wifi::own_name() : "", wifi::address(), own ? wifi::phones_joined() : 0, !wifi::network().empty()};
   }
 
   std::string config_link() override { return config::link(); }

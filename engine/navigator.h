@@ -12,7 +12,8 @@
 //   2026-12-11 people scanned the first code and then didn't look for the second.
 //   That is all a knob needs to play: it never has to be given a home network.
 //   The settings link is asked for once, on reaching its page, because asking ends the last.
-//   On a home network: the code for the knob's page, and the code for its settings.
+//   On a home network: the code for the knob's page, and the code for its settings. The home
+//   network is never named or given as a code. The Wi-Fi code is only ever for the knob's own.
 //   Last, either way, is the factory reset. It takes two taps, a twist left and a twist right,
 //   in that order, and the page says which comes next. Anything else on the way cancels it,
 //   so it can't be done by a knob knocked about in a bag. Until the first tap a twist moves

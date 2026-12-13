@@ -40,7 +40,7 @@ struct Knob {
 
 const Network clean{true, "Fake Knob", "http://knob.test", 0, false};
 const Network fallen_back{true, "Fake Knob", "http://knob.test", 0, true};
-const Network at_home{false, "Home Wi-Fi", "http://10.0.0.7", 0, true};
+const Network at_home{false, "", "http://10.0.0.7", 0, true};
 
 Network with_joined(Network network, int joined) {
   network.joined = joined;
@@ -140,11 +140,8 @@ void on_a_home_network_there_is_the_page_then_the_settings() {
   assert(knob.navigator.page() == Page::settings && knob.navigator.code() == "http://10.0.0.7/config?k=1");
   knob.fits_the_round_screen();
 
-  // A Wi-Fi name too long for the narrow part of the screen is left off, not run off the glass.
-  Network long_name = at_home;
-  long_name.wifi_name = "A home network with a very long name indeed";
-  knob.board->change(long_name);
-  knob.fits_the_round_screen();
+  // No page there is a Wi-Fi code: the only Wi-Fi the knob gives out is its own.
+  assert(knob.navigator.code().rfind("WIFI:", 0) != 0);
 }
 
 void the_pages_follow_the_network() {

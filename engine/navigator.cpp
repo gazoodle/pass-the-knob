@@ -131,9 +131,9 @@ void Navigator::draw(Canvas &canvas) {
   };
   // On the knob's own Wi-Fi the two codes are numbered, as steps.
   const std::string step = network_.own ? "2. " : "";
-  // The home Wi-Fi's name, if it fits where the screen is narrow.
-  const std::string on = "Wi-Fi: " + network_.wifi_name;
-  const std::string where = network_.own ? "Scan with your camera" : Canvas::width(small_font, on) <= 240 ? on : "On your home Wi-Fi";
+  // A home network is not named, and no code joins a phone to it: whoever is in the room can
+  // see the screen, and joining the home network is not the knob's to offer.
+  const char *where = network_.own ? "Scan with your camera" : "On your home Wi-Fi";
 
   switch (page_) {
     case Page::welcome:

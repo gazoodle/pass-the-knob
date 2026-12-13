@@ -13,11 +13,13 @@ Pass the Knob is a games console built on the Waveshare ESP32-S3-Knob-Touch-LCD-
 of people join the knob from their phones, and the knob runs the game. It grew out of a single
 game, "Would I Lie to Yule".
 
-## State on 2026-12-12
+## State on 2026-12-13
+
+`HANDOVER.md` says what has been tried on the knob, what is open, and what comes next.
 
 What is here:
 
-- `os/`: Knob OS, version 0.8.0. It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.8.1. It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -165,6 +167,9 @@ with `esptool.py write_flash 0 <that file>`.
   it always offers the code for its page, and the settings code after it. A home network is
   only for fetching updates and for reading the knob's log from a computer. Why: the knob
   should play anywhere, straight out of the box.
+- **The knob never shows or names the home network** (owner, 2026-12-13). The only Wi-Fi code
+  is for the knob's own access point, and the home network's name is not passed to the engine.
+  Why: anyone in the room can see the screen, so it would hand out the home network.
 - **On a home network** the screen shows only the code for the page. A knob whose saved home
   network can't be joined is its own Wi-Fi, and its codes lead to the same page.
 - **Permission to configure is a key in the config code** (2026-12-12): the code the knob shows
