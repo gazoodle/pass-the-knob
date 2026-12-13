@@ -17,7 +17,14 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 # name, size in pixels, weight
-FONTS = [("title_font", 40, 700), ("body_font", 26, 500), ("small_font", 20, 500)]
+FONTS = [
+    ("title_font", 40, 700),
+    ("body_font", 26, 500),
+    ("small_font", 20, 500),
+    # The two the Yule prototype drew its screens with.
+    ("large_font", 30, 400),
+    ("plain_font", 20, 400),
+]
 FIRST, LAST = 32, 126  # The printable ASCII characters.
 OUT = Path(__file__).resolve().parent.parent / "engine" / "fonts" / "font_data.cpp"
 

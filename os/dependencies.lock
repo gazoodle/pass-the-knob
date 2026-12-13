@@ -57,6 +57,23 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.15.1
+  espressif/wasm-micro-runtime:
+    component_hash: 04f25aad2896b5e906397a061d35cce560609bebd3913a4be7e365ecbf2dd9d6
+    dependencies:
+    - name: idf
+      require: private
+      version: '>=5.1'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    targets:
+    - esp32
+    - esp32s3
+    - esp32c3
+    - esp32c6
+    - esp32p4
+    - esp32c5
+    version: 2.4.0~1
   idf:
     source:
       type: idf
@@ -65,7 +82,8 @@ direct_dependencies:
 - espressif/esp_lcd_st77916
 - espressif/esp_lcd_touch_cst816s
 - espressif/mdns
+- espressif/wasm-micro-runtime
 - idf
-manifest_hash: a8b312190a2d231a1ae4a8983811ffad850fffca25a95fb0f68659702721b4e7
+manifest_hash: 921cac416900002959434f467bdf73f8a8f621b00ca302786d898304ae6df60f
 target: esp32s3
 version: 2.0.0

@@ -13,9 +13,12 @@
 #include "driver/sdmmc_host.h"
 #include "esp_app_desc.h"
 #include "esp_log.h"
+#include "esp_pthread.h"
+#include "esp_task.h"
 #include "esp_vfs_fat.h"
 #include "nvs_flash.h"
 #include "pins.h"
+#include <thread>
 
 namespace {
 
@@ -81,12 +84,22 @@ extern "C" void app_main() {
   battery::start();
   engine::Board &knob = board::start(start_i2c());
 
-  // These last as long as the firmware.
-  static engine::Navigator navigator;
-  static engine::Engine console(knob, navigator);
+  // The engine runs on a thread made by pthread, not on this task. WAMR, which runs the games,
+  // asks pthread which thread it is on, and on any other kind of task that question stops the
+  // firmware. The stack is for the interpreter, which WAMR can't check for overflow on this chip.
+  esp_pthread_cfg_t thread = esp_pthread_get_default_config();
+  thread.thread_name = "engine";
+  thread.stack_size = 32 * 1024;
+  thread.prio = ESP_TASK_MAIN_PRIO;  // As it was on the main task.
+  ESP_ERROR_CHECK(esp_pthread_set_cfg(&thread));
+  std::thread([&knob] {
+    // These last as long as the firmware.
+    static engine::Navigator navigator;
+    static engine::Engine console(knob, navigator);
 
-  // The first screen is drawn and everything an update needs is up, so this firmware is kept.
-  // One that fails before here is rolled back at the next start.
-  config::start();
-  board::run();
+    // The first screen is drawn and everything an update needs is up, so this firmware is kept.
+    // One that fails before here is rolled back at the next start.
+    config::start();
+    board::run();
+  }).detach();
 }

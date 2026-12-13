@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The phones: the knob's Wi-Fi (wifi.h), the pages it serves from the card, and the WebSocket
-// each phone keeps open. What phones do is reported through board::phone_joined,
+// The phones: the knob's Wi-Fi (wifi.h), the pages it serves from a pack on the card, and the
+// WebSocket each phone keeps open. What phones do is reported through board::phone_joined,
 // phone_said and phone_gone.
 #pragma once
+#include <mutex>
 #include <string_view>
 
 namespace phones {
@@ -14,5 +15,9 @@ void start();
 bool send(int phone, std::string_view message);
 // Ends a phone's connection. It is not reported as gone.
 void drop(int phone);
+// As engine::Board::serve(): the pages come from this pack from now on.
+void serve(std::string_view pack);
+// Held by whoever replaces a pack on the card, so that no page is being sent from it.
+std::mutex &card();
 
 }  // namespace phones

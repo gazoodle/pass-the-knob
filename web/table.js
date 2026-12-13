@@ -1,0 +1,81 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// A phone's end of the table (engine/table.h says what is sent each way). Every page the knob
+// serves uses this: the console's own page beside it, and each game's page, which builds it in.
+// It holds the connection open, says who the phone is, and hands the page one object: the
+// phone's place at the table and what the game last told its seat, together.
+//
+// The knob pushes every change, so nothing here asks for anything on a timer. If the
+// connection drops, the page keeps showing what it had and this connects again.
+
+// The seat's token. One for the whole table, so it is the same phone in every game.
+const stored = { get: () => localStorage.knobSeat || '', set: token => (localStorage.knobSeat = token) };
+
+// Connects, and calls `show` with the state each time it changes. `page` is the name of the
+// page doing the asking: a game's name, or '' for the console's. Returns what the page can do.
+export function connect(page, show) {
+  let socket = null;
+  let table = null; // The phone's place at the table. Nothing until the knob has said.
+  let game = {}; // What the game last told this seat.
+  let joining = null; // Settles the join() under way.
+  let retry = 500;
+
+  const publish = () => table && show({ ...game, ...table });
+
+  // The knob is running a different page from this one: load it. Once in a few seconds at the
+  // most, so a knob that keeps serving the wrong page can't spin the phone.
+  const follow = () => {
+    const last = Number(sessionStorage.knobFollowed || 0);
+    if (Date.now() - last < 3000) return;
+    sessionStorage.knobFollowed = Date.now();
+    location.replace('/');
+  };
+
+  const open = () => {
+    socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    socket.onopen = () => {
+      retry = 500;
+      socket.send(`hello ${stored.get()}`);
+    };
+    socket.onmessage = event => {
+      const message = JSON.parse(event.data);
+      if (message.table) {
+        if (message.table.page !== page) return follow();
+        table = message.table;
+        publish();
+      } else if (message.game) {
+        game = message.game;
+        publish();
+      } else if (message.token) {
+        stored.set(message.token);
+        joining?.(true);
+        joining = null;
+      } else if (message.refused) {
+        joining?.(false);
+        joining = null;
+      }
+    };
+    socket.onclose = () => {
+      joining?.(false);
+      joining = null;
+      // Out of range, or the knob is restarting. Try again, a little later each time.
+      setTimeout(open, retry);
+      retry = Math.min(retry * 2, 4000);
+    };
+  };
+  open();
+
+  const send = text => socket.readyState === WebSocket.OPEN && socket.send(text);
+  return {
+    // Takes a seat, or takes back the seat with this name. Resolves to whether it worked.
+    join: name => new Promise(resolve => {
+      joining = resolve;
+      if (!send(`join ${name}`)) resolve(false);
+    }),
+    // Nudges a seat. `line` is which of the page's taunts goes with it.
+    nudge: (seat, line) => send(`nudge ${seat} ${line}`),
+    // Says something to the game.
+    say: text => send(`game ${text}`),
+  };
+}

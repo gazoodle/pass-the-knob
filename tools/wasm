@@ -1,0 +1,15 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Compiles one C++ source file into a game's WebAssembly module: tools/wasm <source> <module>.
+# The compiler is wasi-sdk's, from WASI_SDK or where CLAUDE.md says it was installed.
+set -e
+sdk="${WASI_SDK:-$HOME/esp/wasi-sdk-35.0-arm64-macos}"
+[ -x "$sdk/bin/clang++" ] || { echo "tools/wasm: no wasi-sdk at $sdk. Set WASI_SDK to where it is." >&2; exit 1; }
+here="$(dirname "$0")/.."
+# A reactor is a module that is called into, with no main(). There is no exception support in
+# wasi-sdk by default. Nothing in the module is kept that isn't used.
+"$sdk/bin/clang++" -std=c++17 -Os -Wall -Wextra -Werror -fno-exceptions -fno-rtti -mexec-model=reactor \
+  -I "$here/games/sdk" "$1" -o "$2" -Wl,--strip-all

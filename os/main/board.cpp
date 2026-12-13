@@ -6,9 +6,12 @@
 // contract's promise of one thread is kept, and why nothing here or in the engine needs a lock.
 #include "board.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
+#include <dirent.h>
 #include <memory>
+#include <mutex>
 #include <set>
 #include "../../engine/gestures.h"
 #include "config.h"
@@ -30,13 +33,14 @@ namespace {
 const char *const tag = "board";
 
 // The first seven only say "look": at the knob, the finger, a timer, the network. One of each
-// waiting is enough, however many times it happened. The last three each carry a phone.
-enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, network, joined, said, gone };
+// waiting is enough, however many times it happened. The next three each carry a phone, and
+// the last a file's path on the card, as its message.
+enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, network, joined, said, gone, card };
 constexpr int looks = static_cast<int>(Kind::network) + 1;
 struct Event {
   Kind kind;
   int phone = 0;
-  std::string *message = nullptr;  // Owned by the event, for `said`.
+  std::string *message = nullptr;  // Owned by the event, for `said` and `card`.
 };
 
 // Calibration: the touch controller interrupts over and over while a finger is down and goes
@@ -127,32 +131,38 @@ class Knob : public engine::Board {
     if (phones_.erase(phone) == 1) phones::drop(phone);
   }
 
-  bool read(std::string_view path, std::vector<uint8_t> &into) override {
+  bool read(std::string_view path, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
     into.clear();
-    if (path.find("..") != std::string_view::npos) {
-      ESP_LOGE(tag, "Refused to read %.*s: it climbs out of the card", static_cast<int>(path.size()), path.data());
-      return false;
-    }
-
-    const std::string full = std::string(card_root) + "/" + std::string(path);
-    const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(full.c_str(), "rb"), fclose);
-    if (!file) {
-      ESP_LOGW(tag, "Couldn't open %s", full.c_str());
-      return false;
-    }
+    const std::unique_ptr<FILE, int (*)(FILE *)> file(open(path), fclose);
+    if (!file) return false;
 
     fseek(file.get(), 0, SEEK_END);
-    const long size = ftell(file.get());
-    fseek(file.get(), 0, SEEK_SET);
-    if (size < 0) return false;
-    into.resize(size);
-    if (fread(into.data(), 1, size, file.get()) != static_cast<size_t>(size)) {
-      ESP_LOGE(tag, "Couldn't read all of %s", full.c_str());
+    const long length = ftell(file.get());
+    if (length < 0) return false;
+    if (offset >= static_cast<uint64_t>(length)) return true;  // Nothing there to read.
+    into.resize(std::min<uint64_t>(size, length - offset));
+    fseek(file.get(), static_cast<long>(offset), SEEK_SET);
+    if (fread(into.data(), 1, into.size(), file.get()) != into.size()) {
+      ESP_LOGE(tag, "Couldn't read all that was asked of %.*s", static_cast<int>(path.size()), path.data());
       into.clear();
       return false;
     }
     return true;
   }
+
+  std::vector<std::string> list(std::string_view folder) override {
+    std::vector<std::string> names;
+    if (folder.find("..") != std::string_view::npos) return names;
+    const std::string full = std::string(card_root) + "/" + std::string(folder);
+    const std::unique_ptr<DIR, int (*)(DIR *)> entries(opendir(full.c_str()), closedir);
+    if (!entries) return names;  // No such folder, as on a card with no games yet.
+    while (const dirent *entry = readdir(entries.get()))
+      if (entry->d_type == DT_REG) names.emplace_back(entry->d_name);
+    std::sort(names.begin(), names.end());
+    return names;
+  }
+
+  void serve(std::string_view pack) override { phones::serve(pack); }
 
   uint64_t now() override { return esp_timer_get_time() / 1000; }
 
@@ -243,10 +253,43 @@ class Knob : public engine::Board {
       case Kind::gone:
         if (phones_.erase(event.phone) == 1) events_->gone(event.phone);
         break;
+      case Kind::card:
+        arrived(*message);
+        break;
     }
   }
 
  private:
+  // A fetched pack is waiting at `arrival`. It replaces the file at `path` here, on the
+  // engine's task, where nothing can be reading the old one, and then the engine is told.
+  void arrived(const std::string &path) {
+    const std::string full = std::string(card_root) + "/" + path;
+    {
+      // Nor is a page being sent from it: the phones' server holds this while it sends one.
+      const std::lock_guard<std::mutex> guard(phones::card());
+      remove(full.c_str());  // There on a replacement, and not on a first arrival.
+      if (rename(arrival, full.c_str()) != 0) {
+        ESP_LOGE(tag, "The fetched pack couldn't be put at %s: the card has no such pack now", full.c_str());
+        remove(arrival);
+      } else {
+        ESP_LOGI(tag, "%s is in place", full.c_str());
+      }
+    }
+    events_->card_changed(path);
+  }
+
+  // Opens a file on the card for reading, or says why not and returns nullptr.
+  static FILE *open(std::string_view path) {
+    if (path.find("..") != std::string_view::npos) {
+      ESP_LOGE(tag, "Refused to read %.*s: it climbs out of the card", static_cast<int>(path.size()), path.data());
+      return nullptr;
+    }
+    const std::string full = std::string(card_root) + "/" + std::string(path);
+    FILE *file = fopen(full.c_str(), "rb");
+    if (!file) ESP_LOGW(tag, "Couldn't open %s", full.c_str());
+    return file;
+  }
+
   // The touch controller interrupted: the finger is down, has moved, or has just lifted.
   void finger() {
     int x, y;
@@ -330,6 +373,16 @@ void phone_said(int phone, std::unique_ptr<std::string> message) {
 
 void phone_gone(int phone) {
   if (!post({Kind::gone, phone})) ESP_LOGE(tag, "The event queue is full: phone %d leaving is lost", phone);
+}
+
+void card_arrived(const std::string &path) {
+  auto message = std::make_unique<std::string>(path);
+  if (post({Kind::card, 0, message.get()})) {
+    message.release();  // The event has it now, and handle() frees it.
+    return;
+  }
+  ESP_LOGE(tag, "The event queue is full: the fetched %s is not put in place", path.c_str());
+  remove(arrival);
 }
 
 }  // namespace board

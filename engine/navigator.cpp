@@ -8,9 +8,10 @@ namespace engine {
 namespace {
 
 constexpr Colour background = rgb(10, 22, 58), accent = rgb(255, 196, 64), faint = rgb(90, 104, 150);
+constexpr Colour warning = rgb(255, 120, 100), button = rgb(192, 57, 43);
 constexpr int middle = screen_size / 2;
-constexpr const char *names[] = {"the welcome",     "the Wi-Fi code",    "the instruction",
-                                 "the page's code", "the settings code", "the factory reset"};
+constexpr const char *names[] = {"the welcome",   "the Wi-Fi code",    "the instruction",   "the page's code",
+                                 "a game's page", "the settings code", "the factory reset", "the pass-on page"};
 
 // What a phone's camera takes for an open Wi-Fi to join. These characters in a name need a
 // backslash before them.
@@ -23,27 +24,64 @@ std::string wifi_code(const std::string &name) {
   return code + ";;";
 }
 
+// Breaks text into lines of at most `width` characters, at spaces, for the round screen.
+std::string wrapped(std::string text, size_t width) {
+  std::string lines;
+  while (!text.empty()) {
+    size_t cut = text.size();
+    if (cut > width) {
+      cut = text.rfind(' ', width);
+      if (cut == std::string::npos) cut = width;
+    }
+    lines += (lines.empty() ? "" : "\n") + text.substr(0, cut);
+    text.erase(0, text.find_first_not_of(' ', cut));
+  }
+  return lines;
+}
+
 }  // namespace
 
 void Navigator::start(Console &console) {
   console_ = &console;
   network_ = console.network();
   arrange();
-  show(pages_.front(), "the knob started");
+  show(0, "the knob started");
 }
 
-void Navigator::arrange() {
-  if (network_.own)
-    pages_ = {Page::welcome, Page::wifi, Page::joined, Page::page, Page::settings, Page::reset};
-  else
-    pages_ = {Page::page, Page::settings, Page::reset};
+// Works out the pages there are now. False if the one that was showing is no longer among
+// them, when the first is: the caller says why it is shown.
+bool Navigator::arrange() {
+  const Page was = pages_.empty() ? Page::welcome : pages_[at_];
+  const int game = was == Page::game ? at_ - first(Page::game) : 0;
+
+  if (network_.own) pages_ = {Page::welcome, Page::wifi, Page::joined, Page::page};
+  else pages_ = {Page::page};
+  pages_.insert(pages_.end(), console_->games().size(), Page::game);
+  pages_.insert(pages_.end(), {Page::settings, Page::reset});
+
+  // A game's page stays on the same game if it is still there. Games come and go by name, but
+  // a pack arriving is rare, and its place in the order is close enough.
+  at_ = first(was);
+  if (at_ >= 0 && was == Page::game) at_ = std::min(at_ + game, first(Page::settings) - 1);
+  if (at_ >= 0) return true;
+  at_ = 0;
+  return false;
 }
 
-void Navigator::show(Page page, const char *why) {
-  if (page == Page::settings) settings_link_ = console_->config_link();
-  page_ = page;
+// Where the first page of this kind is, or -1.
+int Navigator::first(Page page) const {
+  const auto found = std::find(pages_.begin(), pages_.end(), page);
+  return found == pages_.end() ? -1 : static_cast<int>(found - pages_.begin());
+}
+
+const Choice &Navigator::chosen() const { return console_->games()[at_ - first(Page::game)]; }
+
+void Navigator::show(int at, const std::string &why) {
+  at_ = at;
+  passed_ = false;
+  if (pages_[at_] == Page::settings) settings_link_ = console_->config_link();
   cancelled_ = false;
-  console_->log(std::string("Showing ") + names[static_cast<int>(page)] + ", because " + why);
+  console_->log(std::string("Showing ") + names[static_cast<int>(pages_[at_])] + ", because " + why);
   console_->redraw();
 }
 
@@ -65,12 +103,25 @@ void Navigator::reset_step(bool right, const char *done) {
 }
 
 void Navigator::touched(const Touch &touch) {
-  if (page_ != Page::reset || reset_ == Reset::done) return;
   // A drag's movements are not actions of their own: the swipe that ends it is.
   if (touch.gesture == Gesture::moving) return;
-
   // The second of two quick taps is told as a double tap.
   const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
+
+  if (passed_) {
+    if (!tap) return;
+    console_->click(Click::tap);
+    return show(network_.own ? first(Page::wifi) : first(Page::page), "the knob was passed on");
+  }
+  if (pages_[at_] == Page::game) {
+    if (!tap) return;
+    played_ = chosen().name;
+    console_->click(Click::tap);
+    console_->log("Starting " + chosen().title + ", because its page was tapped");
+    return console_->play(chosen());
+  }
+  if (pages_[at_] != Page::reset || reset_ == Reset::done) return;
+
   if (reset_ == Reset::idle) {
     if (tap) reset_step(true, "tapped once");
   } else if (reset_ == Reset::tapped) {
@@ -82,34 +133,57 @@ void Navigator::touched(const Touch &touch) {
 
 // One page for each event, however far the knob went, so a quick twist can't skip a page.
 void Navigator::turned(int detents) {
+  if (passed_) {
+    console_->click(Click::tick);
+    return show(network_.own ? first(Page::wifi) : first(Page::page), "the knob was passed on");
+  }
   if (reset_ == Reset::done) return;
   if (reset_ == Reset::tapped) return reset_step(false, "the knob was turned when a tap was wanted");
   if (reset_ == Reset::armed) return reset_step(detents < 0, detents < 0 ? "twisted left" : "twisted right first");
   if (reset_ == Reset::left) return reset_step(detents > 0, detents > 0 ? "twisted right, so everything is forgotten" : "twisted left again");
 
-  const int at = static_cast<int>(std::find(pages_.begin(), pages_.end(), page_) - pages_.begin());
-  const int to = std::clamp(at + (detents > 0 ? 1 : -1), 0, static_cast<int>(pages_.size()) - 1);
-  if (to == at) return;
+  const int to = std::clamp(at_ + (detents > 0 ? 1 : -1), 0, static_cast<int>(pages_.size()) - 1);
+  if (to == at_) return;
 
   console_->click(Click::tick);
-  show(pages_[to], "the knob was turned");
+  show(to, "the knob was turned");
+}
+
+// Someone new is at the table. While the knob is going round for people to join, it says so
+// and asks to be passed on. Anywhere else the page is only drawn again, with the new count.
+bool Navigator::seated(int seat) {
+  const Page showing = page();
+  if (showing == Page::wifi || showing == Page::joined || showing == Page::page || showing == Page::passed) {
+    passed_ = true;
+    newcomer_ = console_->seat_name(seat);
+    console_->click(Click::tap);
+    console_->log("Showing the pass-on page, because " + newcomer_ + " took a seat");
+  }
+  console_->redraw();
+  return true;
 }
 
 void Navigator::network_changed() {
   const Network before = network_;
   network_ = console_->network();
-  arrange();
 
-  if (std::find(pages_.begin(), pages_.end(), page_) == pages_.end()) return show(pages_.front(), "the network changed");
-  if (before.joined == 0 && network_.joined > 0 && (page_ == Page::welcome || page_ == Page::wifi))
-    return show(Page::joined, "a phone joined the knob's Wi-Fi");
+  const Page was = pages_[at_];
+  if (!arrange()) return show(0, "the network changed");
+  if (passed_) return console_->redraw();
+  if (before.joined == 0 && network_.joined > 0 && (was == Page::welcome || was == Page::wifi))
+    return show(first(Page::joined), "a phone joined the knob's Wi-Fi");
   // The link on show leads to the old address.
-  if (page_ == Page::settings && network_.address != before.address) return show(Page::settings, "the knob's address changed");
+  if (was == Page::settings && network_.address != before.address) return show(at_, "the knob's address changed");
+  console_->redraw();
+}
+
+void Navigator::games_changed() {
+  if (!arrange()) return show(0, "the games on the card changed");
   console_->redraw();
 }
 
 std::string Navigator::code() const {
-  switch (page_) {
+  switch (page()) {
     case Page::wifi: return wifi_code(network_.wifi_name);
     case Page::page: return network_.address + "/";
     case Page::settings: return settings_link_;
@@ -135,7 +209,7 @@ void Navigator::draw(Canvas &canvas) {
   // see the screen, and joining the home network is not the knob's to offer.
   const char *where = network_.own ? "Scan with your camera" : "On your home Wi-Fi";
 
-  switch (page_) {
+  switch (page()) {
     case Page::welcome:
       canvas.text(title_font, "Pass\nthe Knob", middle, 138, white);
       canvas.text(body_font, "Twist the knob\nto begin", middle, 238, accent);
@@ -157,6 +231,26 @@ void Navigator::draw(Canvas &canvas) {
     case Page::page:
       coded(step + "Open the page", where);
       break;
+    case Page::passed:
+      // The Yule prototype's page, line for line and place for place. Its places are the tops
+      // of its lines, and a font here is placed by its baseline.
+      canvas.text(large_font, wrapped(newcomer_ + " is in!", 18), middle, 50 + large_font.ascent, white);
+      canvas.text(plain_font, "Pass me to the next player", middle, 140 + plain_font.ascent, white);
+      canvas.rect(60, 190, 240, 90, button);
+      canvas.text(plain_font, "Passed to me,", middle, 208 + plain_font.ascent, white);
+      canvas.text(plain_font, "let me in!", middle, 236 + plain_font.ascent, white);
+      return;  // It is not one of the round, so it has no dots.
+    case Page::game: {
+      const int seats = console_->seats();
+      canvas.text(small_font, seats == 0 ? "Nobody at the table yet" : std::to_string(seats) + " at the table", middle, 72, faint);
+      const std::string title = wrapped(chosen().title, 12);
+      const int lines = 1 + static_cast<int>(std::count(title.begin(), title.end(), '\n'));
+      canvas.text(title_font, title, middle, 176 - (lines - 1) * title_font.line() / 2, white);
+      if (chosen().name == played_ && !console_->fault().empty())
+        canvas.text(small_font, wrapped("It stopped: " + console_->fault(), 26).substr(0, 80), middle, 240, warning);
+      canvas.text(small_font, "Tap to play", middle, 303, accent);
+      break;
+    }
     case Page::settings:
       coded("Settings", where);
       break;
@@ -173,7 +267,7 @@ void Navigator::draw(Canvas &canvas) {
   // A dot for each page, with this one's lit, so it shows that a twist moves on.
   const int count = static_cast<int>(pages_.size());
   for (int dot = 0; dot < count; ++dot) {
-    const bool here = pages_[dot] == page_;
+    const bool here = dot == at_;
     canvas.disc({middle + (2 * dot - (count - 1)) * 8, 332}, here ? 5 : 3, here ? white : faint);
   }
 }

@@ -10,3 +10,4 @@ os/esp32/build/
 os/esp32/sdkconfig
 os/esp32/sdkconfig.old
 os/esp32/sdkconfig.secrets
+build/

@@ -5,19 +5,16 @@
 # Builds and runs every host test. Prints nothing and exits 0 when they all pass.
 set -e
 cd "$(dirname "$0")/.."
-out="${TMPDIR:-/tmp}/pass-the-knob-tests"
-mkdir -p "$out"
-flags="-std=c++17 -Wall -Wextra -Werror"
+. tools/host.sh
 
-# What the engine's tests share is built once. The QR library is C, and third-party, so it is
-# not held to our warnings.
-cc -c engine/third_party/qrcodegen/qrcodegen.c -o "$out/qrcodegen.o"
-for source in fonts/font_data canvas navigator; do
-  c++ $flags -c "engine/$source.cpp" -o "$out/$(basename "$source").o"
-done
-engine="$out/qrcodegen.o $out/font_data.o $out/canvas.o $out/navigator.o"
+# What the engine's tests share is built once.
+engine=$(engine_objects)
 
-for test in games/yule/game engine/board engine/gestures engine/canvas engine/navigator; do
+# The games the tests run are real modules, compiled as they are for the knob.
+tools/wasm engine/testdata/probe.cpp "$out/probe.wasm"
+tools/wasm games/yule/main.cpp "$out/yule.wasm"
+
+for test in games/yule/game engine/board engine/gestures engine/canvas engine/pack engine/table engine/navigator engine/engine games/yule/yule; do
   c++ $flags "${test}_test.cpp" $engine -o "$out/$(basename "$test")-test"
-  "$out/$(basename "$test")-test"
+  "$out/$(basename "$test")-test" "$out"
 done

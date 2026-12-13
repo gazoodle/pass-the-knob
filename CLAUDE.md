@@ -13,17 +13,20 @@ Pass the Knob is a games console built on the Waveshare ESP32-S3-Knob-Touch-LCD-
 of people join the knob from their phones, and the knob runs the game. It grew out of a single
 game, "Would I Lie to Yule".
 
-## State on 2026-12-13
+## State on 2026-12-13 (evening)
 
 `HANDOVER.md` says what has been tried on the knob, what is open, and what comes next.
 
 What is here:
 
-- `os/`: Knob OS, version 0.8.1. It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.9.0 (built, not yet on the knob, which has 0.8.1). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
-  `/ws` and pages served from the card's `web/` folder, or its own page if the card has none.
+  `/ws` and pages served from the `web/` folder of the pack the engine names (`phones.cpp`), or
+  its own page if that pack has none. It fetches a pack from an address onto the card
+  (`packs.cpp`). The engine runs on a pthread, because WAMR stops the firmware on any other
+  kind of task (`main.cpp`).
   Every event reaches the engine on one task (`board.cpp`), which restarts the knob if the engine
   hangs for 10 seconds and dims the screen after 2 minutes with nothing happening. `/log` shows
   the knob's state, its battery, the last 32 KB of its log, and the log saved before the last
@@ -35,16 +38,23 @@ What is here:
   and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
   (`font.h`: Roboto, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
   (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
-  game, `engine.h` runs one game on a board, and `navigator.h` is the first game: the welcome,
-  the codes that bring a phone to the knob's Wi-Fi, page and settings, and the factory reset.
-  There is no table, menu of games or WebAssembly host yet, and the engine does not pass
-  touches, phones or timers on to a game.
+  game. `table.h` is the table: seats, tokens, rejoining, nudges, and what each phone was last
+  told. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
+  `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
+  welcome, the codes that bring a phone to the knob, one page for each game on the card, the
+  settings code and the factory reset. Colossal Cave is not started.
 - `os/esp32/`: the second chip's firmware, version 0.1.0. It only takes a new firmware over its
   own Wi-Fi (below).
 
-- `games/yule/`: the prototype's game as it was written for ESPHome. `game.h` is a header-only
-  C++17 state machine with no board dependencies, `questions.h` is its content, and `web/` is
-  its phone page (React and Vite). It is not yet a WebAssembly module.
+- `games/sdk/knob.h`: what a game's module includes to call the engine.
+- `games/yule/`: Would I Lie to Yule. `game.h` is the rules, a header-only C++17 state machine,
+  and `questions.h` its content. `main.cpp` is the module: the dial's screens, ported from the
+  prototype's `firmware/yule.h`, and what each phone is told. `web/` is its phone page (React
+  and Vite), the prototype's with only `src/api.js` changed, to use the table's WebSocket.
+- `web/`: the console's own page, shown while no game is running, and `table.js`, which every
+  page uses to join the table and talk to the knob.
+- `storage/README.md`: what is on the card, and what a pack is.
 - `docs/design-notes.md`: the prototype's notes, with the ideas not yet tried.
 - `BACKLOG.md`: what the move from the prototype left unfinished.
 
@@ -56,16 +66,24 @@ are the masters. Its board knowledge is now in `os/`, except the access point's 
 ## Commands
 
 Every host test is built and run by one command, which prints nothing and exits 0 when they
-all pass:
+all pass. It needs wasi-sdk (below) and WAMR's source, which `idf.py reconfigure` in `os/`
+fetches into `os/managed_components/`:
 
     tools/test
 
-`tools/screens <folder>` draws each of the navigator's pages into the folder as a `.bmp`
-picture, and prints what each page's code says, so the screens can be looked at without a knob.
+`tools/screens <folder>` draws each of the navigator's pages and each of Yule's dial screens
+into the folder as a `.bmp` picture, so the screens can be looked at without a knob.
+
+`tools/pack <game>` makes `build/packs/<game>.pack`, and `tools/pack console` the console's
+pages. `tools/sim` then runs the engine and those packs on this computer: the knob's screen is
+at http://localhost:8080/dial and each browser tab at http://localhost:8080/ is a phone. Try a
+change there before it goes to the knob. `tools/push <game>`, `tools/push console` and
+`tools/push firmware` send one to a knob on the home network that runs a development build.
 
 The phone page, from `games/yule/web/`: `npm ci`, then `npm run build`, or `npm run dev` with
 `?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
-host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in git.
+host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in git, so a pack
+built without that file has no greeting.
 
 The OS, from `os/`, after `. ~/esp/esp-idf/export.sh`: `idf.py build`, then
 `idf.py -p /dev/cu.usbmodem<n> flash monitor`. The flash checks the chip is an ESP32-S3.
@@ -75,7 +93,9 @@ and leaves the knob as it was when new. On a knob with a home network saved the 
 key that `Board::config_link()` puts in its address, and the only way to get that is to scan
 the settings code, which is the last page on the knob's screen. So nothing can be changed from
 this computer alone: someone holding the knob scans the code, and can then read out the eight
-characters after `k=` if a change is to be posted from here.
+characters after `k=` if a change is to be posted from here. The exception is a development
+build (`CONFIG_KNOB_DEV`, on in `sdkconfig.defaults`), which needs no key and says so on
+`/config` and `/log`.
 
 To update the knob without USB: serve the build (`python3 -m http.server 8000` in `os/build`),
 scan the settings code, set the firmware's address on that page
@@ -195,6 +215,16 @@ with `esptool.py write_flash 0 <that file>`.
 - **The second chip takes its firmware over its own Wi-Fi** (2026-12-12), from an update page on
   a WPA2 access point of its own, not through the S3. Why: it can then be replaced without
   turning the USB plug over, and without the OS being involved.
+- **Yule on the console looks and feels as the prototype did** (owner, 2026-12-13), on the phone
+  and on the dial: the buttons, the hidden reveal panels, the turns, the nudges, the gameplay,
+  the artwork and the CSS. Anything less is a regression, and the owner will not ask twice.
+  The prototype's `firmware/yule.h` (the dial) and `web/src/` (the phone) are the reference.
+  Why: the prototype's feel is what made the evening of 2026-12-11 work.
+- **A game pack is fetched from an address, as the firmware is** (owner, 2026-12-13), and while
+  the console is in development a build may accept changes without the key, so a new pack or
+  firmware can be sent from the computer with nobody scanning a code. Why: getting a game onto
+  the knob must not be a chore. That build must not leave the house (`BACKLOG.md`).
+- **`games/colossal-cave/` stays untracked** (owner, 2026-12-13) until the owner says otherwise.
 - **Order:** build the OS and engine against two target games, Would I Lie to Yule and
   Colossal Cave, then add games. The prototype's three fixes (going back, the unready warning,
   rejoining by name) were tried on the knob by the owner and work (confirmed 2026-12-12), so

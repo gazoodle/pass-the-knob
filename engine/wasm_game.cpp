@@ -1,0 +1,283 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The contract with a game from the card. Everything a module may ask for is in the two tables
+// near the end, `console` and `wasi`, and everything it may be told is in WasmGame's calls.
+// games/sdk/knob.h declares the same things for a module to be written against: change one
+// and the other must change with it.
+#include "wasm_game.h"
+
+#include <cstring>
+#include "font.h"
+#include "wasm_export.h"
+
+namespace engine {
+namespace {
+
+// The module's own stack, and the most memory it may grow to, in pages of 64 KB. A game that
+// asks for more is refused it and carries on, or fails, as it chooses.
+constexpr uint32_t stack_bytes = 32 * 1024;
+constexpr uint32_t most_pages = 64;
+
+// The fonts a module names by number, in this order.
+const Font *const fonts[] = {&title_font, &body_font, &small_font, &large_font, &plain_font};
+
+class WasmGame : public Game {
+ public:
+  explicit WasmGame(std::vector<uint8_t> bytes) : bytes_(std::move(bytes)) {}
+
+  ~WasmGame() override {
+    if (env_) wasm_runtime_destroy_exec_env(env_);
+    if (instance_) wasm_runtime_deinstantiate(instance_);
+    if (module_) wasm_runtime_unload(module_);
+  }
+
+  bool load(std::string &why) {
+    char error[160] = "";
+    // WAMR keeps pointers into the bytes, so they live as long as the module.
+    module_ = wasm_runtime_load(bytes_.data(), static_cast<uint32_t>(bytes_.size()), error, sizeof error);
+    if (module_) {
+      InstantiationArgs args{};
+      args.default_stack_size = stack_bytes;
+      args.max_memory_pages = most_pages;
+      instance_ = wasm_runtime_instantiate_ex(module_, &args, error, sizeof error);
+    }
+    if (instance_) env_ = wasm_runtime_create_exec_env(instance_, stack_bytes);
+    if (!env_) {
+      why = error[0] ? error : "there was no memory to run it";
+      return false;
+    }
+    wasm_runtime_set_custom_data(instance_, this);
+
+    if (!find("start") || !find("draw")) {
+      why = "it has no start or no draw";
+      return false;
+    }
+    return true;
+  }
+
+  // Game. A call the module doesn't export is one it doesn't want.
+  void start(Console &console) override {
+    console_ = &console;
+    // What a module built as a library has for setting itself up: its C++ constructors.
+    call("_initialize");
+    call("start");
+  }
+  void turned(int detents) override { call("turned", {static_cast<uint32_t>(detents)}); }
+  void touched(const Touch &touch) override {
+    call("touched", {static_cast<uint32_t>(touch.gesture), static_cast<uint32_t>(touch.down.x), static_cast<uint32_t>(touch.down.y),
+                     static_cast<uint32_t>(touch.up.x), static_cast<uint32_t>(touch.up.y)});
+  }
+  bool seated(int seat) override {
+    uint32_t answer = 1;
+    return !call("seated", {static_cast<uint32_t>(seat)}, &answer) || answer != 0;
+  }
+  void said(int seat, std::string_view message) override {
+    // The message is put where the module says it has room for it.
+    uint32_t address = 0;
+    const uint32_t size = static_cast<uint32_t>(message.size());
+    if (!call("inbox", {size}, &address) || failed_) return;
+    if (!wasm_runtime_validate_app_addr(instance_, address, size)) return fail("its inbox is not in its memory");
+    std::memcpy(wasm_runtime_addr_app_to_native(instance_, address), message.data(), size);
+    call("said", {static_cast<uint32_t>(seat), size});
+  }
+  void woke() override { call("woke"); }
+  void draw(Canvas &canvas) override {
+    canvas_ = &canvas;
+    call("draw");
+    canvas_ = nullptr;
+  }
+
+  // For the functions a module calls.
+  static WasmGame &of(wasm_exec_env_t env) {
+    return *static_cast<WasmGame *>(wasm_runtime_get_custom_data(wasm_runtime_get_module_inst(env)));
+  }
+  Console &console() { return *console_; }
+  Canvas *canvas() { return canvas_; }  // Nothing outside draw(), when drawing is ignored.
+  wasm_module_inst_t instance() { return instance_; }
+
+ private:
+  wasm_function_inst_t find(const char *name) { return wasm_runtime_lookup_function(instance_, name); }
+
+  // Calls one of the module's functions. False if it has none of that name.
+  bool call(const char *name, std::initializer_list<uint32_t> arguments = {}, uint32_t *answer = nullptr) {
+    const wasm_function_inst_t function = find(name);
+    if (!function) return false;
+    if (failed_) return true;
+
+    uint32_t values[8] = {};  // The answer comes back in the first.
+    std::copy(arguments.begin(), arguments.end(), values);
+    if (!wasm_runtime_call_wasm(env_, function, static_cast<uint32_t>(arguments.size()), values)) {
+      const char *exception = wasm_runtime_get_exception(instance_);
+      fail(std::string(name) + "() stopped: " + (exception ? exception : "no reason given"));
+    } else if (answer) {
+      *answer = values[0];
+    }
+    return true;
+  }
+
+  // The module is not called again, and the navigator takes over and says why.
+  void fail(const std::string &why) {
+    failed_ = true;
+    console_->log("The game failed: " + why);
+    console_->quit(why);
+  }
+
+  std::vector<uint8_t> bytes_;
+  wasm_module_t module_ = nullptr;
+  wasm_module_inst_t instance_ = nullptr;
+  wasm_exec_env_t env_ = nullptr;
+  Console *console_ = nullptr;
+  Canvas *canvas_ = nullptr;
+  bool failed_ = false;
+};
+
+std::string_view text(const char *start, uint32_t size) { return std::string_view(start, size); }
+
+// The Console, as a module calls it. A pointer comes with its length, and WAMR has checked
+// that the whole of it lies in the module's memory before any of these is called.
+void redraw(wasm_exec_env_t env) { WasmGame::of(env).console().redraw(); }
+void click(wasm_exec_env_t env, int32_t click) {
+  WasmGame::of(env).console().click(click == static_cast<int32_t>(Click::tap) ? Click::tap : Click::tick);
+}
+void log(wasm_exec_env_t env, const char *sentence, uint32_t size) { WasmGame::of(env).console().log(text(sentence, size)); }
+int64_t now(wasm_exec_env_t env) { return static_cast<int64_t>(WasmGame::of(env).console().now()); }
+// A negative time is Board::never, which cancels the wake.
+void wake_at(wasm_exec_env_t env, int64_t time) { WasmGame::of(env).console().wake_at(time < 0 ? Board::never : time); }
+int32_t random(wasm_exec_env_t env) { return static_cast<int32_t>(WasmGame::of(env).console().random()); }
+int32_t seats(wasm_exec_env_t env) { return WasmGame::of(env).console().seats(); }
+// Copies as much of the name as there is room for, and says how long the whole name is.
+int32_t seat_name(wasm_exec_env_t env, int32_t seat, char *into, uint32_t room) {
+  const std::string name = WasmGame::of(env).console().seat_name(seat);
+  std::memcpy(into, name.data(), std::min<size_t>(name.size(), room));
+  return static_cast<int32_t>(name.size());
+}
+void tell(wasm_exec_env_t env, int32_t seat, const char *state, uint32_t size) {
+  WasmGame::of(env).console().tell(seat, text(state, size));
+}
+void nudge(wasm_exec_env_t env, int32_t seat) { WasmGame::of(env).console().nudge(seat); }
+// Reads part of a file in the game's pack. How many bytes were read, or -1 if it can't be.
+int32_t read(wasm_exec_env_t env, const char *name, uint32_t name_size, int64_t offset, uint8_t *into, uint32_t room) {
+  std::vector<uint8_t> bytes;
+  if (offset < 0 || !WasmGame::of(env).console().read(text(name, name_size), offset, room, bytes)) return -1;
+  std::memcpy(into, bytes.data(), bytes.size());
+  return static_cast<int32_t>(bytes.size());
+}
+void quit(wasm_exec_env_t env) { WasmGame::of(env).console().quit(""); }
+
+// The Canvas, as a module calls it. Only inside draw().
+void fill(wasm_exec_env_t env, int32_t colour) {
+  if (Canvas *canvas = WasmGame::of(env).canvas()) canvas->fill(static_cast<Colour>(colour));
+}
+void rect(wasm_exec_env_t env, int32_t left, int32_t top, int32_t width, int32_t height, int32_t colour) {
+  if (Canvas *canvas = WasmGame::of(env).canvas()) canvas->rect(left, top, width, height, static_cast<Colour>(colour));
+}
+void disc(wasm_exec_env_t env, int32_t x, int32_t y, int32_t radius, int32_t colour) {
+  if (Canvas *canvas = WasmGame::of(env).canvas()) canvas->disc({x, y}, radius, static_cast<Colour>(colour));
+}
+const Font &font(int32_t number) {
+  constexpr int32_t count = sizeof fonts / sizeof *fonts;
+  return *fonts[number >= 0 && number < count ? number : 2];
+}
+void draw_text(wasm_exec_env_t env, int32_t number, const char *words, uint32_t size, int32_t centre, int32_t baseline, int32_t colour) {
+  if (Canvas *canvas = WasmGame::of(env).canvas()) canvas->text(font(number), text(words, size), centre, baseline, static_cast<Colour>(colour));
+}
+int32_t text_width(wasm_exec_env_t, int32_t number, const char *words, uint32_t size) {
+  return Canvas::width(font(number), text(words, size));
+}
+int32_t font_ascent(wasm_exec_env_t, int32_t number) { return font(number).ascent; }
+int32_t font_line(wasm_exec_env_t, int32_t number) { return font(number).line(); }
+// A block of pixels, RGB565, row by row. Ignored unless all of it was handed over.
+void pixels(wasm_exec_env_t env, int32_t left, int32_t top, int32_t width, int32_t height, const uint8_t *data, uint32_t size) {
+  Canvas *canvas = WasmGame::of(env).canvas();
+  if (!canvas || width <= 0 || height <= 0 || static_cast<uint64_t>(width) * height * 2 > size) return;
+  canvas->pixels(left, top, width, height, data);
+}
+
+// What the C library in a module asks of an operating system. There is none: what it writes
+// to its standard output goes to the knob's log, and the rest say they can't be done.
+constexpr int32_t not_supported = 52;  // WASI's ENOSYS.
+int32_t fd_write(wasm_exec_env_t env, int32_t, uint32_t vectors, uint32_t count, uint32_t written_address) {
+  WasmGame &game = WasmGame::of(env);
+  const wasm_module_inst_t instance = game.instance();
+  if (!wasm_runtime_validate_app_addr(instance, vectors, static_cast<uint64_t>(count) * 8) ||
+      !wasm_runtime_validate_app_addr(instance, written_address, 4))
+    return not_supported;
+
+  std::string said;
+  const uint32_t *vector = static_cast<const uint32_t *>(wasm_runtime_addr_app_to_native(instance, vectors));
+  for (uint32_t index = 0; index < count; ++index) {
+    const uint32_t address = vector[2 * index], size = vector[2 * index + 1];
+    if (!wasm_runtime_validate_app_addr(instance, address, size)) return not_supported;
+    said.append(static_cast<const char *>(wasm_runtime_addr_app_to_native(instance, address)), size);
+  }
+  const uint32_t total = static_cast<uint32_t>(said.size());
+  std::memcpy(wasm_runtime_addr_app_to_native(instance, written_address), &total, 4);
+  while (!said.empty() && said.back() == '\n') said.pop_back();
+  if (!said.empty()) game.console().log("The game printed: " + said);
+  return 0;
+}
+int32_t fd_close(wasm_exec_env_t, int32_t) { return not_supported; }
+int32_t fd_seek(wasm_exec_env_t, int32_t, int64_t, int32_t, int32_t) { return not_supported; }
+int32_t poll_oneoff(wasm_exec_env_t, int32_t, int32_t, int32_t, int32_t) { return not_supported; }
+int32_t fd_fdstat_get(wasm_exec_env_t, int32_t, int32_t) { return not_supported; }
+
+// Each function's name, and its arguments and answer as WAMR writes them: i and I are 32 and
+// 64 bit numbers, and *~ is a pointer into the module's memory with its length.
+#define NATIVE(name, function, signature) {name, reinterpret_cast<void *>(function), signature, nullptr}
+NativeSymbol console[] = {
+    NATIVE("redraw", redraw, "()"),
+    NATIVE("click", click, "(i)"),
+    NATIVE("log", log, "(*~)"),
+    NATIVE("now", now, "()I"),
+    NATIVE("wake_at", wake_at, "(I)"),
+    NATIVE("random", random, "()i"),
+    NATIVE("seats", seats, "()i"),
+    NATIVE("seat_name", seat_name, "(i*~)i"),
+    NATIVE("tell", tell, "(i*~)"),
+    NATIVE("nudge", nudge, "(i)"),
+    NATIVE("read", read, "(*~I*~)i"),
+    NATIVE("quit", quit, "()"),
+    NATIVE("fill", fill, "(i)"),
+    NATIVE("rect", rect, "(iiiii)"),
+    NATIVE("disc", disc, "(iiii)"),
+    NATIVE("text", draw_text, "(i*~iii)"),
+    NATIVE("text_width", text_width, "(i*~)i"),
+    NATIVE("font_ascent", font_ascent, "(i)i"),
+    NATIVE("font_line", font_line, "(i)i"),
+    NATIVE("pixels", pixels, "(iiii*~)"),
+};
+NativeSymbol wasi[] = {
+    NATIVE("fd_write", fd_write, "(iiii)i"),
+    NATIVE("fd_close", fd_close, "(i)i"),
+    NATIVE("fd_seek", fd_seek, "(iIii)i"),
+    NATIVE("poll_oneoff", poll_oneoff, "(iiii)i"),
+    NATIVE("fd_fdstat_get", fd_fdstat_get, "(ii)i"),
+};
+#undef NATIVE
+
+// Starts WAMR, once, for as long as the program runs. False if it couldn't be.
+bool runtime() {
+  static const bool started = [] {
+    RuntimeInitArgs args{};
+    // The C library's allocator. On the knob that puts a module's memory in the PSRAM.
+    args.mem_alloc_type = Alloc_With_System_Allocator;
+    return wasm_runtime_full_init(&args) && wasm_runtime_register_natives("knob", console, sizeof console / sizeof *console) &&
+           wasm_runtime_register_natives("wasi_snapshot_preview1", wasi, sizeof wasi / sizeof *wasi);
+  }();
+  return started;
+}
+
+}  // namespace
+
+std::unique_ptr<Game> load_game(std::vector<uint8_t> module, std::string &why) {
+  if (!runtime()) {
+    why = "the WebAssembly runtime didn't start";
+    return nullptr;
+  }
+  auto game = std::make_unique<WasmGame>(std::move(module));
+  if (!game->load(why)) return nullptr;
+  return game;
+}
+
+}  // namespace engine

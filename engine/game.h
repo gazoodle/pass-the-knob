@@ -2,18 +2,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The interface between the engine and a game. Console is everything a game can ask of the
-// engine, and Game is what the engine tells a game. When games are WebAssembly modules,
-// Console becomes their list of imports and Game their exports.
+// engine, and Game is what the engine tells a game. For a game that is a WebAssembly module,
+// Console is its imports and Game its exports: wasm_game.cpp is where the two meet, and
+// games/sdk/knob.h is the same list as a module sees it.
 //
-// Both hold only what the navigator (navigator.h), the first game, needs. Phones and timers
-// come in with the table, which will give a game seats, not connections.
+// A game is given seats, never connections. The table (table.h) knows which phone is in which
+// seat, so a phone that loads its page again is the same player to the game.
 #pragma once
 #include <string>
 #include <string_view>
+#include <vector>
 #include "board.h"
 #include "canvas.h"
 
 namespace engine {
+
+// A game on the card: its pack's name without ".pack", and what its `title` file calls it.
+struct Choice {
+  std::string name, title;
+};
 
 class Console {
  public:
@@ -22,29 +29,68 @@ class Console {
   // Asks for Game::draw() once the game has finished with what it is being told now.
   virtual void redraw() = 0;
   virtual void click(Click click) = 0;
+  // A sentence for the knob's log: something the game did, and why.
+  virtual void log(std::string_view sentence) = 0;
 
+  virtual uint64_t now() = 0;               // As Board::now().
+  virtual void wake_at(uint64_t time) = 0;  // As Board::wake_at(), for one Game::woke().
+  virtual uint32_t random() = 0;            // As Board::random().
+
+  // The table. Seats are numbered from 0 in the order they were taken, and none is given up.
+  virtual int seats() = 0;
+  virtual std::string seat_name(int seat) = 0;  // Empty if there is no such seat.
+  // What the phones in a seat are to show: a JSON object, which the game's page is given as
+  // it is. Seat -1 is every phone that has no seat. The table keeps the last one for each, so
+  // a phone that connects later is told, and a phone is not told the same thing twice.
+  virtual void tell(int seat, std::string_view state) = 0;
+  // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
+  virtual void nudge(int seat) = 0;
+
+  // Reads a file from the game's own pack, as Board::read() reads one from the card.
+  virtual bool read(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) = 0;
+
+  // Ends the game. The navigator is running again once the game has finished with what it is
+  // being told now. `fault` is empty when the game ends as it meant to, and otherwise says
+  // what went wrong, for the navigator to show.
+  virtual void quit(std::string_view fault) = 0;
+
+  // The rest is for the navigator. A game from the card is not offered it.
   virtual Network network() = 0;
   virtual std::string config_link() = 0;  // As Board::config_link(): each call ends the last link.
   virtual void factory_reset() = 0;       // As Board::factory_reset().
-
-  // A sentence for the knob's log: something the game did, and why.
-  virtual void log(std::string_view sentence) = 0;
+  virtual const std::vector<Choice> &games() = 0;  // The games on the card, in order.
+  // Runs a game from the card, once the navigator has finished with what it is being told now.
+  virtual void play(const Choice &game) = 0;
+  // Why the last game from the card stopped by itself or couldn't start. Empty if it didn't.
+  virtual const std::string &fault() = 0;
 };
 
 class Game {
  public:
   virtual ~Game() = default;
 
-  // Called once, before anything else. The console outlasts the game.
+  // Called once, before anything else. The console outlasts the game. The table may have
+  // people at it already: Console::seats() says how many.
   virtual void start(Console &console) = 0;
 
-  virtual void turned(int detents) = 0;       // As Events::turned().
+  virtual void turned(int detents) = 0;          // As Events::turned().
   virtual void touched(const Touch &touch) = 0;  // As Events::touched().
-  virtual void network_changed() = 0;     // As Events::network_changed().
+
+  // Someone has taken a new seat, the last one. False refuses them: the seat is taken away
+  // again and their phone is told it didn't work.
+  virtual bool seated(int seat) = 0;
+  // A phone in this seat sent the game a message, through its page.
+  virtual void said(int seat, std::string_view message) = 0;
+  // The time asked for with Console::wake_at() has come.
+  virtual void woke() = 0;
 
   // Draws the whole screen. Called after start(), and after any call above in which the game
   // asked to be redrawn.
   virtual void draw(Canvas &canvas) = 0;
+
+  // For the navigator. Something in Console::network(), or the games on the card, has changed.
+  virtual void network_changed() {}
+  virtual void games_changed() {}
 };
 
 }  // namespace engine

@@ -1,33 +1,51 @@
 # Handover
 
-Written on 2026-12-13, at the end of the session that built Knob OS and the navigator. Read
-`CLAUDE.md` for the decisions and the commands. This file is what the next session needs to
-know that those don't say.
+Written on 2026-12-13, at the end of the session that built the table, the WebAssembly host,
+packs, and Would I Lie to Yule as a game on the console. Read `CLAUDE.md` for the decisions and
+the commands. This file is what the next session needs to know that those don't say.
 
 ## Where things stand
 
-Knob OS 0.8.1 is on the knob, flashed over USB on 2026-12-13, and the knob is on the owner's
-home network. It starts the engine, which runs the navigator: the welcome, the Wi-Fi code, the
-instruction, the page's code, the settings code and the factory reset page.
+The knob still runs Knob OS 0.8.1, flashed over USB on 2026-12-13, on the owner's home
+network. Everything below was built and checked on the computer. None of it has been on the
+knob.
 
-Tried on the knob and working:
+- The engine has the table, reads packs, runs a game's module in WAMR, and the navigator has a
+  page for each game on the card. `tools/test` passes.
+- Yule is a module (`games/yule/main.cpp`) and a pack. Its dial screens were ported from the
+  prototype's `firmware/yule.h` and looked at with `tools/screens`. Its phone page is the
+  prototype's with only `src/api.js` changed, and its built stylesheet is byte for byte the one
+  the page built before that change.
+- A whole evening was played in `tools/sim` on 2026-12-13 with three browser phones and the
+  real packs: joining on the console's page, the phones following to Yule's page, the briefing
+  with both parts, a nudge from a player and from the quizmaster, a reload that kept its seat,
+  the stories, the vote, the reveal, the final scores, and leaving for the menu. No page
+  reported an error.
+- Knob OS 0.9.0 builds (`os/build/knob-os.bin`, 1.47 MB). It is a development build.
 
-- Gestures and the knob, scored from the log on 0.4.0, 0.5.0 and 0.6.1.
-- Updating by fetching the firmware, from 0.3.1 to 0.8.x, and flashing over USB.
-- The phones' WebSocket, from a script on the Mac on 0.6.2 (connect, say, drop, leave).
-- On 0.7.0 and later, on the home network: the navigator's two codes, the key on `/config`
-  (requests without it are refused), the idle dimming, and the log saved before an update.
-- The factory reset. The owner did one on 2026-12-12 and reported that it works. Which of the
-  two ways (the page on the knob or `/config`) is not recorded.
+## The knob trial, which is next
 
-Built and host-tested, but not seen on the knob by this session:
+1. Put 0.9.0 on the knob. Over USB from `os/`: `idf.py -p /dev/cu.usbmodem<n> flash monitor`.
+   Or without USB, one last scan of the settings code, as `CLAUDE.md` says. After 0.9.0,
+   `tools/push firmware` needs no scan.
+2. `tools/pack console`, `tools/pack yule`, then `tools/push console` and `tools/push yule`.
+   `/log` says when each is in place. Yule's pack needs `games/yule/web/.env.local` for the
+   host's greeting. This session wrote that file from the prototype's page.
+3. Play Yule with real phones.
 
-- The pages on the knob's own Wi-Fi, and the screen moving on when a phone joins.
-- The factory reset page's steps and its cancelling.
-- The turn and brightness controls on `/config`.
-- The restart when the engine hangs. It has not been provoked.
-- Long file names on the card. Nothing has put a `web/index.html` there yet.
-- 0.8.1's one change: the home network's name is no longer shown or passed to the engine.
+What only the knob can show, in the order it would fail:
+
+- WAMR starting on the engine's thread, and a module loading. On the main task it would have
+  stopped the firmware (`os/main/main.cpp` says why). The thread's stack is 32 KB and WAMR
+  can't check it for overflow on this chip.
+- The card: listing `games/`, reading a pack in parts, long file names, and a fetched pack
+  replacing one that is there.
+- Pages sent compressed out of a pack. Yule's script is 208 KB compressed.
+- Ten phones at once. The sim had three, and one at a time loading pages.
+- Frame time with a game drawing. Yule redraws only when what it shows changes.
+
+Still not seen on the knob from before: the pages on the knob's own Wi-Fi, the factory reset
+page's steps, the turn and brightness controls, and the restart when the engine hangs.
 
 ## Open faults
 
@@ -35,41 +53,38 @@ Built and host-tested, but not seen on the knob by this session:
   afterwards.** `/log` on 2026-12-13 still showed the log saved by the update from 0.7.0. Both
   of those restarts go through `restart_soon()` in `os/main/config.cpp`, on a task of its own
   with a smaller stack than the update's, and the update's save works. The cause has not been
-  found: reproduce it over USB with the serial log before changing anything.
+  found: reproduce it over USB with the serial log before changing anything. The trial's USB
+  flash is the time to do it.
 - **The battery reads 4.6 to 4.8 V**, which is too high for a cell. The knob may have been on
   USB power each time, or the divider in `os/main/battery.cpp` is wrong.
 
+## Things a reader would not guess
+
+- The three fonts that were already there were drawn again by a newer FreeType when two were
+  added, and about 130 of their 150,000 values changed. The navigator's tests still pass.
+- `os/sdkconfig` was made afresh from `sdkconfig.defaults` for 0.9.0. Apart from WAMR's
+  options and `CONFIG_KNOB_DEV` it came out the same as the one before.
+- The dial page of `tools/sim` shows what the engine drew. It does not show what the knob's
+  glass and touch do to it.
+
 ## For the owner to decide
 
-- **`games/colossal-cave/` is untracked.** It is 23 MB of artwork and location writing made in
-  another session. It was left out of the commits here, because this session can't name the
-  model that made it for the commit's credit, and its README says the art run can be resumed.
-- The prototype still holds `embed.mjs` and `docs/firmware-release.md` (`BACKLOG.md`).
-- Nothing has been pushed.
+- **`games/colossal-cave/` is untracked**, and stays so until the owner says (`CLAUDE.md`).
+- The prototype still holds `embed.mjs` and `docs/firmware-release.md` (`BACKLOG.md`). Pages
+  now come from packs, so `embed.mjs` has no use here.
+- Nothing from this session is committed, and nothing has been pushed.
 
-## Next stage
+## After the trial
 
-Step 4 of the agreed order, and the table that the games need:
-
-1. The table in the engine: seats, tokens, rejoining by name and nudges, host-tested. With it
-   the engine passes phones and timers on to a game, which it does not yet (`engine/engine.h`).
-   Every refresh of a phone's page is a new connection to the OS, and it is the table that
-   knows the person.
-2. The WebAssembly host (WAMR) in the engine, with `Console` in `engine/game.h` as the list of
-   imports, so host tests run real game files.
-3. Game packs on the card (`storage/`), the console's phone pages (`web/`), and a menu of games
-   in the navigator.
-4. The two target games: Would I Lie to Yule (`games/yule/`), then Colossal Cave.
+Colossal Cave, the second target game, and whatever the trial finds.
 
 ## Working with the knob
 
 - Flash over USB from `os/`: `idf.py -p /dev/cu.usbmodem<n> flash`. Confirm the chip first
   with `esptool.py -p <port> chip_id`: it must be an ESP32-S3.
-- Nothing on a configured knob can be changed from the computer alone. `/config` needs the key
-  from the settings code on the knob's screen, so someone has to scan it. With the knob on USB
-  and nobody to scan, flash it.
 - `curl http://pass-the-knob.local/log` reads its state and log while it is on the home network.
-- Look at a screen before it goes on the knob: `tools/screens <folder>`.
+- Look at a screen before it goes on the knob with `tools/screens <folder>`, and play a change
+  through in `tools/sim`.
 
 ## What made this session slow
 

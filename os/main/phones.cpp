@@ -10,6 +10,7 @@
 #include <mutex>
 #include <string>
 #include <unistd.h>
+#include "../../engine/pack.h"
 #include "board.h"
 #include "diag.h"
 #include "esp_http_server.h"
@@ -24,11 +25,22 @@ const char *const tag = "phones";
 
 // The longest message a phone may send. Longer, and its connection is closed.
 constexpr size_t longest_message = 4096;
-// Pages and pictures are served from this folder on the card.
-// ponytail: a fixed folder until storage/ says how a game pack is laid out.
-constexpr char pages[] = "/web";
-
 httpd_handle_t server = nullptr;
+
+// The pack the pages come from (storage/README.md), which the engine chooses with serve().
+// The engine's task sets these and the server's task reads them.
+std::mutex pages_lock;
+std::string pages_path;  // On this computer's side of the card: "/sd/games/yule.pack".
+engine::Pack pages;
+// Held while a file from a pack is being sent, and by whoever replaces a pack on the card,
+// so a pack is never swapped under a page that is half sent.
+std::mutex card_lock;
+
+using File = std::unique_ptr<FILE, int (*)(FILE *)>;
+
+bool read_at(FILE *file, uint64_t offset, size_t size, uint8_t *into) {
+  return fseek(file, static_cast<long>(offset), SEEK_SET) == 0 && fread(into, 1, size, file) == size;
+}
 
 // Which socket each phone is on. The server's task and the engine's both use it.
 std::mutex lock;
@@ -106,7 +118,8 @@ std::string own_page() {
   return std::string(
              "<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'><title>Pass the Knob</title></head>"
              "<body style='font-family:sans-serif;overflow-wrap:anywhere'><h1>Pass the Knob</h1>"
-             "<p id=state>Connecting to the knob...</p><p>There are no games on the knob's card yet.</p>") +
+             "<p id=state>Connecting to the knob...</p><p>The knob's card has no pages for this yet. They are fetched "
+             "from the knob's settings.</p>") +
          (wifi::network().empty()
               ? "<p>The knob plays as it is. In <a href=/config>its settings</a> it can be given your home Wi-Fi, which "
                 "it needs only to fetch its updates.</p>"
@@ -132,38 +145,67 @@ const char *type_of(const std::string &path) {
   return "application/octet-stream";
 }
 
-// Sends a file from the card's web folder.
+// Sends a file from the web folder of the pack being served.
 // ponytail: the path is used as it comes, so a name with a space or an accent (%20 in the URL)
 // isn't found. Decode it when a page needs one.
 esp_err_t file_handler(httpd_req_t *req) {
   std::string path(req->uri);
   path.resize(std::min(path.find('?'), path.size()));
-  if (path.find("..") != std::string::npos) return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "No");
   const bool home = path == "/";
   if (home) path = "/index.html";
 
   // A browser would otherwise hold its connection open, and there are only so many.
   httpd_resp_set_hdr(req, "Connection", "close");
 
-  const std::string full = std::string(board::card_root) + pages + path;
-  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(full.c_str(), "rb"), fclose);
-  if (!file) {
+  // The file as the pack keeps it: compressed, if it has it so, which the phone is told.
+  // ponytail: a pack that arrives while a page is being sent waits for the page on the engine's
+  // task. A phone that takes more than ten seconds over it would bring the watchdog. Give each
+  // pack a new file name and delete the old one later, if that is ever seen.
+  const std::lock_guard<std::mutex> sending(card_lock);
+  std::string from;
+  engine::Pack::File entry{};
+  bool found = false, compressed = false;
+  {
+    const std::lock_guard<std::mutex> guard(pages_lock);
+    from = pages_path;
+    for (const char *ending : {".gz", ""}) {
+      const engine::Pack::File *file = found ? nullptr : pages.find("web" + path + ending);
+      if (!file) continue;
+      entry = *file;
+      found = true;
+      compressed = ending[0] != 0;
+    }
+  }
+  if (!found) {
     if (!home) {
-      ESP_LOGW(tag, "No %s on the card", full.c_str());
-      return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not on the card");
+      ESP_LOGW(tag, "No %s in the pack being served", path.c_str());
+      return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Not in the pack");
     }
     const std::string page = own_page();
     httpd_resp_set_type(req, "text/html");
     return httpd_resp_send(req, page.data(), page.size());
   }
 
+  const File file(fopen(from.c_str(), "rb"), fclose);
+  if (!file || fseek(file.get(), static_cast<long>(entry.offset), SEEK_SET) != 0) {
+    ESP_LOGE(tag, "Couldn't open %s to send %s", from.c_str(), path.c_str());
+    return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "The pack couldn't be read");
+  }
+
   httpd_resp_set_type(req, type_of(path));
+  if (compressed) httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
+  // A page's own files have a name that changes when they do, so a phone keeps them and is
+  // sent them once. The page itself is asked for every time, as it is what names them.
+  httpd_resp_set_hdr(req, "Cache-Control", path.rfind("/assets/", 0) == 0 ? "max-age=31536000, immutable" : "no-cache");
+
   static char chunk[4096];  // The server handles one request at a time.
-  for (size_t got; (got = fread(chunk, 1, sizeof chunk, file.get())) > 0;) {
-    if (httpd_resp_send_chunk(req, chunk, got) != ESP_OK) {
-      ESP_LOGW(tag, "Sending %s broke off", full.c_str());
+  for (size_t left = entry.size; left > 0;) {
+    const size_t got = fread(chunk, 1, std::min(left, sizeof chunk), file.get());
+    if (got == 0 || httpd_resp_send_chunk(req, chunk, got) != ESP_OK) {
+      ESP_LOGW(tag, "Sending %s broke off", path.c_str());
       return ESP_FAIL;
     }
+    left -= got;
   }
   return httpd_resp_send_chunk(req, nullptr, 0);
 }
@@ -294,6 +336,23 @@ bool send(int phone, std::string_view message) {
   outgoing.release();  // deliver() has it now.
   return true;
 }
+
+void serve(std::string_view pack) {
+  const std::string path = std::string(board::card_root) + "/" + std::string(pack);
+  engine::Pack found;
+  const File file(fopen(path.c_str(), "rb"), fclose);
+  // A card with no such pack, or a broken one, has no pages: the knob's own page is served.
+  if (!file || !found.open([&](uint64_t offset, size_t size, uint8_t *into) { return read_at(file.get(), offset, size, into); }))
+    ESP_LOGW(tag, "%s is not on the card, or is not a pack: the knob's own page is served", path.c_str());
+  else
+    ESP_LOGI(tag, "Pages are served from %s", path.c_str());
+
+  const std::lock_guard<std::mutex> guard(pages_lock);
+  pages_path = path;
+  pages = std::move(found);
+}
+
+std::mutex &card() { return card_lock; }
 
 void drop(int phone) {
   int socket;

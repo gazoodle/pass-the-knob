@@ -22,6 +22,7 @@ class FakeBoard : public Board {
   std::map<int, std::vector<std::string>> sent;  // By phone, for the phones still connected.
   std::vector<std::string> logged;
   int resets = 0;                                // Factory resets asked for.
+  std::string serving;                           // The pack the phones' pages come from.
 
   // What the test supplies.
   std::map<std::string, std::vector<uint8_t>, std::less<>> files;
@@ -53,6 +54,11 @@ class FakeBoard : public Board {
     net = network;
     events().network_changed();
   }
+  // A file arrives on the card, as a fetched pack does.
+  void put(const std::string &path, std::vector<uint8_t> bytes) {
+    files[path] = std::move(bytes);
+    events().card_changed(path);
+  }
   // Time passes, and each wake that comes due is delivered at its own time, in order.
   void advance(uint64_t ms) {
     const uint64_t end = now_ + ms;
@@ -82,11 +88,24 @@ class FakeBoard : public Board {
   std::string config_link() override {
     return net.address + "/config?k=" + std::to_string(++keys_);
   }
-  bool read(std::string_view path, std::vector<uint8_t> &into) override {
+  bool read(std::string_view path, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
+    into.clear();
     const auto found = files.find(path);
-    into = found == files.end() ? std::vector<uint8_t>{} : found->second;
-    return found != files.end();
+    if (found == files.end()) return false;
+    const std::vector<uint8_t> &file = found->second;
+    const size_t from = static_cast<size_t>(std::min<uint64_t>(offset, file.size()));
+    into.assign(file.begin() + from, file.begin() + from + std::min(size, file.size() - from));
+    return true;
   }
+  std::vector<std::string> list(std::string_view folder) override {
+    std::vector<std::string> names;  // The map is in order already.
+    const std::string under = std::string(folder) + "/";
+    for (const auto &[path, bytes] : files)
+      if (path.compare(0, under.size(), under) == 0 && path.find('/', under.size()) == std::string::npos)
+        names.push_back(path.substr(under.size()));
+    return names;
+  }
+  void serve(std::string_view pack) override { serving = pack; }
   uint64_t now() override { return now_; }
   void wake_at(uint64_t time) override { wake_ = time; }
   void factory_reset() override { ++resets; }

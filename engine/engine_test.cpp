@@ -1,0 +1,250 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The engine running a game from the card: a real WebAssembly module (testdata/probe.cpp) in
+// a pack on the fake board's card, started from the navigator. It states what a module is
+// offered and told (wasm_game.cpp, games/sdk/knob.h). Prints nothing and exits 0 when it
+// passes. tools/test runs it with the folder the module was built into.
+#undef NDEBUG
+#include <cassert>
+#include "engine.h"
+#include "fake_board.h"
+#include "navigator.h"
+#include "test_pack.h"
+
+using namespace engine;
+using Page = Navigator::Page;
+
+namespace {
+
+std::vector<uint8_t> probe_module;
+const Network at_home{false, "", "http://10.0.0.7", 0, true};
+
+std::vector<uint8_t> probe_pack() {
+  return make_pack({{"title", bytes_of("The Probe\n")}, {"game.wasm", probe_module}, {"notes.txt", bytes_of("0123456789")}});
+}
+
+// A knob on a home network, so its first page is the page's code and its second the first game.
+struct Knob {
+  explicit Knob(std::map<std::string, std::vector<uint8_t>> card) : board(with(std::move(card))), engine(*board, navigator) {}
+  Knob() : Knob({{"games/probe.pack", probe_pack()}}) {}
+  static std::unique_ptr<FakeBoard> with(std::map<std::string, std::vector<uint8_t>> card) {
+    auto fake = std::make_unique<FakeBoard>();
+    fake->net = at_home;
+    for (auto &[path, bytes] : card) fake->files[path] = std::move(bytes);
+    return fake;
+  }
+  std::unique_ptr<FakeBoard> board;
+  Navigator navigator;
+  Engine engine;
+
+  // Twists to the first game's page and taps it. If someone has just sat down the pass-on page
+  // is showing, and the first twist only leaves it.
+  void play() {
+    for (int twist = 0; twist < 2 && navigator.page() != Page::game; ++twist) board->turn(1);
+    assert(navigator.page() == Page::game);
+    board->tap(180, 180);
+  }
+  // A phone that has opened its page and taken a seat.
+  int player(const std::string &name) {
+    const int phone = board->connect();
+    board->say(phone, "hello");
+    board->say(phone, "join " + name);
+    return phone;
+  }
+  bool logged(const std::string &sentence) const {
+    return std::find(board->logged.begin(), board->logged.end(), sentence) != board->logged.end();
+  }
+  const std::string &last(int phone) { return board->sent.at(phone).back(); }
+  uint16_t pixel(int x, int y) const { return (*board->frame)[y * screen_size + x]; }
+};
+
+void the_navigator_starts_a_game_from_the_card() {
+  Knob knob;
+  // Until a game runs, the phones' pages are the console's own.
+  assert(knob.board->serving == "console.pack");
+  const int watcher = knob.board->connect();
+  knob.board->say(watcher, "hello");
+
+  knob.play();
+  assert(knob.logged("Starting The Probe, because its page was tapped") && knob.logged("The Probe is starting"));
+  assert(knob.logged("probe started with 0 seated, first "));
+
+  // The phones are sent to the game's page, which comes from its pack, and told what the game says.
+  assert(knob.board->serving == "games/probe.pack");
+  const auto &sent = knob.board->sent.at(watcher);
+  assert(sent[1] == R"({"table":{"page":"probe","count":0,"you":-1,"name":"","table":[]}})");
+  assert(sent[2] == R"({"game":{"probe":"watching"}})");
+
+  // The game drew the screen: a blue ground, a red box, white text, and a block of its own pixels.
+  assert(knob.pixel(0, 0) == rgb(0, 0, 255) && knob.pixel(10, 20) == rgb(255, 0, 0) && knob.pixel(39, 59) == rgb(255, 0, 0));
+  assert(knob.pixel(40, 60) == rgb(0, 0, 255) && knob.pixel(180, 180) == white);
+  assert(knob.pixel(300, 300) == 0x1234 && knob.pixel(301, 300) == 0x5678 && knob.pixel(300, 301) == 0x9abc && knob.pixel(301, 301) == 0xdef0);
+  // It was told the font's measures, which are the engine's.
+  assert(knob.logged("drawn 1 width " + std::to_string(Canvas::width(large_font, "Hi")) + " ascent " +
+                     std::to_string(large_font.ascent) + " line " + std::to_string(large_font.line())));
+}
+
+void a_game_hears_the_knob_the_screen_and_the_clock() {
+  Knob knob;
+  knob.play();
+  const int shown = knob.board->shown;
+  const size_t clicks = knob.board->clicks.size();
+
+  // The knob: the game clicks, logs the time and a random number, and asks to be drawn again.
+  knob.board->advance(250);
+  knob.board->turn(2);
+  knob.board->turn(-1);
+  assert(knob.logged("turned 2 at 250 random 1") && knob.logged("turned -1 at 250 random 2"));
+  assert(knob.board->clicks.size() == clicks + 2 && knob.board->clicks.back() == Click::tap && knob.board->shown == shown + 2);
+  assert(knob.logged("drawn 3 width " + std::to_string(Canvas::width(large_font, "Hi")) + " ascent " +
+                     std::to_string(large_font.ascent) + " line " + std::to_string(large_font.line())));
+
+  // A finger, with both its places. This game doesn't ask to be drawn for it, so it isn't.
+  knob.board->touch(Gesture::west, {300, 180}, {60, 170});
+  assert(knob.logged("touched 7 300,180 60,170") && knob.board->shown == shown + 2);
+
+  // One wake at the time asked for, and none if it is cancelled.
+  knob.board->turn(5);
+  knob.board->advance(99);
+  assert(!knob.logged("woke at 349"));
+  knob.board->advance(1);
+  assert(knob.logged("woke at 350"));
+  knob.board->turn(5);
+  knob.board->turn(4);
+  knob.board->advance(1000);
+  assert(!knob.logged("woke at 450"));
+}
+
+void a_game_is_given_seats_and_talks_to_them() {
+  Knob knob;
+  // Rowan sits down before the game starts, and is at the table when it does.
+  const int rowan = knob.player("Rowan");
+  knob.play();
+  assert(knob.logged("probe started with 1 seated, first Rowan"));
+
+  // Hazel sits down while it runs: the game is asked, and tells her seat something.
+  const int hazel = knob.player("Hazel");
+  assert(knob.last(hazel) == R"({"game":{"welcome":"Hazel","seat":1,"first":false}})");
+
+  // The game may refuse a seat.
+  const int nope = knob.player("Nope");
+  assert(knob.last(nope) == R"({"refused":true})");
+
+  // What a phone says reaches the game with its seat, and the game's JSON reaches the phone.
+  knob.board->say(hazel, "game hello \"there\"");
+  assert(knob.last(hazel) == R"({"game":{"echo":"hello \"there\"","list":[1,"two\u000a\""]}})");
+  assert(knob.board->sent.at(rowan).back().find("echo") == std::string::npos);
+
+  // A long message, which the module makes room for.
+  const std::string lots(3000, 'x');
+  knob.board->say(rowan, "game " + lots);
+  assert(knob.last(rowan) == "{\"game\":{\"echo\":\"" + lots + R"(","list":[1,"two\u000a\""]}})");
+
+  // The game nudges a seat for whoever holds the knob.
+  knob.board->say(hazel, "game nudge");
+  assert(knob.last(hazel).find("\"nudge\":1,\"nudger\":\"The quizmaster\"") != std::string::npos);
+
+  // It reads its own pack, from part way in, and what it prints goes to the log.
+  knob.board->say(hazel, "game read");
+  assert(knob.last(hazel) == R"({"game":{"got":8,"notes":"23456789"}})");
+  knob.board->say(hazel, "game print");
+  assert(knob.logged("The game printed: seat 1 printed"));
+}
+
+void a_game_that_quits_gives_way_to_the_navigator() {
+  Knob knob;
+  const int rowan = knob.player("Rowan");
+  knob.play();
+  knob.board->turn(5);  // A wake that must not reach the navigator.
+
+  knob.board->turn(9);
+  assert(knob.logged("The Probe has ended") && knob.board->serving == "console.pack");
+  assert(knob.last(rowan).find("{\"table\":{\"page\":\"\",\"count\":1,\"you\":0") == 0);
+  knob.board->advance(1000);
+
+  // The navigator is where it was left, with nothing to say about a fault, and plays it again.
+  assert(knob.navigator.page() == Page::game);
+  const Frame quit = *knob.board->frame;
+  knob.board->tap(180, 180);
+  assert(knob.logged("probe started with 1 seated, first Rowan"));
+  knob.board->turn(9);
+  assert(*knob.board->frame == quit);
+}
+
+void a_game_that_fails_is_stopped_and_the_navigator_says_so() {
+  Knob knob;
+  knob.play();
+  knob.board->turn(9);
+  const Frame quit = *knob.board->frame;
+
+  knob.board->tap(180, 180);
+  knob.board->turn(7);  // The module traps.
+  assert(knob.logged("The game failed: turned() stopped: Exception: unreachable"));
+  assert(knob.navigator.page() == Page::game && knob.board->serving == "console.pack");
+  assert(*knob.board->frame != quit);  // Its page says it stopped.
+
+  // The knob goes on working.
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::settings);
+}
+
+void a_pack_that_is_not_a_game_is_left_out_or_refused() {
+  // No title, no game, and not a pack at all: none of them is offered.
+  Knob knob({{"games/untitled.pack", make_pack({{"game.wasm", probe_module}})},
+             {"games/pages.pack", make_pack({{"title", bytes_of("Pages\n")}})},
+             {"games/noise.pack", bytes_of(std::string(2048, 'n'))},
+             {"games/readme.txt", bytes_of("not a pack")}});
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::settings);
+  assert(knob.logged("games/untitled.pack is not a game pack, and is left out") && knob.logged("games/noise.pack is not a game pack, and is left out"));
+  assert(!knob.logged("games/readme.txt is not a game pack, and is left out"));
+
+  // A pack whose game isn't WebAssembly is offered, and refused when it is tried.
+  Knob broken({{"games/broken.pack", make_pack({{"title", bytes_of("Broken\n")}, {"game.wasm", bytes_of("not wasm")}})}});
+  broken.play();
+  assert(broken.navigator.page() == Page::game && broken.board->serving == "console.pack");
+  assert(broken.board->logged.back().rfind("Broken couldn't be started: ", 0) == 0);
+}
+
+void a_pack_that_arrives_is_offered_and_restarts_its_game() {
+  Knob knob(std::map<std::string, std::vector<uint8_t>>{});
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::settings);
+
+  // The game appears before the settings, and the page that was showing stays.
+  knob.board->put("games/probe.pack", probe_pack());
+  assert(knob.navigator.page() == Page::settings);
+  knob.board->turn(-1);
+  assert(knob.navigator.page() == Page::game);
+  const int rowan = knob.player("Rowan");
+  knob.board->tap(180, 180);
+  assert(knob.logged("probe started with 1 seated, first Rowan"));
+
+  // A new pack for the game that is running starts it again, with the table as it was.
+  const size_t before = knob.board->logged.size();
+  knob.board->put("games/probe.pack", probe_pack());
+  assert(std::count(knob.board->logged.begin() + before, knob.board->logged.end(), "probe started with 1 seated, first Rowan") == 1);
+  assert(knob.board->serving == "games/probe.pack" && knob.last(rowan).find("{\"table\":{\"page\":\"probe\"") == 0);
+
+  // Another game's pack arriving leaves it running.
+  const size_t later = knob.board->logged.size();
+  knob.board->put("games/other.pack", probe_pack());
+  assert(std::count(knob.board->logged.begin() + later, knob.board->logged.end(), "The Probe has ended") == 0);
+}
+
+}  // namespace
+
+int main(int count, char **arguments) {
+  assert(count == 2);
+  probe_module = file_bytes(std::string(arguments[1]) + "/probe.wasm");
+  assert(!probe_module.empty());
+
+  the_navigator_starts_a_game_from_the_card();
+  a_game_hears_the_knob_the_screen_and_the_clock();
+  a_game_is_given_seats_and_talks_to_them();
+  a_game_that_quits_gives_way_to_the_navigator();
+  a_game_that_fails_is_stopped_and_the_navigator_says_so();
+  a_pack_that_is_not_a_game_is_left_out_or_refused();
+  a_pack_that_arrives_is_offered_and_restarts_its_game();
+}

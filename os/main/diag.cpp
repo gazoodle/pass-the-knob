@@ -16,6 +16,7 @@
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "sdkconfig.h"
 
 namespace diag {
 namespace {
@@ -95,6 +96,9 @@ std::string this_run() {
            static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)), battery::report().c_str());
   std::string text(state);
+#ifdef CONFIG_KNOB_DEV
+  text.insert(text.find('\n') + 1, "A development build: its settings can be changed without the key\n");
+#endif
   if (kept == nullptr) return text;
 
   // Room first, then a quick copy with the log held still.

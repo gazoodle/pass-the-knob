@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Sends a pack, or the firmware, from this computer to a knob on the same network.
+
+    tools/push yule            build/packs/yule.pack, made by tools/pack yule
+    tools/push console         build/packs/console.pack
+    tools/push firmware        os/build/knob-os.bin, made by idf.py build
+
+The knob fetches things, so this serves the file, asks the knob's settings page to fetch it,
+and stops when the knob has taken it. It needs a development build of Knob OS (CONFIG_KNOB_DEV),
+which takes the request without the key from the settings code. KNOB names another knob than
+http://pass-the-knob.local.
+"""
+import http.server
+import json
+import os
+import socket
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+knob = os.environ.get("KNOB", "http://pass-the-knob.local").rstrip("/")
+what = sys.argv[1] if len(sys.argv) == 2 else sys.exit(__doc__)
+file = root / "os/build/knob-os.bin" if what == "firmware" else root / "build/packs" / f"{what}.pack"
+if not file.is_file():
+    sys.exit(f"tools/push: there is no {file}. Build it first.")
+
+# This computer's address as the knob sees it: the one the route to the knob leaves by.
+host = urllib.parse.urlsplit(knob).hostname
+with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+    probe.connect((socket.gethostbyname(host), 80))
+    here = probe.getsockname()[0]
+
+taken = False
+
+
+class Serve(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        global taken
+        if self.path != f"/{file.name}":
+            return self.send_error(404)
+        data = file.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        taken = True
+
+    def log_message(self, *_):
+        pass
+
+
+class Server(http.server.HTTPServer):
+    timeout = 30  # The knob may have to join the home network first, which takes up to 20 s.
+
+    def handle_timeout(self):
+        sys.exit(f"tools/push: the knob didn't come for {file.name} within {self.timeout} seconds. Its log is at {knob}/log")
+
+
+with Server(("", 0), Serve) as server:
+    address = f"http://{here}:{server.server_port}/{file.name}"
+    ask = {"url": address, "go": True} if what == "firmware" else {"pack": address}
+    with urllib.request.urlopen(urllib.request.Request(f"{knob}/config", json.dumps(ask).encode()), timeout=10) as answer:
+        print(answer.read().decode())
+    while not taken:
+        server.handle_request()
+
+print(f"The knob has taken {file.name} ({file.stat().st_size // 1024} KB). Its log, at {knob}/log, says what it did with it.")

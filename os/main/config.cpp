@@ -18,7 +18,9 @@
 #include "esp_wifi.h"
 #include "nvs.h"
 #include "nvs_flash.h"
+#include "packs.h"
 #include "screen.h"
+#include "sdkconfig.h"
 #include "wifi.h"
 
 namespace config {
@@ -32,13 +34,19 @@ constexpr char settings_namespace[] = "update";
 // update's.
 std::mutex lock;
 std::string url;
+std::string pack_url;  // The pack the running fetch is for. Empty when it is the firmware's.
 std::string status = "No update has been tried since the knob started.";
 
 std::string key;  // The key in the last link given out. Empty until one is.
 std::atomic<bool> running{false};
 
 // Called with the lock held.
-bool allowed(std::string_view with) { return wifi::network().empty() || (!key.empty() && with == key); }
+bool allowed(std::string_view with) {
+#ifdef CONFIG_KNOB_DEV
+  return true;  // A development build: see Kconfig.projbuild.
+#endif
+  return wifi::network().empty() || (!key.empty() && with == key);
+}
 
 void say(const std::string &news, bool fault = false) {
   ESP_LOG_LEVEL(fault ? ESP_LOG_ERROR : ESP_LOG_INFO, tag, "%s", news.c_str());
@@ -63,18 +71,25 @@ esp_err_t save() {
   esp_restart();
 }
 
-// One attempt. Whatever happens, the knob ends on the network it was on, or restarts.
+// One attempt, at the firmware or at a pack. Whatever happens, the knob ends on the network it
+// was on, or restarts.
 void attempt(void *) {
-  std::string from;
+  std::string from, pack;
   {
     const std::lock_guard<std::mutex> guard(lock);
     from = url;
+    pack.swap(pack_url);
   }
 
   {
     const wifi::Reach reach;
     if (!reach.ok()) {
-      say("Not updated: " + reach.why() + ".", true);
+      say(std::string(pack.empty() ? "Not updated: " : "Not fetched: ") + reach.why() + ".", true);
+    } else if (!pack.empty()) {
+      say("Fetching " + pack + "...");
+      std::string news;
+      const bool fetched = packs::fetch(pack, news);
+      say(news, !fetched);
     } else {
       say("Fetching " + from + "...");
       esp_http_client_config_t http{};
@@ -177,6 +192,9 @@ std::string page(std::string_view with) {
       "font-size:1em;margin:.2em 0 .8em}button{font-size:1em;margin:0 .5em .5em 0}</style></head><body>"
       "<h1>The knob's settings</h1><p>" + escaped(wifi::where()) + "</p><p>" + battery::report() +
       "</p><p><a href=/log>The knob's log</a></p>";
+#ifdef CONFIG_KNOB_DEV
+  html += "<p><b>This is a development build: anyone who can reach the knob can change these settings.</b></p>";
+#endif
   if (!allowed(with)) {
     html += "<p>To change the knob's settings, scan the settings code on the knob's screen. It carries a key, "
             "and this page was opened without the current one.</p></body></html>";
@@ -198,6 +216,10 @@ std::string page(std::string_view with) {
           "network is saved, it joins that for the update.</p>"
           "<label>Firmware address<input id=url value=\"" + escaped(url) + "\" placeholder='http://...'></label>"
           "<p><button id=go>Save, and update now</button></p>"
+          "<h2>Games</h2><p>The knob fetches a game, or the console's own pages, as a pack from this address, and "
+          "puts it on its card. A game that is playing starts again.</p>"
+          "<label>Pack address<input id=pack placeholder='http://.../yule.pack'></label>"
+          "<p><button id=getpack>Fetch this pack</button></p>"
           "<h2>Start again</h2><p>This forgets the home network and every other setting, and leaves the knob as it "
           "was when new. Its firmware stays as it is.</p><p><button id=reset>Forget everything</button> "
           "<button id=really hidden>Yes, forget everything</button></p><p id=result></p>"
@@ -210,6 +232,7 @@ std::string page(std::string_view with) {
           "const on=(id,make)=>{const e=document.getElementById(id);if(e)e.onclick=()=>post(make())};"
           "on('save',()=>form({}));on('go',()=>form({go:true}));on('join',()=>form({home:true}));"
           "on('own',()=>form({home:false}));on('turn',()=>({turn:true}));on('really',()=>({reset:true}));"
+          "on('getpack',()=>({pack:pack.value}));"
           "reset.onclick=()=>really.hidden=false;"
           "brightness.onchange=()=>post({brightness:+brightness.value})</script></body></html>";
   return html;
@@ -236,6 +259,23 @@ std::string post(std::string_view body, bool &accepted) {
     accepted = true;
     return "The knob is forgetting everything and restarting as its own Wi-Fi, \"Pass the Knob\", with its welcome on "
            "the screen.";
+  }
+
+  // A pack, which changes no setting.
+  if (const char *pack = text("pack")) {
+    if (pack[0] == 0) return "There is no pack address to fetch.";
+    {
+      const std::lock_guard<std::mutex> guard(lock);
+      pack_url = pack;
+    }
+    running = true;
+    if (xTaskCreate(attempt, "fetch", 8192, nullptr, 5, nullptr) != pdPASS) {
+      running = false;
+      say("Not fetched: there was no memory to start the fetch", true);
+      return "The fetch couldn't be started.";
+    }
+    accepted = true;
+    return "The fetch has started. Load this page again, or read the knob's log, to see how it went.";
   }
 
   // The screen, which changes at once.

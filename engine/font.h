@@ -27,5 +27,7 @@ struct Font {
 extern const Font title_font;  // 40 pixels, bold.
 extern const Font body_font;   // 26 pixels.
 extern const Font small_font;  // 20 pixels.
+extern const Font large_font;  // 30 pixels, regular weight.
+extern const Font plain_font;  // 20 pixels, regular weight.
 
 }  // namespace engine

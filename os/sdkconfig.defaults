@@ -15,8 +15,20 @@ CONFIG_HTTPD_WS_SUPPORT=y
 # Ten phones, each holding a WebSocket open, and page loads beside them. The prototype ran out
 # at ESP-IDF's ten, and then refused every connection.
 CONFIG_LWIP_MAX_SOCKETS=16
-# The engine runs on the main task.
+# The main task starts the board, then hands over to the engine's thread (main.cpp).
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# Games are WebAssembly modules, run by WAMR's plain interpreter. The host tests build the same
+# choices (tools/wamr/CMakeLists.txt): keep the two in step.
+CONFIG_WAMR_ENABLE_AOT=n
+CONFIG_WAMR_INTERP_CLASSIC=y
+CONFIG_WAMR_ENABLE_LIB_PTHREAD=n
+CONFIG_WAMR_ENABLE_LIBC_WASI=n
+CONFIG_WAMR_ENABLE_REF_TYPES=y
+CONFIG_WAMR_ENABLE_APP_FRAMEWORK=n
+# While the console is in development, the settings page needs no key, so a firmware or a game
+# can be sent from the computer (tools/push) with nobody scanning a code. A knob built with
+# this must not leave the house (BACKLOG.md).
+CONFIG_KNOB_DEV=y
 # The log is also read as plain text at /log, where colour codes would only be noise.
 CONFIG_LOG_COLORS=n
 # A new firmware that fails before config::start() is rolled back at the next start, so a bad

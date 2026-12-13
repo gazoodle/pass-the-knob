@@ -1,0 +1,171 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The console's own page: what a phone shows while no game is running. It takes a seat at the
+  table and shows who else is there. When the knob starts a game, table.js loads that game's
+  page in its place. It is one file with no build step, served from the card's console.pack.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a163a" />
+    <title>Pass the Knob</title>
+    <style>
+      /* The navigator's colours on the knob: its deep blue, its gold, and white. */
+      :root {
+        color-scheme: dark;
+        --ground: #0a163a;
+        --card: #13224f;
+        --line: #2a3a70;
+        --gold: #ffc440;
+        --faint: #9aa6cf;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: radial-gradient(120% 80% at 50% 0%, #16296a, var(--ground) 70%);
+        color: #fff;
+        font: 17px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        overflow-wrap: anywhere;
+      }
+      main {
+        max-width: 30rem;
+        margin: 0 auto;
+        padding: max(1.5rem, env(safe-area-inset-top)) 1.1rem 2rem;
+      }
+      h1 {
+        margin: 0.5rem 0 1.4rem;
+        font-size: 2.1rem;
+        line-height: 1.1;
+        text-align: center;
+      }
+      h2 {
+        margin: 0 0 0.8rem;
+        font-size: 1.25rem;
+      }
+      section {
+        margin-bottom: 1rem;
+        padding: 1.1rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--card);
+      }
+      form {
+        display: flex;
+        gap: 0.6rem;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 0.7rem;
+        background: var(--ground);
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        padding: 0.75rem 1.3rem;
+        border: 0;
+        border-radius: 0.7rem;
+        background: var(--gold);
+        color: #1b1300;
+        font: inherit;
+        font-weight: 700;
+      }
+      ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin: 0 0 0.9rem;
+        padding: 0;
+        list-style: none;
+      }
+      li {
+        padding: 0.3rem 0.8rem;
+        border: 1px solid var(--line);
+        border-radius: 99rem;
+      }
+      li.me {
+        border-color: var(--gold);
+        color: var(--gold);
+      }
+      .quiet {
+        margin: 0;
+        color: var(--faint);
+      }
+      .bad {
+        margin: 0.8rem 0 0;
+        color: #ff7864;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Pass the Knob</h1>
+      <p class="quiet" id="looking" style="text-align: center">Looking for the knob&hellip;</p>
+
+      <section id="join" hidden>
+        <h2>Pull up a chair</h2>
+        <form>
+          <input id="name" placeholder="Your name" maxlength="32" enterkeyhint="go" autocomplete="off" />
+          <button>Join</button>
+        </form>
+        <p class="bad" id="refused" hidden>That didn&rsquo;t work. Try a shorter name.</p>
+      </section>
+
+      <section id="seated" hidden>
+        <h2 id="hello"></h2>
+        <ul id="mine"></ul>
+        <p class="quiet">Waiting for a game to be chosen on the knob.</p>
+      </section>
+
+      <section id="others" hidden>
+        <h2>At the table</h2>
+        <ul id="theirs"></ul>
+      </section>
+    </main>
+
+    <script type="module">
+      import { connect } from './table.js';
+
+      const $ = id => document.getElementById(id);
+      const chips = (list, names, me) =>
+        list.replaceChildren(
+          ...names.map((name, seat) => {
+            const chip = document.createElement('li');
+            chip.textContent = name;
+            if (seat === me) chip.className = 'me';
+            return chip;
+          }),
+        );
+
+      const table = connect('', state => {
+        const seated = state.you >= 0;
+        $('looking').hidden = true;
+        $('join').hidden = seated;
+        $('seated').hidden = !seated;
+        // Someone who hasn't joined yet sees who is already there.
+        $('others').hidden = seated || state.count === 0;
+        $('hello').textContent = `Hello, ${state.name}`;
+        chips($('mine'), state.table, state.you);
+        chips($('theirs'), state.table, -1);
+      });
+
+      document.querySelector('form').onsubmit = async event => {
+        event.preventDefault();
+        const name = $('name').value.trim();
+        if (name) $('refused').hidden = await table.join(name);
+      };
+    </script>
+  </body>
+</html>

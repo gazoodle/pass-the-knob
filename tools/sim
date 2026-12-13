@@ -1,0 +1,15 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Runs the console on this computer: the real engine, the packs in build/packs/ (tools/pack),
+# and the phones' real pages, with the knob's screen as a page in the browser. Open
+# http://localhost:8080/dial for the knob and http://localhost:8080/ for each phone.
+# PORT changes the port. A pack that is built again while this runs is loaded again.
+set -e
+cd "$(dirname "$0")/.."
+. tools/host.sh
+ls build/packs/*.pack >/dev/null 2>&1 || { echo "tools/sim: no packs in build/packs. Make them with tools/pack console and tools/pack <game>." >&2; exit 1; }
+c++ $flags tools/sim.cpp $(engine_objects) -o "$out/sim"
+exec node tools/sim.mjs "$out/sim" build/packs

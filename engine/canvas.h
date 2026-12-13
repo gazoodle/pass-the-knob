@@ -31,6 +31,10 @@ class Canvas {
   // line's baseline is the row `baseline`. A character the font doesn't have is drawn as '?'.
   void text(const Font &font, std::string_view text, int centre, int baseline, Colour colour);
 
+  // A block of pixels, `width` by `height`, with its top left corner at (left, top). `data` is
+  // each pixel as two bytes, low byte first, row by row: RGB565 as a game's module holds it.
+  void pixels(int left, int top, int width, int height, const uint8_t *data);
+
   // A QR code for `text`, black on a white square `side` pixels across, centred on `centre`.
   // False, with nothing drawn, if the text needs a code too fine to scan at that size.
   bool qr(std::string_view text, Point centre, int side);

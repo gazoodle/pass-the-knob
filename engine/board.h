@@ -85,6 +85,10 @@ class Events {
 
   // The time asked for with wake_at() has come.
   virtual void woke() = 0;
+
+  // This file on the card, by its path from the card's root, is new or has been replaced: a
+  // game pack that was fetched.
+  virtual void card_changed(std::string_view path) = 0;
 };
 
 class Board {
@@ -109,9 +113,17 @@ class Board {
   // link has one all the same, so that a page opened from it still works once one is saved.
   virtual std::string config_link() = 0;
 
-  // Reads a whole file from the card, by its path from the card's root. False, with `into` left
-  // empty, if it can't be read.
-  virtual bool read(std::string_view path, std::vector<uint8_t> &into) = 0;
+  // Reads `size` bytes of a file on the card, by its path from the card's root, starting
+  // `offset` bytes in. It reads fewer only where the file ends first, so `whole` from 0 reads
+  // all of it. False, with `into` left empty, if the file can't be read.
+  static constexpr size_t whole = std::numeric_limits<size_t>::max();
+  virtual bool read(std::string_view path, uint64_t offset, size_t size, std::vector<uint8_t> &into) = 0;
+  // The names of the files in a folder of the card, in alphabetical order. None if there is no
+  // such folder.
+  virtual std::vector<std::string> list(std::string_view folder) = 0;
+  // From now on the phones' pages are the files under web/ in this pack (pack.h), by its path
+  // from the card's root. Where the pack has no such page the board serves a page of its own.
+  virtual void serve(std::string_view pack) = 0;
 
   // Milliseconds since the board started. Never goes backwards.
   virtual uint64_t now() = 0;

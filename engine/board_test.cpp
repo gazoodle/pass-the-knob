@@ -31,6 +31,7 @@ struct Listener : Events {
   }
   void gone(int phone) override { heard += "gone" + std::to_string(phone) + " "; }
   void network_changed() override { heard += "network "; }
+  void card_changed(std::string_view path) override { heard += "card:" + std::string(path) + " "; }
   void woke() override {
     wakes.push_back(board.now());
     if (wake_again_after != 0) board.wake_at(board.now() + wake_again_after);
@@ -98,15 +99,43 @@ void the_screen_and_the_hand() {
   assert((board.clicks == std::vector<Click>{Click::tick, Click::tap}));
 }
 
-void files_are_read_whole_or_not_at_all() {
+void files_are_read_in_parts_and_listed() {
   FakeBoard board;
-  board.files["games/yule/game.wasm"] = {1, 2, 3};
+  Listener engine(board);
+  board.listen(engine);
+  board.files["games/yule.pack"] = {1, 2, 3, 4, 5};
 
+  // All of it, a part of it, and a part that runs past its end.
   std::vector<uint8_t> into{9};
-  assert(board.read("games/yule/game.wasm", into));
-  assert((into == std::vector<uint8_t>{1, 2, 3}));
-  assert(!board.read("games/none.wasm", into));
+  assert(board.read("games/yule.pack", 0, Board::whole, into));
+  assert((into == std::vector<uint8_t>{1, 2, 3, 4, 5}));
+  assert(board.read("games/yule.pack", 1, 2, into));
+  assert((into == std::vector<uint8_t>{2, 3}));
+  assert(board.read("games/yule.pack", 3, 10, into));
+  assert((into == std::vector<uint8_t>{4, 5}));
+  assert(board.read("games/yule.pack", 7, 10, into) && into.empty());
+
+  // A file that isn't there leaves nothing behind.
+  into = {9};
+  assert(!board.read("games/none.pack", 0, Board::whole, into));
   assert(into.empty());
+
+  // A folder's files are listed in order, without what is in folders below it.
+  board.files["games/cave.pack"] = {};
+  board.files["games/old/dusty.pack"] = {};
+  board.files["console.pack"] = {};
+  assert((board.list("games") == std::vector<std::string>{"cave.pack", "yule.pack"}));
+  assert(board.list("nowhere").empty());
+
+  // A file that arrives is told to the engine, and is there to read when it is.
+  board.put("games/new.pack", {7});
+  assert(engine.heard == "card:games/new.pack ");
+  assert(board.read("games/new.pack", 0, Board::whole, into) && into == std::vector<uint8_t>{7});
+
+  // The pack the pages come from is the last one named.
+  board.serve("console.pack");
+  board.serve("games/yule.pack");
+  assert(board.serving == "games/yule.pack");
 }
 
 void time_passes_and_wakes_come_once() {
@@ -181,7 +210,7 @@ int main() {
   people_reach_the_engine();
   phones_come_talk_and_go();
   the_screen_and_the_hand();
-  files_are_read_whole_or_not_at_all();
+  files_are_read_in_parts_and_listed();
   time_passes_and_wakes_come_once();
   the_network_is_told_when_it_changes();
   random_numbers_differ();

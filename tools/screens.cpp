@@ -2,45 +2,20 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Draws every page of the navigator into a folder as .bmp pictures, to look at without a knob.
-// What is outside the round glass is painted grey. Run it with tools/screens.
+// Draws every page of the navigator, and every screen of Would I Lie to Yule?, into a folder
+// as .bmp pictures, to look at without a knob. What is outside the round glass is painted
+// grey. Run it with tools/screens.
 #include <cstdio>
 #include <string>
 #include "../engine/engine.h"
 #include "../engine/fake_board.h"
 #include "../engine/navigator.h"
+#include "../engine/test_pack.h"
+#include "picture.h"
 
 using namespace engine;
 
 namespace {
-
-void save(const Frame &frame, const std::string &path) {
-  const int size = screen_size, bytes = size * size * 3;
-  unsigned char header[54] = {'B', 'M'};
-  const auto put = [&](int at, int value) {
-    for (int byte = 0; byte < 4; ++byte) header[at + byte] = static_cast<unsigned char>(value >> (8 * byte));
-  };
-  put(2, 54 + bytes), put(10, 54), put(14, 40), put(18, size), put(22, -size), put(34, bytes);
-  header[26] = 1, header[28] = 24;
-
-  std::FILE *file = std::fopen(path.c_str(), "wb");
-  if (!file) {
-    std::perror(path.c_str());
-    return;
-  }
-  std::fwrite(header, 1, sizeof header, file);
-  for (int y = 0; y < size; ++y)
-    for (int x = 0; x < size; ++x) {
-      const uint16_t pixel = frame[y * size + x];
-      const int dx = 2 * x - (size - 1), dy = 2 * y - (size - 1);
-      const bool glass = dx * dx + dy * dy <= size * size;
-      const unsigned char bgr[3] = {static_cast<unsigned char>(glass ? (pixel & 0x1F) << 3 : 128),
-                                    static_cast<unsigned char>(glass ? ((pixel >> 5) & 0x3F) << 2 : 128),
-                                    static_cast<unsigned char>(glass ? (pixel >> 11) << 3 : 128)};
-      std::fwrite(bgr, 1, 3, file);
-    }
-  std::fclose(file);
-}
 
 // Twists through every page the navigator has on this network, saving each.
 void walk(const std::string &folder, const std::string &name, const Network &network) {
@@ -63,11 +38,67 @@ void walk(const std::string &folder, const std::string &name, const Network &net
   board.tap(180, 180), step("4-cancelled");
 }
 
+// The navigator's pages for a game and for passing the knob on, then an evening of Yule with
+// each of its screens saved as it comes.
+void yule(const std::string &folder, const std::string &built) {
+  FakeBoard board;
+  board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
+  board.files["games/yule.pack"] = make_pack({{"title", bytes_of("Would I Lie to Yule?\n")}, {"game.wasm", file_bytes(built + "/yule.wasm")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  const auto shot = [&](const std::string &name) { save(*board.frame, folder + "/" + name + ".bmp"); };
+  const auto join = [&](const std::string &name) {
+    const int phone = board.connect();
+    board.say(phone, "hello");
+    board.say(phone, "join " + name);
+    return phone;
+  };
+  const auto tap = [&] {
+    board.advance(700);
+    board.tap(180, 180);
+  };
+
+  for (int twist = 0; twist < 3; ++twist) board.turn(1);
+  join("Rowan");
+  shot("console-passed-on");
+  join("Hazel");
+  while (navigator.page() != Navigator::Page::game) board.turn(1);
+  shot("console-game");
+  board.tap(180, 180);
+
+  shot("yule-01-lobby-two");
+  for (const char *name : {"Ash", "Bramble", "Cedar"}) join(name);
+  shot("yule-02-lobby");
+  board.turn(1), shot("yule-03-lobby-leave"), board.turn(-1);
+  tap(), shot("yule-04-choose");
+  board.turn(-1), shot("yule-05-choose-back"), board.turn(1);
+  tap(), shot("yule-06-briefing");
+  board.say(1, "game ready"), board.say(2, "game stuck"), shot("yule-07-briefing-stuck");
+  board.turn(1), shot("yule-08-briefing-another"), board.turn(-1);
+  tap(), shot("yule-09-briefing-nudged");
+  tap(), shot("yule-10-speaker");
+  board.turn(1), shot("yule-11-speaker-back"), board.turn(-1);
+  for (int speaker = 1; speaker < 5; ++speaker) tap();
+  shot("yule-12-last-speaker");
+  board.turn(1), shot("yule-13-open-the-vote");
+  tap(), shot("yule-14-voting");
+  for (int phone = 1; phone <= 5; ++phone) board.say(phone, "game vote " + std::to_string(phone % 5));
+  shot("yule-15-all-voted");
+  board.turn(-1), shot("yule-16-voting-back"), board.turn(1);
+  board.turn(1), shot("yule-17-reveal-choice");
+  tap(), shot("yule-18-leaderboard");
+  tap(), shot("yule-19-next-question");
+  board.turn(-1), shot("yule-20-or-finish");
+  tap(), shot("yule-21-final-scores");
+  board.turn(1), shot("yule-22-new-game");
+}
+
 }  // namespace
 
 int main(int count, char **arguments) {
-  if (count != 2) return std::fprintf(stderr, "usage: screens <folder>\n"), 2;
+  if (count != 3) return std::fprintf(stderr, "usage: screens <folder> <folder the modules were built into>\n"), 2;
   walk(arguments[1], "own", {true, "Pass the Knob", "http://192.168.4.1", 0, false});
   walk(arguments[1], "own-joined", {true, "Pass the Knob", "http://192.168.4.1", 3, false});
   walk(arguments[1], "home", {false, "", "http://192.168.1.50", 0, true});
+  yule(arguments[1], arguments[2]);
 }

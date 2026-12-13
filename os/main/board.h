@@ -24,5 +24,10 @@ engine::Board &start(i2c_master_bus_handle_t bus);
 void phone_joined(int phone);
 void phone_said(int phone, std::unique_ptr<std::string> message);
 void phone_gone(int phone);
+// Where a fetched pack is written before it takes its place on the card.
+inline constexpr char arrival[] = "/sd/fetching.tmp";
+// A pack has been fetched to `arrival`. It becomes the file at this path from the card's
+// root, replacing what was there, and the engine is told. From any task: it queues the event.
+void card_arrived(const std::string &path);
 
 }  // namespace board

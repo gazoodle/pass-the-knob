@@ -1,0 +1,12 @@
+menu "Knob OS"
+
+    config KNOB_DEV
+        bool "Development build: settings change without the key"
+        default n
+        help
+            The knob's settings page, and so its firmware update and its pack fetch, take
+            changes from anyone who can reach the knob, with no key from the settings code.
+            It lets a computer send a new firmware or game with nobody scanning a code.
+            A knob with this on must not leave the house.
+
+endmenu

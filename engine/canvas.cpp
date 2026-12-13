@@ -22,6 +22,14 @@ void Canvas::rect(int left, int top, int width, int height, Colour colour) {
     for (int x = std::max(left, 0); x < right; ++x) frame_[y * screen_size + x] = colour;
 }
 
+void Canvas::pixels(int left, int top, int width, int height, const uint8_t *data) {
+  for (int y = std::max(top, 0); y < std::min(top + height, screen_size); ++y)
+    for (int x = std::max(left, 0); x < std::min(left + width, screen_size); ++x) {
+      const uint8_t *pixel = data + 2 * (static_cast<size_t>(y - top) * width + (x - left));
+      frame_[y * screen_size + x] = static_cast<Colour>(pixel[0] | pixel[1] << 8);
+    }
+}
+
 void Canvas::disc(Point centre, int radius, Colour colour) {
   for (int y = -radius; y <= radius; ++y)
     for (int x = -radius; x <= radius; ++x)

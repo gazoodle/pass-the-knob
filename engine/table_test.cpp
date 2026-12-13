@@ -1,0 +1,265 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// What the table does (table.h), with phones played on the fake board and a game that only
+// writes down what it is told. Prints nothing and exits 0 when it passes. Run it with
+// tools/test.
+#undef NDEBUG
+#include <cassert>
+#include "fake_board.h"
+#include "table.h"
+
+using namespace engine;
+
+namespace {
+
+struct Listener : Game {
+  std::string heard;
+  std::string refuses;  // A name the game won't seat.
+  Console *console = nullptr;
+  Table *table = nullptr;
+
+  void start(Console &) override {}
+  void turned(int) override {}
+  void touched(const Touch &) override {}
+  bool seated(int seat) override {
+    heard += "seated" + std::to_string(seat) + " ";
+    if (table->name(seat) == refuses) return false;
+    table->tell(seat, "{\"hello\":" + std::to_string(seat) + "}");
+    return true;
+  }
+  void said(int seat, std::string_view message) override { heard += std::to_string(seat) + ":" + std::string(message) + " "; }
+  void woke() override {}
+  void draw(Canvas &) override {}
+};
+
+// A table with a board under it. The board's events go straight to the table.
+struct Room : Events {
+  FakeBoard board;
+  Table table{board};
+  Listener game;
+
+  Room() {
+    board.listen(*this);
+    game.table = &table;
+  }
+  void turned(int) override {}
+  void touched(const Touch &) override {}
+  void joined(int phone) override { table.joined(phone); }
+  void said(int phone, std::string_view message) override { table.said(phone, message, game); }
+  void gone(int phone) override { table.gone(phone); }
+  void network_changed() override {}
+  void woke() override {}
+  void card_changed(std::string_view) override {}
+
+  // A phone that has opened its page and said who it is, if it is anyone.
+  int phone(const std::string &token = "") {
+    const int phone = board.connect();
+    board.say(phone, "hello" + (token.empty() ? "" : " " + token));
+    return phone;
+  }
+  // A phone that has taken a seat. Its token is in what it was sent.
+  int player(const std::string &name) {
+    const int joiner = phone();
+    board.say(joiner, "join " + name);
+    return joiner;
+  }
+  const std::string &last(int phone) { return board.sent.at(phone).back(); }
+  size_t count(int phone) { return board.sent.at(phone).size(); }
+  // Whether the phone has been sent this, since `from` messages in.
+  bool sent(int phone, const std::string &message, size_t from = 0) {
+    const auto &all = board.sent.at(phone);
+    return std::find(all.begin() + from, all.end(), message) != all.end();
+  }
+};
+
+void a_phone_with_no_seat_is_told_who_is_at_the_table() {
+  Room room;
+  const int phone = room.phone();
+  assert(room.count(phone) == 1);
+  assert(room.last(phone) == R"({"table":{"page":"","count":0,"you":-1,"name":"","table":[]}})");
+}
+
+void joining_takes_a_seat_and_tells_everyone() {
+  Room room;
+  const int watcher = room.phone();
+  const int rowan = room.player("Rowan");
+
+  // The joiner gets its token, its place, and what the game told its seat.
+  assert(room.table.seats() == 1 && room.table.name(0) == "Rowan" && room.game.heard == "seated0 ");
+  const auto &sent = room.board.sent.at(rowan);
+  assert(sent.size() == 4);
+  assert(sent[1] == R"({"token":"00000001"})");
+  assert(sent[2] == R"({"table":{"page":"","count":1,"you":0,"name":"Rowan","table":["Rowan"],"nudge":0,"nudger":"The quizmaster","taunt":0}})");
+  assert(sent[3] == R"({"game":{"hello":0}})");
+
+  // The phone with no seat sees the table change, and is told nothing by the game.
+  assert(room.count(watcher) == 2);
+  assert(room.last(watcher) == R"({"table":{"page":"","count":1,"you":-1,"name":"","table":["Rowan"]}})");
+
+  // A name with a quote and a backslash in it is still good JSON.
+  const int awkward = room.player("Ann \"A\\B\" Lee");
+  assert(room.sent(awkward, R"({"table":{"page":"","count":2,"you":1,"name":"Ann \"A\\B\" Lee","table":["Rowan","Ann \"A\\B\" Lee"],"nudge":0,"nudger":"The quizmaster","taunt":0}})"));
+}
+
+void a_page_loaded_again_is_the_same_player() {
+  Room room;
+  const int first = room.player("Rowan");
+  room.board.disconnect(first);
+
+  // The new connection says its token, and has its seat and what the game last told it.
+  const int again = room.phone("00000001");
+  assert(room.count(again) == 2 && room.table.seats() == 1);
+  assert(room.sent(again, R"({"game":{"hello":0}})"));
+  assert(room.last(again).empty() == false && room.board.sent.at(again)[0].find("\"you\":0") != std::string::npos);
+
+  // Two pages open with one token are both that player, as two tabs were in the prototype.
+  const int second = room.phone("00000001");
+  room.table.tell(0, "{\"turn\":1}");
+  assert(room.last(again) == R"({"game":{"turn":1}})" && room.last(second) == R"({"game":{"turn":1}})");
+
+  // A token nobody has is nobody.
+  const int stranger = room.phone("deadbeef");
+  assert(room.board.sent.at(stranger)[0].find("\"you\":-1") != std::string::npos);
+  assert(room.game.heard == "seated0 ");
+}
+
+void a_name_at_the_table_takes_its_seat_back() {
+  Room room;
+  const int lost = room.player("Rowan");
+  room.player("Hazel");
+  room.game.heard.clear();
+
+  // Typed differently, on a phone that has never been here. It is not a new player.
+  const size_t before = room.count(lost);
+  const int back = room.player("rowan");
+  assert(room.table.seats() == 2 && room.table.name(0) == "Rowan" && room.game.heard.empty());
+  assert(room.sent(back, R"({"token":"00000003"})"));
+  assert(room.sent(back, R"({"game":{"hello":0}})"));
+
+  // The phone that had the seat is signed out, and its old token is nobody's.
+  assert(room.sent(lost, R"({"table":{"page":"","count":2,"you":-1,"name":"","table":["Rowan","Hazel"]}})", before));
+  const int old = room.phone("00000001");
+  assert(room.board.sent.at(old)[0].find("\"you\":-1") != std::string::npos);
+
+  // What the game says to the seat now reaches the phone that took it back, and only that one.
+  const size_t lost_count = room.count(lost);
+  room.table.tell(0, "{\"turn\":2}");
+  assert(room.last(back) == R"({"game":{"turn":2}})" && room.count(lost) == lost_count);
+}
+
+void a_join_can_be_refused() {
+  Room room;
+  const auto refused = [&](const std::string &name) {
+    const int phone = room.player(name);
+    return room.last(phone) == R"({"refused":true})";
+  };
+  assert(refused(""));
+  assert(refused(std::string(33, 'x')));
+  assert(refused("Bad\xff"));          // Not UTF-8.
+  assert(refused("Cut \xe2\x82"));     // UTF-8 that breaks off.
+  assert(room.table.seats() == 0 && room.game.heard.empty());
+
+  // The game has the last word, and a seat it refuses is not left behind.
+  room.game.refuses = "Latecomer";
+  assert(refused("Latecomer") && room.table.seats() == 0);
+
+  // Twelve seats, with names of the longest length and one with an accent, and no thirteenth.
+  assert(!refused("Zo\xc3\xab"));
+  for (int seat = 1; seat < Table::capacity; ++seat) assert(!refused(std::string(31, 'x') + static_cast<char>('a' + seat)));
+  assert(room.table.seats() == 12 && refused("Thirteenth") && room.table.seats() == 12);
+}
+
+void a_nudge_reaches_its_victim_and_then_rests() {
+  Room room;
+  const int rowan = room.player("Rowan"), hazel = room.player("Hazel"), watcher = room.phone();
+  const size_t before = room.count(hazel);
+
+  room.board.say(rowan, "nudge 1 7");
+  assert(room.count(hazel) == before + 1);
+  assert(room.last(hazel) == R"({"table":{"page":"","count":2,"you":1,"name":"Hazel","table":["Rowan","Hazel"],"nudge":1,"nudger":"Rowan","taunt":7}})");
+
+  // One nudge in two seconds for each victim, from the phones.
+  room.board.say(rowan, "nudge 1 8");
+  room.board.advance(Table::nudge_rest_ms - 1);
+  room.board.say(rowan, "nudge 1 8");
+  assert(room.count(hazel) == before + 1);
+  room.board.advance(1);
+  room.board.say(rowan, "nudge 1 8");
+  assert(room.count(hazel) == before + 2 && room.last(hazel).find("\"nudge\":2,\"nudger\":\"Rowan\",\"taunt\":8") != std::string::npos);
+
+  // Nobody nudges themselves, a seat that isn't there, or anyone at all without a seat.
+  room.board.advance(5000);
+  const size_t rowans = room.count(rowan);
+  room.board.say(rowan, "nudge 0 1");
+  room.board.say(rowan, "nudge 5 1");
+  room.board.say(rowan, "nudge");
+  room.board.say(watcher, "nudge 1 1");
+  assert(room.count(rowan) == rowans && room.count(hazel) == before + 2);
+
+  // Whoever holds the knob nudges through the game, as often as they like.
+  room.table.nudge(1);
+  room.table.nudge(1);
+  assert(room.count(hazel) == before + 4 && room.last(hazel).find("\"nudge\":4,\"nudger\":\"The quizmaster\"") != std::string::npos);
+}
+
+void the_game_tells_seats_and_hears_from_them() {
+  Room room;
+  const int rowan = room.player("Rowan"), watcher = room.phone();
+  room.game.heard.clear();
+
+  // A phone is not told the same thing twice.
+  const size_t before = room.count(rowan);
+  room.table.tell(0, "{\"phase\":\"lobby\"}");
+  room.table.tell(0, "{\"phase\":\"lobby\"}");
+  assert(room.count(rowan) == before + 1 && room.last(rowan) == R"({"game":{"phase":"lobby"}})");
+
+  // Seat -1 is every phone with no seat, and one that connects later is told too.
+  room.table.tell(Table::nobody, "{\"phase\":\"watching\"}");
+  assert(room.last(watcher) == R"({"game":{"phase":"watching"}})" && room.count(rowan) == before + 1);
+  const int late = room.phone();
+  assert(room.last(late) == R"({"game":{"phase":"watching"}})");
+  room.table.tell(5, "{}");  // No such seat: nothing happens.
+
+  // What a seated phone says to the game arrives with its seat. A phone with no seat is not heard.
+  room.board.say(rowan, "game vote 2");
+  room.board.say(rowan, "game");
+  room.board.say(watcher, "game vote 0");
+  room.board.say(rowan, "gibberish");
+  assert(room.game.heard == "0:vote 2 0: ");
+  assert(room.board.logged.back() == "A phone said something the table doesn't know: gibberish");
+
+  // A phone that has gone is not sent to, and one that never said hello is nobody.
+  room.board.disconnect(rowan);
+  room.table.tell(0, "{\"phase\":\"gone\"}");
+  const int silent = room.board.connect();
+  room.board.say(silent, "game vote 1");
+  assert(room.game.heard == "0:vote 2 0: " && room.count(silent) == 0);
+}
+
+void a_change_of_page_is_told_and_starts_afresh() {
+  Room room;
+  const int rowan = room.player("Rowan"), watcher = room.phone();
+  room.table.tell(Table::nobody, "{\"old\":true}");
+
+  room.table.page("yule");
+  assert(room.last(rowan).find("{\"table\":{\"page\":\"yule\",") == 0 && room.last(watcher).find("{\"table\":{\"page\":\"yule\",") == 0);
+
+  // What the last game said is not passed on to a phone that connects to the new one.
+  const int again = room.phone("00000001"), late = room.phone();
+  assert(room.count(again) == 1 && room.count(late) == 1);
+  assert(room.table.seats() == 1);  // The table keeps its seats.
+}
+
+}  // namespace
+
+int main() {
+  a_phone_with_no_seat_is_told_who_is_at_the_table();
+  joining_takes_a_seat_and_tells_everyone();
+  a_page_loaded_again_is_the_same_player();
+  a_name_at_the_table_takes_its_seat_back();
+  a_join_can_be_refused();
+  a_nudge_reaches_its_victim_and_then_rests();
+  the_game_tells_seats_and_hears_from_them();
+  a_change_of_page_is_told_and_starts_afresh();
+}

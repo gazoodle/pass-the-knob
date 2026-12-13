@@ -1,0 +1,254 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The table: who is sitting at it, and which phones are theirs. It belongs to the console, not
+// to a game, so the same people stay in their seats from one game to the next.
+//
+// A phone's connection is new every time its page loads, so a connection says nothing about
+// who it is. A seat has a token, which the phone keeps and says when it connects. A name that
+// is already at the table takes its seat back, with a new token, and the phones that had the
+// seat are signed out: that is how someone who lost their page gets back in. On 2026-12-11
+// such a player came back as a second player and their old seat was dealt the bluffer.
+//
+// What a phone says, as text:
+//   hello <token>        Said first. The token is the one it was given, or nothing.
+//   join <name>          Takes a seat, or takes back the seat with that name.
+//   nudge <seat> <line>  Nudges that seat. The line is a number the pages give meaning to:
+//                        which taunt goes with it.
+//   game <anything>      For the game, which hears it with the seat it came from.
+// What a phone is told, as JSON:
+//   {"table": {...}}     Its place at the table: see tell_table().
+//   {"token": "..."}     Its seat's token, after a join that worked.
+//   {"refused": true}    After a join that didn't.
+//   {"game": {...}}      What the game last said its seat should show.
+// web/table.js is the other end of this.
+#pragma once
+#include <algorithm>
+#include <cctype>
+#include <charconv>
+#include <cstdio>
+#include <map>
+#include <string>
+#include <string_view>
+#include <vector>
+#include "board.h"
+#include "game.h"
+
+namespace engine {
+
+class Table {
+ public:
+  static constexpr int capacity = 12;  // The chip's own Wi-Fi takes ten phones; a home network more.
+  static constexpr int nobody = -1;
+  static constexpr size_t longest_name = 32;
+  // One nudge in this long for each victim, or twelve phones could make it constant.
+  static constexpr uint64_t nudge_rest_ms = 2000;
+
+  explicit Table(Board &board) : board_(board) {}
+
+  int seats() const { return static_cast<int>(seats_.size()); }
+  std::string name(int seat) const { return has(seat) ? seats_[seat].name : ""; }
+
+  // The page the phones should be showing: a game's name, or nothing for the console's own.
+  // A phone showing another loads its page again. What the last game told the seats is
+  // forgotten with it.
+  void page(std::string_view name) {
+    page_ = name;
+    watching_.clear();
+    for (Seat &seat : seats_) seat.told.clear();
+    for (const auto &[phone, seat] : phones_) tell_table(phone);
+  }
+
+  // Console::tell().
+  void tell(int seat, std::string_view state) {
+    if (seat != nobody && !has(seat)) return;
+    std::string &told = seat == nobody ? watching_ : seats_[seat].told;
+    if (told == state) return;
+    told = state;
+    for (const auto &[phone, its] : phones_)
+      if (its == seat) tell_game(phone);
+  }
+
+  // Console::nudge(): from whoever holds the knob, who may nudge as often as they like.
+  void nudge(int seat) {
+    if (has(seat)) nudged(seat, nobody, static_cast<int>(board_.random() % 64));
+  }
+
+  // Events::joined(), said() and gone(), with the game that is running.
+  void joined(int phone) { phones_[phone] = nobody; }
+
+  void gone(int phone) { phones_.erase(phone); }
+
+  void said(int phone, std::string_view message, Game &game) {
+    const auto found = phones_.find(phone);
+    if (found == phones_.end()) return;
+    const size_t space = std::min(message.find(' '), message.size());
+    const std::string_view word = message.substr(0, space), rest = message.substr(std::min(space + 1, message.size()));
+
+    if (word == "hello") {
+      found->second = seat_with(rest);
+      tell_table(phone);
+      tell_game(phone);
+    } else if (word == "join") {
+      join(phone, rest, game);
+    } else if (word == "nudge") {
+      int to = nobody, line = 0;
+      const auto [end, error] = std::from_chars(rest.data(), rest.data() + rest.size(), to);
+      if (error == std::errc() && end != rest.data() + rest.size()) std::from_chars(end + 1, rest.data() + rest.size(), line);
+      const int from = found->second;
+      if (from != nobody && has(to) && to != from && board_.now() >= seats_[to].rested_at) nudged(to, from, line);
+    } else if (word == "game") {
+      if (found->second != nobody) game.said(found->second, rest);
+    } else {
+      board_.log("A phone said something the table doesn't know: " + std::string(message.substr(0, 40)));
+    }
+  }
+
+ private:
+  struct Seat {
+    std::string name;
+    uint32_t token = 0;
+    int nudges = 0;        // How many it has been sent. Its page makes its noise when this goes up.
+    int nudger = nobody;   // The seat that sent the last, or nobody for whoever holds the knob.
+    int line = 0;          // The number that came with the last.
+    uint64_t rested_at = 0;  // When it may be nudged by a phone again.
+    std::string told;      // What the game last told it.
+  };
+
+  bool has(int seat) const { return seat >= 0 && seat < seats(); }
+
+  int seat_with(std::string_view token_text) const {
+    uint32_t token = 0;
+    std::from_chars(token_text.data(), token_text.data() + token_text.size(), token, 16);
+    for (int seat = 0; token != 0 && seat < seats(); ++seat)
+      if (seats_[seat].token == token) return seat;
+    return nobody;
+  }
+
+  void join(int phone, std::string_view name, Game &game) {
+    int seat = nobody;
+    for (int other = 0; other < seats(); ++other)
+      if (same(seats_[other].name, name)) seat = other;
+
+    std::vector<int> ousted;
+    if (seat == nobody) {
+      if (name.empty() || name.size() > longest_name || !utf8(name) || seats() == capacity) return refuse(phone, name, "the table won't have that name, or is full");
+      seats_.emplace_back();
+      seats_.back().name = name;
+      seat = seats() - 1;
+      // The game hears of the seat before its phone is in it, so whatever it tells the seat
+      // is kept, and sent below.
+      if (!game.seated(seat)) {
+        seats_.pop_back();
+        return refuse(phone, name, "the game is not taking players now");
+      }
+      board_.log(seats_[seat].name + " took seat " + std::to_string(seat));
+    } else {
+      // ponytail: anyone can take a seat by typing its name. Fine among friends at one table.
+      for (auto &[other, its] : phones_)
+        if (its == seat && other != phone) {
+          its = nobody;
+          ousted.push_back(other);
+        }
+      board_.log(seats_[seat].name + " took seat " + std::to_string(seat) + " back");
+    }
+
+    seats_[seat].token = board_.random() | 1;  // Never zero, which means no token.
+    phones_[phone] = seat;
+    char token[24];
+    std::snprintf(token, sizeof token, "{\"token\":\"%08x\"}", static_cast<unsigned>(seats_[seat].token));
+    board_.send(phone, token);
+
+    // Everyone sees who is at the table, and the ones signed out are shown what a phone with
+    // no seat is shown.
+    for (const auto &[other, its] : phones_) tell_table(other);
+    tell_game(phone);
+    for (const int other : ousted) tell_game(other);
+  }
+
+  void refuse(int phone, std::string_view name, const char *why) {
+    board_.log("\"" + std::string(name.substr(0, 40)) + "\" was not seated: " + why);
+    board_.send(phone, "{\"refused\":true}");
+  }
+
+  void nudged(int seat, int from, int line) {
+    Seat &victim = seats_[seat];
+    ++victim.nudges;
+    victim.nudger = from;
+    victim.line = line;
+    victim.rested_at = board_.now() + nudge_rest_ms;
+    for (const auto &[phone, its] : phones_)
+      if (its == seat) tell_table(phone);
+  }
+
+  // A phone's place at the table. The names are these because the Yule page was written to them.
+  //   page    the page it should be showing
+  //   count   how many seats are taken, and `table` their names in seat order
+  //   you     its seat, or -1, and `name` its name
+  //   nudge   how many nudges its seat has had, `nudger` who sent the last, and `taunt` the
+  //           number that came with it. Only for a phone with a seat.
+  void tell_table(int phone) {
+    const int seat = phones_.at(phone);
+    std::string json = "{\"table\":{\"page\":" + quoted(page_) + ",\"count\":" + std::to_string(seats()) + ",\"you\":" +
+                       std::to_string(seat) + ",\"name\":" + quoted(name(seat)) + ",\"table\":[";
+    for (int other = 0; other < seats(); ++other) json += (other ? "," : "") + quoted(seats_[other].name);
+    json += "]";
+    if (seat != nobody) {
+      const Seat &mine = seats_[seat];
+      json += ",\"nudge\":" + std::to_string(mine.nudges) + ",\"nudger\":" +
+              quoted(mine.nudger == nobody ? "The quizmaster" : name(mine.nudger)) + ",\"taunt\":" + std::to_string(mine.line);
+    }
+    board_.send(phone, json + "}}");
+  }
+
+  void tell_game(int phone) {
+    const int seat = phones_.at(phone);
+    const std::string &told = seat == nobody ? watching_ : seats_[seat].told;
+    if (!told.empty()) board_.send(phone, "{\"game\":" + told + "}");
+  }
+
+  static bool same(std::string_view one, std::string_view other) {
+    return std::equal(one.begin(), one.end(), other.begin(), other.end(), [](unsigned char a, unsigned char b) {
+      return std::tolower(a) == std::tolower(b);
+    });
+  }
+
+  // A browser closes a connection that is sent text which isn't UTF-8, so a name that isn't
+  // would shut every phone out when it was told to them.
+  static bool utf8(std::string_view text) {
+    for (size_t at = 0; at < text.size();) {
+      const unsigned char lead = text[at];
+      const int more = lead < 0x80 ? 0 : (lead & 0xE0) == 0xC0 ? 1 : (lead & 0xF0) == 0xE0 ? 2 : (lead & 0xF8) == 0xF0 ? 3 : -1;
+      if (more < 0 || at + more >= text.size()) return false;
+      for (int byte = 1; byte <= more; ++byte)
+        if ((static_cast<unsigned char>(text[at + byte]) & 0xC0) != 0x80) return false;
+      at += more + 1;
+    }
+    return true;
+  }
+
+  static std::string quoted(std::string_view text) {
+    std::string out = "\"";
+    for (const char character : text) {
+      if (character == '"' || character == '\\') {
+        out += '\\';
+        out += character;
+      } else if (static_cast<unsigned char>(character) < 0x20) {
+        char code[8];
+        std::snprintf(code, sizeof code, "\\u%04x", character);
+        out += code;
+      } else {
+        out += character;
+      }
+    }
+    return out + "\"";
+  }
+
+  Board &board_;
+  std::vector<Seat> seats_;
+  std::map<int, int> phones_;  // The seat each connected phone is in, or nobody.
+  std::string page_;
+  std::string watching_;       // What the game last told the phones with no seat.
+};
+
+}  // namespace engine
