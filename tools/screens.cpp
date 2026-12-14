@@ -284,6 +284,19 @@ void describe(const std::string &folder, const std::string &built) {
   board.tap(180, 180), board.tap(180, 180), shot("ready-easier");
   board.tap(180, 180), shot("word-easier");
   board.advance(60000), board.turn(1), board.tap(180, 180), shot("final-scores");
+
+  // One sits out, which leaves the longest name with no partner, so it is each for themselves.
+  board.tap(180, 180);
+  board.say(1, "game out 11 1"), shot("five-pairs-one-alone");
+  board.tap(180, 180), board.tap(180, 180), shot("ready-quizmaster");
+  board.tap(180, 180), board.tap(180, 180), board.tap(180, 180);
+  board.advance(60000), shot("over-alone");
+  board.tap(180, 180), shot("ready-same-quizmaster");
+  board.tap(180, 180), board.advance(60000), board.turn(1), board.tap(180, 180), shot("final-scores-alone");
+  // And with only two left in, there is no game.
+  board.tap(180, 180);
+  for (int seat = 2; seat < 11; ++seat) board.say(1, "game out " + std::to_string(seat) + " 1");
+  shot("too-few");
 }
 
 // The two leaderboards the engine draws (engine/scores.h) at their longest: a full table and

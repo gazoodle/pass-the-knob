@@ -15,13 +15,24 @@
 // when the describer says the word, which loses it.
 //
 // People pair themselves: one asks another, and they are a pair when the other asks back. The
-// first at the table may pair any two. Whoever has no partner sits the game out, so nobody is
-// ever in a team of three.
+// first at the table may pair any two. Nobody is ever in a team of three.
+//
+// The game is in pairs only if everyone has a partner, which an odd table can't manage. If
+// anyone hasn't, it is each for themselves, and the pairs count for nothing. One is the
+// quizmaster for a round: they keep the knob and describe to each of the others in turn, a
+// turn apiece. Whoever guesses scores what they get, and the quizmaster scores the average
+// of the round's turns, to the nearest point, so that describing well is worth as much as
+// guessing well. Then the next is quizmaster. Three can play this way, and two can't play at
+// all.
+//
+// Anyone may sit a game out, and the first at the table may sit anyone out, which is what
+// becomes of someone seated by mistake or gone home.
 //
 // The words are not here. The knob deals one whenever word() changes (main.cpp).
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace describe {
@@ -30,12 +41,14 @@ namespace describe {
 inline constexpr int64_t turn_ms = 60 * 1000;  // How long a turn lasts.
 inline constexpr int skips = 1;                // How many words a describer may skip in a turn.
 inline constexpr int fewest_pairs = 2;         // A game needs someone to play against.
+inline constexpr int fewest_alone = 3;         // Each for themselves: a quizmaster and two to guess.
 inline constexpr int child_under = 12;         // The easier words are for a pair with anyone younger.
 
 inline constexpr int nobody = -1;
 
-// pairing    People choose their partners. The game starts when there are pairs enough.
-// passing    The knob is on its way to whoever describes next.
+// pairing    People choose their partners. The game starts when there are people enough.
+// passing    The knob is on its way to whoever describes next. A quizmaster keeps it for
+//            their round, so it is passed only between rounds when each is for themselves.
 // ready      They have it, and start their turn when they like.
 // playing    The turn, until its time is up.
 // over       The turn's result. The next turn follows, or the game is finished here.
@@ -47,11 +60,31 @@ struct Pair {
   int points = 0;
 };
 
+// Someone in a game of each for themselves.
+struct Player {
+  int seat;
+  int points = 0;
+};
+
 class Game {
  public:
   Phase phase() const { return phase_; }
   const std::vector<Pair> &pairs() const { return pairs_; }
-  bool can_start() const { return static_cast<int>(pairs_.size()) >= fewest_pairs; }
+  const std::vector<Player> &players() const { return players_; }  // Of a game each for themselves.
+
+  // Who is in the game a start would begin: everyone of the `seats` at the table who isn't
+  // sitting out. It is in pairs if each of them has a partner, and otherwise each for
+  // themselves.
+  bool out(int seat) const { return seat >= 0 && seat < static_cast<int>(out_.size()) && out_[seat]; }
+  int in(int seats) const {
+    int count = 0;
+    for (int seat = 0; seat < seats; ++seat) count += !out(seat);
+    return count;
+  }
+  bool in_pairs(int seats) const { return count() >= fewest_pairs && 2 * count() == in(seats); }
+  bool can_start(int seats) const { return in_pairs(seats) || in(seats) >= fewest_alone; }
+  // Whether the game that is on, or was last, is each for themselves.
+  bool solo() const { return solo_; }
 
   // The seat's partner, or nobody; and who it has asked, if they haven't asked back yet.
   int partner(int seat) const {
@@ -67,7 +100,7 @@ class Game {
   //
   // A seat asks another to be its partner. If the other has asked for this one, they are a pair.
   bool ask(int seat, int other, int seats) {
-    if (!may_pair(seat, other, seats) || partner(seat) != nobody || partner(other) != nobody) return false;
+    if (!may_pair(seat, other, seats) || out(seat) || out(other) || partner(seat) != nobody || partner(other) != nobody) return false;
     asked_.resize(seats, nobody);
     if (asked_[other] != seat) {
       asked_[seat] = other;
@@ -75,10 +108,11 @@ class Game {
     }
     return pair(seat, other, seats);
   }
-  // The first at the table pairs two, whoever they were with before.
+  // The first at the table pairs two, whoever they were with before, sitting out or not.
   bool pair(int one, int other, int seats) {
     if (!may_pair(one, other, seats)) return false;
     split(one), split(other);
+    sit_out(one, false, seats), sit_out(other, false, seats);
     asked_.resize(seats, nobody);
     // Neither is asking anyone now, and nobody need go on asking for either.
     for (int &wanted : asked_)
@@ -98,7 +132,19 @@ class Game {
     return true;
   }
 
-  // Whether someone from another pair adjudicates each turn. The table says, between turns.
+  // A seat sits the next game out, with no partner, or comes back in.
+  bool sit_out(int seat, bool out, int seats) {
+    if (phase_ != Phase::pairing || seat < 0 || seat >= seats || out == this->out(seat)) return false;
+    if (out) split(seat);
+    out_.resize(seats, false);
+    out_[seat] = out;
+    // Nobody need go on asking for someone who is out.
+    for (int &wanted : asked_)
+      if (out && wanted == seat) wanted = nobody;
+    return true;
+  }
+
+  // Whether someone not in the turn adjudicates it. The table says, between turns.
   bool adjudicated() const { return adjudicated_; }
   bool adjudicate(bool on) {
     if (phase_ == Phase::playing) return false;
@@ -108,10 +154,12 @@ class Game {
 
   // The turn that is on, or is next.
   int turn() const { return turn_; }
-  int round() const { return turn_ / (2 * count()) + 1; }
-  const Pair &playing() const { return pairs_[turn_ / 2 % count()]; }
-  int describer() const { return turn_ % 2 ? playing().other : playing().one; }
-  int guesser() const { return turn_ % 2 ? playing().one : playing().other; }
+  int round() const { return turn_ / turns() + 1; }
+  const Pair &playing() const { return pairs_[turn_ / 2 % count()]; }  // In pairs only.
+  int describer() const { return solo_ ? players_[quizmaster()].seat : turn_ % 2 ? playing().other : playing().one; }
+  int guesser() const { return solo_ ? guessing().seat : turn_ % 2 ? playing().one : playing().other; }
+  // What the side whose turn it is has in all: the pair, or whoever guesses.
+  int points() const { return solo_ ? guessing().points : playing().points; }
   int adjudicator() const { return adjudicator_; }  // This turn's, or nobody.
 
   int word() const { return word_; }      // Goes up each time a new word is wanted.
@@ -123,10 +171,14 @@ class Game {
   int64_t ends_at() const { return ends_at_; }
 
   // The game starts: the knob goes to the first describer.
-  bool begin() {
-    if (phase_ != Phase::pairing || !can_start()) return false;
+  bool begin(int seats) {
+    if (phase_ != Phase::pairing || !can_start(seats)) return false;
+    solo_ = !in_pairs(seats);
+    players_.clear();
+    for (int seat = 0; solo_ && seat < seats; ++seat)
+      if (!out(seat)) players_.push_back({seat});
     for (Pair &pair : pairs_) pair.points = 0;
-    turn_ = 0;
+    turn_ = round_right_ = 0;
     phase_ = Phase::passing;
     return true;
   }
@@ -146,7 +198,8 @@ class Game {
   bool correct() {
     if (phase_ != Phase::playing) return false;
     ++right_;
-    ++pairs_[turn_ / 2 % count()].points;
+    if (solo_) ++guessing().points, ++round_right_;
+    else ++pairs_[turn_ / 2 % count()].points;
     ++word_;
     return true;
   }
@@ -162,21 +215,49 @@ class Game {
     ++word_;
     return true;
   }
-  // The clock. True when it ends the turn.
-  bool tick(int64_t now) { return phase_ == Phase::playing && now >= ends_at_ && move(Phase::playing, Phase::over); }
-
-  // After a turn: the knob goes to whoever describes next, or the game is finished.
-  bool next() {
-    if (!move(Phase::over, Phase::passing)) return false;
-    ++turn_;
+  // The clock. True when it ends the turn, and with the round's last the quizmaster is paid.
+  bool tick(int64_t now) {
+    if (phase_ != Phase::playing || now < ends_at_) return false;
+    phase_ = Phase::over;
+    if (solo_ && last_of_round()) pay_quizmaster();
     return true;
   }
-  bool finish() { return move(Phase::over, Phase::finished); }
-  // And after the final scores, the same pairs may play again, or change partners first.
+
+  // After a turn: the knob goes to whoever describes next, if they haven't got it already,
+  // or the game is finished.
+  bool next() {
+    if (phase_ != Phase::over) return false;
+    const int had = describer();
+    ++turn_;
+    phase_ = describer() == had ? Phase::ready : Phase::passing;
+    return true;
+  }
+  // A quizmaster whose round is cut short is paid for the turns there were.
+  bool finish() {
+    if (!move(Phase::over, Phase::finished)) return false;
+    if (solo_ && !last_of_round()) pay_quizmaster();
+    return true;
+  }
+  // And after the final scores, the same people may play again, or change partners first.
   bool again() { return move(Phase::finished, Phase::pairing); }
 
  private:
   int count() const { return static_cast<int>(pairs_.size()); }
+  int alone() const { return static_cast<int>(players_.size()); }
+  // A round's turns: two for each pair, or one for each the quizmaster describes to.
+  int turns() const { return solo_ ? alone() - 1 : 2 * count(); }
+  // Each for themselves: who is quizmaster, by their place in players_, and who guesses, the
+  // others in order from the one after the quizmaster.
+  int quizmaster() const { return turn_ / turns() % alone(); }
+  const Player &guessing() const { return players_[(quizmaster() + 1 + turn_ % turns()) % alone()]; }
+  Player &guessing() { return const_cast<Player &>(std::as_const(*this).guessing()); }
+  bool last_of_round() const { return turn_ % turns() == turns() - 1; }
+  // The average of the round's turns so far, to the nearest point, and the round starts again.
+  void pay_quizmaster() {
+    const int played = turn_ % turns() + 1;
+    players_[quizmaster()].points += (2 * round_right_ + played) / (2 * played);
+    round_right_ = 0;
+  }
   bool may_pair(int one, int other, int seats) const {
     return phase_ == Phase::pairing && one != other && one >= 0 && other >= 0 && one < seats && other < seats;
   }
@@ -189,6 +270,10 @@ class Game {
   Phase phase_ = Phase::pairing;
   std::vector<Pair> pairs_;   // In the order they were made, which is the order they play in.
   std::vector<int> asked_;    // Who each seat has asked, by seat.
+  std::vector<bool> out_;     // Who is sitting out, by seat.
+  std::vector<Player> players_;  // In seat order, which is the order they are quizmaster in.
+  bool solo_ = false;
+  int round_right_ = 0;       // What has been guessed in this quizmaster's round.
   bool adjudicated_ = false;
   int adjudicator_ = nobody;
   int turn_ = 0;              // How many turns have been finished or started before this one.

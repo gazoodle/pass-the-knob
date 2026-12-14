@@ -3,7 +3,7 @@
 //
 // Round the Houses played as the knob plays it: the real module (main.cpp) in a pack with a few words,
 // started from the navigator on the fake board. Three have phones and the fourth was seated by
-// the first. The rules have their own test (game_test.cpp). This one is about choosing
+// the first, who may also sit them out, and then the three play each for themselves. The rules have their own test (game_test.cpp). This one is about choosing
 // partners, the knob going from hand to hand, the dial, the clock, who is told the word, the
 // scores and the words kept on the card. Prints nothing and exits 0 when it passes. tools/test
 // runs it with the folder the module was built into.
@@ -24,7 +24,7 @@ std::vector<uint8_t> module;
 const char *const easy[] = {"Cat", "Park", "Ball"};
 
 std::vector<uint8_t> pack() {
-  return make_pack({{"title", bytes_of("Round the Houses\n")}, {"players", bytes_of("4-12\n")}, {"game.wasm", module},
+  return make_pack({{"title", bytes_of("Round the Houses\n")}, {"players", bytes_of("3-12\n")}, {"game.wasm", module},
                     {"people", bytes_of("Ada\nBabbage\n")}, {"places", bytes_of("Rome\nOslo\n")}, {"things", bytes_of("Kettle\nLadder\n")},
                     {"easy-people", bytes_of("Cat\n")}, {"easy-places", bytes_of("Park\n")}, {"easy-things", bytes_of("Ball\n")}});
 }
@@ -98,21 +98,23 @@ struct Knob {
 void people_choose_their_partners_and_the_first_pairs_the_rest() {
   Knob knob;
   assert(knob.logged("order: 6 words, 0 dealt before") && knob.logged("easy-order: 3 words, 0 dealt before"));
-  assert(knob.told(knob.ash, R"("phase":"pairing","partners":[-1,-1,-1,-1],"asked":[-1,-1,-1,-1],"pairs":[],"can_start":false)"));
+  // Four with no partners could play each for themselves.
+  assert(knob.told(knob.ash, R"("phase":"pairing","partners":[-1,-1,-1,-1],"asked":[-1,-1,-1,-1],"pairs":[],"can_start":true)"));
+  assert(knob.told(knob.ash, R"("solo":true,"in":[true,true,true,true])"));
 
   // One asking is seen by everyone, and is a pair when the other asks back.
   knob.board.say(knob.hazel, "game ask 0");
   assert(knob.told(knob.rowan, R"("asked":[-1,0,-1,-1])"));
   knob.board.say(knob.rowan, "game ask 1");
-  assert(knob.told(knob.ash, R"("partners":[1,0,-1,-1],"asked":[-1,-1,-1,-1],"pairs":[{"one":0,"other":1,"points":0}],"can_start":false)"));
+  assert(knob.told(knob.ash, R"("partners":[1,0,-1,-1],"asked":[-1,-1,-1,-1],"pairs":[{"one":0,"other":1,"points":0}],"can_start":true)"));
 
   // Only the first at the table pairs others, which is how Pip, with no phone, gets a partner.
-  // A tap on the dial starts nothing until there are two pairs.
+  // Until everyone has one, the game would be each for themselves.
   knob.board.say(knob.ash, "game pair 2 3");
-  knob.board.tap(180, 180);
-  assert(knob.told(knob.ash, "\"phase\":\"pairing\"") && knob.told(knob.ash, "\"can_start\":false"));
+  assert(knob.told(knob.ash, R"("partners":[1,0,-1,-1])") && knob.told(knob.ash, "\"solo\":true"));
   knob.board.say(knob.rowan, "game pair 2 3");
   assert(knob.told(knob.hazel, R"("pairs":[{"one":0,"other":1,"points":0},{"one":2,"other":3,"points":0}],"can_start":true)"));
+  assert(knob.told(knob.hazel, R"("solo":false,"in":[true,true,true,true])"));
 
   // A pair is split by one of the two, or by the first at the table, and by nobody else.
   knob.board.say(knob.ash, "game split 0");
@@ -121,6 +123,48 @@ void people_choose_their_partners_and_the_first_pairs_the_rest() {
   assert(knob.told(knob.hazel, R"("partners":[1,0,-1,-1])"));
   knob.board.say(knob.rowan, "game split 1");
   assert(knob.told(knob.hazel, R"("partners":[-1,-1,-1,-1])"));
+}
+
+void with_an_odd_one_it_is_each_for_themselves_and_a_quizmaster_keeps_the_knob() {
+  Knob knob;
+  // Pip was seated by mistake. Anyone sits themselves out, and only the first sits another
+  // out. That leaves three, and two of them can't play, so Hazel comes back.
+  knob.board.say(knob.ash, "game out 3 1");
+  assert(knob.told(knob.ash, R"("in":[true,true,true,true])"));
+  knob.board.say(knob.rowan, "game out 3 1");
+  knob.board.say(knob.hazel, "game out 1 1");
+  assert(knob.told(knob.ash, R"("can_start":false)") && knob.told(knob.ash, R"("in":[true,false,true,false])"));
+  knob.board.tap(180, 180);
+  assert(knob.told(knob.ash, "\"phase\":\"pairing\""));
+  knob.board.say(knob.hazel, "game out 1 0");
+
+  // Rowan is quizmaster first, and describes to Hazel and then to Ash without the knob moving.
+  knob.board.tap(180, 180);
+  assert(knob.logged("A new game, each for themselves, with 3 playing") && knob.said("The knob is to go to Rowan"));
+  assert(knob.told(knob.ash, R"("solo":true,"in":[true,true,true,false])"));
+  knob.board.tap(180, 180), knob.board.tap(180, 180);
+  assert(knob.said("Rowan describes to Hazel"));
+  for (int right = 0; right < 3; ++right) knob.board.tap(180, 180);
+  knob.board.advance(60000);
+  assert(knob.said("Hazel got 3 in Rowan's turn"));
+  knob.board.tap(180, 180);
+  assert(knob.told(knob.ash, R"("phase":"ready")") && knob.told(knob.ash, R"("round":1,"describer":0,"guesser":2)"));
+  knob.board.tap(180, 180);
+  assert(knob.said("Rowan describes to Ash"));
+  knob.board.tap(180, 180);
+  knob.board.advance(60000);
+
+  // Each guesser has their own, and Rowan the average of the two. Then Hazel is quizmaster.
+  assert(knob.scores(knob.ash).find(R"("board":[{"who":1,"name":"Hazel","points":3},{"who":0,"name":"Rowan","points":2},{"who":2,"name":"Ash","points":1}],"final":false)") != std::string::npos);
+  knob.board.tap(180, 180);
+  assert(knob.said("The knob is to go to Hazel") && knob.told(knob.ash, R"("round":2,"describer":1,"guesser":2)"));
+
+  // The medals are each person's own.
+  knob.board.tap(180, 180), knob.board.tap(180, 180);
+  knob.board.advance(60000);
+  knob.board.turn(1);
+  knob.board.tap(180, 180);
+  assert(knob.scores(knob.ash).find(R"("final":true,"evening":[{"who":1,"name":"Hazel","gold":1,"silver":0,"bronze":0},{"who":0,"name":"Rowan","gold":0,"silver":1,"bronze":0},{"who":2,"name":"Ash","gold":0,"silver":0,"bronze":1}])") != std::string::npos);
 }
 
 void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
@@ -298,6 +342,7 @@ int main(int count, char **arguments) {
   assert(!module.empty());
 
   people_choose_their_partners_and_the_first_pairs_the_rest();
+  with_an_odd_one_it_is_each_for_themselves_and_a_quizmaster_keeps_the_knob();
   the_knob_is_passed_and_a_turn_is_played_on_the_dial();
   the_words_dealt_are_kept_on_the_card();
   every_word_is_out_once_before_any_comes_again();

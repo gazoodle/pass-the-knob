@@ -9,11 +9,19 @@ Unfinished parts of the move from the prototype, recorded on 2026-12-12.
 Round the Houses and the table, recorded on 2026-12-14.
 
 - **A seat can't be taken away.** Someone the first at the table seated by mistake, or who has
-  gone home, stays until the table empties. Round the Houses lets them sit out, with no partner.
+  gone home, stays until the table empties. In Round the Houses the first at the table sits
+  them out on the game's page, and anyone may sit themselves out.
 - **Round the Houses' numbers** (`games/describe/game.h`)
   await a real table: 60 seconds, one skip, the easier words under 12.
-- **Pairs are settled before a game of Round the Houses and not during it.** Someone who sits down
-  late plays from the next game.
+- **Who plays Round the Houses is settled before a game and not during it.** Someone who sits
+  down late plays from the next game.
+- **A quizmaster's average is rounded to a whole point** in Round the Houses, because the
+  engine's scores are whole numbers (`engine/scores.h`). An exact average needs the engine,
+  the firmware and `web/table.js` to carry fractions. The owner has not said whether the
+  rounding will do.
+- **Round the Houses each for themselves has not been played by people** (built 2026-12-14).
+  To judge at a real table: whether a round is too long a wait at seven or more, where each
+  person guesses for one minute in six, and whether the dial should say who is quizmaster.
 - **A game is not told who holds the knob except by asking for it to be passed.** The horse
   race's rider is still the one name the first at the table gives (`knob <name>`), not a seat.
 - **The other games' packs carry the `table.js` they were built with.** It is the same but for
@@ -217,10 +225,16 @@ The About page, recorded on 2026-12-13.
   told the state at that point. The engine would have to keep the table (seats and tokens) on
   the card as well as the game's own save; whether it keeps any of that today has not been
   checked.
+- **Sonnet players with personas, `tools/playtest`** (owner, 2026-12-14; `HANDOVER.md` has the
+  design). Proposed limits to start with: 400 model calls and 45 minutes a run, until one real
+  run has been measured.
 - **Leaving any game part way** (owner, 2026-12-14). A long hold, a prompt, a twist and a tap,
   owned by the engine so no game can be without it. Today a game leaves on a hold only where
   it has no other use for one, and the owner has had to turn the knob off and on to get out.
-  Which game that was has not been found. It changes how the existing games leave.
+  Which game that was has not been found, but `tools/monkey` finds these with no way out by
+  a hold, or a hold, a twist and a tap (2026-12-14): the horse race counting down and racing,
+  Ravenous Raptors counting down and playing, and Yule in its briefing, lobby and stories. It
+  changes how the existing games leave, and the monkey is its test.
 - **What Starts With… left open** (2026-12-14, built that day: `CLAUDE.md`, `games/startswith/`).
   - Nobody has played it, on a knob or off one. The numbers to tune are at the top of
     `games/startswith/game.h`: 150 seconds to write, and 5 for the spin and the count-in.
@@ -242,3 +256,18 @@ The About page, recorded on 2026-12-13.
     each game's screens.
   - `tools/test` takes 15.8 seconds, over its 15. Each game adds about a second, nearly all
     of it compiling, so it wants the games' tests built in parallel.
+- **Someone who keeps the session in order** (owner, 2026-12-14; to be designed with the owner
+  before anything is built). Usually whoever got the evening going, and someone the table
+  trusts. They are not a quizmaster and not whoever holds the knob. Today the nearest thing is
+  "the first at the table", seat 0 (`engine/table.h`, `knob::host`), which goes to whichever
+  phone says hello first. On 2026-12-14 the wrong person got it, named whoever holds the knob
+  "The Knob", and got it again after a restart by refreshing their page sooner.
+  - Decided: it is a maintenance role. They get extra controls on their phone to mend what
+    goes wrong in a game, such as someone dropping off, and perhaps a way to show the joining
+    codes again. They get nothing that helps them win: no sight of answers, no say over scores.
+  - Not decided: what they are called. How the role is taken: the owner's first thought is
+    that the knob holds the first to ask until someone confirms it on the knob, at a restart
+    as well. Whether it can be handed on or taken away. Which controls they have. What becomes
+    of what the first at the table does now (naming whoever holds the knob, seating people with
+    no phone, picking the game, pairing in Round the Houses).
+  - It would be the place for taking a seat away ("A seat can't be taken away", above).

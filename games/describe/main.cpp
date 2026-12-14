@@ -4,12 +4,13 @@
 // Round the Houses as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules in
 // game.h. The game is played on the knob alone. Whoever describes holds it: the dial shows
 // them the word, a tap says their partner got it, and a swipe skips the one word they may.
-// The engine moves the knob from hand to hand (knob::pass()), and the pairs' points are its
-// leaderboard. The phones are for choosing partners before the game, and for whoever
-// adjudicates a turn, who is the only one but the describer to see the word. Every phone and
-// big screen is told the rest: who is describing to whom, the seconds left, and the scores
-// (web/). A hold leaves for the knob's menu, except during a turn, when a hand gripping the
-// glass must not end it.
+// The engine moves the knob from hand to hand (knob::pass()), and the points are its
+// leaderboard: a pair's, or each person's when the game is each for themselves, which it is
+// unless everyone has a partner (game.h). The phones are for choosing partners before the
+// game, and for whoever adjudicates a turn, who is the only one but the describer to see the
+// word. Every phone and big screen is told the rest: who is describing to whom, the seconds
+// left, and the scores (web/). A hold leaves for the knob's menu, except during a turn, when
+// a hand gripping the glass must not end it.
 //
 // The words are the lists in the pack (lists/), one to a line: people, places and things, and
 // an easier set of each for a pair with a child in it. Each set is dealt in a shuffled order
@@ -19,15 +20,18 @@
 // What a phone says:
 //   ask <seat>            Asks that seat to be its partner. They are a pair when both have asked.
 //   split <seat>          Takes back its own asking, or ends its own pair.
+//   out <seat> <0 or 1>   Sits itself out of the next game, or comes back in.
 //   right <word>          From whoever adjudicates: the guess was right. <word> is the number
 //   foul <word>           of the word they were shown, so a late press can't count against the
 //                         next. A foul loses the word.
 // and what only the first at the table may say:
 //   pair <seat> <seat>    Pairs those two, whoever they were with.
 //   split <seat>          Ends anyone's pair.
-//   adjudicate <0 or 1>   Whether someone from another pair adjudicates each turn.
+//   out <seat> <0 or 1>   Sits anyone out, or brings them back.
+//   adjudicate <0 or 1>   Whether someone not in the turn adjudicates it.
 //   start                 Starts the game, as a tap on the dial does.
 //   finish                Finishes it after a turn, as the dial can.
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <iterator>
@@ -129,11 +133,11 @@ std::string names(Font font, const Pair &pair, int room) {
   return fit(font, one, std::max(half, both - text_width(font, other))) + " & " + fit(font, other, std::max(half, both - text_width(font, one)));
 }
 
-// The easier words are for a pair with a child in it, whichever of them describes.
+// The easier words are for a turn with a child in it, whichever of the two describes.
 bool child(int seat) { return seat_age(seat) > 0 && seat_age(seat) < child_under; }
 bool easier() { return !sets[1].words.empty() && (child(game.describer()) || child(game.guesser())); }
 
-// Someone to adjudicate the turn: anyone not in the pair whose phone is there, a player or not.
+// Someone to adjudicate the turn: anyone not in it whose phone is there, a player or not.
 int an_adjudicator() {
   std::vector<int> able;
   for (int seat = 0; seat < seats(); ++seat)
@@ -142,10 +146,17 @@ int an_adjudicator() {
   return able.empty() ? nobody : able[knob::random() % able.size()];
 }
 
-// The pairs' points, for the engine's leaderboards.
+// The points, for the engine's leaderboards: each person's, or each pair's.
 void report(bool final) {
-  for (const Pair &pair : game.pairs()) score_pair(pair.one, pair.other, pair.points);
+  if (game.solo()) for (const Player &player : game.players()) score(player.seat, player.points);
+  else for (const Pair &pair : game.pairs()) score_pair(pair.one, pair.other, pair.points);
   if (final) finished(); else scored();
+}
+
+// Whether a seat is in the game of each for themselves that is on.
+bool playing(int seat) {
+  const auto &players = game.players();
+  return std::any_of(players.begin(), players.end(), [seat](const Player &player) { return player.seat == seat; });
 }
 
 // What a seat's phones are told. web/table.js gives the page this and the phone's place at the
@@ -162,7 +173,13 @@ std::string state(int seat) {
   for (int other = 0; other < seats(); ++other) root.value(game.asked(other));
   root.close(']').key("pairs").open('[');
   for (const Pair &pair : game.pairs()) root.open('{').key("one").value(pair.one).key("other").value(pair.other).key("points").value(pair.points).close('}');
-  root.close(']').key("can_start").value(game.can_start()).key("adjudicated").value(game.adjudicated()).key("no_words").value(no_words());
+  root.close(']').key("can_start").value(game.can_start(seats())).key("adjudicated").value(game.adjudicated()).key("no_words").value(no_words());
+  // Who is in the game, and whether it is each for themselves: the one that is on, or before
+  // it the one a start would begin.
+  const bool before = phase == Phase::pairing, solo = before ? !game.in_pairs(seats()) : game.solo();
+  root.key("solo").value(solo).key("in").open('[');
+  for (int other = 0; other < seats(); ++other) root.value(before ? !game.out(other) : solo ? playing(other) : game.partner(other) != nobody);
+  root.close(']');
 
   if (phase != Phase::pairing && phase != Phase::finished) {
     root.key("round").value(game.round()).key("describer").value(game.describer()).key("guesser").value(game.guesser());
@@ -190,8 +207,9 @@ void update() {
 
 // What the dial and a phone both do.
 bool begin() {
-  if (no_words() || !game.begin()) return false;
-  log("A new game, with " + std::to_string(game.pairs().size()) + " pairs");
+  if (no_words() || !game.begin(seats())) return false;
+  log(game.solo() ? "A new game, each for themselves, with " + std::to_string(game.players().size()) + " playing"
+                  : "A new game, with " + std::to_string(game.pairs().size()) + " pairs");
   report(false);
   pass(game.describer());
   return true;
@@ -217,6 +235,7 @@ const std::pair<std::string_view, Act> acts[] = {
     {"ask", [](int seat, int other, int) { return game.ask(seat, other, seats()); }},
     {"pair", [](int seat, int one, int other) { return seat == host && game.pair(one, other, seats()); }},
     {"split", [](int seat, int who, int) { return (seat == who || seat == host) && game.split(who); }},
+    {"out", [](int seat, int who, int out) { return (seat == who || seat == host) && game.sit_out(who, out == 1, seats()); }},
     {"adjudicate", [](int seat, int on, int) { return seat == host && game.adjudicate(on == 1); }},
     {"start", [](int seat, int, int) { return seat == host && begin(); }},
     {"right", [](int seat, int number, int) { return judged(seat, number) && correct(); }},
@@ -312,7 +331,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
       if (!is_tap(gesture)) break;
       click(Click::tap);
       if (finishing) finish();
-      else if (game.next()) pass(game.describer());
+      else if (game.next() && game.phase() == Phase::passing) pass(game.describer());  // A quizmaster keeps it.
       finishing = false;
       break;
     case Phase::finished:
@@ -342,7 +361,7 @@ KNOB_EXPORT(woke) void woke() {
   if (game.tick(now())) {
     click(Click::tap);
     finishing = false;
-    log(names(game.playing()) + " got " + std::to_string(game.right()) + " in " + seat_name(game.describer()) + "'s turn");
+    log((game.solo() ? seat_name(game.guesser()) : names(game.playing())) + " got " + std::to_string(game.right()) + " in " + seat_name(game.describer()) + "'s turn");
     for (const Set &set : sets) keep(set);
     report(false);
   } else if (game.left(now()) <= 5) {
@@ -370,14 +389,17 @@ KNOB_EXPORT(draw) void draw() {
       std::string alone;
       int lone = 0;
       for (int seat = 0; seat < seats(); ++seat)
-        if (game.partner(seat) == nobody) alone += (lone++ ? ", " : "") + seat_name(seat);
+        if (game.partner(seat) == nobody && !game.out(seat)) alone += (lone++ ? ", " : "") + seat_name(seat);
       alone = "No partner: " + alone;
-      if (text_width(Font::note, alone) > 270) alone = std::to_string(lone) + " have no partner";
-      if (game.pairs().empty()) text(Font::body, "Choose your partners\non your phones", middle, 160, white);
+      if (text_width(Font::note, alone) > 270) alone = std::to_string(lone) + (lone == 1 ? " has no partner" : " have no partner");
+      const bool can_start = game.can_start(seats()), in_pairs = game.in_pairs(seats());
+      if (game.pairs().empty()) text(Font::body, can_start ? "Choose partners on your\nphones, or play each\nfor themselves" : "Choose your partners\non your phones", middle, can_start ? 150 : 160, white);
       else if (lone) text(Font::note, alone, middle, row, faint);
 
-      if (game.can_start()) text(Font::body, "Tap to start", middle, 294, white);
-      else if (!game.pairs().empty()) text(Font::small, "It takes two pairs", middle, 290, faint);
+      // What a tap would start, which depends on whether everyone has a partner.
+      if (can_start && !game.pairs().empty()) text(Font::note, in_pairs ? "In pairs" : "Each for themselves", middle, 266, gold);
+      if (can_start) text(Font::body, "Tap to start", middle, 294, white);
+      else text(Font::small, "It takes three to play", middle, 290, faint);
       text(Font::fine, "Hold to leave", middle, 326, faint);
       break;
     }
@@ -411,11 +433,11 @@ KNOB_EXPORT(draw) void draw() {
     }
 
     case Phase::over: {
-      const Pair &pair = game.playing();
+      const std::string side = game.solo() ? fit(Font::plain, seat_name(game.guesser()), 250) : names(Font::plain, game.playing(), 250);
       text(Font::small, "Time's up", middle, 52, faint);
       text(Font::giant, std::to_string(game.right()), middle, 126, gold);
       text(Font::small, "right this turn", middle, 156, faint);
-      text(Font::plain, names(Font::plain, pair, 250) + "  " + std::to_string(pair.points), middle, 196, white);
+      text(Font::plain, side + "  " + std::to_string(game.points()), middle, 196, white);
       text(Font::note, fit(Font::note, "It was " + word, 300), middle, 228, faint);
       text(Font::body, finishing ? "Tap to finish" : "Tap to go on", middle, 282, white);
       text(Font::fine, finishing ? "Twist back to go on" : "Twist to finish the game", middle, 314, faint);

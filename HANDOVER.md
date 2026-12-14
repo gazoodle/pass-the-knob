@@ -5,11 +5,11 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob runs Knob OS 0.16.0, a development build, flashed over USB on 2026-12-14. It has no
-home network saved and is its own Wi-Fi (it was factory reset on the knob), so a push needs
-this computer's Wi-Fi joined to "Pass the Knob" and `KNOB=http://192.168.4.1 tools/push`, which
-the owner allowed once on 2026-12-14. Its card has `console.pack` and six games (below), with
-Colossal Cave hidden. Before 2026-12-14 it ran 0.15.2 on the owner's home network. 0.10.0 went on over
+The knob runs Knob OS 0.16.0, a development build, flashed over USB on 2026-12-14. It was
+factory reset that morning, and by the afternoon it was on the home network again, so
+`tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own Wi-Fi
+only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`. Its
+card has `console.pack` and all seven games, with Colossal Cave hidden. Before 2026-12-14 it ran 0.15.2 on the owner's home network. 0.10.0 went on over
 USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
 a code.
 
@@ -20,7 +20,14 @@ the knob on 2026-12-14, and its log says the cave is hidden and left out. Pushin
 while the last is still being put in place is refused with a 409: wait and push again.
 
 Round the Houses has been played only by its tests, in `tools/sim` by a script acting as four phones,
-and looked at in pictures of its dial and pages. Nobody has played it. The owner approved its
+and looked at in pictures of its dial and pages. Nobody has played it. Later on 2026-12-14 it
+gained a second way to play, each for themselves with a quizmaster who changes each round
+(`CLAUDE.md`), which an odd table always gets, and sitting out. The owner had tried the game
+on the knob with two and three at the table, where it could not be played. The new pack is on
+the knob. It was played through in `tools/sim` with three phone pages and a big screen in a
+headless browser, and its dial screens are in `tools/screens`. The words on its page and dial
+for this, and its new description, "Describe it without saying it. In pairs, or each for
+themselves.", are drafts the owner has not read. The owner approved its
 lists (`games/describe/lists/`, 868 words and 406 easier ones) and its name on 2026-12-14.
 
 0.14.7 (2026-12-13) turns the screen on the board's task and sends the last frame again, since
@@ -191,17 +198,49 @@ duplicates silently, knowing it is slower), the tick on a real television, and t
 size. `BACKLOG.md` lists them. `games/sdk/knob.h` gained `fit()`, `largest()` and `ring()`,
 which Round the Houses had as its own and now shares.
 
+**Testing games without people** (owner, 2026-12-14). The owner asked for three things: a
+monkey that plays every game at random and checks what must always hold; players driven by
+Sonnet, each with a persona (age, attention span, a bent such as mischief), meeting each game
+first as newcomers and then knowing it; and the power going because the USB plug came out,
+in both. Each run has a cap on model calls and on minutes, and one cut short says so.
+Personas are invented people. The order agreed: a clock the driver moves and a seed, then a
+card on disk and power cuts, then the monkey, then personas on tic-tac-toe, then Yule with
+four newcomers.
+
+- Built, and checked by hand only: `tools/sim.cpp` takes `--seed` and `--card`, and `cut` or
+  `cut saving` stops it as the power going would; `tools/sim.mjs` takes `SEED`,
+  `CLOCK=driver` and `CARD`, a driver may say `power cut` and `power on`, and `/dial` has a
+  button to pull the plug.
+- What a power cut does today: the table is only in memory, so the knob comes back on its
+  welcome, every phone's token is unknown (`you: -1`), and everyone types their name again.
+- A `sync` line for `sim.cpp`, so that a driver over the WebSocket knew when the engine had
+  finished with its input, was being added when that session crashed, and was never made.
+  The monkey doesn't need it: it runs the
+  engine in its own program on a fake board, so each step is done before the next.
+- `tools/monkey` was built on 2026-12-14 and replays a seed exactly. Its JSON and UTF-8 checks
+  were tried on good and bad text, and its two secrecy checks were seen to fire on a copy
+  made to break them. On the real games it finds no crash, hang, failed game, bad message or
+  leaked answer. It finds games with no way out (`BACKLOG.md`, leaving any game part way) and
+  the seats lost to a power cut (above), so it exits 1 and is not in `tools/test`: it can go
+  there once those are mended, with few enough runs to keep the suite in its 15 seconds.
+  It leaves out hidden games unless given `--hidden`; the Cave more than doubled its time.
+  Its phones know each game's messages (`said` in `tools/monkey.cpp`): a new game wants a line
+  there, or it is only twisted and tapped.
+- `tools/playtest`, the personas, is not started. It needs `playwright-core` in
+  `tools/playtest/` and `ANTHROPIC_API_KEY` in the shell, neither of which is there. Players
+  get only what a person at the table has: their own phone, the knob's screen if they can see
+  it, the big screen, and what others say aloud. They don't run as Claude Code agents, which
+  could read the repository.
+
 ## The knob trial, which is next
 
-0.16.0 is on the knob, with `console.pack` and the packs of every game but Starts With…,
-which has not been built into a pack or pushed: `tools/pack startswith`, then
-`KNOB=http://192.168.4.1 tools/push startswith` from this computer joined to the knob's Wi-Fi.
-Of the games, only the horse race has been played on the knob (2026-12-13, before the scores
+0.16.0 is on the knob, with `console.pack` and every game's pack; Starts With…'s went on in
+the afternoon of 2026-12-14. Of the games, only the horse race has been played on the knob (2026-12-13, before the scores
 moved into the engine), and the Cave started there once.
 
 1. Twist to the games, tap, and play tic-tac-toe: it needs no phones, so it tries WAMR and
    the touch screen with nothing else in the way. Hold to leave it, and hold to go back up.
-2. Play Round the Houses with two pairs, and Starts With… with real phones and a big screen
+2. Play Round the Houses with two pairs and with three people, and Starts With… with real phones and a big screen
    (`BACKLOG.md` lists what each needs judging).
 3. Play Yule with real phones. The first to join picks it on their phone; the settings code and
    the reset should be gone from the round from the first page opened. Open

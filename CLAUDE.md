@@ -67,9 +67,10 @@ What is here:
 - `games/raptors/`: Ravenous Raptors, the fourth game, watched on a big screen. `game.h` is
   the rules, with the numbers to tune at its top, `main.cpp` the module and `web/index.html`
   the page.
-- `games/describe/`: Round the Houses, the sixth game, for pairs, played on the knob alone. `game.h`
-  is the rules, with the numbers to tune at its top, `main.cpp` the module, `lists/` its words
-  and `web/index.html` the page, where partners are chosen.
+- `games/describe/`: Round the Houses, the sixth game, in pairs or each for themselves, played
+  on the knob alone. `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the
+  module, `lists/` its words and `web/index.html` the page, where partners are chosen and
+  people sit out.
 - `games/startswith/`: Starts With…, the seventh game: answers that start with a spun letter,
   written on phones against the clock and then marked aloud, with the knob entering the
   table's decisions. `game.h` is the rules, with the numbers to tune at its top, `questions`
@@ -117,7 +118,10 @@ draws text at trial sizes for it, and needs Pillow, which `/usr/bin/python3` has
 pages. An `art.png` in the game's folder, or in `web/` for the console, becomes the pack's
 picture (`tools/art`). `tools/sim` then runs the engine and those packs on this computer: the knob's screen is
 at http://localhost:8080/dial and each browser tab at http://localhost:8080/ is a phone. Try a
-change there before it goes to the knob. `tools/push <game>`, `tools/push console` and
+change there before it goes to the knob. `tools/monkey` plays every game in those packs at
+random, with phones, big screens and power cuts, checks what must always hold
+(`tools/monkey.cpp` lists it), and prints what didn't with a seed that plays it again
+(`--seed <n> --trace`). Twenty runs take about 40 seconds. `tools/push <game>`, `tools/push console` and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
 
 The phone page, from `games/yule/web/`: `npm ci`, then `npm run build`, or `npm run dev` with
@@ -450,8 +454,21 @@ with `esptool.py write_flash 0 <that file>`.
     describer may bail on one thing a turn.
   - After a turn the knob goes to the partner for theirs, and then to the next team. A round
     is one go each. The rounds go on until the table has had enough and ends the game.
-  - The table must be even, so nobody is ever in a team of three. As built, whoever has no
-    partner sits the game out, and the game starts once there are two pairs.
+  - Nobody is ever in a team of three. The game is in pairs only when everyone playing has a
+    partner, and it then needs two pairs. Otherwise it is each for themselves (below).
+  - **Each for themselves, with a quizmaster** (owner, 2026-12-14, built the same day): an odd
+    table always plays this way, and an even one of four or more may, by not all pairing up.
+    One person is quizmaster for a round: they keep the knob and describe to each of the
+    others in turn, 60 seconds apiece. Then the next person is quizmaster. A guesser scores
+    what they get, and the quizmaster scores the average of their round's turns. Three is the
+    fewest. Medals go to people. Why: three couldn't play at all, and at five or seven one
+    person sat out the whole game. The quizmaster rotates and is paid the average so that
+    nobody is left with no score and describing well is rewarded.
+  - The average is rounded to the nearest point, because the engine's scores are whole
+    numbers (`BACKLOG.md`).
+  - Anyone may sit a game out, and the first at the table may sit anyone out. Why: once
+    everyone at the table plays, someone seated by mistake or gone home would be handed the
+    knob as quizmaster.
   - Pairs are chosen by the people themselves, as they sit together, or by the first at the
     table.
   - The describer judges. Optionally a random person from another team adjudicates: they
@@ -462,7 +479,8 @@ with `esptool.py write_flash 0 <that file>`.
     under 12 in it has the easier words. The dial's fonts have only the letters of plain
     English, so the lists are written without accents.
   - The big screen shows the leaderboard, the team, the describer, the countdown and whether
-    the bail is still there, and never the word.
+    the bail is still there, and never the word while a turn is played. Once the turn is over
+    it may show the last word (owner, 2026-12-14), as the phones do; `tools/monkey` checks both.
   - Engine support, because other games may want it (engine 0.6.0): the first at the table
     adds people who have no phone, by name; and a game may ask for the knob to be passed to
     someone (`knob::pass()`), which is confirmed with a tap when they have it. The first at
