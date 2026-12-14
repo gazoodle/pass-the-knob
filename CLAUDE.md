@@ -70,6 +70,12 @@ What is here:
 - `games/describe/`: Round the Houses, the sixth game, for pairs, played on the knob alone. `game.h`
   is the rules, with the numbers to tune at its top, `main.cpp` the module, `lists/` its words
   and `web/index.html` the page, where partners are chosen.
+- `games/startswith/`: Starts With…, the seventh game: answers that start with a spun letter,
+  written on phones against the clock and then marked aloud, with the knob entering the
+  table's decisions. `game.h` is the rules, with the numbers to tune at its top, `questions`
+  the 216 questions in twelve sets, `main.cpp` the module, and `web/` the page for phones and
+  big screens, with its stylesheet beside it. Played through in `tools/sim` and not yet on a
+  knob.
 - `games/colossal-cave/`: Colossal Cave, the fifth game, hidden for now: the original 350-point adventure
   (`runtime/`, BSD Games' C, stopped for its input with Binaryen's Asyncify) behind a dial of
   paintings. `main.cpp` is the dial, and its header says how it is worked. `view.h` chooses the
@@ -463,6 +469,45 @@ with `esptool.py write_flash 0 <that file>`.
     the table is someone the engine treats a little differently: `knob::host` to a game.
   - A seat is never given up, so someone seated by mistake stays until the table empties
     (`BACKLOG.md`).
+- **Starts With…** (owner, 2026-12-14; built the same day as `games/startswith/`, and the
+  owner approved its questions):
+  - Up to 12 rounds. The knob is spun for a random letter, never the same one twice in a game
+    and never Q, U, V, X, Y or Z, and every answer in the round must start with it.
+  - A round has 18 questions, each under six words. There are 216 in twelve fixed sets, so a
+    boy's name and a girl's name are never in the same round. Some letters have no answer to
+    some questions, and that is accepted.
+  - The table may choose a short game instead: up to 8 rounds of 12 questions, the first 12
+    of each set.
+  - Everyone has a phone and their own sheet, the same for all, written in 2 to 3 minutes (to
+    be tuned in play). A box takes anything, and hints to everyone when an answer does not
+    start with the letter. When the time is up the boxes can no longer be changed.
+  - A point is for an answer the table judges valid and that nobody else gave.
+  - Sides are only a way of scoring: any arrangement of any sizes, each person scoring for
+    themselves as well. A side's score is the average of its members', so it is fractional.
+    Why: with a sum the bigger side would win however badly it played.
+  - Marking is a question at a time, each person in turn reading the question and their answer
+    aloud. The verdict is a twist and a tap on the knob. Those with the same answer own up on
+    their phones, and the knob names anyone with an exact match who has not. Nothing is struck
+    out silently. Why: owning up is where the table talks to each other, which is what the
+    knob is for; Yule kept eight people together who usually split in two.
+  - The dial shows the letter as large as it can, with a ring that starts full and empties
+    with the time. The big screen shows the questions in two columns, with the names of those
+    who have typed anything against each and never an answer, a bar that shortens with the
+    time, and a tick for the last seconds (to be tried on a television).
+  - During the game a player sees their own total and nobody else's. The leaderboard is shown
+    at the end only. Why: so nobody gives up part way. The evening's medals go to people, not
+    sides, and the sides' table is shown beside them.
+  - A hold on the dial during a game opens a menu (carry on, end the round, end the game,
+    leave), the game's own until the engine has one for every game (below).
+  - It needed nothing new from the engine: the sides are the game's own, and the leaderboard
+    is held back by not reporting scores until the end. The letter is drawn at 96 pixels,
+    the largest font there is; a 128-pixel one is in `BACKLOG.md`.
+- **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14,
+  not built, `BACKLOG.md`): a long hold, a prompt, a twist and a tap. Why: the owner has had
+  to turn the knob off and on to get out of a game.
+- **A knob that loses its power offers to carry on** (owner, 2026-12-14, not built,
+  `BACKLOG.md`). Why: the owner's knob is powered by USB, and the plug can fall out as the
+  knob is passed.
 - **Releases** (owner, 2026-12-13; the design is still being settled, so nothing is built):
   - The repository goes public, and a knob looks for updates in its GitHub releases.
   - A game pack updates without a new firmware. The OS and the engine are one firmware build.

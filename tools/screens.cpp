@@ -427,6 +427,91 @@ void modes(const std::string &folder) {
   save(*board.frame, folder + "/gathering-picked-objection.bmp");
 }
 
+// Starts With... with a full table of the longest names, through a round and to the scores:
+// each screen of the dial, with the longest answer a box takes and one read out and caught.
+void startswith(const std::string &folder, const std::string &built) {
+  FakeBoard board;
+  board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
+  board.files["games/startswith.pack"] = make_pack({{"title", file_bytes("games/startswith/title")},
+                                                    {"description", file_bytes("games/startswith/description")},
+                                                    {"players", file_bytes("games/startswith/players")},
+                                                    {"game.wasm", file_bytes(built + "/startswith.wasm")},
+                                                    {"questions", file_bytes("games/startswith/questions")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  int number = 0;
+  const auto shot = [&](const std::string &name) {
+    char file[64];
+    std::snprintf(file, sizeof file, "/startswith-%02d-%s.bmp", ++number, name.c_str());
+    save(*board.frame, folder + file);
+  };
+  const auto tap = [&] { board.tap(180, 180); };
+  const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
+
+  // Everyone has a phone, which is the seat's number and one more.
+  const char *const names[] = {"Bartholomew Fotheringay-Phipps", "Hazel", "Ash", "Bramble", "Cedar", "Elder", "Fern", "Gorse", "Holly", "Ivy", "Rowan", "Maximilian-Alexander"};
+  for (const char *name : names) {
+    const int phone = board.connect();
+    board.say(phone, "hello");
+    board.say(phone, std::string("join ") + name);
+  }
+  while (navigator.page() != Navigator::Page::directory) board.turn(1);
+  tap();
+  shot("page");
+  tap();
+  shot("sides");
+  board.say(1, "game length 1");
+  shot("sides-short");
+  board.say(1, "game length 0");
+  tap();
+  shot("passing");
+  tap();
+  shot("spin");
+  board.turn(2);
+  shot("whirl");
+  board.advance(2000);
+  shot("letter");
+  board.advance(3000);
+  shot("writing");
+
+  board.say(1, "game answer 0 Brian");
+  board.say(2, "game answer 0 Brian");
+  board.say(3, "game answer 0 Bartholomew the Great of Little Snoring");
+  board.say(12, "game answer 0 Bri");
+  board.say(4, "game answer 0 Bob");
+  board.advance(143000);
+  shot("writing-last-seconds");
+  hold();
+  shot("menu");
+  board.turn(1);
+  shot("menu-second-line");
+  hold();
+  board.advance(7000);
+
+  // Hazel reads first. The longest name keeps quiet with the same answer and is caught, and
+  // the last name owns up with a near one.
+  shot("reading");
+  board.turn(-1);
+  shot("reading-not-valid");
+  board.turn(1);
+  tap();
+  shot("owning");
+  board.say(12, "game snap 1");
+  board.say(5, "game snap 1");
+  shot("owning-owned-up");
+  tap();
+  shot("reading-longest-answer");
+  tap(), tap(), tap(), tap();
+  shot("summary");
+  for (int question = 0; question < 18; ++question) tap();
+  shot("marked");
+  hold();
+  board.turn(1);
+  shot("menu-after-writing");
+  tap();
+  shot("finished");
+}
+
 }  // namespace
 
 int main(int count, char **arguments) {
@@ -439,6 +524,7 @@ int main(int count, char **arguments) {
   horserace(arguments[1], arguments[2]);
   raptors(arguments[1], arguments[2]);
   describe(arguments[1], arguments[2]);
+  startswith(arguments[1], arguments[2]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);

@@ -8,9 +8,22 @@
 // click the screen to tap, and use the buttons or the arrow keys to turn.
 //
 // Run by tools/sim: node tools/sim.mjs <the sim program> <the folder of packs>
+//
+// A driver, such as tools/playtest, works the knob through /dial/ws as the page does, with the
+// same words as tools/sim.cpp takes, and hears every line the engine says but what it sends
+// to phones. Besides those it may say:
+//   power cut | power cut saving   The plug comes out (tools/sim.cpp says what `saving` adds).
+//                                  The phones lose the knob, as they lose its Wi-Fi.
+//   power on                       It goes back in. The knob starts again, with what was saved.
+// The environment chooses:
+//   SEED=<n>        The engine's random numbers, so a run can be played again. One more for
+//                   each power cut, as a real knob's would differ. Otherwise new each time.
+//   CLOCK=driver    The engine's time moves only when the driver says `time <ms>`, so a driver
+//                   that takes a while to decide doesn't run out of time. Wakes are told to it.
+//   CARD=<folder>   Where what the engine writes is kept. Otherwise a new folder each run.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, watch } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -19,6 +32,9 @@ import { createInterface } from 'node:readline';
 const [program, packs] = process.argv.slice(2);
 const port = Number(process.env.PORT || 8080);
 const picture = join(tmpdir(), `pass-the-knob-dial-${port}.bmp`);
+const seed = process.env.SEED;
+const driven = process.env.CLOCK === 'driver';
+const folder = process.env.CARD || mkdtempSync(join(tmpdir(), 'pass-the-knob-card-'));
 
 // Where a pack is on the card: the console's at the top, the rest in games/.
 const onCard = file => (file === 'console.pack' ? file : `games/${file}`);
@@ -72,23 +88,20 @@ function accept(request, socket, heard, closed) {
   };
 }
 
-// The engine.
-const started = Date.now();
-const engine = spawn(program, [picture, ...Object.entries(card).map(([path, file]) => `${path}=${file}`)], { stdio: ['pipe', 'pipe', 'inherit'] });
-engine.on('exit', code => {
-  console.error(`The engine stopped (${code}).`);
-  process.exit(1);
-});
-// Each thing that happens is told with the time it happened.
-const tell = line => engine.stdin.write(`time ${Date.now() - started}\n${line}\n`);
-
+let engine = null; // The program, while the knob has power.
+let boots = 0; // How many times it has started. A phone belongs to one of them.
+let started = 0; // When it last started: a knob's clock starts again at power-up.
 let serving = {}; // The files in the pack the pages come from now.
 const phones = new Map(); // Each phone's way of being sent to, by its number.
 const opening = []; // Phones that have connected and not yet been given their number.
 const dials = new Set();
 let wake = null;
 
+// Each thing that happens is told with the time it happened, unless the driver keeps the time.
+const tell = line => engine?.stdin.write(driven ? `${line}\n` : `time ${Date.now() - started}\n${line}\n`);
+
 const told = {
+  seed: n => console.log(`The engine's seed is ${n}`),
   opened: number => opening.shift()(Number(number)),
   send: rest => {
     const space = rest.indexOf(' ');
@@ -98,23 +111,49 @@ const told = {
   frame: () => {
     // The first frame says the engine is up, with its screen drawn and its pages chosen.
     if (!server.listening) server.listen(port, () => console.log(`The knob is at http://localhost:${port}/dial and a phone's page at http://localhost:${port}/`));
-    dials.forEach(send => send('frame'));
   },
-  click: () => dials.forEach(send => send('click')),
   serve: pack => {
     serving = card[pack] ? filesIn(card[pack]) : {};
     console.log(`Pages come from ${pack}`);
   },
   wake: at => {
     clearTimeout(wake);
-    if (at !== 'never') wake = setTimeout(() => tell(''), Math.max(0, Number(at) - (Date.now() - started)));
+    if (!driven && at !== 'never') wake = setTimeout(() => tell(''), Math.max(0, Number(at) - (Date.now() - started)));
   },
   log: sentence => console.log(sentence),
 };
-createInterface({ input: engine.stdout }).on('line', line => {
-  const space = (line + ' ').indexOf(' ');
-  told[line.slice(0, space)]?.(line.slice(space + 1));
-});
+
+// The plug goes in. The card is the folder, and whatever packs are in build/packs now.
+function powerOn() {
+  if (engine) return;
+  const life = ++boots;
+  const options = ['--card', folder, ...(seed === undefined ? [] : ['--seed', String(Number(seed) + life - 1)])];
+  started = Date.now();
+  engine = spawn(program, [...options, picture, ...Object.entries(card).map(([path, file]) => `${path}=${file}`)], { stdio: ['pipe', 'pipe', 'inherit'] });
+  let cut = false;
+  createInterface({ input: engine.stdout }).on('line', line => {
+    const space = (line + ' ').indexOf(' ');
+    const word = line.slice(0, space);
+    if (word === 'off') cut = true;
+    told[word]?.(line.slice(space + 1));
+    // The drivers hear everything but what is for the phones.
+    if (word !== 'send' && word !== 'opened') dials.forEach(send => send(line));
+  });
+  engine.on('exit', code => {
+    if (!cut) {
+      console.error(`The engine stopped (${code}).`);
+      process.exit(1);
+    }
+    // The power went: every phone has lost the knob, and the knob has forgotten them.
+    engine = null;
+    clearTimeout(wake);
+    opening.length = 0;
+    for (const { socket } of phones.values()) socket.destroy();
+    phones.clear();
+    console.log('The power is off');
+  });
+}
+powerOn();
 
 // A pack that is built again is sent to the engine again, as a fetched pack is on a knob.
 const settling = new Map();
@@ -131,11 +170,14 @@ watch(packs, (event, file) => {
 const dial = `<!doctype html><meta name=viewport content="width=device-width"><title>The knob</title>
 <style>body{background:#222;color:#ccc;font:16px system-ui;text-align:center}
 img{width:360px;height:360px;border-radius:50%;border:14px solid #555;cursor:pointer;display:block;margin:1em auto}
-button{font-size:1.5em;margin:.3em;padding:.3em 1em}</style>
+img.off{opacity:.15}button{font-size:1.5em;margin:.3em;padding:.3em 1em}</style>
 <img id=glass src=/dial.bmp draggable=false><div><button id=left>&#8634; left</button><button id=right>right &#8635;</button></div>
 <p>Click the screen to tap, press it for half a second to hold, or drag across it to swipe. The arrow keys turn the knob.</p>
+<p><button id=plug>Pull the plug</button></p>
 <script>const ws=new WebSocket('ws://'+location.host+'/dial/ws');
-ws.onmessage=e=>{if(e.data==='frame')glass.src='/dial.bmp?'+Date.now()};
+ws.onmessage=e=>{if(e.data==='frame'){glass.src='/dial.bmp?'+Date.now();glass.className='';plug.textContent='Pull the plug'}
+if(e.data==='off'){glass.className='off';plug.textContent='Plug it in'}};
+plug.onclick=()=>ws.send(glass.className?'power on':'power cut');
 left.onclick=()=>ws.send('turn -1');right.onclick=()=>ws.send('turn 1');
 let held=false,swiped=false,holding,from;const at=e=>Math.round(e.offsetX)+' '+Math.round(e.offsetY);
 glass.onpointerdown=e=>{held=swiped=false;from=at(e);holding=setTimeout(()=>{held=true;ws.send('hold '+at(e))},500)};
@@ -151,6 +193,8 @@ const server = createServer((request, response) => {
   const send = (type, body, more = {}) => response.writeHead(200, { 'Content-Type': type, ...more }).end(body);
   if (path === '/dial') return send('text/html', dial);
   if (path === '/dial.bmp') return send('image/bmp', readFileSync(picture), { 'Cache-Control': 'no-store' });
+  // A knob with no power serves nothing.
+  if (!engine) return request.socket.destroy();
 
   // A page from the pack, compressed if the pack keeps it so.
   if (path === '/') path = '/index.html';
@@ -161,24 +205,35 @@ const server = createServer((request, response) => {
   response.writeHead(404).end('Not in the pack');
 });
 
+const power = { 'power cut': () => tell('cut'), 'power cut saving': () => tell('cut saving'), 'power on': powerOn };
+
 server.on('upgrade', (request, socket) => {
   if (request.url === '/dial/ws') {
-    const send = accept(request, socket, text => tell(text), () => dials.delete(send));
+    const send = accept(request, socket, text => (power[text] ? power[text]() : tell(text)), () => dials.delete(send));
     dials.add(send);
     return;
   }
-  // A phone. What it says before the engine has numbered it waits.
+  if (!engine) return socket.destroy();
+
+  // A phone. What it says before the engine has numbered it waits. It belongs to this power-up
+  // only: after a cut the knob that numbered it is gone.
+  const life = boots;
   let number = null;
   let gone = false;
   const early = [];
   const close = () => {
+    if (life !== boots) return; // The number is another phone's now.
     phones.delete(number);
     tell(`close ${number}`);
   };
   const send = accept(
     request,
     socket,
-    text => (number === null ? early.push(text) : tell(`say ${number} ${text}`)),
+    text => {
+      if (life !== boots) return;
+      if (number === null) early.push(text);
+      else tell(`say ${number} ${text}`);
+    },
     () => {
       gone = true;
       if (number !== null) close();

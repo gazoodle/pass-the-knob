@@ -3,30 +3,66 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The engine on this computer, standing in for a knob: tools/sim runs it under tools/sim.mjs,
-// which is its web server. The card is a folder of packs. What people do comes in as lines on
-// the standard input, and what the engine does to the board goes out as lines:
-//   in   time <ms> | turn <detents> | tap <x> <y> | hold <x> <y> | open | say <phone> <text> | close <phone>
-//        | put <path on the card> <the file on this computer>
-//   out  opened <phone> | send <phone> <text> | drop <phone> | frame | serve <pack> | click
-//        | wake <ms or never> | log <sentence>
-#include <iostream>
-#include <random>
-#include <sstream>
+// which is its web server, and tools/monkey and tools/playtest drive it too. The packs are
+// files on this computer, and what the engine writes goes in a folder that stands for the
+// rest of the card, so it is still there after a power cut. What people do comes in as lines
+// on the standard input, and what the engine does to the board goes out as lines:
+//   in   time <ms> | turn <detents> | tap <x> <y> | hold <x> <y> | swipe <x> <y> <x> <y> | open
+//        | say <phone> <text> | close <phone> | put <path on the card> <the file on this computer>
+//        | cut | cut saving
+//   out  seed <n> | opened <phone> | send <phone> <text> | drop <phone> | frame | serve <pack>
+//        | click | wake <ms or never> | log <sentence> | wrote <path on the card> | off
+//
+// `cut` is the power going: the program says `off` and stops. `cut saving` is the power going
+// while the last file written was still being written. The knob writes a file whole beside the
+// old one and then renames it (os/main/board.cpp), so such a file is lost, not torn: the old one
+// is put back. A driver sees `wrote` to know when that can happen.
+//
+// usage: sim [--seed <n>] [--card <folder>] <picture to save frames as, or -> <path on the card>=<file> ...
+// The engine's headers come first: <filesystem> brings std::quoted, which argument-dependent
+// lookup would otherwise choose over engine::quoted() inside them.
 #include "../engine/engine.h"
 #include "../engine/fake_board.h"
 #include "../engine/navigator.h"
 #include "../engine/test_pack.h"
 #include "picture.h"
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <optional>
+#include <random>
+#include <sstream>
 
 using namespace engine;
+namespace fs = std::filesystem;
 
 namespace {
 
 struct SimBoard : FakeBoard {
-  std::string picture;  // Where each frame is saved.
+  std::string picture;  // Where each frame is saved, or "-" for nowhere.
+  fs::path card;        // Where what the engine writes is kept, or nothing for nowhere.
+  std::mt19937 dice;    // Seeded, so a driver can play a run again.
+
+  // What the card held at startup: the packs, then whatever the engine wrote before a power cut.
+  void load_card() {
+    if (card.empty()) return;
+    fs::create_directories(card);
+    for (const auto &entry : fs::recursive_directory_iterator(card))
+      if (entry.is_regular_file()) files[fs::relative(entry.path(), card).generic_string()] = file_bytes(entry.path().string());
+  }
+
+  // The power went while the last write was under way: what was there before it is back.
+  void lose_last_write() {
+    if (!last_) return;
+    auto &[path, before] = *last_;
+    if (before) files[path] = *before;
+    else files.erase(path);
+    keep(path);
+    std::cout << "log The power went while " << path << " was being written, so it is as it was\n";
+  }
 
   void show(const Frame &frame) override {
-    save(frame, picture);
+    if (picture != "-") save(frame, picture);
     std::cout << "frame\n";
   }
   void click(Click) override { std::cout << "click\n"; }
@@ -40,6 +76,18 @@ struct SimBoard : FakeBoard {
     FakeBoard::drop(phone);
     std::cout << "drop " << phone << '\n';
   }
+  bool write(std::string_view path, std::string_view bytes) override {
+    const std::string name(path);
+    const auto found = files.find(name);
+    std::optional<std::vector<uint8_t>> before;
+    if (found != files.end()) before = found->second;
+    if (!FakeBoard::write(path, bytes)) return false;
+
+    last_ = {name, std::move(before)};
+    keep(name);
+    std::cout << "wrote " << name << '\n';
+    return true;
+  }
   void serve(std::string_view pack) override { std::cout << "serve " << pack << '\n'; }
   void wake_at(uint64_t time) override {
     FakeBoard::wake_at(time);
@@ -47,25 +95,49 @@ struct SimBoard : FakeBoard {
     else std::cout << "wake " << time << '\n';
   }
   void log(std::string_view sentence) override { std::cout << "log " << sentence << '\n'; }
-  // The fake board's numbers count up, which would make every seat's token guessable.
-  uint32_t random() override { return device_(); }
+  uint32_t random() override { return dice(); }
 
  private:
-  std::random_device device_;
+  // The card's folder made to agree with the map for one file.
+  void keep(const std::string &path) {
+    if (card.empty()) return;
+    const fs::path file = card / path;
+    const auto found = files.find(path);
+    if (found == files.end()) {
+      fs::remove(file);
+      return;
+    }
+    fs::create_directories(file.parent_path());
+    std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char *>(found->second.data()), static_cast<std::streamsize>(found->second.size()));
+  }
+
+  std::optional<std::pair<std::string, std::optional<std::vector<uint8_t>>>> last_;  // The last write, and what it replaced.
 };
 
 }  // namespace
 
 int main(int count, char **arguments) {
-  if (count < 3) return std::fprintf(stderr, "usage: sim <picture to save frames as> <path on the card>=<file> ...\n"), 2;
   SimBoard board;
-  board.picture = arguments[1];
+  uint32_t seed = std::random_device()();
+  int argument = 1;
+  for (; argument + 1 < count && arguments[argument][0] == '-' && arguments[argument][1] == '-'; argument += 2) {
+    const std::string option = arguments[argument];
+    if (option == "--seed") seed = static_cast<uint32_t>(std::stoul(arguments[argument + 1]));
+    else if (option == "--card") board.card = arguments[argument + 1];
+    else return std::fprintf(stderr, "sim: no such option as %s\n", option.c_str()), 2;
+  }
+  if (count - argument < 2) return std::fprintf(stderr, "usage: sim [--seed <n>] [--card <folder>] <picture to save frames as, or -> <path on the card>=<file> ...\n"), 2;
+
+  board.dice.seed(seed);
+  std::cout << "seed " << seed << '\n';
+  board.picture = arguments[argument++];
   board.net = {false, "", "http://localhost", 0, true};
-  for (int argument = 2; argument < count; ++argument) {
+  for (; argument < count; ++argument) {
     const std::string pair = arguments[argument];
     const size_t equals = pair.find('=');
     board.files[pair.substr(0, equals)] = file_bytes(pair.substr(equals + 1));
   }
+  board.load_card();
 
   Navigator navigator;
   Engine engine(board, navigator, true);  // Hidden games too: this is where they are mended.
@@ -113,6 +185,12 @@ int main(int count, char **arguments) {
       std::string path, file;
       words >> path >> file;
       board.put(path, file_bytes(file));
+    } else if (word == "cut") {
+      std::string saving;
+      words >> saving;
+      if (saving == "saving") board.lose_last_write();
+      std::cout << "off" << std::endl;
+      return 0;
     }
   }
 }

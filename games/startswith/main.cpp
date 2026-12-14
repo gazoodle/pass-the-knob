@@ -1,0 +1,508 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Starts With… as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules in
+// game.h. The knob is passed to whoever spins next (knob::pass()), and a twist spins it for
+// the round's letter. While everyone writes on their phones the dial shows the letter, with a
+// ring that empties as the time goes. Then whoever holds the knob enters the table's decision
+// on each answer as it is read out: a twist chooses between "Valid" and "Not valid", a tap
+// enters it, and a swipe takes the last one back. A hold opens a short menu, to end the round
+// or the game or to leave, so that a hand on the glass ends nothing by accident.
+//
+// The questions are the pack's `questions` file: twelve sets of eighteen, a line each, with a
+// blank line between sets. Which set the next game starts on is kept on the card.
+//
+// The scores are told to the engine only when the game is over, so that nobody sees the
+// leaderboard part way and gives up. A phone is told its own points as they are won.
+//
+// What a phone says:
+//   answer <question> <words>   What is in one of its boxes now.
+//   snap <0 or 1>               Owns up to having the answer being read, or takes that back.
+//   side <seat> <side>          Puts its own seat in a side, or with 0 in none.
+// and what only the first at the table may say:
+//   side <seat> <side>          Puts anyone in a side.
+//   length <0 or 1>             A long game, or with 1 a short one.
+//   start                       Starts the game, as a tap on the dial does.
+#include <charconv>
+#include <iterator>
+#include <utility>
+#include "game.h"
+#include "knob.h"
+
+using namespace knob;
+using namespace startswith;
+
+namespace {
+
+constexpr Colour ground = rgb(8, 44, 66), gold = rgb(255, 196, 64), faint = rgb(160, 198, 216), urgent = rgb(255, 110, 90),
+                 dim = rgb(34, 82, 108), good = rgb(120, 224, 146);
+constexpr int middle = screen_size / 2;
+// The countdown is the letters whirling, a new one this often, and then the last three seconds
+// with the letter standing still.
+constexpr int64_t whirl_ms = 90, settled_ms = 3000;
+const char *const title = "Starts With...";
+
+std::vector<std::string> asks;  // Every question, set by set. Empty if the pack's are missing.
+int first_set = 0;              // The set of questions this game's first round uses.
+Game game;
+bool passing = false;  // The knob is on its way to whoever spins, and the engine has the screen.
+bool allow = true;     // The decision the dial is offering to enter.
+int menu = -1;         // Which line of the menu is chosen, or -1 while it is shut.
+
+void read_questions() {
+  std::string text;
+  char part[1024];
+  for (int got; (got = read("questions", text.size(), part, sizeof part)) > 0;) text.append(part, got);
+  for (size_t at = 0; at < text.size();) {
+    const size_t end = std::min(text.find('\n', at), text.size());
+    if (end > at) asks.push_back(text.substr(at, end - at));
+    at = end + 1;
+  }
+  if (asks.size() == static_cast<size_t>(sets * most_questions)) return;
+  log("The pack has " + std::to_string(asks.size()) + " questions and the game needs " + std::to_string(sets * most_questions) + ", so it can't be played");
+  asks.clear();
+}
+
+const std::string &ask(int question) { return asks[game.set() * most_questions + question]; }
+bool marking() { return game.phase() == Phase::reading || game.phase() == Phase::owning || game.phase() == Phase::summary; }
+// During the countdown, whether the letters have stopped whirling.
+bool settled() { return game.phase() != Phase::countdown || now() >= game.go_at() - settled_ms; }
+Mark mark(int seat) { return game.players()[seat].marks[game.question()]; }
+const std::string &answer(int seat) { return game.players()[seat].answers[game.question()]; }
+
+// What a seat's phones are told. web/table.js gives the page this and the phone's place at the
+// table as one object, so no name here may be one of the table's (page, count, you, name,
+// table, knob, ages, display, leaderboard). A phone is told its own answers and nobody else's
+// until they are read out, and a big screen is never told an answer before then.
+std::string state(int seat) {
+  static const char *const phases[] = {"sides", "spin", "countdown", "writing", "reading", "owning", "summary", "marked", "finished"};
+  static constexpr char marks[] = "wnvisc";  // As Mark, a letter each.
+  const Phase phase = game.phase();
+  const bool player = seat >= 0 && seat < game.count();
+  const int boxes = game.length().questions;
+
+  Json root;
+  root.open('{').key("phase").value(phases[static_cast<int>(phase)]).key("passing").value(passing).key("missing").value(asks.empty());
+  root.key("can_start").value(game.can_start()).key("rounds").value(game.length().rounds).key("boxes").value(boxes);
+  root.key("round").value(game.round()).key("spinner").value(game.spinner());
+  root.key("sides").open('[');
+  for (const Player &who : game.players()) root.value(who.side);
+  root.close(']');
+  if (player) root.key("points").value(game.points(seat));
+
+  // The round: its letter once it has stopped whirling, and its questions.
+  if (phase >= Phase::countdown && phase <= Phase::marked && !asks.empty()) {
+    if (settled()) root.key("letter").value(std::string(1, game.letter()));
+    root.key("asks").open('[');
+    for (int question = 0; question < boxes; ++question) root.value(ask(question));
+    root.close(']');
+  }
+  if (phase == Phase::countdown) root.key("whirl_ms").value(static_cast<int>(std::max<int64_t>(game.go_at() - settled_ms - now(), 0)));
+  if (phase == Phase::countdown || phase == Phase::writing) {
+    root.key("starts_ms").value(static_cast<int>(std::max<int64_t>(game.go_at() - now(), 0)));
+    root.key("left_ms").value(static_cast<int>(std::max<int64_t>(game.ends_at() - now(), 0))).key("writing_ms").value(static_cast<int>(writing_ms));
+  }
+
+  // A player's own sheet, and how each answer was marked.
+  if (player && phase >= Phase::writing && phase <= Phase::marked) {
+    const Player &who = game.players()[seat];
+    root.key("mine").open('[');
+    for (int question = 0; question < boxes; ++question) root.value(who.answers[question]);
+    root.close(']').key("off").open('[');
+    for (int question = 0; question < boxes; ++question)
+      if (game.off_letter(seat, question)) root.value(question);
+    std::string marked;
+    for (int question = 0; question < boxes; ++question) marked += marks[static_cast<int>(who.marks[question])];
+    root.close(']').key("marks").value(marked);
+  }
+
+  // The big screen's table while everyone writes: who has put anything against each question.
+  if (seat == -2 && phase == Phase::writing) {
+    root.key("who").open('[');
+    for (int question = 0; question < boxes; ++question) {
+      root.open('[');
+      for (int other = 0; other < game.count(); ++other)
+        if (!game.players()[other].answers[question].empty()) root.value(other);
+      root.close(']');
+    }
+    root.close(']');
+  }
+
+  // The marking: the question, who is reading, and every answer that has been read out.
+  if (marking()) {
+    root.key("question").value(game.question()).key("reader").value(game.reader());
+    if (game.reader() != nobody) root.key("read").value(answer(game.reader()));
+    root.key("shown").open('[');
+    for (int other = 0; other < game.count(); ++other) {
+      if (mark(other) == Mark::waiting) continue;
+      root.open('{').key("who").value(other).key("answer").value(answer(other));
+      root.key("mark").value(std::string(1, marks[static_cast<int>(mark(other))])).key("owned").value(game.owned(other)).close('}');
+    }
+    root.close(']');
+    // Owning up is for whoever has not read yet, or was allowed the answer earlier.
+    if (player && phase == Phase::owning && seat != game.reader())
+      root.key("may_snap").value(game.owned(seat) || mark(seat) == Mark::waiting || mark(seat) == Mark::valid).key("snapped").value(game.owned(seat));
+  }
+
+  // The end: everyone's points, and each side's average in tenths of a point.
+  if (phase == Phase::finished) {
+    root.key("scores").open('[');
+    for (int other = 0; other < game.count(); ++other) root.value(game.points(other));
+    root.close(']').key("side_scores").open('[');
+    for (int side = 1; side <= game.count(); ++side) {
+      if (std::none_of(game.players().begin(), game.players().end(), [&](const Player &who) { return who.side == side; })) continue;
+      root.open('{').key("side").value(side).key("tenths").value(game.side_tenths(side)).close('}');
+    }
+    root.close(']');
+  }
+  return root.close('}').text;
+}
+
+// Asks to be woken when the dial next has news: the next letter of the whirl, or the next
+// second of the countdown or of the writing.
+void clock() {
+  const int64_t time = now(), settles = game.go_at() - settled_ms;
+  const auto next_second = [&](int64_t until) { return time + (until > time ? (until - time - 1) % 1000 + 1 : 0); };
+  if (game.phase() == Phase::countdown) wake_at(time < settles ? std::min(time + whirl_ms, settles) : next_second(game.go_at()));
+  else if (game.phase() == Phase::writing) wake_at(next_second(game.ends_at()));
+}
+
+// Shows the dial and the phones whatever has changed.
+void update() {
+  for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
+  redraw();
+  clock();
+}
+
+// The knob goes to whoever spins next.
+void pass_on() {
+  passing = true;
+  pass(game.spinner());
+}
+
+// The scores go to the engine, for its leaderboard and the evening's medals, and the card is
+// told which set of questions the next game starts on.
+void report() {
+  for (int seat = 0; seat < game.count(); ++seat) score(seat, game.points(seat));
+  finished();
+  first_set = (first_set + std::max(game.round(), 1)) % sets;
+  const char kept = static_cast<char>(first_set);
+  if (!save("set", {&kept, 1})) log("Where the questions had got to couldn't be kept on the card, so the next game starts on the same ones");
+}
+
+// A new game for the table as it is, with the sides and the length the last one had.
+void new_game() {
+  Game fresh(first_set);
+  fresh.choose(game.length());
+  for (int seat = 0; seat < seats(); ++seat) fresh.side(fresh.join(), seat < game.count() ? game.players()[seat].side : 0);
+  game = fresh;
+  passing = false, allow = true, menu = -1;
+}
+
+// What the dial and a phone both do.
+bool begin() {
+  if (asks.empty() || !game.start()) return false;
+  log(std::string("A new ") + (game.length().rounds == long_game.rounds ? "long" : "short") + " game for " + std::to_string(game.count()) + ", starting on set " + std::to_string(game.set() + 1));
+  scored();  // An empty leaderboard, in place of the last game's.
+  pass_on();
+  return true;
+}
+bool end_game() {
+  if (!game.finish()) return false;
+  log("The game was ended in round " + std::to_string(game.round()));
+  report();
+  return true;
+}
+
+// The dial's menu, which a hold opens: what may be done now, and what each line does.
+using Item = std::pair<const char *, void (*)()>;
+std::vector<Item> items() {
+  std::vector<Item> lines{{"Carry on", [] {}}};
+  if (game.phase() == Phase::writing) lines.push_back({"End this round", [] { game.stop(); }});
+  lines.push_back({"End the game", [] { end_game(); }});
+  lines.push_back({"Leave", [] { log("Leaving, because the menu said so"); quit(); }});
+  return lines;
+}
+
+// What a phone may say, and what is done about it. `rest` is what followed the first number.
+// False if it was not for them to say, or couldn't be done now.
+using Act = bool (*)(int seat, int first, int second, std::string_view rest);
+const std::pair<std::string_view, Act> acts[] = {
+    {"answer", [](int seat, int question, int, std::string_view words) { return game.answer(seat, question, words); }},
+    {"snap", [](int seat, int on, int, std::string_view) { return game.snap(seat, on == 1); }},
+    {"side", [](int seat, int who, int side, std::string_view) { return (seat == who || seat == host) && game.phase() != Phase::finished && game.side(who, side); }},
+    {"length", [](int seat, int brief, int, std::string_view) { return seat == host && game.choose(brief == 1 ? short_game : long_game); }},
+    {"start", [](int seat, int, int, std::string_view) { return seat == host && begin(); }},
+};
+
+// The names of those whose mark for the question being marked is this, as many as fit.
+std::string named(Mark wanted, Font font, int room) {
+  std::string names;
+  for (int seat = 0; seat < game.count(); ++seat)
+    if (mark(seat) == wanted) names += (names.empty() ? "" : ", ") + seat_name(seat);
+  return fit(font, names, room);
+}
+
+void draw_menu() {
+  const std::vector<Item> lines = items();
+  int row = middle - static_cast<int>(lines.size() - 1) * 23 + 9;
+  for (int line = 0; line < static_cast<int>(lines.size()); ++line, row += 46)
+    text(line == menu ? Font::large : Font::plain, lines[line].first, middle, row, line == menu ? gold : faint);
+  text(Font::fine, "Twist to choose, tap to do it", middle, 330, faint);
+}
+
+// The question being marked, and where the marking has got to.
+void draw_question() {
+  text(Font::fine, "Round " + std::to_string(game.round()) + ", question " + std::to_string(game.question() + 1) + " of " + std::to_string(game.length().questions), middle, 40, faint);
+  const std::string words = ask(game.question()) + ": " + game.letter();
+  const Font font = largest({Font::reading, Font::note, Font::small}, words, 250);
+  text(font, fit(font, words, 250), middle, 72, faint);
+}
+
+}  // namespace
+
+KNOB_EXPORT(start) void start() {
+  read_questions();
+  char kept = 0;
+  if (load("set", 0, &kept, 1) == 1 && kept >= 0 && kept < sets) first_set = kept;
+  new_game();
+  update();
+}
+
+// Someone who sits down part way plays from where the game is.
+KNOB_EXPORT(seated) int seated(int) {
+  game.join();
+  update();
+  return 1;
+}
+
+KNOB_EXPORT(passed) void passed(int) {
+  passing = false;
+  update();
+}
+
+KNOB_EXPORT(turned) void turned(int detents) {
+  if (menu >= 0) {
+    const int chosen = std::clamp(menu + (detents > 0 ? 1 : -1), 0, static_cast<int>(items().size()) - 1);
+    if (chosen == menu) return;
+    menu = chosen;
+    click(Click::tick);
+    redraw();
+  } else if (game.phase() == Phase::spin && !passing) {
+    if (!game.spin(now(), knob::random())) return;
+    click(Click::tap);
+    log("Round " + std::to_string(game.round()) + " starts with " + game.letter() + ", spun by " + seat_name(game.spinner()));
+    update();
+  } else if (game.phase() == Phase::reading && allow != (detents > 0)) {
+    allow = detents > 0;
+    click(Click::tick);
+    redraw();
+  }
+}
+
+KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
+  const bool swipe = gesture >= static_cast<int>(Gesture::north) && gesture <= static_cast<int>(Gesture::west);
+  const bool hold = gesture == static_cast<int>(Gesture::hold);
+
+  if (menu >= 0) {
+    // A tap does the chosen line, and another hold shuts the menu with nothing done.
+    if (!is_tap(gesture) && !hold) return;
+    const Item chosen = items()[hold ? 0 : menu];
+    menu = -1;
+    click(Click::tap);
+    chosen.second();
+    update();
+    return;
+  }
+  // Before a game and after one, and while the knob is being passed, a hold leaves. During a
+  // game it opens the menu.
+  if (game.phase() == Phase::sides || game.phase() == Phase::finished || passing) {
+    if (left_on_hold(gesture)) return;
+  } else if (hold) {
+    menu = 0;
+    click(Click::tick);
+    redraw();
+    return;
+  }
+  if (passing) return;  // The engine has the screen, and a tap there is its own.
+
+  bool done = false;
+  switch (game.phase()) {
+    case Phase::sides:
+      done = is_tap(gesture) && begin();
+      break;
+    case Phase::reading:
+      done = is_tap(gesture) ? game.verdict(allow) : swipe && game.undo();
+      break;
+    case Phase::owning:
+    case Phase::summary:
+      done = is_tap(gesture) ? game.next() : swipe && game.undo();
+      break;
+    case Phase::marked:
+      if (!(done = is_tap(gesture) && game.next())) break;
+      if (game.phase() == Phase::finished) log("The game is over after " + std::to_string(game.round()) + " rounds"), report();
+      else pass_on();
+      break;
+    case Phase::finished:
+      if ((done = is_tap(gesture))) new_game();
+      break;
+    default:  // The spin is a twist, and the countdown and the writing are the clock's.
+      break;
+  }
+  if (!done) return;
+  allow = true;
+  click(Click::tap);
+  update();
+}
+
+KNOB_EXPORT(said) void said(int seat, int size) {
+  const std::string_view words = message(size);
+  const size_t space = std::min(words.find(' '), words.size());
+  int numbers[2] = {nobody, nobody};
+  const char *at = words.data() + std::min(space + 1, words.size()), *const end = words.data() + words.size();
+  std::string_view rest;
+  for (int &number : numbers) {
+    const auto [after, error] = std::from_chars(at, end, number);
+    if (error != std::errc()) break;
+    at = std::min(after + 1, end);
+    if (&number == numbers) rest = std::string_view(at, end - at);
+  }
+
+  for (const auto &[name, act] : acts) {
+    if (name != words.substr(0, space) || !act(seat, numbers[0], numbers[1], rest)) continue;
+    // An answer is news only to whoever wrote it and to the big screen. Everyone else is
+    // writing, and is not to be told something on every letter another person types.
+    if (name == "answer") tell(seat, state(seat)), tell(-2, state(-2)), redraw();
+    else update();
+  }
+}
+
+// The clock: the letters whirl and stop, the writing starts, a second passes, the time is up.
+KNOB_EXPORT(woke) void woke() {
+  const Phase before = game.phase();
+  // A wake of the whirl, the last of which is the moment the letter stands still and is told.
+  const bool whirling = before == Phase::countdown && now() <= game.go_at() - settled_ms;
+  game.tick(now());
+
+  if (game.phase() != before || whirling) {
+    // Each letter of the whirl is felt, and so are the start and the end of the writing.
+    click(game.phase() != before ? Click::tap : Click::tick);
+    if (marking()) log("Round " + std::to_string(game.round()) + " was written, with " + std::to_string(game.filled()) + " boxes filled");
+    update();
+    return;
+  }
+  if (game.phase() == Phase::writing && game.ends_at() - now() <= 10000) click(Click::tick);
+  redraw();
+  clock();
+}
+
+KNOB_EXPORT(draw) void draw() {
+  fill(ground);
+  if (menu >= 0) return draw_menu();
+
+  switch (game.phase()) {
+    case Phase::sides: {
+      text(Font::heading, title, middle, 84, gold);
+      if (asks.empty()) {
+        text(Font::small, "This game's questions\nare missing from its pack", middle, 160, white);
+        text(Font::plain, "Hold to leave", middle, 300, faint);
+        break;
+      }
+      const Length &length = game.length();
+      text(Font::body, std::to_string(game.count()) + " at the table", middle, 140, white);
+      text(Font::note, std::string(length.rounds == long_game.rounds ? "A long game: " : "A short game: ") + std::to_string(length.rounds) + " rounds of " + std::to_string(length.questions), middle, 178, faint);
+      text(Font::reading, "Sides and the length are\nchosen on the first phone", middle, 214, faint);
+      if (game.can_start()) text(Font::body, "Tap to start", middle, 288, white);
+      else text(Font::small, "It takes two to play", middle, 286, faint);
+      text(Font::fine, "Hold to leave", middle, 322, faint);
+      break;
+    }
+
+    case Phase::spin: {
+      if (passing) break;  // The engine draws this one.
+      const std::string spinner = seat_name(game.spinner());
+      const Font font = largest({Font::reading, Font::note, Font::small, Font::body, Font::large, Font::title}, spinner, 290);
+      text(Font::small, "Round " + std::to_string(game.round() + 1) + " of " + std::to_string(game.length().rounds), middle, 70, faint);
+      text(font, fit(font, spinner, 290), middle, 150, gold);
+      text(Font::heading, "Spin the knob", middle, 226, white);
+      text(Font::fine, "Hold for the menu", middle, 322, faint);
+      break;
+    }
+
+    case Phase::countdown: {
+      // The letters whirl past, and then the round's own stands for the last three seconds.
+      const bool still = settled();
+      const char letter = still ? game.letter() : letters[static_cast<size_t>(now() / whirl_ms) % letters.size()];
+      text(Font::small, "Starts with", middle, 74, faint);
+      text(Font::poster, std::string(1, letter), middle, 216, still ? gold : faint);
+      if (still) text(Font::heading, std::to_string((game.go_at() - now() + 999) / 1000), middle, 292, white);
+      break;
+    }
+
+    case Phase::writing: {
+      constexpr int dots = 60;
+      const int left = static_cast<int>((game.ends_at() - now() + 999) / 1000);
+      ring(static_cast<int>((game.ends_at() - now()) * dots / writing_ms), dots, left <= 10 ? urgent : gold, dim);
+      text(Font::small, "Starts with", middle, 74, faint);
+      text(Font::poster, std::string(1, game.letter()), middle, 216, gold);
+      text(Font::body, std::to_string(left / 60) + ":" + (left % 60 < 10 ? "0" : "") + std::to_string(left % 60), middle, 268, left <= 10 ? urgent : white);
+      text(Font::note, std::to_string(game.filled()) + " of " + std::to_string(game.count() * game.length().questions) + " answered", middle, 300, faint);
+      text(Font::fine, "Hold for the menu", middle, 326, faint);
+      break;
+    }
+
+    case Phase::reading: {
+      draw_question();
+      const std::string reader = seat_name(game.reader());
+      const Font name = largest({Font::reading, Font::note, Font::small, Font::body}, reader, 290), font = largest({Font::note, Font::small, Font::body, Font::large, Font::heading}, answer(game.reader()), 300);
+      text(name, fit(name, reader, 290), middle, 116, gold);
+      text(font, fit(font, answer(game.reader()), 300), middle, 178, white);
+      text(Font::heading, allow ? "Valid" : "Not valid", middle, 252, allow ? good : urgent);
+      text(Font::fine, "Twist to change it, tap to enter it", middle, 290, faint);
+      text(Font::fine, "Swipe to take the last one back", middle, 314, faint);
+      break;
+    }
+
+    case Phase::owning: {
+      draw_question();
+      const Font font = largest({Font::note, Font::small, Font::body, Font::large}, answer(game.reader()), 300);
+      text(font, fit(font, answer(game.reader()), 300), middle, 122, white);
+      text(Font::body, "Who else had it?", middle, 176, gold);
+      const std::string owners = named(Mark::same, Font::note, 290);
+      text(Font::note, owners.empty() ? "Nobody has owned up" : owners, middle, 212, owners.empty() ? faint : white);
+      text(Font::body, "Tap to move on", middle, 270, white);
+      text(Font::fine, "Swipe to take the decision back", middle, 306, faint);
+      break;
+    }
+
+    case Phase::summary: {
+      draw_question();
+      int points = 0;
+      for (int seat = 0; seat < game.count(); ++seat) points += mark(seat) == Mark::valid;
+      text(Font::giant, std::to_string(points), middle, 162, gold);
+      text(Font::small, points == 1 ? "point given" : "points given", middle, 194, faint);
+      const std::string caught = named(Mark::caught, Font::reading, 320 - text_width(Font::reading, "Caught: "));
+      if (!caught.empty()) text(Font::reading, "Caught: " + caught, middle, 228, urgent);
+      text(Font::body, game.question() + 1 < game.length().questions ? "Tap for the next" : "Tap to finish the round", middle, 276, white);
+      text(Font::fine, "Swipe to take the last one back", middle, 310, faint);
+      break;
+    }
+
+    case Phase::marked: {
+      const bool last = game.round() == game.length().rounds;
+      text(Font::small, "Round " + std::to_string(game.round()) + " of " + std::to_string(game.length().rounds), middle, 96, faint);
+      text(Font::heading, "Marked", middle, 164, gold);
+      text(Font::body, last ? "Tap for the scores" : "Tap for the next spin", middle, 244, white);
+      text(Font::fine, "Hold for the menu", middle, 322, faint);
+      break;
+    }
+
+    // The final scores are the engine's leaderboard, as every game's are.
+    case Phase::finished:
+      text(Font::plain, "Final scores", middle, 46, faint);
+      leaderboard(66, 266, white, gold);
+      text(Font::body, "Tap to play again", middle, 296, white);
+      text(Font::plain, "Hold to leave", middle, 326, faint);
+      break;
+  }
+}

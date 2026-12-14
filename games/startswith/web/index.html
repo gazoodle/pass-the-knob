@@ -1,0 +1,277 @@
+<!doctype html>
+<!--
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Starts With… on a phone and on a big screen (../main.cpp says what each is told). A phone is
+  where a player is put in a side before the game, writes their answers against the clock, owns
+  up to an answer someone else reads out, and sees their own sheet marked. A big screen shows
+  the room the letter and the clock, who has written against each question and never what, and
+  then each answer as it is read out. It ticks for the last ten seconds, once someone has
+  touched it, which a browser needs before it will make a sound. The clock here runs on from
+  what the knob last said: nothing is asked of the knob on a timer. It joins the table through
+  table.js. There is no build step: tools/pack puts table.js beside this and style.css.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#082c42" />
+    <title>Starts With…</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <div id="top" hidden>
+        <span id="letter"></span>
+        <div id="bar"><i></i></div>
+        <span id="time"></span>
+      </div>
+      <h1 id="head">Starts With&hellip;</h1>
+      <p id="note">Looking for the knob&hellip;</p>
+
+      <section id="setup" hidden>
+        <h2>Sides</h2>
+        <div id="people"></div>
+        <p class="quiet">A side is only for the scores. Everyone answers for themselves, and a side&rsquo;s score is
+          the average of its people&rsquo;s, so the sides need not be the same size.</p>
+        <div id="hosting" hidden>
+          <select id="length" aria-label="The length of the game">
+            <option value="0">A long game: up to 12 rounds of 18 questions</option>
+            <option value="1">A short game: up to 8 rounds of 12 questions</option>
+          </select>
+          <button id="start">Start the game</button>
+        </div>
+      </section>
+
+      <section id="marking" hidden>
+        <p id="reader"></p>
+        <p id="read"></p>
+        <button id="snap" hidden></button>
+        <div id="shown"></div>
+      </section>
+
+      <form id="sheet" hidden></form>
+      <section id="marked" hidden>
+        <h2 id="marked-title"></h2>
+        <div id="answers"></div>
+      </section>
+      <section id="grid" hidden></section>
+
+      <section id="final" hidden>
+        <ol id="board"></ol>
+        <div id="sides"></div>
+      </section>
+    </main>
+    <button id="sound" class="plain" hidden>Tap for the clock&rsquo;s tick</button>
+
+    <script type="module">
+      import { connect, leaderboard } from './table.js';
+
+      const $ = id => document.getElementById(id);
+      const make = (tag, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
+      const row = (left, right, className = '') => {
+        const line = make('div', '', `row ${className}`);
+        line.append(make('span', left), make('span', right));
+        return line;
+      };
+      // What became of an answer, as the knob's letter for it (../game.h's Mark).
+      const marks = { w: '', n: 'nothing', v: '✓ a point', i: '✗ not allowed', s: 'the same', c: 'caught with the same' };
+
+      let state = null; // What the knob last said.
+      let built = ''; // The round whose boxes are on the page.
+      let listed = ''; // Who was at the table, and in which sides, when the list of people was last made.
+      let clock = null; // When the writing starts and ends, on this page's own clock, and the timer that shows it.
+      const pending = new Map(); // Boxes changed and not yet sent: the question, and the timer that will send it.
+
+      const table = connect('startswith', show);
+
+      // The clock's tick on a big screen. A browser makes no sound until the page has been touched.
+      const audio = new (window.AudioContext || window.webkitAudioContext)();
+      function beep(pitch, seconds) {
+        if (audio.state !== 'running') return;
+        const tone = audio.createOscillator();
+        const loud = audio.createGain();
+        tone.frequency.value = pitch;
+        loud.gain.setValueAtTime(0.2, audio.currentTime);
+        loud.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + seconds);
+        tone.connect(loud).connect(audio.destination);
+        tone.start();
+        tone.stop(audio.currentTime + seconds);
+      }
+      $('sound').onclick = () => audio.resume().then(() => ($('sound').hidden = true));
+
+      // Sends a box now, if it has changed since it was last sent.
+      function send(question) {
+        if (!pending.has(question)) return;
+        clearTimeout(pending.get(question));
+        pending.delete(question);
+        table.say(`answer ${question} ${$('sheet').elements[question].value}`);
+      }
+
+      // The letter, the bar and the time left, from this page's clock. The bar starts full and
+      // empties. A box still unsent goes in the last half second, so nothing typed is lost.
+      function tick() {
+        const now = performance.now();
+        const left = Math.max(clock.ends - now, 0);
+        const seconds = Math.ceil(left / 1000);
+        const writing = now >= clock.starts;
+        if (!state.letter) $('letter').textContent = 'ABCDEFGHIJKLMNOPRSTW'[Math.floor(now / 90) % 20];
+        $('bar').firstElementChild.style.width = `${(writing ? left / clock.total : 1) * 100}%`;
+        $('time').textContent = writing ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : Math.ceil((clock.starts - now) / 1000);
+        $('top').className = writing && seconds <= 10 ? 'urgent' : '';
+        if (left < 500) [...pending.keys()].forEach(send);
+        if (state.display && writing && seconds !== clock.said && seconds <= 10) beep(seconds ? 880 : 220, seconds ? 0.06 : 0.7);
+        clock.said = seconds;
+      }
+
+      // A box for each question, made once a round so that typing is never interrupted. What
+      // the knob has of this phone's answers fills them, which is how a page opened again
+      // gets its answers back.
+      function boxes(now) {
+        const key = `${now.round} ${now.asks.join('|')}`;
+        if (key === built) return;
+        built = key;
+        pending.clear();
+        $('sheet').replaceChildren(
+          ...now.asks.map((ask, question) => {
+            const box = make('label', '', 'box');
+            const input = Object.assign(make('input'), { value: now.mine[question], maxLength: 40, autocomplete: 'off', enterKeyHint: 'next' });
+            input.oninput = () => {
+              clearTimeout(pending.get(question));
+              pending.set(question, setTimeout(() => send(question), 250));
+            };
+            input.onchange = () => send(question);
+            box.append(make('span', `${question + 1}. ${ask}`), input, make('em'));
+            return box;
+          }),
+        );
+      }
+
+      // The people and their sides, made again only when they change, so a list that is open
+      // under a finger is not taken away.
+      function people(now, me) {
+        const key = JSON.stringify([now.table, now.sides, me]);
+        if (key === listed) return;
+        listed = key;
+        $('people').replaceChildren(
+          ...now.table.map((name, seat) => {
+            const line = make('div', '', seat === me ? 'row mine' : 'row');
+            const side = make('select');
+            side.append(...['No side', ...now.table.map((other, number) => `Side ${number + 1}`)].slice(0, 7).map((words, value) => Object.assign(make('option', words), { value })));
+            side.value = now.sides[seat];
+            side.disabled = seat !== me && me !== 0;
+            side.setAttribute('aria-label', `${name}'s side`);
+            side.onchange = () => table.say(`side ${seat} ${side.value}`);
+            line.append(make('span', name), side);
+            return line;
+          }),
+        );
+      }
+
+      function show(now) {
+        if (!now.phase) return; // The table has been heard from, and the game not yet.
+        state = now;
+        const { phase, table: names } = now;
+        const me = now.display ? -1 : now.you;
+        const marking = ['reading', 'owning', 'summary'].includes(phase);
+        const timed = phase === 'countdown' || phase === 'writing';
+        const spinner = names[now.spinner];
+        const reader = names[now.reader];
+        const ask = marking ? `${now.asks[now.question]}, starting with\u00A0${now.letter}` : '';
+        document.body.className = `${now.display ? 'display' : 'phone'} ${phase}`;
+
+        const [head, note] = {
+          sides: ['Starts With…', now.missing ? 'This game’s questions are missing from its pack.'
+            : now.can_start ? 'A tap on the knob starts the game.' : 'It takes two to play.'],
+          spin: [now.passing ? `Pass the knob to ${spinner}` : `${spinner} spins the knob`, `Round ${now.round + 1} of ${now.rounds}.`],
+          countdown: ['Starts with…', `Round ${now.round} of ${now.rounds}. Get ready.`],
+          writing: [`Round ${now.round} of ${now.rounds}`, me < 0 ? '' : 'Anything will do, as long as it starts with the letter. A point if nobody else has it.'],
+          reading: [ask, me === now.reader ? 'Read the question out, and then your answer.' : `${reader} reads theirs out. The table decides, and ${spinner} enters it on the knob.`],
+          owning: [ask, 'Allowed. Did anyone else have the same?'],
+          summary: [ask, `That question is marked. A tap on the knob goes on.`],
+          marked: [`Round ${now.round} is marked`, now.round === now.rounds ? 'A tap on the knob shows the scores.' : 'A tap on the knob goes on to the next spin.'],
+          finished: ['Final scores', 'A tap on the knob plays again.'],
+        }[phase];
+        $('head').textContent = head;
+        $('note').textContent = note;
+        $('note').hidden = !note;
+
+        // The letter and the clock. The timer runs only while there is a clock to show.
+        $('top').hidden = !timed;
+        clearInterval(clock?.timer);
+        clock = null;
+        if (timed) {
+          const at = performance.now();
+          clock = { starts: at + now.starts_ms, ends: at + now.left_ms, total: now.writing_ms, said: -1, timer: setInterval(tick, 100) };
+          $('letter').textContent = now.letter ?? '';
+          tick();
+        }
+        $('sound').hidden = !now.display || audio.state === 'running' || !['sides', 'spin', 'countdown', 'writing'].includes(phase);
+
+        // Before the game.
+        $('setup').hidden = phase !== 'sides' || me < 0;
+        if (phase === 'sides') people(now, me);
+        $('hosting').hidden = me !== 0;
+        $('length').value = now.boxes === 18 ? 0 : 1;
+        $('start').disabled = !now.can_start || now.missing;
+
+        // Writing: a phone's boxes, with a hint under any that is off the letter, and the big
+        // screen's table of who has written against what.
+        const writes = phase === 'writing' && me >= 0 && now.mine;
+        $('sheet').hidden = !writes;
+        if (writes) {
+          boxes(now);
+          [...$('sheet').children].forEach((box, question) => (box.lastElementChild.textContent = now.off.includes(question) ? `That doesn’t start with ${now.letter}` : ''));
+        }
+        $('grid').hidden = !(now.display && phase === 'writing');
+        if (now.who) {
+          $('grid').style.gridTemplateRows = `repeat(${Math.ceil(now.asks.length / 2)}, auto)`;
+          $('grid').replaceChildren(
+            ...now.asks.map((words, question) => {
+              const line = row(`${question + 1}. ${words}`, '');
+              line.lastElementChild.append(...now.who[question].map(seat => make('b', names[seat])));
+              return line;
+            }),
+          );
+        }
+
+        // Marking: the answer being read, a button to own up with, and what has been read.
+        $('marking').hidden = !marking;
+        if (marking) {
+          $('reader').textContent = now.reader < 0 ? '' : me === now.reader ? 'Your answer' : `${reader}’s answer`;
+          $('read').textContent = now.read ?? '';
+          $('snap').hidden = !now.may_snap;
+          $('snap').textContent = now.snapped ? `You owned up with “${now.mine[now.question]}”. Press to take it back` : `Snap! I had “${now.mine?.[now.question]}”`;
+          $('snap').className = now.snapped ? 'plain' : '';
+          $('shown').replaceChildren(...now.shown.map(one => row(`${names[one.who]}${one.answer ? `: ${one.answer}` : ''}`, marks[one.mark], `${one.mark} ${one.who === me ? 'mine' : ''}`)));
+        }
+
+        // A player's own sheet, marked as far as the marking has got, with their points.
+        const sheet = me >= 0 && now.mine && phase !== 'writing' && phase !== 'countdown';
+        $('marked').hidden = !sheet;
+        if (sheet) {
+          $('marked-title').textContent = `Your sheet: ${now.points} ${now.points === 1 ? 'point' : 'points'} so far`;
+          $('answers').replaceChildren(...now.asks.map((words, question) => row(`${question + 1}. ${words}${now.mine[question] ? `: ${now.mine[question]}` : ''}`, marks[now.marks[question]], now.marks[question])));
+        }
+
+        // The end: everyone's points, and the sides' averages beside them.
+        $('final').hidden = phase !== 'finished';
+        if (phase === 'finished') {
+          leaderboard($('board'), now.leaderboard.board, me);
+          $('sides').replaceChildren(
+            ...(now.side_scores.length ? [make('h2', 'Sides')] : []),
+            ...[...now.side_scores]
+              .sort((one, other) => other.tenths - one.tenths)
+              .map(side => row(names.filter((name, seat) => now.sides[seat] === side.side).join(', '), (side.tenths / 10).toFixed(1), now.sides[me] === side.side ? 'mine' : '')),
+          );
+        }
+      }
+
+      $('start').onclick = () => table.say('start');
+      $('length').onchange = event => table.say(`length ${event.target.value}`);
+      $('snap').onclick = () => table.say(`snap ${state.snapped ? 0 : 1}`);
+      $('sheet').onsubmit = event => event.preventDefault();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,298 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  How Starts With… looks on a phone and on a big screen (index.html).
+*/
+:root {
+  color-scheme: dark;
+  --ground: #082c42;
+  --card: #103a54;
+  --line: #2a5a78;
+  --gold: #ffc440;
+  --faint: #a0c6d8;
+  --urgent: #ff6e5a;
+  --good: #78e092;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(120% 80% at 50% 0%, #12506e, var(--ground) 70%);
+  color: #fff;
+  font: 17px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  overflow-wrap: anywhere;
+}
+main {
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: max(1.2rem, env(safe-area-inset-top)) 1.1rem 1rem;
+}
+h1 {
+  margin: 0.4rem 0 0.5rem;
+  font-size: 1.7rem;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--gold);
+}
+h2 {
+  margin: 0 0 0.7rem;
+  font-size: 1.2rem;
+}
+#note {
+  margin: 0 0 1.2rem;
+  text-align: center;
+  color: var(--faint);
+}
+section {
+  margin-bottom: 1rem;
+  padding: 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+}
+.quiet {
+  margin: 0.8rem 0 0;
+  color: var(--faint);
+}
+button,
+select,
+input {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--ground);
+  color: #fff;
+  font: inherit;
+}
+button {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--gold);
+  color: #1b1300;
+  font-weight: 700;
+}
+button.plain {
+  border: 1px solid var(--line);
+  background: var(--ground);
+  color: #fff;
+  font-weight: 400;
+}
+button:disabled {
+  opacity: 0.4;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.35em 0;
+}
+.row.mine {
+  font-weight: 700;
+}
+.row > :last-child {
+  flex: none;
+  text-align: right;
+}
+#hosting > * {
+  margin-top: 0.8rem;
+  width: 100%;
+}
+
+/* The letter and the clock, which stay in sight while the sheet scrolls under them. */
+#top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 -1.1rem 1rem;
+  padding: 0.5rem 1.1rem;
+  background: var(--ground);
+  border-bottom: 1px solid var(--line);
+}
+#letter {
+  min-width: 1.1em;
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  color: var(--gold);
+}
+#bar {
+  flex: 1;
+  height: 0.8rem;
+  border-radius: 1rem;
+  background: var(--card);
+  overflow: hidden;
+}
+#bar i {
+  display: block;
+  height: 100%;
+  border-radius: 1rem;
+  background: var(--gold);
+}
+#time {
+  min-width: 2.6em;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#top.urgent #bar i {
+  background: var(--urgent);
+}
+#top.urgent #time {
+  color: var(--urgent);
+}
+
+/* The sheet: a box for each question while writing, and its mark afterwards. */
+.box {
+  display: block;
+  margin-bottom: 0.9rem;
+}
+.box span {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+.box input {
+  width: 100%;
+}
+.box em {
+  display: block;
+  margin-top: 0.2rem;
+  font-style: normal;
+  font-size: 0.9em;
+  color: var(--gold);
+}
+.v {
+  color: var(--good);
+}
+.i,
+.c {
+  color: var(--urgent);
+}
+.n,
+.s,
+.w {
+  color: var(--faint);
+}
+
+/* The answer being read out. */
+#read {
+  margin: 0.2rem 0 0.9rem;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+#reader {
+  margin: 0;
+  text-align: center;
+  color: var(--faint);
+}
+
+/* The big screen: read from across the room, so everything is large. */
+.display main {
+  max-width: 70rem;
+  font-size: clamp(1.1rem, 2.3vw, 2.2rem);
+}
+.display h1 {
+  font-size: 1.8em;
+}
+.display #top {
+  position: static;
+  font-size: 1.4em;
+  border: 0;
+  background: none;
+}
+.display #letter {
+  font-size: 4em;
+}
+.display #bar {
+  height: 0.6em;
+}
+.display #read {
+  font-size: 3em;
+}
+.display section {
+  background: none;
+  border: 0;
+  padding: 0.4em 0;
+}
+/* While everyone writes, the whole table of questions fits the screen: two columns, read
+   down the first and then the second, with the type sized to the screen's height. After
+   each question are the names of those who have written, which shrink to their first
+   letters as more of them have to share the line. */
+.display.writing main {
+  padding-top: 1vh;
+  font-size: min(2.2vw, 3.4vh);
+}
+.display.writing h1,
+.display.writing #note {
+  display: none;
+}
+.display.writing #top {
+  margin-bottom: 0;
+  padding: 0 1.1rem;
+}
+.display.writing #letter {
+  font-size: 3.2em;
+}
+#grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 3em;
+}
+#grid .row {
+  align-items: baseline;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+#grid .row > :first-child {
+  flex: none;
+}
+#grid .row > :last-child {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 0.4em;
+  min-width: 0;
+  margin-left: 0.8em;
+  overflow: hidden;
+  font-size: 0.8em;
+  color: var(--gold);
+}
+/* Each name has an equal share of the line and no more than it needs. */
+#grid b {
+  flex: 1 1 0;
+  max-width: max-content;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-weight: 400;
+}
+/* What has been read out, and the final scores, in two columns when there are many. */
+.display #shown,
+.display #board {
+  columns: 2;
+  column-gap: 3em;
+}
+.display #shown .row,
+.display #board li {
+  break-inside: avoid;
+}
+#sound {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  width: auto;
+}
+[hidden] {
+  display: none !important;
+}

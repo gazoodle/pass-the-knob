@@ -211,3 +211,34 @@ The About page, recorded on 2026-12-13.
 - **The horse race's page has not been looked at when a spare horse gives way** to someone who
   sits down between races. The rules' test covers it, and the page removes the lane, but no
   picture of it was taken.
+- **Carrying on after the power is lost** (owner, 2026-12-14). The owner's knob is powered by
+  USB and the plug can fall out as it is passed. At power-up, if a game was running, the knob
+  offers to carry on from the game's last save, by a twist and a tap, and every phone is then
+  told the state at that point. The engine would have to keep the table (seats and tokens) on
+  the card as well as the game's own save; whether it keeps any of that today has not been
+  checked.
+- **Leaving any game part way** (owner, 2026-12-14). A long hold, a prompt, a twist and a tap,
+  owned by the engine so no game can be without it. Today a game leaves on a hold only where
+  it has no other use for one, and the owner has had to turn the knob off and on to get out.
+  Which game that was has not been found. It changes how the existing games leave.
+- **What Starts With… left open** (2026-12-14, built that day: `CLAUDE.md`, `games/startswith/`).
+  - Nobody has played it, on a knob or off one. The numbers to tune are at the top of
+    `games/startswith/game.h`: 150 seconds to write, and 5 for the spin and the count-in.
+  - The marking's length with a full table has not been timed. If it drags, play fewer rounds
+    or the short game before changing how it is marked.
+  - The big screen's tick for the last ten seconds has only run in a headless browser. It
+    needs trying on a television: cast from a Chrome tab, over AirPlay, and in a television's
+    own browser, which may not make a sound at all.
+  - The letter is drawn at 96 pixels. A 128-pixel font would be the twelfth in the engine's
+    list (`tools/make_font.py`, `engine/wasm_game.cpp`, `games/sdk/knob.h`), and the owner is
+    to judge on the knob whether 96 is big enough.
+  - A short game never asks the last six questions of each set. If that matters, order each
+    set with the six least wanted last.
+  - Its menu on a hold is its own, until the engine has one for every game (above).
+  - Its place is not kept if the knob loses power (above): the answers typed in the round
+    being written come back from the phones, and everything else is lost.
+  - `main.cpp` is 508 lines and `tools/screens.cpp` 531. Both are past 400, so the next
+    addition to either should split it first: the drawing out of `main.cpp`, and a file for
+    each game's screens.
+  - `tools/test` takes 15.8 seconds, over its 15. Each game adds about a second, nearly all
+    of it compiling, so it wants the games' tests built in parallel.

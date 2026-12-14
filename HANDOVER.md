@@ -1,8 +1,6 @@
 # Handover
 
-Written on 2026-12-13, at the end of the session that built the games level and tic-tac-toe.
-The session before it built the table, the WebAssembly host, packs, and Would I Lie to Yule as
-a game on the console. Read `CLAUDE.md` for the decisions and
+Last brought up to date on 2026-12-14, when Starts With… was committed. Read `CLAUDE.md` for the decisions and
 the commands. This file is what the next session needs to know that those don't say.
 
 ## Where things stand
@@ -183,17 +181,33 @@ back to the same words), and in `tools/sim` with a phone and a big screen in a r
 Nobody has played it on the knob. `BACKLOG.md` lists what only the knob can show, first of
 all how long a room takes to appear.
 
+**Starts With…** (`games/startswith/`) was designed with the owner and built on 2026-12-14,
+and has not been on a knob. Its rules and its module have host tests, its dial screens are in
+`tools/screens`, and a whole round was played in `tools/sim` by a script, with two phone pages
+and a big screen in a headless browser, including a phone's page opened again part way. What
+only people and a knob can show: whether 150 seconds is right for 18 questions, how long the
+marking takes with a full table (the owner chose reading every answer aloud over striking
+duplicates silently, knowing it is slower), the tick on a real television, and the letter's
+size. `BACKLOG.md` lists them. `games/sdk/knob.h` gained `fit()`, `largest()` and `ring()`,
+which Round the Houses had as its own and now shares.
+
 ## The knob trial, which is next
 
-0.11.5 and the new `console.pack`, `yule.pack` and `tictactoe.pack` are on the knob.
+0.16.0 is on the knob, with `console.pack` and the packs of every game but Starts With…,
+which has not been built into a pack or pushed: `tools/pack startswith`, then
+`KNOB=http://192.168.4.1 tools/push startswith` from this computer joined to the knob's Wi-Fi.
+Of the games, only the horse race has been played on the knob (2026-12-13, before the scores
+moved into the engine), and the Cave started there once.
 
 1. Twist to the games, tap, and play tic-tac-toe: it needs no phones, so it tries WAMR and
    the touch screen with nothing else in the way. Hold to leave it, and hold to go back up.
-2. Play Yule with real phones. The first to join picks it on their phone; the settings code and
+2. Play Round the Houses with two pairs, and Starts With… with real phones and a big screen
+   (`BACKLOG.md` lists what each needs judging).
+3. Play Yule with real phones. The first to join picks it on their phone; the settings code and
    the reset should be gone from the round from the first page opened. Open
    `http://pass-the-knob.local/?big-screen` on a television or an iPad first, and watch it.
-3. Give the knob a welcome with words and a photo at `/config`.
-4. Read `/log` afterwards, whatever happened.
+4. Give the knob a welcome with words and a photo at `/config`.
+5. Read `/log` afterwards, whatever happened.
 
 What only the knob can show, in the order it would fail:
 
@@ -240,7 +254,8 @@ page's steps, the turn and brightness controls, and the restart when the engine 
 
 ## For the owner to decide
 
-- Both sessions' work is committed. Nothing has been pushed.
+- Everything up to Starts With… is committed (2026-12-14). Nothing has been pushed to the
+  remote. `.vscode/` is left out of git.
 - The paintings: one for the games' page and one for each game, 360 by 360 (`BACKLOG.md`).
 
 ## After the trial
