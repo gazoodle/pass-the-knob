@@ -121,26 +121,12 @@ void deal() {
 
 std::string names(const Pair &pair) { return seat_name(pair.one) + " & " + seat_name(pair.other); }
 
-// Text no wider than `room`, cut short if it must be.
-std::string fit(Font font, std::string words, int room) {
-  while (!words.empty() && (text_width(font, words) > room || words.back() == ' ')) words.pop_back();
-  return words;
-}
-
 // A pair's names in `room`: whole if they fit, and otherwise the longer cut, or both, so that
 // neither is lost. The engine's leaderboard does the same (engine/scores.h).
 std::string names(Font font, const Pair &pair, int room) {
   const std::string one = seat_name(pair.one), other = seat_name(pair.other);
   const int both = room - text_width(font, " & "), half = both / 2;
   return fit(font, one, std::max(half, both - text_width(font, other))) + " & " + fit(font, other, std::max(half, both - text_width(font, one)));
-}
-
-// The largest of these fonts, given smallest first, that the words fit `room` in.
-Font largest(std::initializer_list<Font> fonts, std::string_view words, int room) {
-  Font best = *fonts.begin();
-  for (const Font font : fonts)
-    if (text_width(font, words) <= room) best = font;
-  return best;
 }
 
 // The easier words are for a pair with a child in it, whichever of them describes.
@@ -270,14 +256,8 @@ void draw_word() {
 
 // The turn's time as a ring of dots round the edge, which go out one by one from the top.
 void draw_ring(int left) {
-  constexpr int dots = 60, radius = 171;
-  const int lit = left * dots / static_cast<int>(turn_ms / 1000);
-  for (int dot = 0; dot < dots; ++dot) {
-    const double angle = (dot + 0.5) * 2 * 3.14159265358979 / dots;
-    const bool on = dot >= dots - lit;
-    disc(middle + static_cast<int>(std::lround(radius * std::sin(angle))), middle - static_cast<int>(std::lround(radius * std::cos(angle))), on ? 4 : 2,
-         !on ? dim : left <= 10 ? urgent : gold);
-  }
+  constexpr int dots = 60;
+  ring(left * dots / static_cast<int>(turn_ms / 1000), dots, left <= 10 ? urgent : gold, dim);
 }
 
 }  // namespace

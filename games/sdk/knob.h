@@ -7,7 +7,9 @@
 // functions under "What a game is told" that it wants to hear. This file and wasm_game.cpp are
 // the two ends of one contract: change them together.
 #pragma once
+#include <cmath>
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -218,6 +220,32 @@ inline std::vector<std::string> table() {
 // Tells every seat, every phone with no seat and every big screen the same thing.
 inline void tell_everyone(std::string_view state) {
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state);
+}
+
+// Text no wider than `room`, cut short if it must be.
+inline std::string fit(Font font, std::string words, int room) {
+  while (!words.empty() && (text_width(font, words) > room || words.back() == ' ')) words.pop_back();
+  return words;
+}
+
+// The largest of these fonts, given smallest first, that the words fit `room` in.
+inline Font largest(std::initializer_list<Font> fonts, std::string_view words, int room) {
+  Font best = *fonts.begin();
+  for (const Font font : fonts)
+    if (text_width(font, words) <= room) best = font;
+  return best;
+}
+
+// A clock as a ring of dots round the edge of the glass, in draw(). The last `lit` of `dots`
+// are on, so as `lit` falls they go out one by one clockwise from the top.
+inline void ring(int lit, int dots, Colour on, Colour off) {
+  constexpr int radius = 171;
+  for (int dot = 0; dot < dots; ++dot) {
+    const double angle = (dot + 0.5) * 2 * 3.14159265358979 / dots;
+    const bool is_on = dot >= dots - lit;
+    disc(screen_size / 2 + static_cast<int>(std::lround(radius * std::sin(angle))), screen_size / 2 - static_cast<int>(std::lround(radius * std::cos(angle))),
+         is_on ? 4 : 2, is_on ? on : off);
+  }
 }
 
 // Asks for draw() only when what the screen shows has changed. A game keeps one, and gives it
