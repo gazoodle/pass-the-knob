@@ -48,6 +48,14 @@ class Console {
   // The table. Seats are numbered from 0 in the order they were taken, and none is given up.
   virtual int seats() = 0;
   virtual std::string seat_name(int seat) = 0;  // Empty if there is no such seat.
+  virtual int seat_age(int seat) = 0;           // In years, or 0 if nobody has said (table.h).
+  // Whether a phone with its page open is in the seat now. Someone the first at the table
+  // seated has no phone, and a game must not wait for one of them to press something.
+  virtual bool seat_present(int seat) = 0;
+  // Asks for the knob to be passed to whoever is in a seat. The engine shows who it is for
+  // until they tap to say they have it, and then tells the game with Game::passed(). Until
+  // then the game hears nothing from the knob but a hold. A negative seat takes the asking back.
+  virtual void pass(int seat) = 0;
   // What the phones in a seat are to show: a JSON object, which the game's page is given as
   // it is. Seat -1 is every phone that has no seat, and seat -2 every big screen (table.h),
   // which are shown what seat -1 is until they are told something of their own. The table
@@ -65,6 +73,8 @@ class Console {
   // then says scored(): what was reported since the last time is the game's leaderboard, on
   // the phones as well. `final` says the game is over, and gives the evening's medals.
   virtual void score(int who, std::string_view name, int points) = 0;
+  // Two seats that played as a pair: one row on the board, and a medal each.
+  virtual void score_pair(int one, int other, int points) = 0;
   virtual void scored(bool final) = 0;
   virtual const Scores &scores() = 0;
 
@@ -131,6 +141,8 @@ class Game {
   virtual void said(int seat, std::string_view message) = 0;
   // The time asked for with Console::wake_at() has come.
   virtual void woke() = 0;
+  // Whoever is in this seat has said they have the knob, after Console::pass().
+  virtual void passed(int) {}
 
   // Draws the whole screen. Called after start(), and after any call above in which the game
   // asked to be redrawn.

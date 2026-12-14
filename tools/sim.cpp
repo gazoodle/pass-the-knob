@@ -68,7 +68,7 @@ int main(int count, char **arguments) {
   }
 
   Navigator navigator;
-  Engine engine(board, navigator);
+  Engine engine(board, navigator, true);  // Hidden games too: this is where they are mended.
   std::cout << std::flush;
 
   for (std::string line; std::getline(std::cin, line); std::cout << std::flush) {

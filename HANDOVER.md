@@ -7,10 +7,23 @@ the commands. This file is what the next session needs to know that those don't 
 
 ## Where things stand
 
-The knob runs Knob OS 0.15.2, a development build, on the owner's home network, with
-`console.pack` and five games on its card, and nothing else (below). 0.10.0 went on over
+The knob runs Knob OS 0.16.0, a development build, flashed over USB on 2026-12-14. It has no
+home network saved and is its own Wi-Fi (it was factory reset on the knob), so a push needs
+this computer's Wi-Fi joined to "Pass the Knob" and `KNOB=http://192.168.4.1 tools/push`, which
+the owner allowed once on 2026-12-14. Its card has `console.pack` and six games (below), with
+Colossal Cave hidden. Before 2026-12-14 it ran 0.15.2 on the owner's home network. 0.10.0 went on over
 USB on 2026-12-13, and 0.10.1 and the packs over Wi-Fi with `tools/push`, with nobody scanning
 a code.
+
+0.16.0 with engine 0.6.0 (2026-12-14) leaves out a game whose pack has a `hidden` file, which
+Colossal Cave's now has, and has what Round the Houses needs (`CLAUDE.md`): seats for people with no
+phone, ages, passing the knob, and a score for a pair. The firmware and the three packs it needed (`console`, `describe`, `colossal-cave`) went on
+the knob on 2026-12-14, and its log says the cave is hidden and left out. Pushing one pack
+while the last is still being put in place is refused with a 409: wait and push again.
+
+Round the Houses has been played only by its tests, in `tools/sim` by a script acting as four phones,
+and looked at in pictures of its dial and pages. Nobody has played it. The owner approved its
+lists (`games/describe/lists/`, 868 words and 406 easier ones) and its name on 2026-12-14.
 
 0.14.7 (2026-12-13) turns the screen on the board's task and sends the last frame again, since
 the turn used to change nothing until the next page was drawn, and adds `welcome/bare`, a

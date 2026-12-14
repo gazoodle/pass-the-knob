@@ -76,6 +76,22 @@ void a_finished_game_gives_the_evening_its_medals() {
   assert(scores.json() == R"({"board":[],"final":false,"evening":[]})");
 }
 
+void a_pair_is_one_place_and_a_medal_each() {
+  Scores scores;
+  scores.score_pair(0, "Rowan", 3, "Pip", 7);
+  scores.score_pair(1, "Hazel", 2, "Ash", 5);
+  scores.score_pair(4, "Kit", 5, "Wren", 2);
+  scores.scored(true);
+  assert(scores.board()[0].name == "Rowan & Pip" && scores.json().find(R"({"who":0,"also":3,"name":"Rowan & Pip","points":7})") != std::string::npos);
+
+  // The second pair has the silver, though two people are above them.
+  const auto &evening = scores.evening();
+  assert(evening.size() == 6);
+  assert(evening[0].name == "Rowan" && evening[0].gold == 1 && evening[1].name == "Pip" && evening[1].gold == 1);
+  assert(evening[2].name == "Hazel" && evening[2].silver == 1 && evening[3].name == "Ash" && evening[3].silver == 1);
+  assert(evening[4].name == "Kit" && evening[4].bronze == 1 && evening[5].who == 5 && evening[5].bronze == 1);
+}
+
 void the_leaderboards_fit_the_round_screen() {
   Scores scores;
   const std::string long_name = "Bartholomew Fotheringay-Phipps \xC3\xA9";  // 32 bytes, the longest the table takes.
@@ -114,5 +130,6 @@ void the_leaderboards_fit_the_round_screen() {
 int main() {
   a_board_is_what_was_reported_best_first();
   a_finished_game_gives_the_evening_its_medals();
+  a_pair_is_one_place_and_a_medal_each();
   the_leaderboards_fit_the_round_screen();
 }

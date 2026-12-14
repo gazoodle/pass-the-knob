@@ -6,6 +6,20 @@ Unfinished parts of the move from the prototype, recorded on 2026-12-12.
   dropped the last two things that lived only there, `embed.mjs` and
   `docs/firmware-release.md`: neither is coming over. Archiving it is the owner's to do.
 
+Round the Houses and the table, recorded on 2026-12-14.
+
+- **A seat can't be taken away.** Someone the first at the table seated by mistake, or who has
+  gone home, stays until the table empties. Round the Houses lets them sit out, with no partner.
+- **Round the Houses' numbers** (`games/describe/game.h`)
+  await a real table: 60 seconds, one skip, the easier words under 12.
+- **Pairs are settled before a game of Round the Houses and not during it.** Someone who sits down
+  late plays from the next game.
+- **A game is not told who holds the knob except by asking for it to be passed.** The horse
+  race's rider is still the one name the first at the table gives (`knob <name>`), not a seat.
+- **The other games' packs carry the `table.js` they were built with.** It is the same but for
+  marking a pair's row as a phone's own, which only Round the Houses has. Rebuild them when next
+  pushed.
+
 Knob OS, recorded on 2026-12-12.
 
 - **Firmware may be fetched over plain HTTP**, which suits a throw-away server on the bench. A

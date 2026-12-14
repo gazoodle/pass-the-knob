@@ -8,7 +8,8 @@
   watch: that takes no seat, and shows who is at the table in large letters. The first at the
   table may pick the game here, and then
   the knob offers only that one (engine/navigator.h). They also say who is holding the knob,
-  who plays with no phone. Once a game has given medals the evening's leaderboard is here too. When the knob starts a game, table.js
+  who plays with no phone, and give a seat to anyone else who has none. Anyone may say how old
+  they are, for the games that go easier on a child. Once a game has given medals the evening's leaderboard is here too. When the knob starts a game, table.js
   loads that game's page in its place. It is one file with no build step, served from the
   card's console.pack.
 -->
@@ -121,6 +122,13 @@
         margin: 0;
         color: var(--faint);
       }
+      .quiet + form {
+        margin-top: 0.8rem;
+      }
+      input.age {
+        flex: 0 0 5.4rem;
+        padding-right: 0.4rem;
+      }
       .games {
         display: grid;
         gap: 0.6rem;
@@ -221,6 +229,28 @@
         </form>
       </section>
 
+      <section id="phoneless" hidden>
+        <h2>Someone with no phone?</h2>
+        <p class="quiet">Give them a seat here. If they are a child, add their age and some games go easier on
+          them.</p>
+        <form id="seating">
+          <input id="guest" placeholder="Their name" maxlength="32" enterkeyhint="done" autocomplete="off" />
+          <input class="age" id="guest-age" type="number" inputmode="numeric" min="0" max="120" placeholder="Age" />
+          <button>Add</button>
+        </form>
+        <p class="bad" id="unseated" hidden>That didn&rsquo;t work. The table is full, or won&rsquo;t have that
+          name.</p>
+      </section>
+
+      <section id="child" hidden>
+        <h2>Are you a child?</h2>
+        <p class="quiet">Say how old you are and some games go easier on you. Grown-ups can leave this empty.</p>
+        <form id="aging">
+          <input class="age" id="years" type="number" inputmode="numeric" min="0" max="120" placeholder="Age" />
+          <button>Set</button>
+        </form>
+      </section>
+
       <section id="others" hidden>
         <h2>At the table</h2>
         <ul id="theirs"></ul>
@@ -240,11 +270,17 @@
       import { connect, leaderboard } from './table.js';
 
       const $ = id => document.getElementById(id);
+      // Who is at the table in seat order, how old each has said they are, and this phone's seat.
+      let names = [];
+      let ages = [];
+      let me = -1;
+
+      // A chip for each name, with their age after it if they have said one.
       const chips = (list, names, me) =>
         list.replaceChildren(
           ...names.map((name, seat) => {
             const chip = document.createElement('li');
-            chip.textContent = name;
+            chip.textContent = ages[seat] ? `${name} (${ages[seat]})` : name;
             if (seat === me) chip.className = 'me';
             return chip;
           }),
@@ -266,7 +302,14 @@
 
       const table = connect('', state => {
         const seated = state.you >= 0;
+        names = state.table;
+        ages = state.ages || [];
+        me = state.you;
         $('looking').hidden = true;
+        // The first at the table seats those with no phone, and anyone seated says their own age.
+        $('phoneless').hidden = state.display || state.you !== 0;
+        $('child').hidden = state.display || !seated;
+        if (seated && document.activeElement !== $('years')) $('years').value = ages[state.you] || '';
         // A big screen shows the room who is at the table and what was picked, and nothing to press
         // but the way back. Someone with a seat is not offered it: they are a player.
         document.body.className = state.display ? 'big' : '';
@@ -302,6 +345,28 @@
         $('pick').hidden = !seated || !state.games?.length;
         if (state.games) choices(state.games, picked?.name);
       });
+
+      // Someone with no phone is given a seat, and their age if one was typed. A name that is at
+      // the table already is only given the age, which is how a wrong one is put right.
+      $('seating').onsubmit = async event => {
+        event.preventDefault();
+        const name = $('guest').value.trim();
+        const years = $('guest-age').value.trim();
+        if (!name) return;
+        let seat = names.findIndex(other => other.toLowerCase() === name.toLowerCase());
+        const added = seat >= 0 || (await table.seat(name));
+        if (seat < 0) seat = names.length - 1; // The table has been told of the new seat by now.
+        $('unseated').hidden = added;
+        if (!added) return;
+        if (years !== '') table.age(seat, years);
+        $('guest').value = $('guest-age').value = '';
+      };
+
+      $('aging').onsubmit = event => {
+        event.preventDefault();
+        table.age(me, $('years').value.trim() || 0);
+        $('years').blur();
+      };
 
       $('become').onclick = () => table.display(true);
       $('leave').onclick = () => table.display(false);

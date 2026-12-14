@@ -25,6 +25,7 @@
 //   seated(seat) -> int         Someone took a new seat, the last one. 0 refuses them.
 //   said(seat, size)            A phone in this seat sent a message, which is knob::message(size).
 //   woke()                      The time asked for with knob::wake_at() has come.
+//   passed(seat)                Whoever is in the seat has the knob, after knob::pass().
 //   draw()                      Draw the whole screen. The drawing calls work only in here.
 
 // What a game may ask, as the module imports it. The wrappers in `knob` below are easier.
@@ -57,6 +58,11 @@ KNOB_IMPORT(leaderboard) void knob_leaderboard(int top, int bottom, int colour, 
 // From engine 0.4.0.
 KNOB_IMPORT(save) int knob_save(const char *name, uint32_t name_size, const void *data, uint32_t size);
 KNOB_IMPORT(load) int knob_load(const char *name, uint32_t name_size, int64_t offset, void *into, uint32_t room);
+// From engine 0.6.0.
+KNOB_IMPORT(seat_age) int knob_seat_age(int seat);
+KNOB_IMPORT(seat_present) int knob_seat_present(int seat);
+KNOB_IMPORT(pass) void knob_pass(int seat);
+KNOB_IMPORT(score_pair) void knob_score_pair(int one, int other, int points);
 }
 
 namespace knob {
@@ -101,6 +107,19 @@ inline std::string seat_name(int seat) {
   name.resize(knob_seat_name(seat, name.data(), name.size()));
   return name;
 }
+// The first at the table, who may do what the others may not: seat people who have no phone,
+// say how old a child is, and whatever a game leaves to them.
+inline constexpr int host = 0;
+// How old whoever is in a seat is, in years, or 0 if nobody has said. Engine 0.6.0, as the
+// next two are.
+inline int seat_age(int seat) { return knob_seat_age(seat); }
+// Whether a phone with its page open is in the seat now. Someone the first at the table
+// seated has no phone, so a game must not wait for them to press something on one.
+inline bool seat_present(int seat) { return knob_seat_present(seat) != 0; }
+// Asks for the knob to be passed to whoever is in a seat. The engine's own screen says who it
+// is for until they tap to say they have it, and then the game is told passed(seat). Until
+// then the game hears nothing from the knob but a hold. A negative seat takes the asking back.
+inline void pass(int seat) { knob_pass(seat); }
 // What the phones in a seat are to show: a JSON object, which the game's page is given as it
 // is. Seat -1 is every phone with no seat, and seat -2 every big screen: a television or an
 // iPad for the room to watch, which has no seat. The big screens are shown what seat -1 is
@@ -127,6 +146,8 @@ inline std::string holder_name() {
 inline constexpr int holder = -1;  // Whoever holds the knob, where a seat is asked for.
 inline void score(int who, int points) { knob_score(who, "", 0, points); }
 inline void score(std::string_view made_up, int points) { knob_score(-2, made_up.data(), made_up.size(), points); }
+// Two seats that played as a pair: one row on the leaderboard, and a medal each (engine 0.6.0).
+inline void score_pair(int one, int other, int points) { knob_score_pair(one, other, points); }
 inline void scored() { knob_scored(0); }
 inline void finished() { knob_scored(1); }
 

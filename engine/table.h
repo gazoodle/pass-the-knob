@@ -24,6 +24,10 @@
 //   game <anything>      For the game, which hears it with the seat it came from.
 //   knob <name>          From the first at the table: who is holding the knob, who has a
 //                        place in the games though they have no phone. No name takes it back.
+//   seat <name>          From the first at the table: gives a seat to someone with no phone.
+//                        A phone that joins with that name later takes the seat, as any does.
+//   age <seat> <years>   From the seat itself or the first at the table: how old whoever is
+//                        in it is, for a game that goes easier on a child. 0 takes it back.
 // What a phone is told, as JSON:
 //   {"table": {...}}     Its place at the table: see tell_table().
 //   {"token": "..."}     Its seat's token, after a join that worked.
@@ -51,6 +55,7 @@ class Table {
   static constexpr int nobody = -1;   // Console::tell() for the phones with no seat.
   static constexpr int display = -2;  // And for the big screens.
   static constexpr size_t longest_name = 32;
+  static constexpr int oldest = 120;
   static constexpr char unnamed_knob[] = "The Knob";  // Whoever holds the knob, until they are named.
   // One nudge in this long for each victim, or twelve phones could make it constant.
   static constexpr uint64_t nudge_rest_ms = 2000;
@@ -68,9 +73,16 @@ class Table {
     watching_.clear();
     displayed_.clear();
     knob_name_ = unnamed_knob;
-    for (const auto &[phone, seat] : phones_) tell_table(phone);  // The big screens.
+    tell_tables();  // The big screens.
   }
   std::string name(int seat) const { return has(seat) ? seats_[seat].name : ""; }
+  // How old whoever is in a seat is, or 0 if nobody has said.
+  int age(int seat) const { return has(seat) ? seats_[seat].age : 0; }
+  // Whether a phone with its page open is in the seat now. Someone the first at the table
+  // seated has none, and nor has someone whose phone has locked.
+  bool present(int seat) const {
+    return has(seat) && std::any_of(phones_.begin(), phones_.end(), [seat](const auto &phone) { return phone.second == seat; });
+  }
   const std::string &knob_name() const { return knob_name_; }
 
   // The scores have changed (scores.h). Every phone and big screen is told, and so is one
@@ -89,7 +101,7 @@ class Table {
     watching_.clear();
     displayed_.clear();
     for (Seat &seat : seats_) seat.told.clear();
-    for (const auto &[phone, seat] : phones_) tell_table(phone);
+    tell_tables();
   }
 
   // Console::tell().
@@ -129,10 +141,13 @@ class Table {
       name_knob(found->second, rest);
     } else if (word == "join") {
       join(phone, rest, game);
+    } else if (word == "seat") {
+      seat_someone(phone, rest, game);
+    } else if (word == "age") {
+      set_age(found->second, rest);
     } else if (word == "nudge") {
       int to = nobody, line = 0;
-      const auto [end, error] = std::from_chars(rest.data(), rest.data() + rest.size(), to);
-      if (error == std::errc() && end != rest.data() + rest.size()) std::from_chars(end + 1, rest.data() + rest.size(), line);
+      numbers(rest, to, line);
       const int from = found->second;
       if (has(from) && has(to) && to != from && board_.now() >= seats_[to].rested_at) nudged(to, from, line);
     } else if (word == "game") {
@@ -159,7 +174,8 @@ class Table {
  private:
   struct Seat {
     std::string name;
-    uint32_t token = 0;
+    int age = 0;           // In years, or 0 if nobody has said.
+    uint32_t token = 0;    // None for someone seated with no phone, until a phone takes the seat.
     int nudges = 0;        // How many it has been sent. Its page makes its noise when this goes up.
     int nudger = nobody;   // The seat that sent the last, or nobody for whoever holds the knob.
     int line = 0;          // The number that came with the last.
@@ -187,16 +203,8 @@ class Table {
 
     std::vector<int> ousted;
     if (seat == nobody) {
-      if (name.empty() || name.size() > longest_name || !utf8(name) || seats() == capacity) return refuse(phone, name, "the table won't have that name, or is full");
-      seats_.emplace_back();
-      seats_.back().name = name;
-      seat = seats() - 1;
-      // The game hears of the seat before its phone is in it, so whatever it tells the seat
-      // is kept, and sent below.
-      if (!game.seated(seat)) {
-        seats_.pop_back();
-        return refuse(phone, name, "the game is not taking players now");
-      }
+      const char *why = "";
+      if ((seat = sit(name, game, why)) == nobody) return refuse(phone, name, why);
       board_.log(seats_[seat].name + " took seat " + std::to_string(seat));
     } else {
       // ponytail: anyone can take a seat by typing its name. Fine among friends at one table.
@@ -216,20 +224,78 @@ class Table {
 
     // Everyone sees who is at the table, and the ones signed out are shown what a phone with
     // no seat is shown.
-    for (const auto &[other, its] : phones_) tell_table(other);
+    tell_tables();
     tell_game(phone);
     for (const int other : ousted) tell_game(other);
+  }
+
+  // A new seat, the last, for this name. `nobody`, with `why` and nothing changed, if the
+  // table or the game won't have it.
+  int sit(std::string_view name, Game &game, const char *&why) {
+    if (name.empty() || name.size() > longest_name || !utf8(name) || seats() == capacity) {
+      why = "the table won't have that name, or is full";
+      return nobody;
+    }
+    seats_.emplace_back();
+    seats_.back().name = name;
+    // The game hears of the seat before a phone is in it, so whatever it tells the seat is
+    // kept, and sent when one is.
+    if (!game.seated(seats() - 1)) {
+      seats_.pop_back();
+      why = "the game is not taking players now";
+      return nobody;
+    }
+    return seats() - 1;
   }
 
   // Only the first at the table names whoever holds the knob.
   void name_knob(int seat, std::string_view name) {
     if (seat != 0) return board_.log("Only the first at the table says who holds the knob");
-    name = name.substr(std::min(name.find_first_not_of(' '), name.size()));
-    name = name.substr(0, name.find_last_not_of(' ') + 1);
+    name = trimmed(name);
     if (name.size() > longest_name || !utf8(name)) return board_.log("The knob's holder was not named: the table won't have that name");
 
     knob_name_ = name.empty() ? std::string(unnamed_knob) : std::string(name);
     board_.log(seats_[0].name + " says " + knob_name_ + " is holding the knob");
+    tell_tables();
+  }
+
+  // Only the first at the table gives a seat to someone with no phone.
+  void seat_someone(int phone, std::string_view name, Game &game) {
+    if (phones_.at(phone) != 0) return board_.log("Only the first at the table seats someone with no phone");
+    name = trimmed(name);
+    for (const Seat &seat : seats_)
+      if (same(seat.name, name)) return refuse(phone, name, "that name is at the table already");
+
+    const char *why = "";
+    const int seat = sit(name, game, why);
+    if (seat == nobody) return refuse(phone, name, why);
+    board_.log(seats_[0].name + " gave " + seats_[seat].name + " seat " + std::to_string(seat) + ", with no phone");
+    tell_tables();
+  }
+
+  // Someone says how old they are, or the first at the table says it for them.
+  void set_age(int from, std::string_view said) {
+    int seat = nobody, years = -1;
+    numbers(said, seat, years);
+    if (!has(seat) || (from != seat && from != 0) || years < 0 || years > oldest) return board_.log("An age was not taken: " + std::string(said.substr(0, 20)));
+
+    seats_[seat].age = years;
+    board_.log(seats_[seat].name + (years ? " is " + std::to_string(years) : " has no age now"));
+    tell_tables();
+  }
+
+  // Up to two numbers with a space between. One that isn't there is left as it was.
+  static void numbers(std::string_view text, int &first, int &second) {
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), first);
+    if (error == std::errc() && end != text.data() + text.size()) std::from_chars(end + 1, text.data() + text.size(), second);
+  }
+
+  static std::string_view trimmed(std::string_view name) {
+    name = name.substr(std::min(name.find_first_not_of(' '), name.size()));
+    return name.substr(0, name.find_last_not_of(' ') + 1);
+  }
+
+  void tell_tables() {
     for (const auto &[phone, its] : phones_) tell_table(phone);
   }
 
@@ -253,6 +319,7 @@ class Table {
   //   count   how many seats are taken, and `table` their names in seat order
   //   you     its seat, or -1, and `name` its name
   //   knob    the name of whoever holds the knob
+  //   ages    each seat's age in seat order, 0 where nobody has said. Only if someone has.
   //   nudge   how many nudges its seat has had, `nudger` who sent the last, and `taunt` the
   //           number that came with it. Only for a phone with a seat.
   void tell_table(int phone) {
@@ -261,6 +328,11 @@ class Table {
                        std::to_string(seat) + ",\"name\":" + quoted(name(seat)) + ",\"knob\":" + quoted(knob_name_) + ",\"table\":[";
     for (int other = 0; other < seats(); ++other) json += (other ? "," : "") + quoted(seats_[other].name);
     json += "]";
+    if (std::any_of(seats_.begin(), seats_.end(), [](const Seat &one) { return one.age != 0; })) {
+      json += ",\"ages\":[";
+      for (int other = 0; other < seats(); ++other) json += (other ? "," : "") + std::to_string(seats_[other].age);
+      json += "]";
+    }
     if (has(seat)) {
       const Seat &mine = seats_[seat];
       json += ",\"nudge\":" + std::to_string(mine.nudges) + ",\"nudger\":" +

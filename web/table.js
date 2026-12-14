@@ -47,7 +47,8 @@ export function leaderboard(list, rows, you = -1) {
     ...rows.map(row => {
       const item = document.createElement('li');
       // A seat is 0 or more. Whoever holds the knob is -1, which is also a phone with no seat.
-      const mine = row.who >= 0 && row.who === you;
+      // A pair's row is both of theirs (`also` is the other seat).
+      const mine = you >= 0 && (row.who === you || row.also === you);
       item.style.cssText = `display:flex;justify-content:space-between;gap:1em;padding:.3em 0;border:0;font-weight:${mine ? 700 : 400}`;
       const name = document.createElement('span');
       name.textContent = row.name;
@@ -68,6 +69,7 @@ export function connect(page, show) {
   let game = {}; // What the game last told this seat.
   let scores = { board: [], final: false, evening: [] }; // The leaderboards (engine/scores.h).
   let joining = null; // Settles the join() under way.
+  let seating = null; // Settles the seat() under way, and how many were at the table before it.
   let retry = 500;
 
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
@@ -95,6 +97,10 @@ export function connect(page, show) {
       if (message.table) {
         if (message.table.page !== page) return follow();
         table = message.table;
+        if (seating && table.count > seating.count) {
+          seating.settle(true);
+          seating = null;
+        }
         publish();
       } else if (message.game) {
         game = message.game;
@@ -109,6 +115,8 @@ export function connect(page, show) {
       } else if (message.refused) {
         joining?.(false);
         joining = null;
+        seating?.settle(false);
+        seating = null;
       }
     };
     socket.onclose = () => {
@@ -134,6 +142,14 @@ export function connect(page, show) {
     say: text => send(`game ${text}`),
     // Says who is holding the knob, who plays with no phone. Only the first at the table may.
     holder: name => send(`knob ${name}`),
+    // Gives a seat to someone with no phone. Only the first at the table may. Resolves to
+    // whether it worked.
+    seat: name => new Promise(resolve => {
+      seating = { settle: resolve, count: table?.count ?? 0 };
+      if (!send(`seat ${name}`)) resolve(false);
+    }),
+    // Says how old whoever is in a seat is: the phone's own, or any for the first at the table.
+    age: (seat, years) => send(`age ${seat} ${years}`),
     // Makes this a big screen, or a phone again, and starts the page afresh as that.
     display: on => {
       localStorage.knobDisplay = on ? '1' : '';

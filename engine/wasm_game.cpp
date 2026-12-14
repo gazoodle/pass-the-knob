@@ -85,6 +85,7 @@ class WasmGame : public Game {
     call("said", {static_cast<uint32_t>(seat), size});
   }
   void woke() override { call("woke"); }
+  void passed(int seat) override { call("passed", {static_cast<uint32_t>(seat)}); }
   void draw(Canvas &canvas) override {
     canvas_ = &canvas;
     call("draw");
@@ -169,6 +170,12 @@ void score(wasm_exec_env_t env, int32_t who, const char *name, uint32_t size, in
   WasmGame::of(env).console().score(who, text(name, size), points);
 }
 void scored(wasm_exec_env_t env, int32_t final) { WasmGame::of(env).console().scored(final != 0); }
+int32_t seat_age(wasm_exec_env_t env, int32_t seat) { return WasmGame::of(env).console().seat_age(seat); }
+int32_t seat_present(wasm_exec_env_t env, int32_t seat) { return WasmGame::of(env).console().seat_present(seat); }
+void pass(wasm_exec_env_t env, int32_t seat) { WasmGame::of(env).console().pass(seat); }
+void score_pair(wasm_exec_env_t env, int32_t one, int32_t other, int32_t points) {
+  WasmGame::of(env).console().score_pair(one, other, points);
+}
 // Reads part of a file in the game's pack. How many bytes were read, or -1 if it can't be.
 int32_t read(wasm_exec_env_t env, const char *name, uint32_t name_size, int64_t offset, uint8_t *into, uint32_t room) {
   std::vector<uint8_t> bytes;
@@ -282,6 +289,11 @@ NativeSymbol console[] = {
     // Engine 0.4.0.
     NATIVE("save", save, "(*~*~)i"),
     NATIVE("load", load, "(*~I*~)i"),
+    // Engine 0.6.0.
+    NATIVE("seat_age", seat_age, "(i)i"),
+    NATIVE("seat_present", seat_present, "(i)i"),
+    NATIVE("pass", pass, "(i)"),
+    NATIVE("score_pair", score_pair, "(iii)"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

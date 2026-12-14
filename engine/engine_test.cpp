@@ -203,6 +203,31 @@ void a_game_that_fails_is_stopped_and_the_navigator_says_so() {
   assert(knob.navigator.page() == Page::settings);
 }
 
+void a_hidden_game_is_offered_only_by_an_engine_that_shows_them() {
+  const auto card = [] {
+    return std::map<std::string, std::vector<uint8_t>>{
+        {"games/probe.pack", probe_pack()},
+        {"games/secret.pack", make_pack({{"title", bytes_of("Secret\n")}, {"game.wasm", probe_module}, {"hidden", bytes_of("Not ready\n")}})}};
+  };
+  // "Secret" sorts after "The Probe", so it would be the second game's page.
+  const auto second_game_is_there = [](FakeBoard &board) {
+    board.turn(1), board.turn(1);
+    board.tap(180, 180);
+    board.turn(1);
+    board.tap(180, 180);
+    return board.serving == "games/secret.pack";
+  };
+
+  Knob knob(card());
+  assert(knob.logged("games/secret.pack is hidden, and is left out"));
+  assert(!second_game_is_there(*knob.board));
+
+  const auto board = Knob::with(card());
+  Navigator navigator;
+  Engine showing(*board, navigator, true);
+  assert(second_game_is_there(*board));
+}
+
 void a_pack_that_is_not_a_game_is_left_out_or_refused() {
   // No title, no game, and not a pack at all: none of them is offered.
   Knob knob({{"games/untitled.pack", make_pack({{"game.wasm", probe_module}})},
@@ -365,6 +390,7 @@ int main(int count, char **arguments) {
   a_game_is_given_seats_and_talks_to_them();
   a_game_that_quits_gives_way_to_the_navigator();
   a_game_that_fails_is_stopped_and_the_navigator_says_so();
+  a_hidden_game_is_offered_only_by_an_engine_that_shows_them();
   a_pack_that_is_not_a_game_is_left_out_or_refused();
   a_pack_that_arrives_is_offered_and_restarts_its_game();
   the_table_never_empties_under_a_game();

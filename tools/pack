@@ -21,7 +21,7 @@ else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }
   cp "$game/title" "$stage/title"
-  for about in description players; do
+  for about in description players hidden; do
     [ ! -f "$game/$about" ] || cp "$game/$about" "$stage/$about"
   done
   if [ -f "$game/prepare-pack" ]; then

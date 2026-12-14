@@ -223,6 +223,69 @@ void raptors(const std::string &folder, const std::string &built) {
   shot("04-result");
 }
 
+// Round the Houses with a full table of the longest names, and the longest words its lists have, each
+// shown as the dial would show it. The first at the table seats half of them with no phone.
+void describe(const std::string &folder, const std::string &built) {
+  FakeBoard board;
+  board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
+  board.files["games/describe.pack"] = make_pack({{"title", file_bytes("games/describe/title")},
+                                                  {"description", file_bytes("games/describe/description")},
+                                                  {"players", file_bytes("games/describe/players")},
+                                                  {"game.wasm", file_bytes(built + "/describe.wasm")},
+                                                  {"people", bytes_of("Catherine, Princess of Wales\nIsambard Kingdom Brunel\nElvis\n")},
+                                                  {"places", bytes_of("The International Space Station\nStratford-upon-Avon\n")},
+                                                  {"things", bytes_of("Encyclopaedia\nChristmas pudding\nElectric toothbrush\nDog\n")},
+                                                  {"easy-things", bytes_of("The Very Hungry Caterpillar\n")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  int number = 0;
+  const auto shot = [&](const std::string &name) {
+    char file[64];
+    std::snprintf(file, sizeof file, "/describe-%02d-%s.bmp", ++number, name.c_str());
+    save(*board.frame, folder + file);
+  };
+
+  const char *const names[] = {"Rowan", "Hazel", "Ash", "Bramble", "Cedar", "Elder", "Fern", "Gorse", "Holly", "Ivy", "Bartholomew Fotheringay-Phipps", "Maximilian-Alexander"};
+  for (int seat = 0; seat < 6; ++seat) {
+    const int phone = board.connect();
+    board.say(phone, "hello");
+    board.say(phone, std::string("join ") + names[seat]);
+  }
+  for (int seat = 6; seat < 12; ++seat) board.say(1, std::string("seat ") + names[seat]);
+  while (navigator.page() != Navigator::Page::directory) board.turn(1);
+  board.tap(180, 180);
+  shot("page");
+  board.tap(180, 180);
+  shot("nobody-paired");
+  board.say(1, "game pair 10 11");
+  shot("one-pair");
+  for (int seat = 0; seat < 8; seat += 2) board.say(1, "game pair " + std::to_string(seat) + " " + std::to_string(seat + 1));
+  shot("five-pairs-two-alone");
+  board.say(1, "game pair 8 9");
+  shot("six-pairs");
+
+  board.tap(180, 180), shot("pass-longest-name");
+  board.tap(180, 180), shot("ready-longest-name");
+  board.tap(180, 180);
+  // Every word in the lists, and the clock as it runs down.
+  for (int word = 0; word < 9; ++word) {
+    shot("word");
+    board.tap(180, 180);
+    board.advance(word == 6 ? 20000 : 5000);
+  }
+  board.touch(Gesture::west, {250, 180}, {100, 180}), shot("skipped");
+  board.advance(5000), shot("last-seconds");
+  board.advance(60000), shot("over");
+  board.turn(1), shot("over-finishing");
+  board.turn(-1), board.tap(180, 180), shot("pass");
+  board.tap(180, 180), shot("ready");
+  board.say(2, "age 1 7");
+  board.tap(180, 180), board.advance(60000);
+  board.tap(180, 180), board.tap(180, 180), shot("ready-easier");
+  board.tap(180, 180), shot("word-easier");
+  board.advance(60000), board.turn(1), board.tap(180, 180), shot("final-scores");
+}
+
 // The two leaderboards the engine draws (engine/scores.h) at their longest: a full table and
 // whoever holds the knob, the longest name the table takes, and medals of every kind.
 void leaderboards(const std::string &folder) {
@@ -375,6 +438,7 @@ int main(int count, char **arguments) {
   tictactoe(arguments[1], arguments[2]);
   horserace(arguments[1], arguments[2]);
   raptors(arguments[1], arguments[2]);
+  describe(arguments[1], arguments[2]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);

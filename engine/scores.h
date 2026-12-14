@@ -8,15 +8,17 @@
 // A game reports everyone's points and then says they are reported (Console::score() and
 // scored()), which makes them its board, best first. Each is a seat, whoever holds the knob,
 // who has a place though they have no phone, or an entrant the game made up, such as one of
-// the horse race's spare horses. When the game says the scores are final, the first three
-// people get a gold, a silver and a bronze for the evening. The evening is ranked by medals
+// the horse race's spare horses. Two seats may be reported as a pair, which is one row on the
+// board and one place, with a medal for each of them. When the game says the scores are final,
+// the first three places get a gold, a silver and a bronze for the evening. The evening is ranked by medals
 // because one game's points don't compare with another's. A made-up entrant is on the game's
 // board and gets no medal. The evening is forgotten when the table empties.
 //
 // The phones are told both, as JSON (web/table.js hands it to the page as `leaderboard`):
 //   {"board": [{"who": 0, "name": "...", "points": 3}, ...], "final": false,
 //    "evening": [{"who": 0, "name": "...", "gold": 1, "silver": 0, "bronze": 0}, ...]}
-// where `who` is a seat, -1 for whoever holds the knob or -2 for a made-up entrant.
+// where `who` is a seat, -1 for whoever holds the knob or -2 for a made-up entrant. A pair's
+// row has `also` after `who`, the other seat, and both names as its name.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -34,6 +36,7 @@ namespace engine {
 class Scores {
  public:
   static constexpr int knob = -1, spare = -2;  // Who an entry is, where it is not a seat.
+  static constexpr int alone = -3;             // Who else it is, where it is not a pair.
   // The most entries a game's board takes: the table, the knob and a field of spares. A game
   // arrives over the air, so what it may make the knob keep has a limit.
   static constexpr size_t most = 32;
@@ -42,6 +45,8 @@ class Scores {
     int who;
     std::string name;
     int points;
+    int also;                   // The other of a pair, or `alone`.
+    std::string own, partner;   // And each one's own name, for their medals.
   };
   struct Medals {
     int who;
@@ -51,7 +56,11 @@ class Scores {
 
   // Console::score() and scored().
   void score(int who, std::string_view name, int points) {
-    if (reported_.size() < most) reported_.push_back({who, std::string(name), points});
+    if (reported_.size() < most) reported_.push_back({who, std::string(name), points, alone, "", ""});
+  }
+  void score_pair(int one, std::string_view one_name, int other, std::string_view other_name, int points) {
+    if (reported_.size() >= most) return;
+    reported_.push_back({one, std::string(one_name) + " & " + std::string(other_name), points, other, std::string(one_name), std::string(other_name)});
   }
   void scored(bool final) {
     // Those level stay in the order the game gave them.
@@ -88,7 +97,8 @@ class Scores {
   std::string json() const {
     std::string json = "{\"board\":[";
     for (const Entry &entry : board_)
-      json += (json.back() == '[' ? "{\"who\":" : ",{\"who\":") + std::to_string(entry.who) + ",\"name\":" + quoted(entry.name) +
+      json += (json.back() == '[' ? "{\"who\":" : ",{\"who\":") + std::to_string(entry.who) +
+              (entry.also == alone ? "" : ",\"also\":" + std::to_string(entry.also)) + ",\"name\":" + quoted(entry.name) +
               ",\"points\":" + std::to_string(entry.points) + "}";
     json += std::string("],\"final\":") + (final_ ? "true" : "false") + ",\"evening\":[";
     for (const Medals &medals : evening_)
@@ -99,9 +109,9 @@ class Scores {
   }
 
  private:
-  // Medals for the first three people on the board. Those level share a medal, and the next
-  // takes the place they would have had: two golds are followed by a bronze. Nothing is won
-  // with no points.
+  // Medals for the first three places on the board. Those level share a medal, and the next
+  // takes the place they would have had: two golds are followed by a bronze. A pair is one
+  // place, and each of the two has its medal. Nothing is won with no points.
   void award() {
     int place = 0, people = 0, last = 0;
     for (const Entry &entry : board_) {
@@ -111,10 +121,14 @@ class Scores {
       last = entry.points;
       if (place > 3) break;
 
-      auto found = std::find_if(evening_.begin(), evening_.end(), [&](const Medals &medals) { return medals.who == entry.who; });
-      if (found == evening_.end()) found = evening_.insert(evening_.end(), Medals{entry.who, entry.name});
-      found->name = entry.name;  // Whoever holds the knob may have been named since.
-      ++(place == 1 ? found->gold : place == 2 ? found->silver : found->bronze);
+      const std::pair<int, const std::string &> winners[] = {{entry.who, entry.also == alone ? entry.name : entry.own}, {entry.also, entry.partner}};
+      for (const auto &[who, name] : winners) {
+        if (who == alone) continue;
+        auto found = std::find_if(evening_.begin(), evening_.end(), [who = who](const Medals &medals) { return medals.who == who; });
+        if (found == evening_.end()) found = evening_.insert(evening_.end(), Medals{who, name});
+        found->name = name;  // Whoever holds the knob may have been named since.
+        ++(place == 1 ? found->gold : place == 2 ? found->silver : found->bronze);
+      }
     }
     std::stable_sort(evening_.begin(), evening_.end(), [](const Medals &one, const Medals &other) {
       return std::tie(one.gold, one.silver, one.bronze) > std::tie(other.gold, other.silver, other.bronze);
@@ -153,6 +167,14 @@ inline std::string fitted(const Font &font, std::string text, int width) {
   return text;
 }
 
+// A pair's two names in `width`: whole if they fit, and otherwise the longer cut, or both, so
+// that neither is lost.
+inline std::string fitted_pair(const Font &font, const std::string &one, const std::string &other, int width) {
+  const int names = width - Canvas::width(font, " & "), half = names / 2;
+  const int first = std::max(half, names - Canvas::width(font, other)), second = std::max(half, names - Canvas::width(font, one));
+  return fitted(font, one, first) + " & " + fitted(font, other, second);
+}
+
 // A game's board: each name and its points. Whoever is first, and anyone level with them, is
 // in the `leader` colour.
 inline void draw_board(Canvas &canvas, const Scores &scores, int top, int bottom, Colour colour, Colour leader) {
@@ -160,7 +182,8 @@ inline void draw_board(Canvas &canvas, const Scores &scores, int top, int bottom
   for (size_t row = 0; row < board.size() && top + static_cast<int>(row + 1) * pitch <= bottom; ++row) {
     const int baseline = top + static_cast<int>(row) * pitch + plain_font.ascent;
     const std::string points = "  " + std::to_string(board[row].points);
-    const std::string name = fitted(plain_font, board[row].name, room(top + static_cast<int>(row) * pitch) - Canvas::width(plain_font, points));
+    const int width = room(top + static_cast<int>(row) * pitch) - Canvas::width(plain_font, points);
+    const std::string name = board[row].also == Scores::alone ? fitted(plain_font, board[row].name, width) : fitted_pair(plain_font, board[row].own, board[row].partner, width);
     canvas.text(plain_font, name + points, screen_size / 2, baseline, board[row].points == board[0].points ? leader : colour);
   }
 }

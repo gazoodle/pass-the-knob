@@ -13,13 +13,13 @@ Pass the Knob is a games console built on the Waveshare ESP32-S3-Knob-Touch-LCD-
 of people join the knob from their phones, and the knob runs the game. It grew out of a single
 game, "Would I Lie to Yule".
 
-## State on 2026-12-13 (evening)
+## State on 2026-12-14
 
 `HANDOVER.md` says what has been tried on the knob, what is open, and what comes next.
 
 What is here:
 
-- `os/`: Knob OS, version 0.15.2 (on the knob since 2026-12-13). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.16.0 (on the knob since 2026-12-14). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -38,8 +38,11 @@ What is here:
   and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
   (`font.h`: Roboto, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
   (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
-  game. `table.h` is the table: seats, tokens, rejoining, nudges, and what each phone was last
-  told. `scores.h` is the scores: a game's leaderboard and the evening's medals. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  game. `table.h` is the table: seats, tokens, rejoining, nudges, the people with no phone whom
+  the first at the table seats, how old each has said they are, and what each phone was last
+  told. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
+  evening's medals. `passing.h` is the screen shown while a game has asked for the knob to be
+  passed to someone. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
   welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
@@ -64,7 +67,10 @@ What is here:
 - `games/raptors/`: Ravenous Raptors, the fourth game, watched on a big screen. `game.h` is
   the rules, with the numbers to tune at its top, `main.cpp` the module and `web/index.html`
   the page.
-- `games/colossal-cave/`: Colossal Cave, the fifth game: the original 350-point adventure
+- `games/describe/`: Round the Houses, the sixth game, for pairs, played on the knob alone. `game.h`
+  is the rules, with the numbers to tune at its top, `main.cpp` the module, `lists/` its words
+  and `web/index.html` the page, where partners are chosen.
+- `games/colossal-cave/`: Colossal Cave, the fifth game, hidden for now: the original 350-point adventure
   (`runtime/`, BSD Games' C, stopped for its input with Binaryen's Asyncify) behind a dial of
   paintings. `main.cpp` is the dial, and its header says how it is worked. `view.h` chooses the
   painting and what lies in it, `names.h` is the words commands are built from, `text.h` fits
@@ -417,6 +423,46 @@ with `esptool.py write_flash 0 <that file>`.
   - A finished game is a horse race cup, Yule's final scores or a round of Ravenous Raptors.
     Tic-tac-toe gives no medals.
   - A game may keep its own look, as Yule does.
+- **Colossal Cave is hidden** (owner, 2026-12-14): its pack has a `hidden` file, so a knob
+  leaves it out of its games, and `tools/sim` shows it all the same. Why: it is too hard to
+  play as it is, there is no time to mend it before Christmas 2026, and it can only be mended
+  where it can be played.
+- **The describing game** (owner, 2026-12-14; built the same day as `games/describe/`. The
+  owner named it Round the Houses on 2026-12-14, the phrase for talking about a thing without
+  getting to it, after a search found only a children's board game of 1984 under that name;
+  its folder and pack stay `describe`. "What's on the Knob" was turned down as too like the
+  describing games "Who's in the Bag?" and "It's in the Bag!". The owner approved its lists on
+  2026-12-14):
+  - The words come at random, and one that has been out doesn't come again until all have,
+    from one game and one evening to the next (owner, 2026-12-14). Every word shown counts as
+    out: guessed, skipped, lost to a foul, or showing when the time ran out. A knob switched
+    off in the middle of a turn may deal that turn's words again, and that is accepted. Why:
+    picking at random alone repeats three or four words in a game of 80 from 868.
+  - Teams of two, played on the knob alone. The describer holds the knob, which shows a
+    famous person, a place or a thing, and describes it to their partner without saying it.
+  - A turn is 60 seconds and as many things as fit. A correct guess is a point, and the
+    describer may bail on one thing a turn.
+  - After a turn the knob goes to the partner for theirs, and then to the next team. A round
+    is one go each. The rounds go on until the table has had enough and ends the game.
+  - The table must be even, so nobody is ever in a team of three. As built, whoever has no
+    partner sits the game out, and the game starts once there are two pairs.
+  - Pairs are chosen by the people themselves, as they sit together, or by the first at the
+    table.
+  - The describer judges. Optionally a random person from another team adjudicates: they
+    confirm each correct answer and call a foul when the word is said.
+  - Teams are ranked, and both of a pair get the same medal.
+  - The lists are 250 to 500 each of people, places and things, with an easier set for
+    children, so a seat has an optional age (`age` in `engine/table.h`). A pair with anyone
+    under 12 in it has the easier words. The dial's fonts have only the letters of plain
+    English, so the lists are written without accents.
+  - The big screen shows the leaderboard, the team, the describer, the countdown and whether
+    the bail is still there, and never the word.
+  - Engine support, because other games may want it (engine 0.6.0): the first at the table
+    adds people who have no phone, by name; and a game may ask for the knob to be passed to
+    someone (`knob::pass()`), which is confirmed with a tap when they have it. The first at
+    the table is someone the engine treats a little differently: `knob::host` to a game.
+  - A seat is never given up, so someone seated by mistake stays until the table empties
+    (`BACKLOG.md`).
 - **Releases** (owner, 2026-12-13; the design is still being settled, so nothing is built):
   - The repository goes public, and a knob looks for updates in its GitHub releases.
   - A game pack updates without a new firmware. The OS and the engine are one firmware build.

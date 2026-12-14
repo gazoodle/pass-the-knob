@@ -22,6 +22,7 @@
 #include "board.h"
 #include "game.h"
 #include "pack.h"
+#include "passing.h"
 #include "picture.h"
 #include "table.h"
 #include "wasm_game.h"
@@ -30,8 +31,11 @@ namespace engine {
 
 class Engine : public Events, private Console {
  public:
-  // The board and the navigator outlast the engine.
-  Engine(Board &board, Game &navigator) : board_(board), navigator_(navigator), table_(board) {
+  // The board and the navigator outlast the engine. A game whose pack has a `hidden` file is
+  // on the card and not offered, except by an engine that shows them, as the simulator's does:
+  // that is where a game not fit to play yet is worked on.
+  Engine(Board &board, Game &navigator, bool show_hidden = false)
+      : board_(board), navigator_(navigator), show_hidden_(show_hidden), table_(board) {
     board_.listen(*this);
     look_for_games();
     board_.serve(own_pages);
@@ -42,11 +46,22 @@ class Engine : public Events, private Console {
 
   // Events.
   void turned(int detents) override {
-    game().turned(detents);
+    if (passing_ == Table::nobody) game().turned(detents);
     settle();
   }
   void touched(const Touch &touch) override {
-    game().touched(touch);
+    // While the knob is changing hands, a tap says it has, and nothing else reaches the game
+    // but a hold, which is how a game is left.
+    const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
+    if (passing_ == Table::nobody || touch.gesture == Gesture::hold) {
+      game().touched(touch);
+    } else if (tap) {
+      const int seat = std::exchange(passing_, Table::nobody);
+      board_.click(Click::tap);
+      board_.log(table_.name(seat) + " has the knob");
+      stale_ = true;
+      game().passed(seat);
+    }
     settle();
   }
   void joined(int phone) override { table_.joined(phone); }
@@ -129,6 +144,14 @@ class Engine : public Events, private Console {
   uint32_t random() override { return board_.random(); }
   int seats() override { return table_.seats(); }
   std::string seat_name(int seat) override { return table_.name(seat); }
+  int seat_age(int seat) override { return table_.age(seat); }
+  bool seat_present(int seat) override { return table_.present(seat); }
+  void pass(int seat) override {
+    if (seat >= table_.seats()) return board_.log("The knob was not passed: the game named a seat nobody is in");
+    passing_ = std::max(seat, Table::nobody);
+    stale_ = true;
+    if (seat >= 0) board_.log("The knob is to go to " + table_.name(seat));
+  }
   void tell(int seat, std::string_view state) override { table_.tell(seat, state); }
   void nudge(int seat) override { table_.nudge(seat); }
   std::string knob_name() override { return table_.knob_name(); }
@@ -139,6 +162,11 @@ class Engine : public Events, private Console {
     const bool made_up = who == Scores::spare && !name.empty() && name.size() <= Table::longest_name && Table::utf8(name);
     if (!seat && who != Scores::knob && !made_up) return board_.log("A score was left off the leaderboard: it was for nobody the knob knows");
     scores_.score(who, seat ? table_.name(who) : who == Scores::knob ? table_.knob_name() : std::string(name), points);
+  }
+  void score_pair(int one, int other, int points) override {
+    const int seats = table_.seats();
+    if (one < 0 || other < 0 || one >= seats || other >= seats || one == other) return board_.log("A pair's score was left off the leaderboard: they are not two seats");
+    scores_.score_pair(one, table_.name(one), other, table_.name(other), points);
   }
   void scored(bool final) override {
     scores_.scored(final);
@@ -219,7 +247,8 @@ class Engine : public Events, private Console {
     if (scores_.take_changed()) table_.leaderboard(scores_.json());
     if (!stale_) return;
     stale_ = false;
-    game().draw(canvas_);
+    if (passing_ == Table::nobody) game().draw(canvas_);
+    else draw_passing(canvas_, table_.name(passing_));
     board_.show(*frame_);
   }
 
@@ -227,6 +256,7 @@ class Engine : public Events, private Console {
     if (loaded_) {
       board_.log(playing_.title + " has ended");
       loaded_.reset();
+      passing_ = Table::nobody;
       scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
       arm();
@@ -328,6 +358,10 @@ class Engine : public Events, private Console {
         board_.log("games/" + file + " is not a game pack, and is left out");
         continue;
       }
+      if (pack.find("hidden") && !show_hidden_) {
+        board_.log("games/" + file + " is hidden, and is left out");
+        continue;
+      }
 
       game.description = words(name, pack, "description", 160);
       std::replace(game.description.begin(), game.description.end(), '\n', ' ');
@@ -353,6 +387,7 @@ class Engine : public Events, private Console {
 
   Board &board_;
   Game &navigator_;
+  const bool show_hidden_;
   Table table_;
   Scores scores_;
   std::vector<Choice> games_;
@@ -362,6 +397,7 @@ class Engine : public Events, private Console {
   Pack pack_;                     // Its pack.
   Choice next_;                   // The game asked for with play(), until it is started.
   bool leaving_ = false;          // The running game asked to quit, or failed.
+  int passing_ = Table::nobody;   // The seat the knob is being passed to, at the game's asking.
   std::string fault_;
 
   std::unique_ptr<Frame> frame_ = std::make_unique<Frame>();

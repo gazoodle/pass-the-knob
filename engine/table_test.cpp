@@ -319,6 +319,50 @@ void the_first_at_the_table_names_whoever_holds_the_knob() {
   assert(room.table.knob_name() == "The Knob");
 }
 
+void the_first_at_the_table_seats_people_with_no_phone() {
+  Room room;
+  const int rowan = room.player("Rowan"), hazel = room.player("Hazel");
+
+  // Only the first at the table may. The game hears of the seat as of any other.
+  room.board.say(hazel, "seat Pip");
+  assert(room.table.seats() == 2);
+  room.game.heard.clear();
+  room.board.say(rowan, "seat   Pip ");
+  assert(room.table.seats() == 3 && room.table.name(2) == "Pip" && room.game.heard == "seated2 ");
+  assert(room.last(hazel).find(R"("table":["Rowan","Hazel","Pip"])") != std::string::npos);
+  assert(room.table.present(0) && !room.table.present(2) && !room.table.present(9));
+
+  // A name already at the table, one the table won't have and one the game won't are refused.
+  room.game.refuses = "Nope";
+  for (const char *name : {"pip", "", "Nope"}) {
+    room.board.say(rowan, std::string("seat ") + name);
+    assert(room.table.seats() == 3 && room.last(rowan) == R"({"refused":true})");
+  }
+
+  // A phone that joins with the name takes the seat, as it takes any.
+  const int pip = room.player("Pip");
+  assert(room.table.seats() == 3 && room.table.present(2));
+  assert(room.sent(pip, R"({"game":{"hello":2}})"));
+}
+
+void a_seat_may_have_an_age() {
+  Room room;
+  const int rowan = room.player("Rowan"), hazel = room.player("Hazel");
+  assert(room.table.age(1) == 0 && room.last(hazel).find("ages") == std::string::npos);
+
+  // Someone says their own, and the first at the table may say anyone's. Everyone is told.
+  room.board.say(hazel, "age 1 9");
+  assert(room.table.age(1) == 9 && room.last(rowan).find(R"("table":["Rowan","Hazel"],"ages":[0,9])") != std::string::npos);
+  room.board.say(hazel, "age 0 40");
+  room.board.say(hazel, "age 1 121");
+  room.board.say(hazel, "age 1 -3");
+  room.board.say(hazel, "age 5 9");
+  room.board.say(hazel, "age 1");
+  assert(room.table.age(0) == 0 && room.table.age(1) == 9);
+  room.board.say(rowan, "age 1 0");
+  assert(room.table.age(1) == 0 && room.last(hazel).find("ages") == std::string::npos);
+}
+
 void every_phone_is_told_the_scores() {
   Room room;
   const int rowan = room.player("Rowan");
@@ -337,6 +381,8 @@ void every_phone_is_told_the_scores() {
 
 int main() {
   the_first_at_the_table_names_whoever_holds_the_knob();
+  the_first_at_the_table_seats_people_with_no_phone();
+  a_seat_may_have_an_age();
   every_phone_is_told_the_scores();
   a_phone_with_no_seat_is_told_who_is_at_the_table();
   joining_takes_a_seat_and_tells_everyone();
