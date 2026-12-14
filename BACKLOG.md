@@ -8,9 +8,6 @@ Unfinished parts of the move from the prototype, recorded on 2026-12-12.
 
 Round the Houses and the table, recorded on 2026-12-14.
 
-- **A seat can't be taken away.** Someone the first at the table seated by mistake, or who has
-  gone home, stays until the table empties. In Round the Houses the first at the table sits
-  them out on the game's page, and anyone may sit themselves out.
 - **Round the Houses' numbers** (`games/describe/game.h`)
   await a real table: 60 seconds, one skip, the easier words under 12.
 - **Who plays Round the Houses is settled before a game and not during it.** Someone who sits
@@ -23,7 +20,7 @@ Round the Houses and the table, recorded on 2026-12-14.
   To judge at a real table: whether a round is too long a wait at seven or more, where each
   person guesses for one minute in six, and whether the dial should say who is quizmaster.
 - **A game is not told who holds the knob except by asking for it to be passed.** The horse
-  race's rider is still the one name the first at the table gives (`knob <name>`), not a seat.
+  race's rider is still the one name the marshal gives (`knob <name>`), not a seat.
 - **The other games' packs carry the `table.js` they were built with.** It is the same but for
   marking a pair's row as a phone's own, which only Round the Houses has. Rebuild them when next
   pushed.
@@ -155,6 +152,59 @@ The big screen, recorded on 2026-12-13.
   the server, one held by each phone or big screen and one more for a moment by each page
   load. Twelve players and a big screen leave none spare. Nobody has yet tried more than three
   phones on the knob: see what ten do before changing it.
+- **The second chip serving phones** (owner, 2026-12-14, not built). The link between the chips
+  is up at 4 megabaud (`os/main/link.h`, and `docs/design-notes.md` for what was measured), and
+  carries only the second chip's log and its firmware. The idea is that it takes connections
+  off the S3: big screens, pictures and pages, at an address of its own that the S3's pages
+  point at.
+  - On the knob's own Wi-Fi the second chip can join it at a fixed address, 192.168.4.2.
+  - On a home network the S3 has no access point, so the second chip would join the home
+    network itself: the S3 gives it the name and password over the link, and it reports back
+    whatever address it was given. The owner has not decided whether it may hold that password.
+  - It has no card and about 200 KB of memory, so what it serves comes over the link from the
+    S3, or is kept in its 4 MB of flash.
+  - Before the link carries much: the S3's UART interrupt is not one that runs while its flash
+    is written (`CONFIG_UART_ISR_IN_IRAM`, as `os/esp32/sdkconfig.defaults` has), and the S3
+    has not been sent much while it writes its flash or card. A released knob replaces the
+    second chip's firmware only in a development build; it wants the settings key.
+  - `/link` on the S3 and `/baud`, `/counts`, `/sink` and `/source` on the second chip are the
+    speed test. Take them out once the speed is settled.
+- **Selfies** (owner, 2026-12-14, discussed and not built). Each person may upload one on the
+  landing page, and the marshal for someone with no phone. They are for the pages, not the
+  dial: the leaderboard, the players' screens, handing the knob over, nudges. Decided: kept on
+  the card in a `tmp/` folder, which is this evening's and is where the table, scores and a
+  game in progress would go for "carry on" after a power cut; it is cleared when the table
+  empties, when carrying on is declined and by a factory reset. Decided: the marshal can take
+  one away. Decided: on the dial later, and it goes on the Christmas 2026 knobs. Proposed and
+  not yet agreed: the phone crops to a square JPEG of about 256 pixels, which the knob stores
+  and never decodes, and `web/table.js` gets one function that draws a person, so every game
+  has faces on its leaderboard at once. The reasoning for those, and the rest of what was
+  proposed:
+  - 256 pixels is a JPEG of 10 to 15 KB, which is plenty for a face beside a name on a phone
+    or a television, and twelve of them are a quick upload each over the knob's Wi-Fi. The
+    owner may want it larger, which is why it goes on the card and not in memory.
+  - The knob never decodes it because only browsers show it. The engine then needs no JPEG
+    decoder, and the firmware only keeps bytes and serves them.
+  - The welcome picture's upload (`os/main/settings.html`) is the wrong model: it crops to
+    what the knob's screen shows, in the knob's pixel format.
+  - The button goes under "Hello, name" on the landing page, and offers the front camera or
+    the photo library. The marshal's form for someone with no phone gets the same button.
+  - The function in `web/table.js` draws a face and a name, or initials on a colour for
+    someone with no selfie. The leaderboard, the marshal's line and nudges use it. Each
+    game's own page then swaps its name chips for it, and Yule's React page is the biggest
+    of those jobs.
+  - The phone keeps its own copy and sends it again when it next joins, so nobody retakes
+    theirs each evening.
+  - To be measured before choosing, in `tools/sim` and on the knob: how the faces reach the
+    other phones. Fetching them as ordinary images is simplest, but twelve phones each
+    fetching twelve faces leans on the web server's sockets (above). Sending each once over
+    the WebSocket a phone already holds avoids that.
+  - For the dial, later: the phone would send a second small copy in the knob's pixel format
+    at the same time. The obvious place is the screen that asks for the knob to be passed.
+  - "Carry on" after a power cut is not built (below), so clearing `tmp/` when it is declined
+    waits for that. The other two clears don't.
+- **The web server's socket limit is a setting** (found 2026-12-14): the item above reads as
+  if 16 were the most there can be. `CONFIG_LWIP_MAX_SOCKETS` goes to 253 in this ESP-IDF.
 - **Sound through a Bluetooth speaker** (owner, 2026-12-13): the second chip is the only one
   with classic Bluetooth. A big screen can already make a game's sounds from its page, so
   this is for a table with no big screen.
@@ -225,9 +275,11 @@ The About page, recorded on 2026-12-13.
   told the state at that point. The engine would have to keep the table (seats and tokens) on
   the card as well as the game's own save; whether it keeps any of that today has not been
   checked.
-- **Sonnet players with personas, `tools/playtest`** (owner, 2026-12-14; `HANDOVER.md` has the
-  design). Proposed limits to start with: 400 model calls and 45 minutes a run, until one real
-  run has been measured.
+- **The first runs of `tools/playtest` with Claude** (owner, 2026-12-14; built that day and run
+  only with `--dry`). They need credentials: `ant auth login`, or `ANTHROPIC_API_KEY` in the
+  shell. Start with tic-tac-toe, then Yule with four newcomers, at the default caps of 400
+  model calls and 45 minutes, and measure the calls, tokens and time of one before setting
+  the caps for good.
 - **Leaving any game part way** (owner, 2026-12-14). A long hold, a prompt, a twist and a tap,
   owned by the engine so no game can be without it. Today a game leaves on a hold only where
   it has no other use for one, and the owner has had to turn the knob off and on to get out.
@@ -254,20 +306,69 @@ The About page, recorded on 2026-12-13.
   - `main.cpp` is 508 lines and `tools/screens.cpp` 531. Both are past 400, so the next
     addition to either should split it first: the drawing out of `main.cpp`, and a file for
     each game's screens.
-  - `tools/test` takes 15.8 seconds, over its 15. Each game adds about a second, nearly all
+  - `tools/test` takes 19.9 seconds (2026-12-14, with the go-ahead's two test files), over its 15. Each game adds about a second, nearly all
     of it compiling, so it wants the games' tests built in parallel.
-- **Someone who keeps the session in order** (owner, 2026-12-14; to be designed with the owner
-  before anything is built). Usually whoever got the evening going, and someone the table
-  trusts. They are not a quizmaster and not whoever holds the knob. Today the nearest thing is
-  "the first at the table", seat 0 (`engine/table.h`, `knob::host`), which goes to whichever
-  phone says hello first. On 2026-12-14 the wrong person got it, named whoever holds the knob
-  "The Knob", and got it again after a restart by refreshing their page sooner.
-  - Decided: it is a maintenance role. They get extra controls on their phone to mend what
-    goes wrong in a game, such as someone dropping off, and perhaps a way to show the joining
-    codes again. They get nothing that helps them win: no sight of answers, no say over scores.
-  - Not decided: what they are called. How the role is taken: the owner's first thought is
-    that the knob holds the first to ask until someone confirms it on the knob, at a restart
-    as well. Whether it can be handed on or taken away. Which controls they have. What becomes
-    of what the first at the table does now (naming whoever holds the knob, seating people with
-    no phone, picking the game, pairing in Round the Houses).
-  - It would be the place for taking a seat away ("A seat can't be taken away", above).
+- **What the marshal left open** (2026-12-14, built that day: `CLAUDE.md`, `engine/table.h`).
+  - Nobody has tried it on a knob. It was played in `tools/sim` with three phone pages, on the
+    console's page and in Round the Houses and Starts With…, and its screens and pages were
+    looked at.
+  - A seat is taken away only between games. A game holds seats by their numbers, and taking
+    one away moves the rest down, so a game from the card refuses (`Game::unseated()`). Mending
+    a game that someone has dropped out of is still each game's own business.
+  - Nothing in the engine can stop a game showing the marshal an answer: the engine doesn't
+    know what a game's messages mean. What holds today is that the marshal's own commands are
+    all in the table and reach neither the scores nor what a game tells a seat, and that
+    `games/sdk/knob.h` tells a game's author not to. `tools/monkey`'s secrecy checks could be
+    made to watch the marshal's phone.
+  - Handing the role to someone with no phone, or whose page is closed, does nothing, and the
+    marshal's page only says they need their page open.
+  - Asking to be the marshal takes the knob's screen until it is answered, in a game as well.
+    A seat that was refused waits 20 seconds before it may ask again (`ask_rest_ms`). If that
+    is used to spoil a game, refuse asking while a marshal's page is open.
+  - Colossal Cave's pack was not rebuilt, so its page has no marshal's controls.
+  - `engine/table.h` is 564 lines and `engine/engine.h` 541, past the 400 where a file gets a
+    warning and near the 600 where it must be split. The marshal's commands and the go-ahead
+    are the parts to split off. `games/startswith/main.cpp` (545), `games/describe/main.cpp`
+    (491) and `games/yule/main.cpp` (436) are past 400 too.
+  - The words on the knob's question and in the marshal's part of the pages are drafts the
+    owner has not read.
+- **What the go-ahead left open** (2026-12-14, built that day: `CLAUDE.md`, engine 0.8.0).
+  - It is not on the knob. Firmware 0.18.0 and the packs were built and not pushed, because
+    another session's firmware, "0.17.0-link", was on the knob and being tried. The packs
+    can't go without the firmware: their modules import `go_ahead`, which engine 0.7.0 lacks.
+    Push with `tools/push firmware`, then each pack.
+  - Nobody has played it. It was played in `tools/sim` with three phone pages in the horse
+    race, Ravenous Raptors, Round the Houses and Starts With…, its pages and screens were
+    looked at, and `tools/monkey` plays it. Yule's step back has no test and its page was
+    not photographed.
+  - Decisions the builder made that are the owner's: Yule is left to its quizmaster, with
+    only the marshal's step back; what counts as moving on is the start, the next race,
+    round or turn, and playing again; marking in Starts With…, the describer's taps and the
+    choices in Starts With…'s menu stay on the knob; tic-tac-toe and Colossal Cave ask for no
+    go-ahead.
+  - With no marshal the knob gives the go-ahead and there is no step back, as only the
+    marshal's phone has it.
+  - A go-ahead waits for everyone only at a game's start, and at each race or round of the
+    horse race and Ravenous Raptors. Between turns of Round the Houses and rounds of Starts
+    With… the marshal just gives it.
+  - The words are drafts the owner has not read: "I'm ready", "Not ready after all", "Back a
+    step", "Not ready yet", "Ask the marshal" on the dial, and each go-ahead's name.
+  - Ravenous Raptors has no test of its module, so its go-ahead and step back are checked
+    only by the monkey and by hand in `tools/sim`.
+- **Made-up players** (owner, 2026-12-14, not built; the decision is in `CLAUDE.md`). Not
+  before Christmas 2026.
+  - The engine's part: a seat marked as made up (`engine/table.h`), which wins no medal as a
+    game's made-up entrants already don't (`engine/scores.h`), is skipped by `knob::pass()`,
+    and is never the first at the table or the marshal. A game says in its pack that it can
+    play them, beside `players`. Where the knob objects that the table is too small for such
+    a game, it offers to make up the number.
+  - The games' part, each its own. The horse race's spare horses and tic-tac-toe's opponent
+    are there already and would move onto the engine's seats. Ravenous Raptors is the easy
+    next one. Starts With… needs answers written for its 216 questions and 20 letters. In
+    Yule a made-up player could vote and could not tell a story. Round the Houses can't have
+    one.
+  - The knob should say which games can be played alone, in "What next" or on each game's
+    page. The owner approves the words.
+  - Scripted phones against a real knob, for the owner to feel a full table's game there.
+    Not checked for `tools/monkey`'s players: whether they can be pointed at a knob's `/ws`.
+    `tools/playtest`'s can't: the driver sets the engine's clock through `tools/sim.mjs`.
