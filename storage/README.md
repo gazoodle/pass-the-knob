@@ -14,6 +14,8 @@ the engine are, and they run with a blank card.
     state/<game>/<name> what a game keeps from one time it is played to the next, such as
                         Colossal Cave's `journal`
     state/console/accepted  there once the knob's first instructions have been accepted
+    tmp/faces/<name>.jpg  this evening's selfies, each a small JPEG named by a hash of what is
+                        in it (`engine/faces.h`), served to the pages at `/face/<name>.jpg`
 
 The welcome is set on the settings page, which makes the picture from a photo on the phone. A
 factory reset keeps it, as it keeps the games. A file that is arriving is written beside its
@@ -21,8 +23,9 @@ place first, with `.arriving` added to its name, and then takes its place.
 
 A game writes what it keeps with `knob::save()` (`games/sdk/knob.h`). The new file is written
 whole beside the old one, with `.new` added to its name, and then takes its place, so a knob
-that goes off part-way still has one of the two. A factory reset deletes `state/`, and nothing
-else on the card: it is what the knob has learnt, not what it was given.
+that goes off part-way still has one of the two. A factory reset deletes `state/` and `tmp/`, and nothing
+else on the card: they are what the knob has learnt, not what it was given. `tmp/` is this
+evening's table. The engine empties `tmp/faces/` when the table empties and when the knob starts.
 
 ## A pack
 

@@ -82,6 +82,16 @@ void each_controller_is_its_own() {
   assert(knob.heard == "tap180,180 tap180,180 tap180,180 ");
 }
 
+void what_a_game_took_is_remembered() {
+  PadsAsKnob pads;
+  Knob knob;
+  pads.remember(0, with(Pad::a, Pad::right, 100));  // A game took these.
+  pads.changed(0, with(Pad::a, Pad::right, 100), knob);  // Still held: nothing new.
+  pads.changed(0, with(0), knob);
+  pads.changed(0, with(Pad::a), knob);
+  assert(knob.heard == "tap180,180 ");
+}
+
 }  // namespace
 
 int main() {
@@ -89,4 +99,5 @@ int main() {
   the_d_pad_twists_once_a_press();
   the_stick_twists_once_a_push();
   each_controller_is_its_own();
+  what_a_game_took_is_remembered();
 }

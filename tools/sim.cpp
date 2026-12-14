@@ -9,7 +9,7 @@
 // on the standard input, and what the engine does to the board goes out as lines:
 //   in   time <ms> | turn <detents> | tap <x> <y> | hold <x> <y> | swipe <x> <y> <x> <y> | open
 //        | say <phone> <text> | close <phone> | put <path on the card> <the file on this computer>
-//        | wifi <phones on it> | cut | cut saving | sync
+//        | wifi <phones on it> | pad <n> [<buttons> <hat> <lx> <ly> <rx> <ry> <lt> <rt>] | cut | cut saving | sync
 //   out  seed <n> | steps <JSON> | opened <phone> | send <phone> <text> | drop <phone> | frame | serve <pack>
 //        | click | wake <ms or never> | log <sentence> | wrote <path on the card> | off | synced
 //
@@ -182,6 +182,17 @@ int main(int count, char **arguments) {
       const int across = up.x - down.x, along = up.y - down.y;
       const bool sideways = std::abs(across) > std::abs(along);
       board.touch(sideways ? (across > 0 ? Gesture::east : Gesture::west) : (along > 0 ? Gesture::south : Gesture::north), down, up);
+    } else if (word == "pad") {
+      // A controller: its number, then its buttons, d-pad, sticks and triggers as board.h's Pad
+      // has them. Its number alone is a controller that has gone.
+      int controller = 0, buttons = 0, hat = 0, lx = 0, ly = 0, rx = 0, ry = 0, lt = 0, rt = 0;
+      words >> controller;
+      Pad pad;
+      if (words >> buttons >> hat >> lx >> ly >> rx >> ry >> lt >> rt) {
+        pad = {true, static_cast<uint16_t>(buttons), static_cast<Pad::Hat>(hat), static_cast<int8_t>(lx), static_cast<int8_t>(ly),
+               static_cast<int8_t>(rx), static_cast<int8_t>(ry), static_cast<uint8_t>(lt), static_cast<uint8_t>(rt)};
+      }
+      board.pad(controller, pad);
     } else if (word == "open") {
       // Said before the engine hears of it, so the server knows the number when messages come.
       // The fake board numbers its phones from 1 in the order they connect.

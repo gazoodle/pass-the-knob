@@ -3,6 +3,7 @@
 #include "phones.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <map>
@@ -10,6 +11,7 @@
 #include <mutex>
 #include <string>
 #include <unistd.h>
+#include "../../engine/faces.h"
 #include "../../engine/pack.h"
 #include "board.h"
 #include "diag.h"
@@ -26,7 +28,7 @@ namespace {
 const char *const tag = "phones";
 
 // The longest message a phone may send. Longer, and its connection is closed.
-constexpr size_t longest_message = 4096;
+constexpr size_t longest_message = engine::longest_said;
 httpd_handle_t server = nullptr;
 
 // The pack the pages come from (storage/README.md), which the engine chooses with serve().
@@ -220,6 +222,25 @@ esp_err_t file_handler(httpd_req_t *req) {
   return httpd_resp_send(req, page.data(), page.size());
 }
 
+// A seat's picture, which the engine put on the card (engine/faces.h). Its name is a hash of
+// what is in it, so a phone is told to keep it for good and asks for each picture once.
+esp_err_t face_handler(httpd_req_t *req) {
+  std::string name(req->uri + std::strlen("/face/"));
+  name.resize(std::min(name.find('?'), name.size()));
+  // Nothing is looked for on the card but a name the engine gives its pictures.
+  const bool named = name.size() == 12 && name.compare(8, 4, ".jpg") == 0 &&
+                     std::all_of(name.begin(), name.begin() + 8, [](unsigned char letter) { return std::isxdigit(letter) != 0; });
+  const File file(named ? fopen((std::string(board::card_root) + "/" + engine::faces::path(name)).c_str(), "rb") : nullptr, fclose);
+
+  httpd_resp_set_hdr(req, "Connection", "close");  // As for a page: there are only so many.
+  if (!file) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "No such picture");
+  std::string bytes(engine::faces::longest, '\0');
+  bytes.resize(fread(bytes.data(), 1, bytes.size(), file.get()));
+  httpd_resp_set_type(req, "image/jpeg");
+  httpd_resp_set_hdr(req, "Cache-Control", "max-age=31536000, immutable");
+  return httpd_resp_send(req, bytes.data(), bytes.size());
+}
+
 esp_err_t log_handler(httpd_req_t *req) {
   const std::string report = diag::report();
   httpd_resp_set_hdr(req, "Connection", "close");
@@ -229,11 +250,15 @@ esp_err_t log_handler(httpd_req_t *req) {
 
 void start_server() {
   httpd_config_t config = HTTPD_DEFAULT_CONFIG();
-  config.max_open_sockets = CONFIG_LWIP_MAX_SOCKETS - 3;  // The server keeps three for itself.
+  // The server keeps three for itself, and the rest of the firmware needs some: finding the
+  // knob by name, the link to the second chip, fetching an update. With only the server's
+  // three held back, the last connections it took found none left (measured 2026-12-14).
+  config.max_open_sockets = CONFIG_LWIP_MAX_SOCKETS - 8;
+  config.backlog_conn = 16;  // As many may wait to be taken as the network keeps waiting (sdkconfig.defaults).
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
-  config.max_uri_handlers = 18;  // Eighteen are registered: three here, nine by settings, three by files and three by the link.
+  config.max_uri_handlers = 19;  // Nineteen are registered: four here, nine by settings, three by files and three by the link.
   // A phone that went out of range or flat never closes its connection, and would count as
   // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
   // keepalive closes it within a minute.
@@ -260,6 +285,12 @@ void start_server() {
   settings::serve(server);  // Before the pages, whose pattern would take its addresses.
   files::serve(server);     // Likewise.
   link_to_esp32::start(server);  // Likewise.
+
+  httpd_uri_t face{};
+  face.uri = "/face/*";
+  face.method = HTTP_GET;
+  face.handler = face_handler;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &face));
 
   httpd_uri_t files{};
   files.uri = "/*";

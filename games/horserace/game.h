@@ -5,6 +5,9 @@
 // knob, who needs no phone. A horse moves a stride at a time, and a stride counts only if it is
 // on the other side from the one before: a phone has a left and a right button, and the knob
 // is rocked one way and then the other. A cup is a few short races, with points for places.
+// From the second race there are hurdles, and a horse that reaches one stops there until its
+// rider jumps: both buttons together on a phone, both triggers on a controller, or a tap on
+// the knob.
 // Portable C++ with nothing of the knob in it, so game_test.cpp tests it on a computer.
 // main.cpp is the module that puts it on the dial and tells the phones.
 #pragma once
@@ -39,6 +42,12 @@ inline constexpr int smallest_field = 3;
 inline constexpr int64_t spare_fastest_ms = 20000, spare_slowest_ms = 30000;
 inline constexpr const char *spare_names[] = {"Dobbin", "Biscuit"};
 
+// Hurdles in each race but the first, evenly along the track. The knob's spare horses jump
+// this long after reaching one.
+inline constexpr int hurdles = 3;
+inline constexpr int64_t spare_jump_ms = 1500;
+constexpr int hurdle(int n) { return track * (n + 1) / (hurdles + 1); }  // Where the nth is.
+
 inline constexpr int races = 3;
 inline constexpr int64_t countdown_ms = 3000;
 // No finger is faster than a stride every 70 ms. Phones send their strides a few at a time, so
@@ -63,6 +72,8 @@ struct Rider {
   Side last = Side::none;
   int64_t due = 0;   // When its next stride may count.
   int64_t pace = 0;  // For one of the knob's spare horses: how long it takes over this race.
+  int cleared = 0;   // Hurdles jumped in this race.
+  int64_t stopped = 0;  // When it reached the hurdle it waits at.
 };
 
 class Game {
@@ -76,6 +87,13 @@ class Game {
   int race() const { return race_; }  // 1 for the first. 0 before it.
   int64_t go_at() const { return go_at_; }
   const std::vector<Rider> &riders() const { return riders_; }
+  // How many hurdles this race has.
+  int hurdles_now() const { return race_ > 1 ? hurdles : 0; }
+  // Whether a horse is stopped at a hurdle, for its rider to jump.
+  bool waiting(int rider) const {
+    const Rider &horse = riders_[rider];
+    return phase_ == Phase::racing && horse.place == 0 && horse.cleared < hurdles_now() && horse.distance == hurdle(horse.cleared);
+  }
   int count() const { return static_cast<int>(riders_.size()); }
 
   // A new seat's horse. It may arrive in the middle of a race, and runs from the start. It
@@ -109,7 +127,7 @@ class Game {
     fill();
 
     // Every horse goes back to the start.
-    for (Rider &rider : riders_) rider.distance = rider.place = 0, rider.last = Side::none, rider.due = 0;
+    for (Rider &rider : riders_) rider.distance = rider.place = rider.cleared = 0, rider.last = Side::none, rider.due = 0;
     placed_ = swing_ = 0;
 
     if (phase_ == Phase::finished) {
@@ -129,13 +147,15 @@ class Game {
   }
 
   // What time alone changes: the start of a race, how far the knob's spare horses have got,
-  // and the race's end for the stragglers. `chance` makes the spare horses surge and flag:
+  // their jumps, and the race's end for the stragglers. `chance` makes the spare horses surge and flag:
   // each covers between half and one and a half times its even pace since the last tick.
   void tick(int64_t now, uint32_t chance) {
     if (phase_ == Phase::countdown && now >= go_at_) phase_ = Phase::racing, ticked_ = go_at_;
 
-    for (int spare = 1 + seats_; spare < count() && phase_ == Phase::racing; ++spare, chance /= 101)
-      advance(riders_[spare], static_cast<int>((now - ticked_) * track / riders_[spare].pace * (50 + chance % 101) / 100), now);
+    for (int spare = 1 + seats_; spare < count() && phase_ == Phase::racing; ++spare, chance /= 101) {
+      if (!waiting(spare)) advance(riders_[spare], static_cast<int>((now - ticked_) * track / riders_[spare].pace * (50 + chance % 101) / 100), now);
+      else if (now - riders_[spare].stopped >= spare_jump_ms) jump(spare);
+    }
     ticked_ = now;
 
     if (phase_ == Phase::racing && now >= deadline_) finish();
@@ -143,6 +163,7 @@ class Game {
 
   // One stride by a horse. False, with nothing changed, unless a race is on, the stride is on
   // the other side from the horse's last, and it is no sooner than a finger could make it.
+  // A horse at a hurdle takes the stride where it stands, and the answer is false.
   bool stride(int rider, Side side, int64_t now) {
     if (phase_ != Phase::racing || rider < 0 || rider >= count() || side == Side::none) return false;
     Rider &horse = riders_[rider];
@@ -150,6 +171,7 @@ class Game {
 
     horse.last = side;
     horse.due = std::max(horse.due, now - burst_ms) + stride_ms;
+    if (waiting(rider)) return false;
 
     int lead = 0;
     for (const Rider &other : riders_) lead = std::max(lead, other.distance);
@@ -167,6 +189,14 @@ class Game {
     swing_ = std::clamp(swing_ + detents, -swing_clicks, swing_clicks);
     if (std::abs(swing_) < swing_clicks) return false;
     return stride(knob_rider, swing_ > 0 ? Side::right : Side::left, now);
+  }
+
+  // The rider jumps the hurdle their horse waits at. False if it isn't waiting at one, which a
+  // rider pressing both buttons as they ride often isn't.
+  bool jump(int rider) {
+    if (rider < 0 || rider >= count() || !waiting(rider)) return false;
+    ++riders_[rider].cleared;
+    return true;
   }
 
   // Where a horse is in the race as it stands: 1 for the leader.
@@ -203,6 +233,11 @@ class Game {
   void advance(Rider &horse, int length, int64_t now) {
     if (horse.place != 0) return;
     horse.distance += length;
+    if (horse.cleared < hurdles_now() && horse.distance >= hurdle(horse.cleared)) {
+      horse.distance = hurdle(horse.cleared);
+      horse.stopped = now;
+      return;
+    }
     if (horse.distance < track) return;
 
     horse.distance = track;

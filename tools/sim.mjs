@@ -25,7 +25,7 @@
 //                   code. A driver says `wifi <n>` when n phones have joined it.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, watch } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, watch } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -215,6 +215,14 @@ const server = createServer((request, response) => {
     const skin = filesIn(card['console.pack'])[`web${path === '/help' ? '/help/index.html' : path}`];
     if (skin && !request.url.includes('plain')) return send(types[path.split('.').pop()] || 'text/html', skin);
     if (path === '/help') return send('text/html', readFileSync(new URL('../os/main/help.html', import.meta.url)));
+  }
+
+  // A seat's picture, from where the engine wrote it on the card, as Knob OS serves it
+  // (os/main/phones.cpp).
+  if (/^\/face\/[0-9a-f]{8}\.jpg$/.test(path)) {
+    const file = join(folder, 'tmp/faces', path.slice(6));
+    if (!existsSync(file)) return response.writeHead(404).end('No such picture');
+    return send('image/jpeg', readFileSync(file), { 'Cache-Control': 'max-age=31536000, immutable' });
   }
 
   // A page from the pack, compressed if the pack keeps it so.

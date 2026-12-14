@@ -159,7 +159,7 @@ void horserace(const std::string &folder, const std::string &built) {
   // Every phone gallops, and the knob is rocked if asked, until the race is over.
   const auto run = [&](bool ridden) {
     for (int batch = 0; batch < 300 && board.logged.back().find(" is off") != std::string::npos; ++batch) {
-      for (int phone = 1; phone <= 12; ++phone) board.say(phone, "game go lr");
+      for (int phone = 1; phone <= 12; ++phone) board.say(phone, "game go lrj");
       if (ridden) board.turn(2), board.turn(-2);
       board.advance(200);
     }
@@ -186,6 +186,8 @@ void horserace(const std::string &folder, const std::string &built) {
   go(board, 12), board.advance(3000);
   for (int phone = 1; phone <= 12; ++phone) board.say(phone, "game go lr");
   board.advance(200), shot("08-last");
+  for (int swing = 0; swing < 14; ++swing) board.turn(-2), board.turn(2), board.advance(200);  // To the first hurdle.
+  board.advance(200), shot("08-jump");
   run(false), shot("09-result-last");
   go(board, 12), board.advance(3000);
   run(true), shot("10-cup");

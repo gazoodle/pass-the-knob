@@ -269,7 +269,7 @@
     </main>
 
     <script type="module">
-      import { connect, giver, leaderboard } from './table.js';
+      import { connect, giver, leaderboard, person } from './table.js';
 
       const $ = id => document.getElementById(id);
       const make = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
@@ -321,7 +321,9 @@
           ...now.pairs.map(pair => {
             const mine = me >= 0 && (pair.one === me || pair.other === me);
             const row = make('div', '', mine ? 'pair mine' : 'pair');
-            row.append(make('span', `${names[pair.one]} & ${names[pair.other]}`));
+            const both = make('span');
+            both.append(person(pair.one), ' & ', person(pair.other));
+            row.append(both);
             if (now.phase === 'pairing' && (mine || (me >= 0 && me === now.marshal))) {
               const split = make('button', 'Split', 'plain small');
               split.onclick = () => table.say(`split ${mine ? me : pair.one}`);

@@ -65,7 +65,7 @@
     <button id="sound" class="plain" hidden>Tap for the clock&rsquo;s tick</button>
 
     <script type="module">
-      import { connect, giver, leaderboard } from './table.js';
+      import { connect, giver, leaderboard, person } from './table.js';
 
       const $ = id => document.getElementById(id);
       const make = (tag, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
@@ -242,7 +242,13 @@
           $('snap').hidden = !now.may_snap;
           $('snap').textContent = now.snapped ? `You owned up with “${now.mine[now.question]}”. Press to take it back` : `Snap! I had “${now.mine?.[now.question]}”`;
           $('snap').className = now.snapped ? 'plain' : '';
-          $('shown').replaceChildren(...now.shown.map(one => row(`${names[one.who]}${one.answer ? `: ${one.answer}` : ''}`, marks[one.mark], `${one.mark} ${one.who === me ? 'mine' : ''}`)));
+          $('shown').replaceChildren(
+            ...now.shown.map(one => {
+              const line = row('', marks[one.mark], `${one.mark} ${one.who === me ? 'mine' : ''}`);
+              line.firstElementChild.append(person(one.who), one.answer ? `: ${one.answer}` : '');
+              return line;
+            }),
+          );
         }
 
         // A player's own sheet, marked as far as the marking has got, with their points.

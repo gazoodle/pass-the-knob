@@ -61,12 +61,13 @@ struct Knob {
     board.say(hazel, "ready 1");
     board.say(rowan, "go");
   }
-  // Goes, waits out the countdown, and has a phone gallop until the race is over.
+  // Goes, waits out the countdown, and has a phone gallop until the race is over, jumping
+  // whatever hurdle it reaches.
   void race(int phone) {
     go();
     board.advance(3000);
     for (int batch = 0; batch < 200 && board.logged.back().find(" is off") != std::string::npos; ++batch) {
-      board.say(phone, "game go lr");
+      board.say(phone, "game go lrj");
       board.advance(200);
     }
   }
@@ -110,7 +111,7 @@ void a_race_is_counted_down_run_and_won() {
   knob.board.advance(1000);
   assert(knob.board.clicks.size() == clicks && knob.told(knob.rowan, "\"go_in\":2"));
   knob.board.advance(2000);
-  assert(knob.said("Race 1 is off") && knob.told(knob.hazel, "\"points\":0},{\"name\":\"Rowan\",\"at\":0"));
+  assert(knob.said("Race 1 is off") && knob.told(knob.hazel, "\"points\":0,\"waiting\":false},{\"name\":\"Rowan\",\"at\":0"));
 
   // The knob is rocked: each swing is felt, and spinning on is not.
   const size_t off = knob.board.clicks.size();
@@ -147,7 +148,7 @@ void a_cup_is_three_races_and_then_another() {
   knob.board.advance(5000);
   assert(knob.board.logged.size() == logged);
   knob.go();
-  assert(knob.said("A new cup, with 3 riders") && knob.told(knob.rowan, "\"points\":0},{\"name\":\"Rowan\",\"at\":0,\"place\":1,\"points\":0"));
+  assert(knob.said("A new cup, with 3 riders") && knob.told(knob.rowan, "\"points\":0,\"waiting\":false},{\"name\":\"Rowan\",\"at\":0,\"place\":1,\"points\":0"));
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
   assert(knob.navigator.page() == Page::game && knob.board.serving == "console.pack");
 }
@@ -213,6 +214,52 @@ void the_marshal_calls_a_race_back() {
 }
 
 // With nobody at the table the knob races two horses of its own, and the game is not objected to.
+Pad triggers(int lt, int rt) {
+  Pad pad;
+  pad.connected = true;
+  pad.lt = static_cast<uint8_t>(lt);
+  pad.rt = static_cast<uint8_t>(rt);
+  return pad;
+}
+
+void a_controller_rides_its_seats_horse() {
+  Knob knob;
+  knob.board.say(knob.rowan, "pad 1 0");  // The marshal gives Hazel controller 1.
+  knob.go();
+  knob.board.advance(3000);
+  assert(knob.told(knob.rowan, R"("name":"Hazel","at":0,)"));
+
+  // LT and RT in turn gallop. A trigger resting half down is still pressed.
+  for (int stride = 0; stride < 10; ++stride) {
+    knob.board.pad(0, stride % 2 ? triggers(0, 255) : triggers(255, 100));
+    knob.board.advance(100);
+  }
+  assert(!knob.told(knob.rowan, R"("name":"Hazel","at":0,)") && knob.told(knob.rowan, R"("name":"The Knob","at":0,)"));
+  assert(knob.told(knob.rowan, R"("name":"Rowan","at":0,)"));
+}
+
+void a_hurdle_waits_for_a_jump() {
+  Knob knob;
+  knob.race(knob.rowan);
+  knob.go();
+  knob.board.advance(3000);
+  assert(knob.told(knob.rowan, R"("hurdles":[250,500,750])"));
+
+  // The knob's horse reaches the first hurdle and stops there until the knob is tapped.
+  for (int swing = 0; swing < 100 && !knob.told(knob.rowan, R"("waiting":true)"); ++swing) {
+    knob.board.turn(swing % 2 ? -2 : 2);
+    knob.board.advance(100);
+  }
+  assert(knob.told(knob.rowan, R"("name":"The Knob","at":250,)"));
+  knob.board.turn(2), knob.board.turn(-2);
+  knob.board.advance(200);
+  assert(knob.told(knob.rowan, R"("name":"The Knob","at":250,)"));
+  knob.board.tap(180, 180);
+  knob.board.turn(2);
+  knob.board.advance(200);
+  assert(!knob.told(knob.rowan, R"("waiting":true)") && !knob.told(knob.rowan, R"("name":"The Knob","at":250,)"));
+}
+
 void one_person_plays_alone_against_the_knobs_horses() {
   FakeBoard board;
   Navigator navigator;
@@ -253,4 +300,6 @@ int main(int count, char **arguments) {
   someone_who_sits_down_late_gets_a_horse();
   the_marshal_calls_a_race_back();
   one_person_plays_alone_against_the_knobs_horses();
+  a_controller_rides_its_seats_horse();
+  a_hurdle_waits_for_a_jump();
 }

@@ -249,7 +249,7 @@ class Monkey {
       if (kind == 'q') out += std::to_string(pick(19));
       if (kind == 'b') out += std::to_string(pick(2));
       if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "colossal-cave", "nonesuch"});
-      if (kind == 's') for (uint32_t n = 1 + pick(6); n > 0; --n) out += "lr"[pick(2)];
+      if (kind == 's') for (uint32_t n = 1 + pick(6); n > 0; --n) out += "lrj"[pick(3)];
       if (kind == 'c') out += any(commands);
       if (kind == 'p') out += any(names);
       if (kind == 'a') {
@@ -285,7 +285,7 @@ class Monkey {
         {250, [&] { const int phone = pick(3) == 0 && host() ? host() : any_phone(true); if (!phone) return std::string("nobody seated");
                     const auto found = said.find(game()); if (found == said.end()) return std::string("nothing to say to this game");
                     return say(phone, "game " + fill(any(found->second), open_[phone].seat)); }},
-        {20, [&] { const int phone = any_phone(true); return phone ? say(phone, fill(any(std::vector<std::string>{"knob %p", "seat %p", "age %n 9", "age %n 40", "age %n 0", "age %n 300", "rename %n %p", "unseat %n", "codes", "marshal %n"}), 0)) : "nobody seated"; }},
+        {20, [&] { const int phone = any_phone(true); return phone ? say(phone, fill(any(std::vector<std::string>{"knob %p", "seat %p", "age %n 9", "age %n 40", "age %n 0", "age %n 300", "rename %n %p", "unseat %n", "codes", "marshal %n", "pad %n %b", "pad %n 3", "pad %n -1", "pad %n 9"}), 0)) : "nobody seated"; }},
         // The go-ahead: phones say they are ready or not, and the marshal gives it, mostly, or
         // takes a step back. Anyone else who tries is refused.
         {40, [&] { const int phone = any_phone(true); return phone ? say(phone, pick(4) ? "ready 1" : "ready 0") : "nobody seated"; }},
@@ -293,6 +293,10 @@ class Monkey {
         // Someone asks to be the marshal, and whoever holds the knob mostly agrees at once.
         {20, [&] { const int phone = any_phone(true); if (!phone) return std::string("nobody seated"); std::string did = say(phone, "marshal"); if (pick(4) != 0) board_->tap(180, 180), did += ", and a tap"; return did; }},
         {10, [&] { const int phone = any_phone(true); return phone ? say(phone, fill("nudge %n %n", 0)) : "nobody seated"; }},
+        // A controller, given to a seat or working the knob, does anything at all, or goes.
+        {40, [&] { Pad pad; pad.connected = pick(10) != 0; pad.buttons = static_cast<uint16_t>(pick(4) ? 0 : 1u << pick(16)); pad.hat = static_cast<Pad::Hat>(pick(9));
+                   pad.lx = static_cast<int8_t>(pick(256)); pad.lt = static_cast<uint8_t>(pick(2) * 255); pad.rt = static_cast<uint8_t>(pick(256));
+                   const int which = static_cast<int>(pick(5)); board_->pad(which, pad); return "controller " + std::to_string(which); }},
         {3, [&] { power_cut(false); return std::string("power cut"); }},
         {3, [&] { power_cut(true); return std::string("power cut while saving"); }},
     };

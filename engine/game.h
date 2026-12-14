@@ -155,6 +155,9 @@ class Game {
   virtual void said(int seat, std::string_view message) = 0;
   // The time asked for with Console::wake_at() has come.
   virtual void woke() = 0;
+  // A controller the marshal gave to this seat connected, went, or changed (board.h's Pad).
+  // False leaves the change to work the knob, as a controller does that is no one's.
+  virtual bool pad(int, const Pad &) { return false; }
   // Whoever is in this seat has said they have the knob, after Console::pass().
   virtual void passed(int) {}
   // The go-ahead the game asked for with Console::go_ahead() has been given.

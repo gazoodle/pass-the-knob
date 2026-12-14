@@ -3,7 +3,9 @@
 //
 // The horse race as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules
 // in game.h. Whoever holds the knob rides its horse by rocking it left and right, and the dial
-// shows only that horse: which way to go next, and its place. A tap starts each race. Every
+// shows only that horse: which way to go next, and its place, and a tap jumps a hurdle. A
+// controller the marshal gave to a seat rides that seat's horse with its triggers, LT left and
+// RT right, and both together jump. The table's go-ahead starts each race. Every
 // phone and every big screen is told the same thing, the whole field, and the page (web/)
 // picks out its own horse. The knob's rider goes by the name the table has for whoever holds
 // the knob, and the cup's points are the engine's leaderboard. A hold leaves for the knob's menu, except during a race, when a
@@ -22,6 +24,9 @@ constexpr int middle = screen_size / 2;
 // How often the phones are told where the horses are during a race. Their pages glide each
 // horse from one place to the next, so this needn't be fast.
 constexpr int64_t tick_ms = 200;
+// How far a controller's trigger, out of 255, is pressed, and how far back it must come before
+// it presses again, so a trigger resting half down doesn't stride.
+constexpr int trigger_pressed = 128, trigger_released = 64;
 
 Game game;
 // The game as it was before the race that is on, and how many were at the table then, for the
@@ -45,8 +50,11 @@ std::string state() {
     const Rider &horse = game.riders()[rider];
     root.open('{').key("name").value(horse.name);
     root.key("at").value(horse.distance / (track / 1000));  // Thousandths of the track.
-    root.key("place").value(game.position(rider)).key("points").value(horse.points).close('}');
+    root.key("place").value(game.position(rider)).key("points").value(horse.points);
+    root.key("waiting").value(game.waiting(rider)).close('}');
   }
+  root.close(']').key("hurdles").open('[');
+  for (int hurdle = 0; hurdle < game.hurdles_now(); ++hurdle) root.value(horserace::hurdle(hurdle) / (track / 1000));
   return root.close(']').close('}').text;
 }
 
@@ -80,7 +88,7 @@ void update() {
   // The dial is drawn again only when it has something new to show.
   const Rider &mine = game.riders()[knob_rider];
   static Shown shown;
-  shown(game.phase(), seconds_to_go(), mine.last, game.position(knob_rider), mine.distance, game.count(), std::hash<std::string>{}(mine.name));
+  shown(game.phase(), seconds_to_go(), mine.last, game.position(knob_rider), mine.distance, game.count(), std::hash<std::string>{}(mine.name), game.waiting(knob_rider), game.race());
 
   // The table passes on only what has changed.
   tell_everyone(state());
@@ -138,10 +146,33 @@ KNOB_EXPORT(turned) void turned(int detents) {
   redraw();
 }
 
-// A hold leaves, except during a race. The tap that moved the game on is now the table's
-// go-ahead, which the engine takes.
+// A hold leaves, except during a race, when a tap jumps a hurdle. The tap that moved the game
+// on is now the table's go-ahead, which the engine takes.
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   if (!timed()) left_on_hold(gesture);
+  else if (gesture == static_cast<int>(Gesture::tap) && game.jump(knob_rider)) click(Click::tap), redraw();
+}
+
+// A controller of a seat's: a trigger pressed is a stride on its side, and one pressed while
+// the other is held a jump as well. While a race is on or counting down the game takes all it
+// does, so that its A can't jump the knob's horse; otherwise it works the knob.
+KNOB_EXPORT(pad) int pad(int seat, int, int, int, int, int, int, int lt, int rt) {
+  struct Triggers {
+    bool left = false, right = false;
+  };
+  static Triggers held[12];  // The table seats twelve.
+  if (seat < 0 || seat >= 12) return 0;
+
+  Triggers &was = held[seat];
+  const auto down = [](bool before, int value) { return before ? value > trigger_released : value >= trigger_pressed; };
+  const Triggers is{down(was.left, lt), down(was.right, rt)};
+  const bool left = is.left && !was.left, right = is.right && !was.right;
+  was = is;
+
+  if (left) game.stride(seat + 1, Side::left, now());
+  if (right) game.stride(seat + 1, Side::right, now());
+  if ((left && is.right) || (right && is.left)) game.jump(seat + 1);
+  return timed();
 }
 
 // The go-ahead: the first race or the next, or after the last a new cup's line-up.
@@ -164,11 +195,14 @@ KNOB_EXPORT(back) int back() {
 }
 
 // What a phone's page sends: "go" and its strides in order, as "go lrlr", a few times a second
-// while its buttons are being pressed.
+// while its buttons are being pressed, with a "j" where both were pressed together.
 KNOB_EXPORT(said) void said(int seat, int size) {
   const std::string_view words = message(size);
   if (words.substr(0, 3) != "go ") return;
-  for (const char side : words.substr(3)) game.stride(seat + 1, side == 'l' ? Side::left : side == 'r' ? Side::right : Side::none, now());
+  for (const char side : words.substr(3)) {
+    if (side == 'j') game.jump(seat + 1);
+    else game.stride(seat + 1, side == 'l' ? Side::left : side == 'r' ? Side::right : Side::none, now());
+  }
 }
 
 KNOB_EXPORT(woke) void woke() { update(); }
@@ -197,6 +231,9 @@ KNOB_EXPORT(draw) void draw() {
     case Phase::racing: {
       if (mine.place != 0) {
         text(Font::giant, ordinal(mine.place), middle, 170, gold);
+      } else if (game.waiting(knob_rider)) {
+        text(Font::title, "Jump!", middle, 130, gold);
+        text(Font::body, "Tap the screen", middle, 178, white);
       } else {
         arrow(mine.last != Side::right);  // A new race starts with a twist to the right.
       }
@@ -205,6 +242,8 @@ KNOB_EXPORT(draw) void draw() {
       constexpr int length = 220, thick = 14;
       rect(middle - length / 2, 262, length, thick, rail);
       rect(middle - length / 2, 262, length * (mine.distance / 100) / (track / 100), thick, gold);
+      for (int hurdle = 0; hurdle < game.hurdles_now(); ++hurdle)
+        rect(middle - length / 2 + length * (horserace::hurdle(hurdle) / 100) / (track / 100) - 2, 256, 4, thick + 12, white);
       break;
     }
 

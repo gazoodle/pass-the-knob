@@ -148,10 +148,6 @@ The big screen, recorded on 2026-12-13.
   joining up, and works against passing the knob round.
 - **A game can't ask whether a big screen is there.** Colossal Cave will want to, to choose
   where its picture goes. Add the call and the event to the games' contract with that game.
-- **The web server's sockets limit the table before the Wi-Fi does**: 16 in all and 13 for
-  the server, one held by each phone or big screen and one more for a moment by each page
-  load. Twelve players and a big screen leave none spare. Nobody has yet tried more than three
-  phones on the knob: see what ten do before changing it.
 - **The second chip serving phones** (owner, 2026-12-14, not built). The link between the chips
   is up at 4 megabaud (`os/main/link.h`, and `docs/design-notes.md` for what was measured), and
   carries only the second chip's log and its firmware. The idea is that it takes connections
@@ -169,42 +165,27 @@ The big screen, recorded on 2026-12-13.
     second chip's firmware only in a development build; it wants the settings key.
   - `/link` on the S3 and `/baud`, `/counts`, `/sink` and `/source` on the second chip are the
     speed test. Take them out once the speed is settled.
-- **Selfies** (owner, 2026-12-14, discussed and not built). Each person may upload one on the
-  landing page, and the marshal for someone with no phone. They are for the pages, not the
-  dial: the leaderboard, the players' screens, handing the knob over, nudges. Decided: kept on
-  the card in a `tmp/` folder, which is this evening's and is where the table, scores and a
-  game in progress would go for "carry on" after a power cut; it is cleared when the table
-  empties, when carrying on is declined and by a factory reset. Decided: the marshal can take
-  one away. Decided: on the dial later, and it goes on the Christmas 2026 knobs. Proposed and
-  not yet agreed: the phone crops to a square JPEG of about 256 pixels, which the knob stores
-  and never decodes, and `web/table.js` gets one function that draws a person, so every game
-  has faces on its leaderboard at once. The reasoning for those, and the rest of what was
-  proposed:
-  - 256 pixels is a JPEG of 10 to 15 KB, which is plenty for a face beside a name on a phone
-    or a television, and twelve of them are a quick upload each over the knob's Wi-Fi. The
-    owner may want it larger, which is why it goes on the card and not in memory.
-  - The knob never decodes it because only browsers show it. The engine then needs no JPEG
-    decoder, and the firmware only keeps bytes and serves them.
-  - The welcome picture's upload (`os/main/settings.html`) is the wrong model: it crops to
-    what the knob's screen shows, in the knob's pixel format.
-  - The button goes under "Hello, name" on the landing page, and offers the front camera or
-    the photo library. The marshal's form for someone with no phone gets the same button.
-  - The function in `web/table.js` draws a face and a name, or initials on a colour for
-    someone with no selfie. The leaderboard, the marshal's line and nudges use it. Each
-    game's own page then swaps its name chips for it, and Yule's React page is the biggest
-    of those jobs.
-  - The phone keeps its own copy and sends it again when it next joins, so nobody retakes
-    theirs each evening.
-  - To be measured before choosing, in `tools/sim` and on the knob: how the faces reach the
-    other phones. Fetching them as ordinary images is simplest, but twelve phones each
-    fetching twelve faces leans on the web server's sockets (above). Sending each once over
-    the WebSocket a phone already holds avoids that.
-  - For the dial, later: the phone would send a second small copy in the knob's pixel format
+- **Selfies: what is left** (built 2026-12-14, `CLAUDE.md` and `HANDOVER.md`).
+  - Nobody has taken one with a real phone's camera. Only a headless browser and scripted
+    phones have. To judge on a phone and a television: whether 256 pixels is enough, and how
+    a photo taken sideways comes out.
+  - The words on the landing page ("Take a selfie", "Change your selfie", "Remove it", "Their
+    selfie") are drafts the owner has not read.
+  - Faces are not yet in: Yule's page, which keeps the prototype's look and is the owner's to
+    change; the horse race's lanes, whose riders are told to the page by name and not by
+    seat; Ravenous Raptors, which is drawn on a canvas; the go-ahead bar's "Not ready" names;
+    and nudges, which only Yule's page shows.
+  - On the dial, later: the phone would send a second small copy in the knob's pixel format
     at the same time. The obvious place is the screen that asks for the knob to be passed.
-  - "Carry on" after a power cut is not built (below), so clearing `tmp/` when it is declined
-    waits for that. The other two clears don't.
-- **The web server's socket limit is a setting** (found 2026-12-14): the item above reads as
-  if 16 were the most there can be. `CONFIG_LWIP_MAX_SOCKETS` goes to 253 in this ESP-IDF.
+  - The knob clears `tmp/faces/` when it starts, because the table is lost with the power.
+    When a knob that lost its power offers to carry on (below), it keeps them until carrying
+    on is declined (`engine/engine.h`, the constructor).
+  - A phone can send selfies as fast as it likes, and each is a write to the card. Fine among
+    friends at one table.
+- **A full table on the web server** (measured 2026-12-14 with twelve scripted phones on the
+  home network, `HANDOVER.md`). The limits are now 40 sockets, 48 TCP connections and a queue
+  of 48 messages for the phones (`os/sdkconfig.defaults`). Still to try: twelve real phones on
+  the knob's own Wi-Fi, all loading a game's page at the moment it starts.
 - **Sound through a Bluetooth speaker** (owner, 2026-12-13): the second chip is the only one
   with classic Bluetooth. A big screen can already make a game's sounds from its page, so
   this is for a table with no big screen.
@@ -221,11 +202,11 @@ The About page, recorded on 2026-12-13.
 - **The knob's built-in landing page is still plain** (`own_page()` in `os/main/phones.cpp`),
   the one a blank card gets. It should look like the settings and About pages.
 
-- **The horse race: jumps, power-ups and hazards** (owner, 2026-12-13, after the first cups were
-  played). Hazards are hurdles on the track, cleared by pressing both buttons at once to jump.
-  A power-up makes each left-and-right pair a double or a treble stride. A dog may run across
-  the track. None of them turns up in the first race of a cup. What the knob's rider does to
-  jump, having no buttons, is not decided.
+- **The horse race: power-ups and hazards** (owner, 2026-12-13, after the first cups were
+  played). Hurdles were built on 2026-12-14. A power-up makes each left-and-right pair a double
+  or a treble stride. A dog may run across the track. None of them turns up in the first race
+  of a cup. Hurdles are still to be tried on the knob, and a phone's two buttons pressed
+  together have been tried only in a headless browser, not on a real phone's glass.
 - **The horse race gives a phone no sign of a mistake** (owner, 2026-12-13): a press on the
   wrong side, or one that came too soon, counts for nothing and the page says nothing. It
   wants a sound or a buzz, an "oops".
@@ -242,12 +223,22 @@ The About page, recorded on 2026-12-13.
   race took 20 to 23 seconds, and the knob's rider rode about 4.2 swings a second. In the last
   three cups the knob's rider won seven races of eight. `knob_stride` in
   `games/horserace/game.h` is the number, if that is too easy.
-- **Game controllers for people with no phone** (owner, 2026-12-13): the second chip connects
-  to one or more Xbox controllers over Bluetooth, and each is a player. It needs the second
-  chip to host the controllers, the serial link between the chips (untested,
-  `docs/design-notes.md`) to carry their buttons to the OS, a place at the table that is not a
-  phone, and a way for a game to hear a button. Bluepad32 is the maintained library to look at
-  first. A player with a controller has no page, so they need a big screen to see the game.
+- **What the Xbox controllers left open** (2026-12-14; built that day, `CLAUDE.md`).
+  - Only the horse race hears a seat's controller (`pad()` in `games/sdk/knob.h`). Every other
+    game is played with one only as the knob. Raptors is the next to want it.
+  - "Forget" on `/config` says the controllers are forgotten as soon as it is sent. It should
+    wait for the second chip to say so: one was lost on 2026-12-14, sent down a link that had
+    just dropped as the second chip restarted.
+  - The second chip still logs every advert from a gamepad it hears, and the reports' handles
+    and properties when one connects (`os/esp32/main/pads.cpp`). Quieten them once pairing has
+    been tried with more controllers.
+  - Not yet tried: a second controller, switching one off and on with the new bond, and the
+    sticks and triggers on the knob.
+  - The marshal's own link to `/config`, with a key of its own (`CLAUDE.md`), is not built.
+  - `tools/look` has no cases for the Controllers section of `/config`.
+  - Knob OS 0.20.0 restarted once with a panic on its first start after the update, and then
+    ran steadily. The knob keeps no core dump, and the owner chose on 2026-12-14 not to add one
+    then. The cause is not known.
 - **What the scores left open** (2026-12-13, built that day: `CLAUDE.md`, `engine/scores.h`).
   - The horse race's cup and Raptors' round now end on the engine's leaderboard on the dial,
     in place of the screens they had: the cup no longer shows the knob rider's place in big
@@ -258,7 +249,6 @@ The About page, recorded on 2026-12-13.
   - The horse race's and Raptors' pages keep their own look for the scores, and no game's
     page uses the standard leaderboard in `web/table.js` yet: only the console's page does.
   - Colossal Cave and tic-tac-toe report no scores.
-  - Game controllers (above) would be places at the table of the same kind as the knob's.
 - **Text wrapped for the round screen is still each game's own** (2026-12-13). Yule wraps by
   counting characters, as the prototype did, and Colossal Cave by measuring its own text in
   pixels. Sharing one in `games/sdk/knob.h` would change where Yule's lines break, so it needs
@@ -333,11 +323,8 @@ The About page, recorded on 2026-12-13.
   - The words on the knob's question and in the marshal's part of the pages are drafts the
     owner has not read.
 - **What the go-ahead left open** (2026-12-14, built that day: `CLAUDE.md`, engine 0.8.0).
-  - It is not on the knob. Firmware 0.18.0 and the packs were built and not pushed, because
-    another session's firmware, "0.17.0-link", was on the knob and being tried. The packs
-    can't go without the firmware: their modules import `go_ahead`, which engine 0.7.0 lacks.
-    Push with `tools/push firmware`, then each pack.
-  - Nobody has played it. It was played in `tools/sim` with three phone pages in the horse
+  - Nobody has played it on a knob. It went on with Knob OS 0.18.1 and has been in each
+    build since (0.21.2 on 2026-12-14). It was played in `tools/sim` with three phone pages in the horse
     race, Ravenous Raptors, Round the Houses and Starts With…, its pages and screens were
     looked at, and `tools/monkey` plays it. Yule's step back has no test and its page was
     not photographed.

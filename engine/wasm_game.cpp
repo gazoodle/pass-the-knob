@@ -85,6 +85,12 @@ class WasmGame : public Game {
     call("said", {static_cast<uint32_t>(seat), size});
   }
   void woke() override { call("woke"); }
+  bool pad(int seat, const Pad &now) override {
+    uint32_t used = 0;
+    const auto as = [](int value) { return static_cast<uint32_t>(value); };
+    return call("pad", {as(seat), now.connected ? now.buttons : 0u, now.hat, as(now.lx), as(now.ly), as(now.rx), as(now.ry), now.lt, now.rt}, &used) &&
+           used != 0;
+  }
   void passed(int seat) override { call("passed", {static_cast<uint32_t>(seat)}); }
   void go() override { call("go"); }
   bool back() override {
@@ -114,7 +120,7 @@ class WasmGame : public Game {
     if (!function) return false;
     if (failed_) return true;
 
-    uint32_t values[8] = {};  // The answer comes back in the first.
+    uint32_t values[10] = {};  // The answer comes back in the first.
     std::copy(arguments.begin(), arguments.end(), values);
     if (!wasm_runtime_call_wasm(env_, function, static_cast<uint32_t>(arguments.size()), values)) {
       const char *exception = wasm_runtime_get_exception(instance_);

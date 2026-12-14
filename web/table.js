@@ -20,6 +20,115 @@ const stored = { get: () => localStorage.knobSeat || '', set: token => (localSto
 if (new URLSearchParams(location.search).has('big-screen')) localStorage.knobDisplay = '1';
 const display = localStorage.knobDisplay === '1';
 
+// Who is at the table and each seat's selfie, as the knob last said (engine/table.h). Kept
+// here so that anything on a page can draw a person from their seat alone.
+let seen = { table: [], faces: [] };
+
+// A page fetches the selfies it lacks one at a time, and asks again for one that failed. Why:
+// the knob has few connections to give, and a table of phones each asking for twelve pictures
+// at once, six at a time as a browser does, had most of them refused (measured 2026-12-14),
+// which a browser leaves as a broken picture. Until one has come, its initials are shown. One
+// that has come is the browser's to keep, since its name changes when the picture does.
+const fetched = new Set(); // The selfies this page has, by name.
+const wanted = []; // Those it is waiting for, the first being fetched now.
+let repaint = () => {}; // Draws the page again, when one has come.
+function fetching(tries = 0) {
+  const name = wanted[0];
+  if (!name) return;
+  const image = new Image();
+  const onwards = () => {
+    wanted.shift();
+    fetching();
+  };
+  image.onload = () => {
+    fetched.add(name);
+    repaint();
+    onwards();
+  };
+  image.onerror = () => {
+    if (tries < 5) return setTimeout(() => fetching(tries + 1), 1000 * (tries + 1));
+    console.warn(`The knob didn't give the selfie ${name}, asked six times`);
+    onwards();
+  };
+  image.src = `/face/${name}`;
+}
+
+// The face of whoever is in a seat: their selfie, or else their initials on a colour of their
+// own. `name` is for someone who has no seat, such as whoever holds the knob. It is `size`
+// times as tall as the text it is put in.
+export function face(seat, name = '', size = 1.7) {
+  const round = 'display:inline-block;flex:none;border-radius:50%;vertical-align:middle;';
+  const selfie = seen.faces[seat];
+  if (selfie && !fetched.has(selfie) && !wanted.includes(selfie) && wanted.push(selfie) === 1) fetching();
+  if (fetched.has(selfie)) {
+    const made = document.createElement('img');
+    made.src = `/face/${selfie}`;
+    made.alt = '';
+    made.style.cssText = `${round}width:${size}em;height:${size}em;object-fit:cover`;
+    return made;
+  }
+
+  const whose = seen.table[seat] ?? name;
+  let hue = 0;
+  for (const letter of whose) hue = (hue * 31 + letter.codePointAt(0)) % 360;
+  const made = document.createElement('span');
+  made.textContent = whose.trim().split(/\s+/).slice(0, 2).map(word => [...word][0] ?? '').join('').toUpperCase();
+  made.setAttribute('aria-hidden', 'true');
+  // The letters are smaller than the text around them, so the circle is measured in theirs.
+  made.style.cssText = `${round}font-size:${size * 0.42}em;width:${1 / 0.42}em;line-height:${1 / 0.42}em;text-align:center;font-weight:700;color:#fff;background:hsl(${hue},45%,38%)`;
+  return made;
+}
+
+// A person: their face and their name. Every page shows people with this, so a selfie is
+// everywhere at once.
+export function person(seat, name = seen.table[seat] ?? '', size) {
+  const made = document.createElement('span');
+  made.style.cssText = 'display:inline-flex;align-items:center;gap:.4em;min-width:0;vertical-align:middle;text-align:left';
+  const text = document.createElement('span');
+  text.style.cssText = 'min-width:0;overflow-wrap:anywhere';
+  text.textContent = name;
+  made.append(face(seat, name, size), text);
+  return made;
+}
+
+// Asks for a picture, which a phone offers to take with its camera or find in its library, and
+// makes a selfie of it: the middle of it as a small square JPEG, in base64, which is what the
+// knob keeps (engine/faces.h). Resolves to nothing if no picture was chosen, and to '' if the
+// one chosen couldn't be used.
+export function snap() {
+  const side = 256;  // Pixels each way: plenty for a face beside a name, and 10 to 15 KB.
+  const most = 20 * 1024 * 4 / 3;  // Letters of base64. The knob takes a little more.
+  return new Promise(resolve => {
+    const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+    document.body.append(input);  // Some phones open nothing for one that is not on the page.
+    const done = picture => {
+      input.remove();
+      resolve(picture);
+    };
+    input.oncancel = () => done(null);
+    input.onchange = async () => {
+      const image = new Image();
+      image.src = URL.createObjectURL(input.files[0]);
+      try {
+        await image.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
+        const pen = canvas.getContext('2d');
+        const cut = Math.min(image.naturalWidth, image.naturalHeight);
+        pen.imageSmoothingQuality = 'high';
+        pen.drawImage(image, (image.naturalWidth - cut) / 2, (image.naturalHeight - cut) / 2, cut, cut, 0, 0, side, side);
+        // A busy picture is squeezed harder until it fits.
+        const fits = [0.85, 0.7, 0.55, 0.4].map(quality => canvas.toDataURL('image/jpeg', quality).split(',')[1]).find(jpeg => jpeg.length <= most);
+        done(fits ?? '');
+      } catch {
+        done('');
+      } finally {
+        URL.revokeObjectURL(image.src);
+      }
+    };
+    input.click();
+  });
+}
+
 // The line at the foot of every player's page, which a big screen doesn't have. It is here so
 // that every game's page has the same one without doing anything.
 // ponytail: the link goes to the maker's GitHub home until the console's repository is public.
@@ -37,13 +146,13 @@ function credit() {
 // here so that the marshal has them in every game without the game's page doing anything.
 // Its controls carry their own look, because each game's page styles its buttons its own way.
 // Returns what shows a new state of the table. `page` is '' between games, which is the only
-// time a seat can be taken away.
+// time a seat can be taken away. `selfie` gives a seat a picture, or takes its picture away.
 //
 // It also makes the bar at the top of the page while a game waits for a go-ahead
 // (engine/table.h): everyone's "I'm ready", and for the marshal the button that gives it and
 // the one that takes the game back a step. It is at the top, and stays there as the page is
 // moved, so that it is seen without looking for it and covers none of a game's own buttons.
-function marshalling(page, send) {
+function marshalling(page, send, selfie) {
   const make = (tag, style, text = '') => {
     const made = document.createElement(tag);
     made.style.cssText = style;
@@ -152,11 +261,14 @@ function marshalling(page, send) {
     ask.hidden = marshal === you || asking >= 0 || refused;
     controls.hidden = marshal !== you;
     note.hidden = page === '';
-    if (marshal !== you || drawn === JSON.stringify([names, page])) return;
+    const pads = table.pads ?? names.map(() => -1), controllers = table.controllers ?? [];
+    if (marshal !== you || drawn === JSON.stringify([names, page, seen.faces, fetched.size, pads, controllers])) return;
 
-    // A row for each seat: its name, to put right, and a way to take the seat away, which
-    // asks twice.
-    drawn = JSON.stringify([names, page]);
+    // A row for each seat: its face and its name, to put right, a selfie for someone with no
+    // phone to send their own, or one taken away, and a way to take the seat away, which
+    // asks twice. Once a controller has connected, a choice of which plays as the seat
+    // (engine/table.h), from those connected and the one it has.
+    drawn = JSON.stringify([names, page, seen.faces, fetched.size, pads, controllers]);
     seats.replaceChildren(
       ...names.map((name, seat) => {
         const line = make('div', row);
@@ -165,7 +277,24 @@ function marshalling(page, send) {
         input.maxLength = 32;
         input.autocomplete = 'off';
         input.setAttribute('aria-label', `The name of seat ${seat + 1}`);
-        line.append(input, button('Rename', () => input.value.trim() && send(`rename ${seat} ${input.value.trim()}`)));
+        line.append(face(seat, name, 2), input, button('Rename', () => input.value.trim() && send(`rename ${seat} ${input.value.trim()}`)));
+        line.append(button(seen.faces[seat] ? 'New selfie' : 'Selfie', async pressed => {
+          const picture = await snap();
+          if (picture === null) return;
+          if (!picture || !(await selfie(picture, seat))) pressed.textContent = 'That picture couldn\u2019t be used';
+        }));
+        if (seen.faces[seat]) line.append(button('Remove selfie', () => selfie('', seat)));
+        if (controllers.includes(true) || pads[seat] >= 0) {
+          const pad = make('select', control);
+          pad.setAttribute('aria-label', `The controller of seat ${seat + 1}`);
+          pad.append(Object.assign(document.createElement('option'), { value: -1, textContent: 'No controller' }));
+          for (let n = 0; n < 4; n++)
+            if (controllers[n] || pads[seat] === n)
+              pad.append(Object.assign(document.createElement('option'), { value: n, textContent: `Controller ${n + 1}${controllers[n] ? '' : ' (off)'}` }));
+          pad.value = pads[seat];
+          pad.onchange = () => send(`pad ${seat} ${pad.value}`);
+          line.append(pad);
+        }
         if (page === '')
           line.append(button('Take seat away', pressed => {
             if (pressed.dataset.sure) return send(`unseat ${seat}`);
@@ -207,8 +336,8 @@ export function leaderboard(list, rows, you = -1) {
       // A pair's row is both of theirs (`also` is the other seat).
       const mine = you >= 0 && (row.who === you || row.also === you);
       item.style.cssText = `display:flex;justify-content:space-between;gap:1em;padding:.3em 0;border:0;font-weight:${mine ? 700 : 400}`;
-      const name = document.createElement('span');
-      name.textContent = row.name;
+      const name = person(row.who, row.name);
+      if (row.also >= 0) name.firstChild.after(face(row.also));
       const score = document.createElement('span');
       score.style.whiteSpace = 'nowrap';
       score.textContent = 'points' in row ? row.points : medals(row);
@@ -229,6 +358,8 @@ export function connect(page, show) {
   let seating = null; // Settles the seat() under way, and how many were at the table before it.
   let retry = 500;
   let marshal = null; // Shows the marshal's part of the page. Nothing on a big screen.
+  let fresh = false; // The seat was taken just now, by a join, so the selfie this phone keeps goes with it.
+  let sending = null; // The selfie on its way to the knob: whether it is this phone's own, the picture, and what settles it.
 
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
   const publish = () => {
@@ -236,6 +367,7 @@ export function connect(page, show) {
     marshal?.(table);
     show({ ...game, ...table, display, leaderboard: scores });
   };
+  repaint = publish;
 
   // The knob is running a different page from this one: load it. Once in a few seconds at the
   // most, so a knob that keeps serving the wrong page can't spin the phone.
@@ -246,9 +378,40 @@ export function connect(page, show) {
     location.replace('/');
   };
 
-  const send = text => socket.readyState === WebSocket.OPEN && socket.send(text);
+  // Whether it was sent.
+  const send = text => socket.readyState === WebSocket.OPEN && (socket.send(text), true);
+
+  // Gives a seat a selfie, as snap() makes one, or with no picture takes the seat's away.
+  // Resolves to whether the knob kept it.
+  const selfie = (picture, seat = table.you) => {
+    if (!picture) {
+      if (seat === table.you) delete localStorage.knobFace;
+      return Promise.resolve(send(`selfie ${seat}`));
+    }
+    return new Promise(resolve => {
+      sending?.settle(false);
+      sending = { mine: seat === table.you, picture, settle: resolve };
+      if (!send(`selfie ${seat} ${picture}`)) {
+        sending = null;
+        resolve(false);
+      }
+    });
+  };
+
+  // The phone keeps its own selfie, and sends it with a seat it has just taken, so that nobody
+  // takes theirs again each evening. If its seat has none at any other time, the marshal took
+  // it away, and the phone forgets it too.
+  const keep = () => {
+    if (table.you < 0) return;
+    if (localStorage.knobFace && !sending && !table.faces?.[table.you]) {
+      if (fresh) selfie(localStorage.knobFace);
+      else delete localStorage.knobFace;
+    }
+    fresh = false;
+  };
+
   if (!display) {
-    marshal = marshalling(page, text => send(text));
+    marshal = marshalling(page, text => send(text), selfie);
     credit();
   }
 
@@ -263,6 +426,8 @@ export function connect(page, show) {
       if (message.table) {
         if (message.table.page !== page) return follow();
         table = message.table;
+        seen = { table: table.table, faces: table.faces ?? [] };
+        if (!display) keep();
         if (seating && table.count > seating.count) {
           seating.settle(true);
           seating = null;
@@ -274,7 +439,14 @@ export function connect(page, show) {
       } else if (message.leaderboard) {
         scores = message.leaderboard;
         publish();
+      } else if ('selfie' in message) {
+        // The knob's answer to the selfie on its way: kept, or not.
+        if (sending?.mine && message.selfie) localStorage.knobFace = sending.picture;
+        else if (sending?.mine) delete localStorage.knobFace;
+        sending?.settle(message.selfie);
+        sending = null;
       } else if (message.token) {
+        fresh = true;
         stored.set(message.token);
         joining?.(true);
         joining = null;
@@ -288,6 +460,8 @@ export function connect(page, show) {
     socket.onclose = () => {
       joining?.(false);
       joining = null;
+      sending?.settle(false);
+      sending = null;
       // Out of range, or the knob is restarting. Try again, a little later each time.
       setTimeout(open, retry);
       retry = Math.min(retry * 2, 4000);
@@ -313,6 +487,8 @@ export function connect(page, show) {
       seating = { settle: resolve, count: table?.count ?? 0 };
       if (!send(`seat ${name}`)) resolve(false);
     }),
+    // Gives a seat a selfie: the phone's own, or any for the marshal. No picture takes it away.
+    selfie,
     // Says how old whoever is in a seat is: the phone's own, or any for the marshal.
     age: (seat, years) => send(`age ${seat} ${years}`),
     // Makes this a big screen, or a phone again, and starts the page afresh as that.

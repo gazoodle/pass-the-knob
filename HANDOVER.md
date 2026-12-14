@@ -210,13 +210,11 @@ taps the knob. It was played in `tools/sim` with three phone pages and looked at
 that work in it as it stood.
 
 **The go-ahead** (`CLAUDE.md`) was built on 2026-12-14 after the owner saw quick tappers drive
-games on before the table was ready: engine 0.8.0, Knob OS 0.18.0. A game asks for a go-ahead
+games on before the table was ready: engine 0.8.0, first on the knob in Knob OS 0.18.1. A game asks for a go-ahead
 where it moves on, phones say "I'm ready", the marshal gives it from their phone (or a tap on
 the knob with no marshal's page open) and can take a step back. Its tests are
 `engine/go_ahead_test.cpp` and one for stepping back in each of the horse race's, Round the
-Houses' and Starts With…'s. **Its packs are not on the knob**: the knob was running another session's
-"0.17.0-link" when this was finished, so nothing was pushed then. The firmware and the packs have gone on
-since (below). Nobody has played with them there. `BACKLOG.md` lists that and what else is open, with the
+Houses' and Starts With…'s. It is on the knob, and nobody has played it there yet. `BACKLOG.md` lists that and what else is open, with the
 choices made here that are the owner's to overrule. In a script or a test, a game with a
 marshal is started by the phones saying `ready 1` and the marshal's saying `go`.
 
@@ -275,6 +273,54 @@ four newcomers.
   Houses and Yule from start to finish, including joining the knob's Wi-Fi, scanning the page's
   code, taking seats, a marshal, starting games, and power cuts with and without a save lost.
   The first real run is the order's next step: tic-tac-toe, then Yule with four newcomers.
+
+**Xbox controllers** (2026-12-14). The second chip, `knob-esp32` 0.4.6, pairs with up to four
+over BLE through NimBLE and ESP-IDF's HID host, and sends their buttons to the S3 over the link
+(TCP port 7000, a line a change, `os/esp32/main/pads.cpp`). The owner's Series X|S controller
+is paired: it rumbles when it connects, its logo goes solid, and its buttons reached the S3.
+It reconnected by itself after the second chip restarted. The one thing that made it work was
+legacy pairing (`CLAUDE.md`). Before that, every symptom (the logo still flashing, no
+reports, the link dropped after ten seconds) came from Secure Connections. A controller works
+the knob on any game (`engine/pads.h`, Knob OS 0.20.0, on the knob), though nobody has yet said
+whether it felt right. The marshal can now give a controller to a seat (`pad <seat> <n>`,
+`engine/table.h`), and in the horse race it then rides that seat's horse, LT and RT, both to
+jump. The horse race has hurdles from its second race (`games/horserace/game.h`). Its pack is
+on the knob, and so are the engine side (Knob OS 0.21.2 with engine 0.11.0, pushed by the
+selfie session from the same tree) and the console's pack with the marshal's controller
+choice. None of it has been tried on the knob. Tried
+in `tools/sim`, which now takes `pad` lines on `/dial/ws`, with a script acting as two phones
+and the controller: the controller won race 1 for its seat and jumped race 2's first hurdle.
+What is left is in `BACKLOG.md`.
+
+**Selfies** (`CLAUDE.md`) were built on 2026-12-14: engine 0.11.0 and Knob OS 0.21.2, which
+is on the knob with the console's, Round the Houses' and Starts With…'s packs. A phone takes
+one on the landing page, the marshal sends one for someone with no phone, and they show
+wherever `web/table.js` draws a person: the landing page, the big screen, the marshal's rows,
+every standard leaderboard, Round the Houses' pairs and Starts With…'s read-out answers. Its
+test is `a_seat_may_have_a_selfie` in `engine/table_test.cpp`. The pages were driven in
+`tools/sim` by a headless browser that chose picture files, and looked at. Nobody has used a
+real phone's camera, and Round the Houses' and Starts With…'s changed lines were not looked
+at in a picture. `BACKLOG.md` has what is left.
+
+**A full table was tried on the knob's web server for the first time** (2026-12-14), by
+twelve scripted phones on the home network, each sending a selfie and then fetching all
+twelve. Three faults came out, none of them to do with selfies, and 0.21.1 and 0.21.2 mend
+them in `os/sdkconfig.defaults`:
+
+- At 16 sockets the twelfth phone was refused, and every page with it.
+- Messages for the phones were thrown away when nine or more were told at once: the web
+  server's queue held 6. It holds 48 now and the engine waits for room.
+- At 16 TCP connections, which are counted apart from sockets, fetches were refused and
+  reset though sockets were free. It is 48 now.
+
+With those, twelve phones each fetching the twelve faces at once, 144 fetches, all arrive
+whole: in 3.3 s one at a time, which is how the pages do it, and in 4.3 s six at a time. No
+WebSocket was lost. Before them, 82 of the 144 failed. `os/sdkconfig` is not in git: delete it
+or change it to match when the defaults change, or the build keeps the old values.
+
+The first push of that work, 0.21.0, restarted the knob while a horse race was being played
+on it. Read the knob's log for a game in play before pushing a firmware. The log of 0.20.0
+before that said it had "started because the firmware crashed", which nobody has looked into.
 
 ## The knob trial, which is next
 

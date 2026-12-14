@@ -49,6 +49,9 @@ class Engine : public Events, private Console {
   Engine(Board &board, Game &navigator, bool show_hidden = false)
       : board_(board), navigator_(navigator), show_hidden_(show_hidden), table_(board) {
     board_.listen(*this);
+    // ponytail: the table is only in memory, so after a restart nobody's selfie is anyone's.
+    // Keep them once a knob that lost its power offers to carry on (BACKLOG.md).
+    faces::clear(board_);
     look_for_games();
     board_.serve(own_pages);
     navigator_.start(*this);
@@ -96,8 +99,18 @@ class Engine : public Events, private Console {
     }
     settle();
   }
-  // A controller works the knob, as pads.h says.
-  void pad(int controller, const Pad &now) override { as_knob_.changed(controller, now, *this); }
+  // A controller the marshal gave to a seat plays as that seat in a game that takes
+  // controllers, while the game's own screen is up. Otherwise it works the knob (pads.h).
+  void pad(int controller, const Pad &now) override {
+    table_.pad_seen(controller, now.connected);
+    const int seat = table_.seat_with_pad(controller);
+    const bool engine_screen = table_.asking() != Table::nobody || codes_ != Codes::none || waiting_ || passing_ != Table::nobody;
+    if (seat != Table::nobody && !engine_screen && game().pad(seat, now)) {
+      as_knob_.remember(controller, now);
+      return settle();
+    }
+    as_knob_.changed(controller, now, *this);
+  }
   void joined(int phone) override { table_.joined(phone); }
   void said(int phone, std::string_view message) override {
     const int marshal = table_.marshal(), asking = table_.asking();
@@ -244,7 +257,7 @@ class Engine : public Events, private Console {
   int marshal() override { return table_.marshal(); }
   void go_ahead(std::string_view what, bool everyone, bool back) override {
     // A game arrives over the air, so what it asks the phones to show is checked.
-    if (what.size() > 40 || !Table::utf8(what)) return board_.log("A go-ahead was not asked for: the knob can't show what it is for");
+    if (what.size() > 40 || !words::utf8(what)) return board_.log("A go-ahead was not asked for: the knob can't show what it is for");
     if (what != table_.awaited_for()) waiting_ = false;
     table_.go_ahead(what, everyone, back);
   }
@@ -261,7 +274,7 @@ class Engine : public Events, private Console {
     // A game arrives over the air, so what it reports is checked. A name that isn't UTF-8
     // would close every phone's connection when it was told to them.
     const bool seat = who >= 0 && who < table_.seats();
-    const bool made_up = who == Scores::spare && !name.empty() && name.size() <= Table::longest_name && Table::utf8(name);
+    const bool made_up = who == Scores::spare && !name.empty() && name.size() <= Table::longest_name && words::utf8(name);
     if (!seat && who != Scores::knob && !made_up) return board_.log("A score was left off the leaderboard: it was for nobody the knob knows");
     scores_.score(who, seat ? table_.name(who) : who == Scores::knob ? table_.knob_name() : std::string(name), points);
   }

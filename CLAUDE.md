@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.18.1 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.21.2 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -40,8 +40,9 @@ What is here:
   (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
   game. `table.h` is the table: seats, tokens, rejoining, nudges, the marshal, the people with no
   phone whom the marshal seats, how old each has said they are, and what each phone was last
-  told. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
-  evening's medals. `passing.h` is the screen shown while a game has asked for the knob to be
+  told, built on `seats.h`, the seats alone. `pads.h` makes a controller work the knob, and a
+  controller the marshal gave a seat reaches the game instead. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
+  evening's medals. `faces.h` keeps the selfies people take for their seats. `passing.h` is the screen shown while a game has asked for the knob to be
   passed to someone, and `marshal.h` the two the engine shows for the marshal. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
@@ -49,8 +50,10 @@ What is here:
   page for each game on the card), the settings code and the factory reset. `picture.h` is the
   picture behind a page, and the one the engine paints where a pack has none. `guide.h` is
   the words of "What next".
-- `os/esp32/`: the second chip's firmware, version 0.3.3. It keeps its log and takes a new
-  firmware, over its own Wi-Fi or through the S3 (below). The two chips are joined by a serial
+- `os/esp32/`: the second chip's firmware, version 0.4.6. It keeps its log and takes a new
+  firmware, over its own Wi-Fi or through the S3 (below), and pairs with up to four Xbox
+  controllers over Bluetooth, whose buttons it sends the S3 (`main/pads.cpp`, and
+  `os/main/pads.cpp` on the S3). The two chips are joined by a serial
   link that is a small network of the two (`os/main/link.h`), at 4 megabaud.
 
 - `games/sdk/knob.h`: what a game's module includes to call the engine, and what most games
@@ -288,11 +291,26 @@ with `esptool.py write_flash 0 <that file>`.
   and each flash of the second chip risks the update page that saves turning the USB plug over.
   A release may still stamp both with its own number. The second chip says its version and
   address in its own words at its `/about`, and the S3 asks for them when a page is shown.
-- **Selfies** (owner, 2026-12-14, not built, `BACKLOG.md`): a picture a player takes for their
-  seat, shown on leaderboards, players' pages, handovers and nudges, not cropped for the dial.
-  It is kept in a `tmp/` folder on the card, where a game's state for carrying on after a power
-  cut goes too, and which is cleared when carrying on is declined. The marshal can take one
-  away. On the dial later. It goes on the Christmas 2026 knobs.
+- **Selfies** (owner, 2026-12-14; built the same day, engine 0.11.0, `engine/faces.h`): a
+  picture a player takes for their seat, shown on leaderboards, players' pages, handovers and
+  nudges, not cropped for the dial. It is kept in a `tmp/` folder on the card, where a game's
+  state for carrying on after a power cut goes too, and which is cleared when carrying on is
+  declined. The marshal can take one away. On the dial later. It goes on the Christmas 2026
+  knobs.
+  - The phone makes a square JPEG of 256 pixels and sends it over its WebSocket. The knob
+    keeps it as it came, never decodes it, and serves it at `/face/<name>`. The file's name
+    is a hash of its bytes. Why: only browsers show it, so the engine needs no JPEG decoder;
+    and a seat that moves when another is taken away keeps its picture, while a browser may
+    keep a picture for good. These were the builder's choices, proposed in `BACKLOG.md`
+    before and not agreed, so they are the owner's to overrule.
+  - `web/table.js` draws people: `face()` and `person()`, with initials on a colour for
+    someone with no selfie, and `leaderboard()` uses them, so a game's page has faces by
+    using those. A page fetches the faces it lacks one at a time. Why: as plain pictures,
+    twelve phones asking for twelve each at once had most refused (measured 2026-12-14).
+  - The phone keeps its own selfie and sends it with a seat it has just taken. One the
+    marshal takes away is forgotten by the phone too, so it doesn't come back.
+  - The marshal sends one for someone with no phone, from their row in the marshal's
+    controls or as they are seated on the console's page.
 - **Yule on the console looks and feels as the prototype did** (owner, 2026-12-13), on the phone
   and on the dial: the buttons, the hidden reveal panels, the turns, the nudges, the gameplay,
   the artwork and the CSS. Anything less is a regression, and the owner will not ask twice.
@@ -419,6 +437,11 @@ with `esptool.py write_flash 0 <that file>`.
     which run at a random pace, so one person can play on the knob alone.
   - The knob's stride is longer than a phone's, as a handicap, and that and the other numbers
     at the top of `games/horserace/game.h` are to be tuned with the real child.
+  - **Hurdles** (owner, 2026-12-13 and 2026-12-14, built 2026-12-14): a horse that reaches one stops
+    there until its rider jumps, by pressing both buttons at once on a phone, both triggers on
+    a controller, or tapping the knob. None in the first race of a cup. Why: a six-year-old
+    can see what went wrong and what to do.
+  - A controller rides a horse of its own (owner, 2026-12-14): LT and RT are its left and right.
 - **Ravenous Raptors** (owner, 2026-12-13): the game is played on the big screen, and the
   phones and the knob are only what it is played with. A pen takes six raptors to start with,
   and more may be tried later. A lean over the fence is a step the player takes, not a chance.
@@ -577,17 +600,25 @@ with `esptool.py write_flash 0 <that file>`.
     has the settings link with a key of its own, beside the one in the knob's code. Parts may
     be given a password later. Why: the marshal is usually the person who owns the knob, and
     it is a game controller, not a banking appliance.
-- **Xbox controllers join over Bluetooth on the second chip** (owner, 2026-12-14, being built):
+- **Xbox controllers join over Bluetooth on the second chip** (owner, 2026-12-14; built the same
+  day, the second chip's 0.4.6, engine 0.10.0):
   - BLE only, by ESP-IDF's NimBLE, with the Xbox report read by our own code. Not Bluepad32.
     Why: Bluepad32 is built on BTstack, whose licence allows only personal or non-commercial
     use, and that can't be combined with GPLv3. So a controller needs BLE: a Series X|S, or
     an Xbox One S on firmware 5 or later.
   - At most four controllers.
   - Paired from `/config`. The second chip remembers them, and a factory reset forgets them.
-  - First a controller works the knob, so every game can be played with one; then it is a
-    player of its own (`BACKLOG.md`). That order is the builder's plan, for the owner to overrule.
+  - A controller works the knob, so every game can be played with one: the d-pad or left stick
+    twists, A taps and B holds (`engine/pads.h`, built 2026-12-14).
+  - A controller may also be a player of its own (owner, 2026-12-14, built the same day): the
+    marshal gives it to a seat, usually someone seated with no phone, and a game that takes
+    controllers (`pad()` in `games/sdk/knob.h`) hears it as that seat. Anywhere else it goes
+    on working the knob.
+  - Pairing needs legacy pairing, not Secure Connections (`os/esp32/main/pads.cpp`). Why: with
+    Secure Connections the controller paired, bonded and rumbled, but went on flashing and
+    sent no reports.
 - **A game moves on only with the table's go-ahead** (owner, 2026-12-14; built the same day,
-  engine 0.8.0, not yet on a knob). Why: in play on 2026-12-14 whoever was quickest to tap
+  engine 0.8.0, Knob OS 0.18.1). Why: in play on 2026-12-14 whoever was quickest to tap
   drove a game on before everyone was ready, which is not fair.
   - At each point where a game moves on (starting, the next race, round or turn, playing
     again) it asks the engine for a go-ahead (`knob::go_ahead()`), and no longer takes a tap

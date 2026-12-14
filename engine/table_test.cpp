@@ -474,6 +474,88 @@ void the_marshal_puts_the_table_right() {
   assert(room.table.take_codes() && !room.table.take_codes());
 }
 
+void the_marshal_gives_a_seat_a_controller() {
+  Room room;
+  const int rowan = room.player("Rowan"), hazel = room.marshal("Hazel");
+  room.board.say(hazel, "seat Oak");
+  assert(room.last(rowan).find("pads") == std::string::npos);  // Nothing of them until there are any.
+
+  // By the marshal alone, and to one seat at a time.
+  room.table.pad_seen(1, true);
+  assert(room.last(rowan).find(R"("controllers":[false,true,false,false])") != std::string::npos);
+  room.board.say(rowan, "pad 2 1");
+  room.board.say(hazel, "pad 7 1");
+  room.board.say(hazel, "pad 2 4");
+  assert(room.table.seat_with_pad(1) == Table::nobody);
+  room.board.say(hazel, "pad 2 1");
+  assert(room.table.seat_with_pad(1) == 2);
+  room.board.say(hazel, "pad 0 1");
+  assert(room.table.seat_with_pad(1) == 0 && room.last(rowan).find(R"("pads":[1,-1,-1])") != std::string::npos);
+
+  // It stays given while it is off, moves down with its seat, and goes back with -1.
+  room.table.pad_seen(1, false);
+  assert(room.table.seat_with_pad(1) == 0);
+  room.game.gives_up = true;
+  room.board.say(hazel, "pad 2 3");
+  room.board.say(hazel, "unseat 0");
+  assert(room.table.seat_with_pad(3) == 1 && room.table.seat_with_pad(1) == Table::nobody);
+  room.board.say(hazel, "pad 1 -1");
+  assert(room.table.seat_with_pad(3) == Table::nobody);
+}
+
+// The smallest thing the table takes for a JPEG, as base64, and the name its file is given.
+const char jpeg[] = "/9j/4AAQ", other_jpeg[] = "/9j/2wBD";
+
+void a_seat_may_have_a_selfie() {
+  Room room;
+  const int ash = room.marshal("Ash"), bryn = room.player("Bryn"), cass = room.player("Cass");
+  assert(room.last(bryn).find("\"faces\"") == std::string::npos);  // Nobody has one yet.
+
+  // The phone is told it was kept, and then everyone is told whose it is. It is on the card.
+  const size_t before = room.count(bryn);
+  room.board.say(bryn, std::string("selfie 1 ") + jpeg);
+  assert(room.board.sent.at(bryn)[before] == R"({"selfie":true})");
+  const std::vector<std::string> kept = room.board.list(faces_folder);
+  assert(kept.size() == 1 && kept[0].size() == 12 && kept[0].substr(8) == ".jpg");
+  assert(room.last(ash).find("\"faces\":[\"\",\"" + kept[0] + "\",\"\"]") != std::string::npos);
+  assert(room.board.files.at(std::string(faces_folder) + "/" + kept[0]) == (std::vector<uint8_t>{0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10}));
+
+  // Only the seat itself or the marshal sends one, and only a JPEG that is not too long.
+  room.board.say(cass, std::string("selfie 1 ") + other_jpeg);
+  room.board.say(cass, "selfie 1");
+  room.board.say(cass, "selfie 2 aGVsbG8h");  // "hello!"
+  assert(room.last(cass) == R"({"selfie":false})");
+  room.board.say(cass, "selfie 2 not base64!");
+  room.board.say(cass, "selfie 2 /9j/" + std::string(faces::longest * 4 / 3 + 8, 'A'));
+  assert(room.last(cass) == R"({"selfie":false})" && room.board.list(faces_folder) == kept);
+
+  // A new one takes the old one's place on the card. The marshal may send anyone's, and two
+  // seats with the same picture share the file until neither has it.
+  room.board.say(bryn, std::string("selfie 1 ") + other_jpeg);
+  assert(room.board.list(faces_folder).size() == 1 && room.board.list(faces_folder) != kept);
+  room.board.say(ash, std::string("selfie 2 ") + other_jpeg);
+  room.board.say(ash, "selfie 1");  // And may take one away.
+  assert(room.board.list(faces_folder).size() == 1);
+  assert(room.last(bryn).find("\"faces\":[\"\",\"\",\"") != std::string::npos);
+
+  // A seat taken away takes its picture with it, and the seats after it keep theirs.
+  room.board.say(ash, std::string("selfie 1 ") + jpeg);
+  room.game.gives_up = true;
+  room.board.say(ash, "unseat 1");
+  assert(room.board.list(faces_folder).size() == 1);
+  assert(room.last(ash).find("\"faces\":[\"\",\"") != std::string::npos);
+
+  // A card that can't be written to keeps nothing, and the phone is told.
+  room.board.writable = false;
+  room.board.say(ash, std::string("selfie 0 ") + jpeg);
+  assert(room.last(ash) == R"({"selfie":false})");
+  room.board.writable = true;
+
+  // An emptied table leaves no pictures on the card.
+  room.table.empty();
+  assert(room.board.list(faces_folder).empty());
+}
+
 void every_phone_is_told_the_scores() {
   Room room;
   const int rowan = room.player("Rowan");
@@ -495,7 +577,9 @@ int main() {
   the_marshal_seats_people_with_no_phone();
   the_knob_decides_who_is_the_marshal();
   the_marshal_puts_the_table_right();
+  the_marshal_gives_a_seat_a_controller();
   a_seat_may_have_an_age();
+  a_seat_may_have_a_selfie();
   every_phone_is_told_the_scores();
   a_phone_with_no_seat_is_told_who_is_at_the_table();
   joining_takes_a_seat_and_tells_everyone();

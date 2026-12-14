@@ -118,6 +118,35 @@
         border-color: var(--gold);
         color: var(--gold);
       }
+      /* The phone's own selfie, and the buttons that take one and take it away. */
+      .selfie {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.8rem;
+        margin: 0 0 0.9rem;
+      }
+      .selfie .plain {
+        margin: 0;
+      }
+      .selfie + .bad {
+        margin: 0 0 0.9rem;
+      }
+      /* Someone with no phone: their name on a line of its own, so the rest fits a narrow phone. */
+      #seating {
+        flex-wrap: wrap;
+      }
+      #seating #guest {
+        flex: 1 1 100%;
+      }
+      #seating .second {
+        flex: 1;
+        padding-inline: 0.6rem;
+        border: 1px solid var(--line);
+        background: var(--ground);
+        color: inherit;
+        font-weight: 400;
+      }
       .quiet {
         margin: 0;
         color: var(--faint);
@@ -203,6 +232,12 @@
 
       <section id="seated" hidden>
         <h2 id="hello"></h2>
+        <div class="selfie">
+          <span id="portrait"></span>
+          <button id="snap"></button>
+          <button class="plain" id="unsnap">Remove it</button>
+        </div>
+        <p class="bad" id="unsnapped" hidden>That picture couldn&rsquo;t be used. Try another.</p>
         <ul id="mine"></ul>
         <p class="quiet" id="waiting"></p>
       </section>
@@ -231,15 +266,16 @@
 
       <section id="phoneless" hidden>
         <h2>Someone with no phone?</h2>
-        <p class="quiet">Give them a seat here. If they are a child, add their age and some games go easier on
-          them.</p>
+        <p class="quiet">Give them a seat here, with a selfie if you like. If they are a child, add their age and
+          some games go easier on them.</p>
         <form id="seating">
           <input id="guest" placeholder="Their name" maxlength="32" enterkeyhint="done" autocomplete="off" />
           <input class="age" id="guest-age" type="number" inputmode="numeric" min="0" max="120" placeholder="Age" />
+          <button class="second" type="button" id="guest-snap">Their selfie</button>
           <button>Add</button>
         </form>
         <p class="bad" id="unseated" hidden>That didn&rsquo;t work. The table is full, or won&rsquo;t have that
-          name.</p>
+          name or that picture.</p>
       </section>
 
       <section id="child" hidden>
@@ -267,20 +303,21 @@
     </main>
 
     <script type="module">
-      import { connect, leaderboard } from './table.js';
+      import { connect, face, leaderboard, person, snap } from './table.js';
 
       const $ = id => document.getElementById(id);
       // Who is at the table in seat order, how old each has said they are, and this phone's seat.
       let names = [];
       let ages = [];
       let me = -1;
+      let guestFace = ''; // The selfie taken for someone with no phone, until they are seated.
 
       // A chip for each name, with their age after it if they have said one.
       const chips = (list, names, me) =>
         list.replaceChildren(
           ...names.map((name, seat) => {
             const chip = document.createElement('li');
-            chip.textContent = ages[seat] ? `${name} (${ages[seat]})` : name;
+            chip.append(person(seat, ages[seat] ? `${name} (${ages[seat]})` : name));
             if (seat === me) chip.className = 'me';
             return chip;
           }),
@@ -335,6 +372,10 @@
         // Someone who hasn't joined yet sees who is already there.
         $('others').hidden = seated || state.count === 0;
         $('hello').textContent = `Hello, ${state.name}`;
+        const snapped = Boolean(state.faces?.[state.you]);
+        $('portrait').replaceChildren(face(state.you, state.name, 3.6));
+        $('snap').textContent = snapped ? 'Change your selfie' : 'Take a selfie';
+        $('unsnap').hidden = !snapped;
         chips($('mine'), state.table, state.you);
         chips($('theirs'), state.table, -1);
 
@@ -360,8 +401,26 @@
         $('unseated').hidden = added;
         if (!added) return;
         if (years !== '') table.age(seat, years);
-        $('guest').value = $('guest-age').value = '';
+        if (guestFace) $('unseated').hidden = await table.selfie(guestFace, seat);
+        $('guest').value = $('guest-age').value = guestFace = '';
+        $('guest-snap').textContent = 'Their selfie';
       };
+
+      // The picture is taken first and goes with the seat, because a phone opens its camera
+      // only as a button is pressed, not later when the knob has answered.
+      $('guest-snap').onclick = async () => {
+        const picture = await snap();
+        if (picture === null) return;
+        guestFace = picture;
+        $('guest-snap').textContent = picture ? 'Selfie taken' : 'Couldn\u2019t use that';
+      };
+
+      // A selfie for this phone's own seat, from its camera or its pictures.
+      $('snap').onclick = async () => {
+        const picture = await snap();
+        if (picture !== null) $('unsnapped').hidden = Boolean(picture) && (await table.selfie(picture));
+      };
+      $('unsnap').onclick = () => table.selfie('');
 
       $('aging').onsubmit = event => {
         event.preventDefault();

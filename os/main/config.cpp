@@ -139,6 +139,7 @@ void restart_soon(void *what) {
     // What the games kept is something the knob has learnt, and goes too (engine/board.h).
     const std::lock_guard<std::mutex> guard(phones::card());
     if (!board::erase(std::string("/") + engine::state_folder)) ESP_LOGE(tag, "What the games kept on the card couldn't all be removed");
+    if (!board::erase(std::string("/") + engine::evening_folder)) ESP_LOGE(tag, "What the evening's table kept on the card couldn't all be removed");
     if (err == ESP_OK) ESP_LOGI(tag, "Every setting is erased");
     else ESP_LOGE(tag, "The settings couldn't be erased, and are as they were: %s", esp_err_to_name(err));
   }

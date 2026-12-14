@@ -30,6 +30,13 @@
 //   passed(seat)                Whoever is in the seat has the knob, after knob::pass().
 //   go()                        The go-ahead asked for with knob::go_ahead() has been given.
 //   back() -> int               The marshal wants the game taken back a step. 0 if it can't go.
+//   pad(seat, buttons, hat, lx, ly, rx, ry, lt, rt) -> int
+//                               From engine 0.10.0. A controller the marshal gave this seat
+//                               changed, as engine/board.h's Pad says: its buttons' bits (A 1,
+//                               B 2, X 8, Y 16, LB 64, RB 128...), the d-pad 0 for none and 1 to
+//                               8 clockwise from up, the sticks -128 to 127, the triggers 0 to
+//                               255. All zero when it has gone. 1 if the game used it; 0 leaves
+//                               it working the knob, as it does in a game with no pad().
 //   draw()                      Draw the whole screen. The drawing calls work only in here.
 
 // What a game may ask, as the module imports it. The wrappers in `knob` below are easier.

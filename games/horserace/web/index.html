@@ -5,7 +5,8 @@
 
   The horse race on a phone and on a big screen. Both show the whole field, a lane for each
   horse. A phone also has the two buttons its horse is ridden with, pressed left and right in
-  turn. Who is riding the knob is said on the console's page, before the game. The knob runs the
+  turn, and both together to jump a hurdle, where the horse waits until it jumps. Who is
+  riding the knob is said on the console's page, before the game. The knob runs the
   race (../main.cpp): this page sends its presses a few at a time and draws what it is told.
   It joins the table through table.js. One file with no build step. tools/pack puts table.js
   beside it.
@@ -104,6 +105,24 @@
         /* The picture faces left, and the race runs to the right. */
         transform: translateX(-100%) scaleX(-1);
         transition: left 0.2s linear;
+      }
+      /* A hurdle, where a horse's nose stops until its rider jumps. */
+      .hurdle {
+        position: absolute;
+        top: 0.15em;
+        bottom: 0.15em;
+        width: 0.3em;
+        transform: translateX(-50%);
+        background: repeating-linear-gradient(#fff 0 0.3em, #d23 0.3em 0.6em);
+        border-radius: 0.1em;
+      }
+      .waiting .horse {
+        animation: bob 0.5s ease-in-out infinite alternate;
+      }
+      @keyframes bob {
+        to {
+          top: -0.25em;
+        }
       }
       .points {
         flex: 0 0 1.8em;
@@ -208,6 +227,10 @@
       let last = ''; // The side pressed last in this race: 'l' or 'r'.
       let pressed = ''; // Presses not yet sent, in order.
       let sending = 0; // The timer that will send them.
+      const held = new Set(); // The buttons a finger is on now.
+
+      // This phone's horse: the knob's is the first, and then one for each seat in order.
+      const mine = () => (!state || state.display || state.you < 0 ? -1 : state.you + 1);
 
       const table = connect('horserace', show);
 
@@ -217,7 +240,15 @@
       function press(side) {
         if (state?.phase !== 'racing' || side === last) return;
         last = side;
-        pressed += side;
+        send(side);
+      }
+      // Both buttons together. The knob takes it as a jump only where the horse waits at a
+      // hurdle, so a rider whose fingers overlap as they gallop loses nothing.
+      function jump() {
+        if (state?.phase === 'racing') send('j');
+      }
+      function send(what) {
+        pressed += what;
         light();
         sending ||= setTimeout(() => {
           table.say(`go ${pressed}`);
@@ -226,9 +257,11 @@
         }, 150);
       }
 
+      // The button to press next is lit, and both while the horse waits to jump.
       function light() {
-        $('left').classList.toggle('next', last !== 'l');
-        $('right').classList.toggle('next', last !== 'r');
+        const waiting = state?.riders[mine()]?.waiting;
+        $('left').classList.toggle('next', waiting || last !== 'l');
+        $('right').classList.toggle('next', waiting || last !== 'r');
       }
 
       function show(now) {
@@ -236,14 +269,13 @@
         if (now.phase !== state?.phase) last = '';
         state = now;
         const { phase, riders } = now;
-        // This phone's horse: the knob's is the first, and then one for each seat in order.
-        const mine = !now.display && now.you >= 0 ? now.you + 1 : -1;
+        const me = mine();
         document.body.className = `${now.display ? 'display' : 'phone'} ${phase}`;
 
         const race = `Race ${now.race} of ${now.races}`;
         const won = riders.find(rider => rider.place === 1)?.name;
         const cup = riders.reduce((best, rider) => (rider.points > best.points ? rider : best)).name;
-        const place = mine < 0 ? '' : `You are ${ordinal(riders[mine].place)} of ${riders.length}`;
+        const place = me < 0 ? '' : riders[me].waiting ? 'Jump! Press both buttons together' : `You are ${ordinal(riders[me].place)} of ${riders.length}`;
         const [head, note] = {
           lineup: ['Horse Race', `${giver(now)} starts the race.`],
           countdown: [now.go_in, race],
@@ -269,30 +301,47 @@
             lane.innerHTML = '<span class="name"></span><span class="run"><span class="horse">\u{1F40E}</span></span><span class="points"></span>';
             $('track').append(lane);
           }
-          lane.classList.toggle('mine', index === mine);
+          lane.classList.toggle('mine', index === me);
+          lane.classList.toggle('waiting', !!rider.waiting);
+          const run = lane.querySelector('.run');
+          if (run.dataset.hurdles !== String(now.hurdles ?? [])) {
+            run.dataset.hurdles = String(now.hurdles ?? []);
+            run.querySelectorAll('.hurdle').forEach(hurdle => hurdle.remove());
+            for (const at of now.hurdles ?? []) {
+              const hurdle = document.createElement('span');
+              hurdle.className = 'hurdle';
+              hurdle.style.left = `${at / 10}%`;
+              run.prepend(hurdle);
+            }
+          }
           // Between races the lanes are in order of points, and of place in the last race where
           // those are level. In a race a phone's own lane comes first, because with a full table
           // the last lanes are under the buttons.
-          lane.style.order = ranked ? rider.place - rider.points * 100 : index === mine ? -1 : 0;
+          lane.style.order = ranked ? rider.place - rider.points * 100 : index === me ? -1 : 0;
           lane.querySelector('.name').textContent = rider.name;
           lane.querySelector('.horse').style.left = `${rider.at / 10}%`;
           lane.querySelector('.points').textContent = rider.points;
         });
 
         $('join').hidden = now.display || now.you >= 0;
-        $('hooves').hidden = mine < 0 || (phase !== 'countdown' && phase !== 'racing');
+        $('hooves').hidden = me < 0 || (phase !== 'countdown' && phase !== 'racing');
         light();
       }
 
-      for (const [id, side] of [['left', 'l'], ['right', 'r']])
+      for (const [id, side] of [['left', 'l'], ['right', 'r']]) {
         $(id).addEventListener('pointerdown', event => {
           event.preventDefault();
           press(side);
+          if (held.has(side === 'l' ? 'r' : 'l')) jump();
+          held.add(side);
         });
-      // The arrow keys ride too, for a page open on a computer.
+        for (const up of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(up, () => held.delete(side));
+      }
+      // The arrow keys ride too, for a page open on a computer, and the space bar jumps.
       addEventListener('keydown', event => {
         if (event.key === 'ArrowLeft') press('l');
         if (event.key === 'ArrowRight') press('r');
+        if (event.key === ' ') event.preventDefault(), jump();
       });
 
       $('join').addEventListener('submit', async event => {

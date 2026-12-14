@@ -16,9 +16,25 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
 # The phones' connections are WebSockets.
 CONFIG_HTTPD_WS_SUPPORT=y
-# Ten phones, each holding a WebSocket open, and page loads beside them. The prototype ran out
-# at ESP-IDF's ten, and then refused every connection.
-CONFIG_LWIP_MAX_SOCKETS=16
+# Twelve phones and a big screen or two, each holding a WebSocket open, and beside them the
+# page loads and the faces, which a browser fetches six at a time. The prototype ran out at
+# ESP-IDF's ten, and at 16 the twelfth scripted phone was refused, and with it every page
+# (measured 2026-12-14: "error in accept (23)" in the log).
+CONFIG_LWIP_MAX_SOCKETS=40
+# The TCP connections there may be at once are counted apart from the sockets, and at
+# ESP-IDF's 16 twelve phones left four for every page and picture, so fetches were refused
+# and reset even with sockets to spare (measured 2026-12-14: "error in accept (113)"). A
+# connection that has just closed is still counted for a while, hence more than the sockets.
+CONFIG_LWIP_MAX_ACTIVE_TCP=48
+# Connections that have arrived and wait for the web server to take them: a table of phones
+# all loading a game's page at the same moment.
+CONFIG_LWIP_TCP_ACCEPTMBOX_SIZE=16
+# Each message for a phone is handed to the web server's task through a queue, which at
+# ESP-IDF's 6 overflowed when the table was told to nine phones at once, and the messages were
+# lost (measured 2026-12-14: "ctrl socket queue full"). With room for 48, and the engine made
+# to wait for room where there is none, nothing is dropped.
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=48
+CONFIG_HTTPD_QUEUE_WORK_BLOCKING=y
 # How much a connection may have on its way before it waits to be answered. ESP-IDF's 5760
 # bytes is four packets, and a file left the knob at a quarter of a megabyte a second
 # (measured 2026-12-13). The mailbox must hold a window's worth of packets. The memory is only

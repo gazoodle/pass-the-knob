@@ -20,10 +20,12 @@ Game racing() {
   return game;
 }
 
-// Rides a horse to the finish, a stride every 100 ms from `now`. When it got there.
+// Rides a horse to the finish, a stride every 100 ms from `now`, jumping each hurdle. When it
+// got there.
 int64_t ride(Game &game, int rider, int64_t now) {
   for (Side side = Side::left; game.riders()[rider].distance < track; side = side == Side::left ? Side::right : Side::left) {
     now += 100;
+    if (game.waiting(rider)) assert(game.jump(rider));
     assert(game.stride(rider, side, now));
   }
   return now;
@@ -113,6 +115,40 @@ void a_cup_is_three_races_with_points_for_places() {
   assert(game.riders()[2].points == 0 && game.riders()[2].distance == 0 && game.position(2) == 1);
 }
 
+void a_horse_stops_at_a_hurdle_until_it_jumps() {
+  Game game = racing();
+  assert(game.hurdles_now() == 0);  // None in the first race.
+  int64_t now = ride(game, 1, 4000);
+  now = ride(game, 2, now);
+  now = ride(game, knob_rider, now);
+  assert(game.next(now, 0));
+  game.tick(now += countdown_ms, 0);
+  assert(game.race() == 2 && game.hurdles_now() == hurdles);
+
+  // Rowan rides up to the first hurdle and stops there, however hard they ride.
+  Side side = Side::left;
+  while (!game.waiting(1)) assert(game.stride(1, side, now += 100)), side = side == Side::left ? Side::right : Side::left;
+  assert(game.riders()[1].distance == hurdle(0) && !game.jump(2));
+  assert(!game.stride(1, side, now += 100) && game.riders()[1].distance == hurdle(0));
+  // The stride taken where it stood still counts for which side comes next.
+  assert(!game.stride(1, side, now += 100));
+  assert(game.jump(1) && !game.jump(1) && !game.waiting(1));
+  side = side == Side::left ? Side::right : Side::left;
+  assert(game.stride(1, side, now += 100) && game.riders()[1].distance > hurdle(0));
+
+  // The knob's spare horse jumps by itself, a little after it gets there.
+  Game alone;
+  alone.next(0, 0);
+  for (now = countdown_ms; alone.phase() != Phase::result; now += 100) alone.tick(now, 0), ride(alone, knob_rider, now);
+  alone.next(now, 0);
+  alone.tick(now += countdown_ms, 0);
+  const int spare = 1;
+  while (!alone.waiting(spare)) alone.tick(now += 100, 0);
+  const int64_t stopped = now;
+  while (alone.waiting(spare)) alone.tick(now += 100, 0);
+  assert(now - stopped >= spare_jump_ms && now - stopped < spare_jump_ms + 200);
+}
+
 void the_knobs_rider_is_named_at_the_line_up() {
   Game game;
   assert(game.riders()[knob_rider].name == "The Knob");
@@ -167,6 +203,7 @@ int main() {
   strides_come_no_faster_than_fingers();
   a_horse_behind_strides_further();
   a_cup_is_three_races_with_points_for_places();
+  a_horse_stops_at_a_hurdle_until_it_jumps();
   the_knobs_rider_is_named_at_the_line_up();
   the_knob_makes_the_field_up_to_three();
 }
