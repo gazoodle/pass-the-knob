@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.16.0 (on the knob since 2026-12-14). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.18.1 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -38,19 +38,20 @@ What is here:
   and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
   (`font.h`: Roboto, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
   (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
-  game. `table.h` is the table: seats, tokens, rejoining, nudges, the people with no phone whom
-  the first at the table seats, how old each has said they are, and what each phone was last
+  game. `table.h` is the table: seats, tokens, rejoining, nudges, the marshal, the people with no
+  phone whom the marshal seats, how old each has said they are, and what each phone was last
   told. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
   evening's medals. `passing.h` is the screen shown while a game has asked for the knob to be
-  passed to someone. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  passed to someone, and `marshal.h` the two the engine shows for the marshal. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
   welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
   page for each game on the card), the settings code and the factory reset. `picture.h` is the
   picture behind a page, and the one the engine paints where a pack has none. `guide.h` is
   the words of "What next".
-- `os/esp32/`: the second chip's firmware, version 0.1.0. It only takes a new firmware over its
-  own Wi-Fi (below).
+- `os/esp32/`: the second chip's firmware, version 0.3.3. It keeps its log and takes a new
+  firmware, over its own Wi-Fi or through the S3 (below). The two chips are joined by a serial
+  link that is a small network of the two (`os/main/link.h`), at 4 megabaud.
 
 - `games/sdk/knob.h`: what a game's module includes to call the engine, and what most games
   do the same way (leaving on a hold, a tap, seating the table, telling everyone, drawing
@@ -121,7 +122,9 @@ at http://localhost:8080/dial and each browser tab at http://localhost:8080/ is 
 change there before it goes to the knob. `tools/monkey` plays every game in those packs at
 random, with phones, big screens and power cuts, checks what must always hold
 (`tools/monkey.cpp` lists it), and prints what didn't with a seed that plays it again
-(`--seed <n> --trace`). Twenty runs take about 40 seconds. `tools/push <game>`, `tools/push console` and
+(`--seed <n> --trace`). Twenty runs take about 40 seconds. `tools/playtest/run --game <name>`
+has a table of invented people, each played by Claude, meet a game on phones and the knob in
+`tools/sim`, and writes a report of what confused or pleased them (`tools/playtest/README.md`). `tools/push <game>`, `tools/push console` and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
 
 The phone page, from `games/yule/web/`: `npm ci`, then `npm run build`, or `npm run dev` with
@@ -157,6 +160,10 @@ stops without it). Join it and upload at http://192.168.4.1/, or
 must keep that update page, or the next change needs the plug turned over and
 `idf.py -p /dev/cu.usbserial-<n> -b 460800 flash`. A firmware that fails before its update page
 is up is rolled back at the next boot.
+
+Through the S3, with no Wi-Fi to join: `curl -4 http://pass-the-knob.local/esp32/log` is the
+second chip's log, and a development build of Knob OS replaces its firmware with
+`curl -4 --data-binary @os/esp32/build/knob-esp32.bin http://pass-the-knob.local/esp32/update`.
 
 A development build lists the card's files at `/card`, a line each with its size, and
 `/card/<path>` is that file. `curl -X DELETE` on one removes it, or a folder with all that is
@@ -270,6 +277,22 @@ with `esptool.py write_flash 0 <that file>`.
 - **The second chip takes its firmware over its own Wi-Fi** (2026-12-12), from an update page on
   a WPA2 access point of its own, not through the S3. Why: it can then be replaced without
   turning the USB plug over, and without the OS being involved.
+- **The two chips talk over their serial link at 4 megabaud** (owner, 2026-12-14), as a small
+  network made by Espressif's `eppp_link`, with everything on it going by TCP. Why: it was clean
+  at 5 megabaud when measured (`docs/design-notes.md`), the gain from 4 to 5 is small, and
+  a chip with busier interrupts than it had then needs the room. The second chip serving
+  phones is in `BACKLOG.md`.
+- **Each chip has its own version, and both About pages show both, with each chip's address**
+  (owner, 2026-12-14, who asked whether one version flashed to both would be easier and was
+  offered this instead). Why: the second chip changes rarely, the S3 is built many times a day,
+  and each flash of the second chip risks the update page that saves turning the USB plug over.
+  A release may still stamp both with its own number. The second chip says its version and
+  address in its own words at its `/about`, and the S3 asks for them when a page is shown.
+- **Selfies** (owner, 2026-12-14, not built, `BACKLOG.md`): a picture a player takes for their
+  seat, shown on leaderboards, players' pages, handovers and nudges, not cropped for the dial.
+  It is kept in a `tmp/` folder on the card, where a game's state for carrying on after a power
+  cut goes too, and which is cleared when carrying on is declined. The marshal can take one
+  away. On the dial later. It goes on the Christmas 2026 knobs.
 - **Yule on the console looks and feels as the prototype did** (owner, 2026-12-13), on the phone
   and on the dial: the buttons, the hidden reveal panels, the turns, the nudges, the gameplay,
   the artwork and the CSS. Anything less is a regression, and the owner will not ask twice.
@@ -350,7 +373,7 @@ with `esptool.py write_flash 0 <that file>`.
   the engine's versions (`engine/version.h`), the games on the card, the card's free space and
   the battery, and can be skinned as the settings page can. The knob's own About page is the
   last of its round (owner, 2026-12-13), after the factory reset and there only when they are:
-  the same five facts as `/about` and the maker's line, with a red heart drawn in it.
+  the same facts as `/about` and the maker's line, with a red heart drawn in it.
 - **The engine's fonts are Roboto at 12, 14, 16, 20, 26, 30, 36, 40, 48, 64 and 96 pixels** (owner,
   2026-12-13, chosen on the knob's own screen): 10 is too small to read, 12 is the smallest
   that is, and 14 suits a long description. A game names a font by its number, which never
@@ -437,6 +460,12 @@ with `esptool.py write_flash 0 <that file>`.
   leaves it out of its games, and `tools/sim` shows it all the same. Why: it is too hard to
   play as it is, there is no time to mend it before Christmas 2026, and it can only be mended
   where it can be played.
+- **The games come in the order their packs give** (owner, 2026-12-14): an `order` file in each
+  pack, lowest first. Yule, then the horse race and Ravenous Raptors, then Round the Houses,
+  Starts With… and tic-tac-toe. Why: Yule was enjoyed by eight people on 2026-12-11, and the
+  horse race and Raptors by four adults and a six-year-old, so a new knob should open with the
+  games that are known to work at a table. Before this, the order was the packs' file names,
+  which put Round the Houses first and Yule last.
 - **The describing game** (owner, 2026-12-14; built the same day as `games/describe/`. The
   owner named it Round the Houses on 2026-12-14, the phrase for talking about a thing without
   getting to it, after a search found only a children's board game of 1984 under that name;
@@ -523,9 +552,57 @@ with `esptool.py write_flash 0 <that file>`.
 - **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14,
   not built, `BACKLOG.md`): a long hold, a prompt, a twist and a tap. Why: the owner has had
   to turn the knob off and on to get out of a game.
+- **Games are tested by players that aren't people, before people play them** (owner,
+  2026-12-14): `tools/monkey` plays at random and checks what must always hold, and
+  `tools/playtest` has Claude Sonnet play invented people of different ages, attention spans
+  and bents, meeting a game for the first time and again knowing it. Both pull the power out,
+  as a USB plug falling out of a passed knob does. Every playtest run has a cap on model calls
+  and on minutes, and one cut short says so. Why: the owner wanted the games tested for
+  mistakes, comprehension, usability and fun, and a plug falling out is a fault that happens.
+- **The marshal keeps the session in order** (owner, 2026-12-14; built the same day, engine
+  0.7.0, `engine/table.h`): usually whoever got the evening going, not a quizmaster and not
+  whoever holds the knob. The marshal takes the place of "the first at the table" wherever
+  these rules say it.
+  - A phone asks for the role and a tap on the knob confirms it. Nobody is the marshal until
+    that tap, after a restart as well. The marshal can hand the role on and anyone may ask
+    for it again, and the same tap decides. Why: the first at the table was whichever phone
+    said hello first, and the wrong person got it twice on 2026-12-14.
+  - It is a maintenance role. The marshal names whoever holds the knob, seats people with no
+    phone, picks the game, puts a name right, takes a seat away and puts the joining codes
+    back on the knob's screen. Their controls are in `web/table.js`, so every game's page has
+    them. They get nothing that shows an answer or changes a score.
+  - A game asks who the marshal is with `knob::marshal()` and leaves to them what one person
+    must settle, such as starting it.
+- **A game moves on only with the table's go-ahead** (owner, 2026-12-14; built the same day,
+  engine 0.8.0, not yet on a knob). Why: in play on 2026-12-14 whoever was quickest to tap
+  drove a game on before everyone was ready, which is not fair.
+  - At each point where a game moves on (starting, the next race, round or turn, playing
+    again) it asks the engine for a go-ahead (`knob::go_ahead()`), and no longer takes a tap
+    for it. Playing itself stays on the knob: galloping, a describer's taps, marking.
+  - Every phone has "I'm ready" where a go-ahead waits for everyone. One given too soon names
+    and nudges those who are not ready, and takes giving a second time.
+  - The marshal gives it from their phone while they have a page open, and a tap on the knob
+    then gives nothing. With no marshal, or the marshal's page closed, the knob gives it with
+    a tap, as games were started before.
+  - The marshal can take a step back, to where the last go-ahead was given, until the points
+    for it are given. A game keeps what it needs for that (`knob::Before`).
+  - The engine draws who is not ready (`engine/marshal.h`) and `web/table.js` the bar at the
+    top of every game's page, so a game has only to ask and to answer `go()` and `back()`.
+  - Yule is still moved on by its quizmaster on the dial, and the marshal has only its step
+    back. That was the builder's choice, because of the rule that Yule feels as the prototype
+    did, and it is the owner's to overrule (`BACKLOG.md`).
 - **A knob that loses its power offers to carry on** (owner, 2026-12-14, not built,
   `BACKLOG.md`). Why: the owner's knob is powered by USB, and the plug can fall out as the
   knob is passed.
+- **A made-up player is a seat the engine keeps and the game plays** (owner, 2026-12-14, not
+  built, `BACKLOG.md`), so that someone given a knob can try it alone with a phone. The engine
+  owns the seat: it wins no medal, is never handed the knob and is never the first at the
+  table. Each game plays its own, and says in its pack whether it can. The knob offers them
+  where it objects that the table is too small. Why: the engine doesn't know a game's rules,
+  and Round the Houses and the telling of a story in Yule can't be played by a made-up player
+  at all, so promising one for every game would give a hollow first evening. Not before
+  Christmas 2026. It is not the tool for the owner to feel a full table's game on the knob:
+  that wants scripted phones, which work for every game.
 - **Releases** (owner, 2026-12-13; the design is still being settled, so nothing is built):
   - The repository goes public, and a knob looks for updates in its GitHub releases.
   - A game pack updates without a new firmware. The OS and the engine are one firmware build.

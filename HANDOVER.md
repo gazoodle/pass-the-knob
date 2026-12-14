@@ -198,6 +198,43 @@ duplicates silently, knowing it is slower), the tick on a real television, and t
 size. `BACKLOG.md` lists them. `games/sdk/knob.h` gained `fit()`, `largest()` and `ring()`,
 which Round the Houses had as its own and now shares.
 
+**The marshal** (`CLAUDE.md`) was designed with the owner and built on 2026-12-14, as Knob OS
+0.17.0 with engine 0.7.0: a phone asks, a tap on the knob agrees, and the marshal does what
+"the first at the table" did, with a name put right, a seat taken away and the joining codes
+shown over a game besides. `knob::host` is gone from `games/sdk/knob.h`: a game asks
+`knob::marshal()`. Its tests are `engine/marshal_test.cpp` and two in `engine/table_test.cpp`.
+A test or a script that needs the marshal's powers says `marshal` from a seated phone and
+taps the knob. It was played in `tools/sim` with three phone pages and looked at there;
+`BACKLOG.md` lists what it left open. Another session was adding an order for the games
+(`games/*/order`) in the same working tree at the same time, and the firmware built here has
+that work in it as it stood.
+
+**The go-ahead** (`CLAUDE.md`) was built on 2026-12-14 after the owner saw quick tappers drive
+games on before the table was ready: engine 0.8.0, Knob OS 0.18.0. A game asks for a go-ahead
+where it moves on, phones say "I'm ready", the marshal gives it from their phone (or a tap on
+the knob with no marshal's page open) and can take a step back. Its tests are
+`engine/go_ahead_test.cpp` and one for stepping back in each of the horse race's, Round the
+Houses' and Starts With…'s. **Its packs are not on the knob**: the knob was running another session's
+"0.17.0-link" when this was finished, so nothing was pushed then. The firmware has gone on
+since (below), and the packs need pushing. `BACKLOG.md` lists that and what else is open, with the
+choices made here that are the owner's to overrule. In a script or a test, a game with a
+marshal is started by the phones saying `ready 1` and the marshal's saying `go`.
+
+**The second chip and the link** (2026-12-14). The knob runs Knob OS 0.18.1 with engine 0.8.1,
+and its second chip `knob-esp32` 0.3.3, whose shipped firmware is gone (its backup is where
+`CLAUDE.md` says). The chips are joined by a serial link, S3 pins 38 and 48 to the second
+chip's 18 and 23, found by a firmware that looked for them. It runs Espressif's `eppp_link`
+at 4 megabaud: 337 KB a second to the second chip and 255 back over TCP, with nothing lost,
+once each end emptied its UART at 32 bytes instead of 120 (`docs/design-notes.md` has every
+measurement). `/esp32/*` on the knob is the second chip's pages, so its log and its firmware
+update need no Wi-Fi of its own (`CLAUDE.md`), and both About pages show both chips. The
+firmware pushed for this was built from a copy of the working tree, so it has the go-ahead in
+it, **and the packs on the knob are older than it**: push them before playing. Not tried: the
+S3 receiving over the link while it writes its flash or card, and a second chip that doesn't
+answer, which should show "Not answering" a second late. The speed-test pages (`/link`, and
+`/baud`, `/counts`, `/sink` and `/source` on the second chip) are still in. `BACKLOG.md` has
+the second chip serving phones, and selfies.
+
 **Testing games without people** (owner, 2026-12-14). The owner asked for three things: a
 monkey that plays every game at random and checks what must always hold; players driven by
 Sonnet, each with a persona (age, attention span, a bent such as mischief), meeting each game
@@ -213,10 +250,15 @@ four newcomers.
   button to pull the plug.
 - What a power cut does today: the table is only in memory, so the knob comes back on its
   welcome, every phone's token is unknown (`you: -1`), and everyone types their name again.
-- A `sync` line for `sim.cpp`, so that a driver over the WebSocket knew when the engine had
-  finished with its input, was being added when that session crashed, and was never made.
-  The monkey doesn't need it: it runs the
-  engine in its own program on a fake board, so each step is done before the next.
+- `sim.cpp` answers `sync` with `synced` once everything before it is done, for a driver
+  over the WebSocket (2026-12-14). The monkey doesn't need it: it runs the engine in its own
+  program on a fake board, so each step is done before the next. `sim.cpp` also takes
+  `--wifi <name>`, to start as its own Wi-Fi as a knob out of the box does, with `wifi <n>`
+  saying how many phones have joined it. And it says the knob's first instructions at
+  startup, so `tools/sim.mjs` serves `/help` as Knob OS does.
+- `tools/sim.mjs` had a race: a `power on` that came straight after `off` was ignored,
+  because the old engine's process hadn't exited yet. It now switches off when the engine
+  says `off`.
 - `tools/monkey` was built on 2026-12-14 and replays a seed exactly. Its JSON and UTF-8 checks
   were tried on good and bad text, and its two secrecy checks were seen to fire on a copy
   made to break them. On the real games it finds no crash, hang, failed game, bad message or
@@ -226,11 +268,13 @@ four newcomers.
   It leaves out hidden games unless given `--hidden`; the Cave more than doubled its time.
   Its phones know each game's messages (`said` in `tools/monkey.cpp`): a new game wants a line
   there, or it is only twisted and tapped.
-- `tools/playtest`, the personas, is not started. It needs `playwright-core` in
-  `tools/playtest/` and `ANTHROPIC_API_KEY` in the shell, neither of which is there. Players
-  get only what a person at the table has: their own phone, the knob's screen if they can see
-  it, the big screen, and what others say aloud. They don't run as Claude Code agents, which
-  could read the repository.
+- `tools/playtest`, the personas, was built on 2026-12-14 (`tools/playtest/README.md`).
+  **No run with Claude has been made yet**: there are no credentials on this computer (no
+  `ANTHROPIC_API_KEY`, and no `ant`). The calls to Claude, the debriefs and the report have
+  never run. With `--dry` (random players, no model) it has played tic-tac-toe, Round the
+  Houses and Yule from start to finish, including joining the knob's Wi-Fi, scanning the page's
+  code, taking seats, a marshal, starting games, and power cuts with and without a save lost.
+  The first real run is the order's next step: tic-tac-toe, then Yule with four newcomers.
 
 ## The knob trial, which is next
 
