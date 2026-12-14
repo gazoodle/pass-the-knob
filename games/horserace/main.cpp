@@ -24,6 +24,10 @@ constexpr int middle = screen_size / 2;
 constexpr int64_t tick_ms = 200;
 
 Game game;
+// The game as it was before the race that is on, and how many were at the table then, for the
+// marshal to call the race back to.
+Before<Game> before;
+int seats_before = 0;
 
 bool timed() { return game.phase() == Phase::countdown || game.phase() == Phase::racing; }
 int seconds_to_go() { return game.phase() == Phase::countdown ? static_cast<int>((game.go_at() - now() + 999) / 1000) : 0; }
@@ -81,6 +85,12 @@ void update() {
   // The table passes on only what has changed.
   tell_everyone(state());
 
+  // What the table gives its go-ahead for (knob.h). A race that is off can be called back,
+  // until it has a result.
+  if (!timed()) before.forget();
+  static const char *const awaited[] = {"Start the race", "", "", "Next race", "New cup"};
+  go_ahead(awaited[static_cast<int>(game.phase())], game.phase() != Phase::finished, before.kept());
+
   if (timed()) wake_at(now() + tick_ms);
 }
 
@@ -128,13 +138,29 @@ KNOB_EXPORT(turned) void turned(int detents) {
   redraw();
 }
 
+// A hold leaves, except during a race. The tap that moved the game on is now the table's
+// go-ahead, which the engine takes.
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
-  if ((!timed() && left_on_hold(gesture)) || !is_tap(gesture)) return;
-  if (!game.next(now(), knob::random())) return;
+  if (!timed()) left_on_hold(gesture);
+}
 
-  click(Click::tap);
+// The go-ahead: the first race or the next, or after the last a new cup's line-up.
+KNOB_EXPORT(go) void go() {
+  Game was = game;
+  if (!game.next(now(), knob::random())) return;
+  if (timed()) before.keep(was), seats_before = seats();
   if (game.phase() == Phase::lineup) log("A new cup, with " + riders());
   update();
+}
+
+// The marshal calls back a race that is counting down or running: it was started too soon.
+// Whoever sat down since still has their horse.
+KNOB_EXPORT(back) int back() {
+  if (!timed() || !before.restore(game)) return 0;
+  for (int seat = seats_before; seat < seats(); ++seat) game.join(seat_name(seat));
+  log("The race was called back");
+  update();
+  return 1;
 }
 
 // What a phone's page sends: "go" and its strides in order, as "go lrlr", a few times a second
@@ -159,7 +185,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::plain, "Riding the knob", middle, 162, faint);
       text(Font::body, mine.name, middle, 196, white);
       text(Font::small, riders(), middle, 240, faint);
-      text(Font::body, "Tap to start", middle, 296, white);
+      text(Font::body, go_words("Tap to start"), middle, 296, white);
       break;
 
     case Phase::countdown:
@@ -188,7 +214,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::body, game.riders()[game.winner()].name, middle, 182, white);
       text(Font::small, "won the race", middle, 210, faint);
       text(Font::small, std::to_string(mine.points) + (mine.points == 1 ? " point" : " points") + " so far", middle, 248, faint);
-      text(Font::body, "Tap for the next race", middle, 296, white);
+      text(Font::body, go_words("Tap for the next race"), middle, 296, white);
       text(Font::plain, "Hold to leave", middle, 326, faint);
       break;
 
@@ -196,7 +222,7 @@ KNOB_EXPORT(draw) void draw() {
     case Phase::finished:
       text(Font::plain, "The cup", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      text(Font::body, "Tap for a new cup", middle, 296, white);
+      text(Font::body, go_words("Tap for a new cup"), middle, 296, white);
       text(Font::plain, "Hold to leave", middle, 326, faint);
       break;
   }

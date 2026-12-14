@@ -28,6 +28,7 @@
 #include "freertos/queue.h"
 #include "haptic.h"
 #include "knob.h"
+#include "link.h"
 #include "phones.h"
 #include "screen.h"
 #include "wifi.h"
@@ -39,14 +40,15 @@ const char *const tag = "board";
 const char *const fresh = ".new";  // On the end of a file's name while Board::write() is writing it.
 
 // The first eight only say "look": at the knob, the finger, a timer, the network. One of each
-// waiting is enough, however many times it happened. The next three each carry a phone, and
-// the last a file's path on the card, as its message.
-enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, rotate, network, joined, said, gone, card };
+// waiting is enough, however many times it happened. The next three each carry a phone, then
+// a file's path on the card, as its message, and last a controller, by its number in `phone`.
+enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, rotate, network, joined, said, gone, card, pad };
 constexpr int looks = static_cast<int>(Kind::network) + 1;
 struct Event {
   Kind kind;
   int phone = 0;
   std::string *message = nullptr;  // Owned by the event, for `said` and `card`.
+  engine::Pad pad{};
 };
 
 // Calibration: the touch controller interrupts over and over while a finger is down and goes
@@ -262,7 +264,8 @@ class Knob : public engine::Board {
 #else
     const char *kind = "";
 #endif
-    return {std::string(esp_app_get_description()->version) + kind, config::card(), battery::power()};
+    const link_to_esp32::About second = link_to_esp32::about();
+    return {std::string(esp_app_get_description()->version) + kind, config::card(), battery::power(), second.version, second.address};
   }
 
   void factory_reset() override { config::forget_everything(); }
@@ -346,6 +349,9 @@ class Knob : public engine::Board {
         break;
       case Kind::card:
         arrived(*message);
+        break;
+      case Kind::pad:
+        events_->pad(event.phone, event.pad);
         break;
     }
   }
@@ -481,6 +487,10 @@ void phone_said(int phone, std::unique_ptr<std::string> message) {
 
 void phone_gone(int phone) {
   if (!post({Kind::gone, phone})) ESP_LOGE(tag, "The event queue is full: phone %d leaving is lost", phone);
+}
+
+void pad_changed(int controller, const engine::Pad &now) {
+  if (!post({Kind::pad, controller, nullptr, now})) ESP_LOGE(tag, "The event queue is full: what controller %d did is lost", controller);
 }
 
 void turn_screen() { look(Kind::rotate); }

@@ -45,13 +45,27 @@ class Console {
   virtual void wake_at(uint64_t time) = 0;  // As Board::wake_at(), for one Game::woke().
   virtual uint32_t random() = 0;            // As Board::random().
 
-  // The table. Seats are numbered from 0 in the order they were taken, and none is given up.
+  // The table. Seats are numbered from 0 in the order they were taken. None is given up while
+  // a game says it can't be (Game::unseated()).
   virtual int seats() = 0;
   virtual std::string seat_name(int seat) = 0;  // Empty if there is no such seat.
   virtual int seat_age(int seat) = 0;           // In years, or 0 if nobody has said (table.h).
-  // Whether a phone with its page open is in the seat now. Someone the first at the table
-  // seated has no phone, and a game must not wait for one of them to press something.
+  // Whether a phone with its page open is in the seat now. Someone the marshal seated
+  // has no phone, and a game must not wait for one of them to press something.
   virtual bool seat_present(int seat) = 0;
+  // The marshal's seat, or -1 while nobody is: whoever keeps the session in order (table.h),
+  // who is the one a game lets start it, or settle who is with whom. It may change at any
+  // time, so a game asks when it needs to know. A game gives the marshal nothing that helps
+  // them win.
+  virtual int marshal() = 0;
+  // Says what the game is waiting to do next, such as "Start the race", and that it will do
+  // it when it is told Game::go(). The engine gets the go-ahead from the marshal, on their
+  // phone, or from a tap on the knob if no marshal has a page open, and that tap is not told
+  // to the game. With `everyone`, each phone at the table is first asked to say it is ready,
+  // and a go-ahead given too soon names those who are not and takes giving again. `back`
+  // says the marshal may take the game back a step now, with Game::back(). An empty `what`
+  // is no go-ahead awaited. A game says this again whenever any of it changes.
+  virtual void go_ahead(std::string_view what, bool everyone, bool back) = 0;
   // Asks for the knob to be passed to whoever is in a seat. The engine shows who it is for
   // until they tap to say they have it, and then tells the game with Game::passed(). Until
   // then the game hears nothing from the knob but a hold. A negative seat takes the asking back.
@@ -66,7 +80,7 @@ class Console {
   virtual void nudge(int seat) = 0;
 
   // Whoever holds the knob has a place at the table though they have no phone, and this is
-  // their name: the one the first at the table gave them, or "The Knob".
+  // their name: the one the marshal gave them, or "The Knob".
   virtual std::string knob_name() = 0;
   // Scores (scores.h). A game reports the points of everyone in it, each a seat, Scores::knob
   // for whoever holds the knob, or Scores::spare with a name for an entrant it made up, and
@@ -143,6 +157,13 @@ class Game {
   virtual void woke() = 0;
   // Whoever is in this seat has said they have the knob, after Console::pass().
   virtual void passed(int) {}
+  // The go-ahead the game asked for with Console::go_ahead() has been given.
+  virtual void go() {}
+  // The marshal wants the game taken back a step. False if it can't go back from here.
+  virtual bool back() { return false; }
+  // The marshal wants this seat taken away, which moves every seat after it down by one.
+  // False keeps it, which is the answer of a game that holds seats by their numbers.
+  virtual bool unseated(int) { return false; }
 
   // Draws the whole screen. Called after start(), and after any call above in which the game
   // asked to be redrawn.

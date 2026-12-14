@@ -19,10 +19,9 @@
 //   answer <question> <words>   What is in one of its boxes now.
 //   snap <0 or 1>               Owns up to having the answer being read, or takes that back.
 //   side <seat> <side>          Puts its own seat in a side, or with 0 in none.
-// and what only the first at the table may say:
+// and what only the marshal (engine/table.h) may say:
 //   side <seat> <side>          Puts anyone in a side.
 //   length <0 or 1>             A long game, or with 1 a short one.
-//   start                       Starts the game, as a tap on the dial does.
 #include <charconv>
 #include <iterator>
 #include <utility>
@@ -48,6 +47,9 @@ Game game;
 bool passing = false;  // The knob is on its way to whoever spins, and the engine has the screen.
 bool allow = true;     // The decision the dial is offering to enter.
 int menu = -1;         // Which line of the menu is chosen, or -1 while it is shut.
+// The game as it was at the last go-ahead, for the marshal to take back a round that was
+// started too soon.
+Before<Game> before;
 
 void read_questions() {
   std::string text;
@@ -167,11 +169,26 @@ void clock() {
   else if (game.phase() == Phase::writing) wake_at(next_second(game.ends_at()));
 }
 
+// What the table gives its go-ahead for (knob.h): the start and each next round, with
+// everyone ready, and playing again. None while the menu is open, whose taps are its own. A
+// round can be taken back until its writing is over.
+void await() {
+  const Phase phase = game.phase();
+  const bool last = game.round() >= game.length().rounds;
+  if (phase != Phase::spin && phase != Phase::countdown && phase != Phase::writing) before.forget();
+  const char *const what = menu >= 0 ? ""
+                           : phase == Phase::sides ? (game.can_start() && !asks.empty() ? "Start the game" : "")
+                           : phase == Phase::marked ? (last ? "The final scores" : "Next round")
+                           : phase == Phase::finished ? "Play again" : "";
+  go_ahead(what, phase == Phase::sides || (phase == Phase::marked && !last), before.kept());
+}
+
 // Shows the dial and the phones whatever has changed.
 void update() {
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
   redraw();
   clock();
+  await();
 }
 
 // The knob goes to whoever spins next.
@@ -230,9 +247,8 @@ using Act = bool (*)(int seat, int first, int second, std::string_view rest);
 const std::pair<std::string_view, Act> acts[] = {
     {"answer", [](int seat, int question, int, std::string_view words) { return game.answer(seat, question, words); }},
     {"snap", [](int seat, int on, int, std::string_view) { return game.snap(seat, on == 1); }},
-    {"side", [](int seat, int who, int side, std::string_view) { return (seat == who || seat == host) && game.phase() != Phase::finished && game.side(who, side); }},
-    {"length", [](int seat, int brief, int, std::string_view) { return seat == host && game.choose(brief == 1 ? short_game : long_game); }},
-    {"start", [](int seat, int, int, std::string_view) { return seat == host && begin(); }},
+    {"side", [](int seat, int who, int side, std::string_view) { return (seat == who || seat == marshal()) && game.phase() != Phase::finished && game.side(who, side); }},
+    {"length", [](int seat, int brief, int, std::string_view) { return seat == marshal() && game.choose(brief == 1 ? short_game : long_game); }},
 };
 
 // The names of those whose mark for the question being marked is this, as many as fit.
@@ -281,6 +297,35 @@ KNOB_EXPORT(passed) void passed(int) {
   update();
 }
 
+// The go-ahead: the game starts, the next round's spin comes or the final scores, or it is
+// played again.
+KNOB_EXPORT(go) void go() {
+  const Game was = game;
+  if (game.phase() == Phase::sides) {
+    if (begin()) before.keep(was);
+  } else if (game.phase() == Phase::marked && game.next()) {
+    if (game.phase() == Phase::finished) log("The game is over after " + std::to_string(game.round()) + " rounds"), report();
+    else pass_on(), before.keep(was);
+  } else if (game.phase() == Phase::finished) {
+    new_game();
+  }
+  allow = true;
+  update();
+}
+
+// The marshal takes back a round that was started too soon, up to the end of its writing:
+// to the sides before the first, or to the marks of the round before. What was written in it
+// is lost. Whoever sat down since is still in the game.
+KNOB_EXPORT(back) int back() {
+  if (!before.restore(game)) return 0;
+  while (game.count() < seats()) game.join();
+  passing = false, allow = true, menu = -1;
+  pass(-1);
+  log("The round was taken back");
+  update();
+  return 1;
+}
+
 KNOB_EXPORT(turned) void turned(int detents) {
   if (menu >= 0) {
     const int chosen = std::clamp(menu + (detents > 0 ? 1 : -1), 0, static_cast<int>(items().size()) - 1);
@@ -322,29 +367,21 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
     menu = 0;
     click(Click::tick);
     redraw();
+    await();
     return;
   }
   if (passing) return;  // The engine has the screen, and a tap there is its own.
 
+  // The taps that started the game, went on to the next round and played again are now the
+  // table's go-ahead, which the engine takes (go()).
   bool done = false;
   switch (game.phase()) {
-    case Phase::sides:
-      done = is_tap(gesture) && begin();
-      break;
     case Phase::reading:
       done = is_tap(gesture) ? game.verdict(allow) : swipe && game.undo();
       break;
     case Phase::owning:
     case Phase::summary:
       done = is_tap(gesture) ? game.next() : swipe && game.undo();
-      break;
-    case Phase::marked:
-      if (!(done = is_tap(gesture) && game.next())) break;
-      if (game.phase() == Phase::finished) log("The game is over after " + std::to_string(game.round()) + " rounds"), report();
-      else pass_on();
-      break;
-    case Phase::finished:
-      if ((done = is_tap(gesture))) new_game();
       break;
     default:  // The spin is a twist, and the countdown and the writing are the clock's.
       break;
@@ -411,8 +448,8 @@ KNOB_EXPORT(draw) void draw() {
       const Length &length = game.length();
       text(Font::body, std::to_string(game.count()) + " at the table", middle, 140, white);
       text(Font::note, std::string(length.rounds == long_game.rounds ? "A long game: " : "A short game: ") + std::to_string(length.rounds) + " rounds of " + std::to_string(length.questions), middle, 178, faint);
-      text(Font::reading, "Sides and the length are\nchosen on the first phone", middle, 214, faint);
-      if (game.can_start()) text(Font::body, "Tap to start", middle, 288, white);
+      text(Font::reading, "Sides and the length are\nchosen by the marshal", middle, 214, faint);
+      if (game.can_start()) text(Font::body, go_words("Tap to start"), middle, 288, white);
       else text(Font::small, "It takes two to play", middle, 286, faint);
       text(Font::fine, "Hold to leave", middle, 322, faint);
       break;
@@ -492,7 +529,7 @@ KNOB_EXPORT(draw) void draw() {
       const bool last = game.round() == game.length().rounds;
       text(Font::small, "Round " + std::to_string(game.round()) + " of " + std::to_string(game.length().rounds), middle, 96, faint);
       text(Font::heading, "Marked", middle, 164, gold);
-      text(Font::body, last ? "Tap for the scores" : "Tap for the next spin", middle, 244, white);
+      text(Font::body, go_words(last ? "Tap for the scores" : "Tap for the next spin"), middle, 244, white);
       text(Font::fine, "Hold for the menu", middle, 322, faint);
       break;
     }
@@ -501,7 +538,7 @@ KNOB_EXPORT(draw) void draw() {
     case Phase::finished:
       text(Font::plain, "Final scores", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      text(Font::body, "Tap to play again", middle, 296, white);
+      text(Font::body, go_words("Tap to play again"), middle, 296, white);
       text(Font::plain, "Hold to leave", middle, 326, faint);
       break;
   }

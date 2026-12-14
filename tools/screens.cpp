@@ -18,6 +18,13 @@ using namespace engine;
 
 namespace {
 
+// The marshal, at the first phone, gives the table's go-ahead once every phone has said it is
+// ready. A tap on the knob gives none while the marshal has a page open.
+void go(FakeBoard &board, int phones) {
+  for (int phone = 1; phone <= phones; ++phone) board.say(phone, "ready 1");
+  board.say(1, "go");
+}
+
 // Twists through every page the navigator has on this network, saving each.
 void walk(const std::string &folder, const std::string &name, const Network &network) {
   FakeBoard board;
@@ -163,23 +170,24 @@ void horserace(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + name);
   }
+  board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
   board.say(1, "knob Wilhelmina Woods");
   while (navigator.page() != Navigator::Page::directory) board.turn(1);
   board.tap(180, 180);
   shot("00-page");
   board.tap(180, 180);
   shot("01-lineup");
-  board.tap(180, 180), shot("03-countdown");
+  go(board, 12), shot("03-countdown");
   board.advance(3000), shot("04-off");
   board.turn(2), shot("05-twist-left");
   for (int swing = 0; swing < 20; ++swing) board.turn(-2), board.turn(2);
   board.advance(200), shot("06-leading");
   run(true), shot("07-result-won");
-  board.tap(180, 180), board.advance(3000);
+  go(board, 12), board.advance(3000);
   for (int phone = 1; phone <= 12; ++phone) board.say(phone, "game go lr");
   board.advance(200), shot("08-last");
   run(false), shot("09-result-last");
-  board.tap(180, 180), board.advance(3000);
+  go(board, 12), board.advance(3000);
   run(true), shot("10-cup");
 
   // The cup gave its medals, so the evening's leaderboard follows the games in the round.
@@ -207,11 +215,12 @@ void raptors(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + name);
   }
+  board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
   board.say(1, "knob Bartholomew Fotheringay-Phipps");
   while (navigator.page() != Navigator::Page::directory) board.turn(1);
   board.tap(180, 180), board.tap(180, 180);
   shot("01-lineup");
-  board.tap(180, 180), shot("02-countdown");
+  go(board, 5), shot("02-countdown");
   board.advance(3000), shot("03-playing");
   // A tap after the round has ended would start the next, so each is looked at first.
   const auto over = [&] { return board.logged.back().find("medals") != std::string::npos; };
@@ -224,7 +233,7 @@ void raptors(const std::string &folder, const std::string &built) {
 }
 
 // Round the Houses with a full table of the longest names, and the longest words its lists have, each
-// shown as the dial would show it. The first at the table seats half of them with no phone.
+// shown as the dial would show it. The marshal seats half of them with no phone.
 void describe(const std::string &folder, const std::string &built) {
   FakeBoard board;
   board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
@@ -251,6 +260,7 @@ void describe(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + names[seat]);
   }
+  board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
   for (int seat = 6; seat < 12; ++seat) board.say(1, std::string("seat ") + names[seat]);
   while (navigator.page() != Navigator::Page::directory) board.turn(1);
   board.tap(180, 180);
@@ -264,7 +274,7 @@ void describe(const std::string &folder, const std::string &built) {
   board.say(1, "game pair 8 9");
   shot("six-pairs");
 
-  board.tap(180, 180), shot("pass-longest-name");
+  go(board, 6), shot("pass-longest-name");
   board.tap(180, 180), shot("ready-longest-name");
   board.tap(180, 180);
   // Every word in the lists, and the clock as it runs down.
@@ -276,27 +286,33 @@ void describe(const std::string &folder, const std::string &built) {
   board.touch(Gesture::west, {250, 180}, {100, 180}), shot("skipped");
   board.advance(5000), shot("last-seconds");
   board.advance(60000), shot("over");
-  board.turn(1), shot("over-finishing");
-  board.turn(-1), board.tap(180, 180), shot("pass");
+  go(board, 6), shot("pass");
   board.tap(180, 180), shot("ready");
   board.say(2, "age 1 7");
   board.tap(180, 180), board.advance(60000);
-  board.tap(180, 180), board.tap(180, 180), shot("ready-easier");
+  go(board, 6), board.tap(180, 180), shot("ready-easier");
   board.tap(180, 180), shot("word-easier");
-  board.advance(60000), board.turn(1), board.tap(180, 180), shot("final-scores");
+  board.advance(60000), board.say(1, "game finish"), shot("final-scores");
 
   // One sits out, which leaves the longest name with no partner, so it is each for themselves.
-  board.tap(180, 180);
+  go(board, 6);
   board.say(1, "game out 11 1"), shot("five-pairs-one-alone");
+  // With only two left in, there is no game.
+  for (int seat = 2; seat < 11; ++seat) board.say(1, "game out " + std::to_string(seat) + " 1");
+  shot("too-few");
+  for (int seat = 2; seat < 11; ++seat) board.say(1, "game out " + std::to_string(seat) + " 0");
+
+  // The marshal's page closes, so the knob gives the go-ahead. Nobody has said they are
+  // ready, and the first tap says who.
+  board.disconnect(1);
+  shot("knob-gives-the-go-ahead");
+  board.tap(180, 180), shot("not-ready");
   board.tap(180, 180), board.tap(180, 180), shot("ready-quizmaster");
   board.tap(180, 180), board.tap(180, 180), board.tap(180, 180);
   board.advance(60000), shot("over-alone");
+  board.turn(1), shot("over-finishing"), board.turn(-1);
   board.tap(180, 180), shot("ready-same-quizmaster");
   board.tap(180, 180), board.advance(60000), board.turn(1), board.tap(180, 180), shot("final-scores-alone");
-  // And with only two left in, there is no game.
-  board.tap(180, 180);
-  for (int seat = 2; seat < 11; ++seat) board.say(1, "game out " + std::to_string(seat) + " 1");
-  shot("too-few");
 }
 
 // The two leaderboards the engine draws (engine/scores.h) at their longest: a full table and
@@ -318,6 +334,10 @@ void leaderboards(const std::string &folder) {
   canvas.fill(rgb(10, 22, 58));
   leaderboard::draw_evening(canvas, scores, 106, 316, white);
   save(*frame, folder + "/evening-long.bmp");
+
+  // Who a go-ahead waits for, where they are the longest names and too many to fit.
+  draw_waiting(canvas, "Bartholomew Fotheringay-Phipps, Maximilian-Alexander, Wilhelmina Woods-Featherstonehaugh, Hazel, Ash, Bramble, Cedar, Elder, Fern");
+  save(*frame, folder + "/not-ready-long.bmp");
 }
 
 // The Cave pack has its own build. Show its dial views when it is available.
@@ -388,7 +408,8 @@ void colossal_cave(const std::string &folder) {
 }
 
 // The welcome a knob was given: words alone, longer words, and words on a picture. Then the
-// round once someone is at the table, and a game the first at the table picked.
+// round once someone is at the table, the knob's question when someone asks to be the
+// marshal, the joining codes the marshal asks for, and a game the marshal picked.
 void modes(const std::string &folder) {
   const auto welcome = [&](const std::string &name, const std::string &words, bool pictured, bool bare = false) {
     FakeBoard board;
@@ -434,6 +455,22 @@ void modes(const std::string &folder) {
     save(*board.frame, folder + "/gathering-" + std::to_string(page) + ".bmp");
     board.turn(1);
   }
+  // The longest name the table takes asks first, and is refused with a twist.
+  const int longest = board.connect();
+  board.say(longest, "hello");
+  board.say(longest, "join Maximilian-Alexander Fotheringay");
+  board.tap(180, 180);  // The pass-on page.
+  board.say(longest, "marshal");
+  save(*board.frame, folder + "/marshal-asked-longest.bmp");
+  board.turn(1);
+  board.say(rowan, "marshal");
+  save(*board.frame, folder + "/marshal-asked.bmp");
+  board.tap(180, 180);
+  board.say(rowan, "codes");
+  save(*board.frame, folder + "/marshal-codes-1.bmp");
+  board.turn(1);
+  save(*board.frame, folder + "/marshal-codes-2.bmp");
+  board.tap(180, 180);
   board.say(rowan, "game pick tictactoe");
   save(*board.frame, folder + "/gathering-picked.bmp");
   board.tap(180, 180);
@@ -468,6 +505,7 @@ void startswith(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + name);
   }
+  board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
   while (navigator.page() != Navigator::Page::directory) board.turn(1);
   tap();
   shot("page");
@@ -476,7 +514,7 @@ void startswith(const std::string &folder, const std::string &built) {
   board.say(1, "game length 1");
   shot("sides-short");
   board.say(1, "game length 0");
-  tap();
+  go(board, 12);
   shot("passing");
   tap();
   shot("spin");

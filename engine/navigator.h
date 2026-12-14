@@ -23,7 +23,7 @@
 //                 [Wi-Fi code, instruction], page code, games
 //               Once a game has given medals, the evening's leaderboard follows the games
 //               (scores.h), until the table empties.
-//   Picked      The first at the table picked a game on their phone. Its page takes the games'
+//   Picked      The marshal (table.h) picked a game on their phone. Its page takes the games'
 //               place, and a tap there plays it.
 //                 [Wi-Fi code, instruction], page code, the picked game
 // The pages in brackets are only on the knob's own Wi-Fi. Both its codes stay in the round, so
@@ -70,9 +70,9 @@
 //
 // The phones are told, as the game's state (web/index.html shows it):
 //   {"picked": {"name": "...", "title": "..."} or null}
-// and the first at the table, who may pick, is also told the games:
+// and the marshal, who may pick, is also told the games:
 //   {"games": [{"name": "...", "title": "...", "description": "..."}, ...]}
-// The first at the table says "pick <name>" to pick a game, and "pick" alone to take it back.
+// The marshal says "pick <name>" to pick a game, and "pick" alone to take it back.
 #pragma once
 #include <map>
 #include <string>
@@ -89,6 +89,7 @@ class Navigator : public Game {
   void turned(int detents) override;
   void touched(const Touch &touch) override;
   bool seated(int seat) override;
+  bool unseated(int) override { return true; }  // It holds no seat by its number.
   void said(int seat, std::string_view message) override;
   void woke() override {}
   void network_changed() override;
@@ -127,7 +128,7 @@ class Navigator : public Game {
   bool gathering_ = false;   // Someone is at the table.
   bool accepted_ = false;    // The first instructions have been accepted, so the round is the usual one.
   int step_ = 0;             // Which step of them is showing.
-  std::string picked_;       // The game the first at the table picked, by name, or nothing.
+  std::string picked_;       // The game the marshal picked, by name, or nothing.
   std::string welcome_;      // The words of the welcome the knob was given, or nothing.
   bool bare_ = false;        // The welcome has none of the knob's own words.
   std::vector<std::string> dev_;  // The pictures in the card's dev folder, which have a page if there are any.

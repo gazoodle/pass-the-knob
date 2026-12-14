@@ -40,7 +40,6 @@
             <option value="0">A long game: up to 12 rounds of 18 questions</option>
             <option value="1">A short game: up to 8 rounds of 12 questions</option>
           </select>
-          <button id="start">Start the game</button>
         </div>
       </section>
 
@@ -66,7 +65,7 @@
     <button id="sound" class="plain" hidden>Tap for the clock&rsquo;s tick</button>
 
     <script type="module">
-      import { connect, leaderboard } from './table.js';
+      import { connect, giver, leaderboard } from './table.js';
 
       const $ = id => document.getElementById(id);
       const make = (tag, text = '', className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
@@ -151,7 +150,7 @@
       // The people and their sides, made again only when they change, so a list that is open
       // under a finger is not taken away.
       function people(now, me) {
-        const key = JSON.stringify([now.table, now.sides, me]);
+        const key = JSON.stringify([now.table, now.sides, me, now.marshal]);
         if (key === listed) return;
         listed = key;
         $('people').replaceChildren(
@@ -160,7 +159,7 @@
             const side = make('select');
             side.append(...['No side', ...now.table.map((other, number) => `Side ${number + 1}`)].slice(0, 7).map((words, value) => Object.assign(make('option', words), { value })));
             side.value = now.sides[seat];
-            side.disabled = seat !== me && me !== 0;
+            side.disabled = seat !== me && me !== now.marshal;
             side.setAttribute('aria-label', `${name}'s side`);
             side.onchange = () => table.say(`side ${seat} ${side.value}`);
             line.append(make('span', name), side);
@@ -183,15 +182,15 @@
 
         const [head, note] = {
           sides: ['Starts With…', now.missing ? 'This game’s questions are missing from its pack.'
-            : now.can_start ? 'A tap on the knob starts the game.' : 'It takes two to play.'],
+            : now.can_start ? `${giver(now)} starts the game.` : 'It takes two to play.'],
           spin: [now.passing ? `Pass the knob to ${spinner}` : `${spinner} spins the knob`, `Round ${now.round + 1} of ${now.rounds}.`],
           countdown: ['Starts with…', `Round ${now.round} of ${now.rounds}. Get ready.`],
           writing: [`Round ${now.round} of ${now.rounds}`, me < 0 ? '' : 'Anything will do, as long as it starts with the letter. A point if nobody else has it.'],
           reading: [ask, me === now.reader ? 'Read the question out, and then your answer.' : `${reader} reads theirs out. The table decides, and ${spinner} enters it on the knob.`],
           owning: [ask, 'Allowed. Did anyone else have the same?'],
           summary: [ask, `That question is marked. A tap on the knob goes on.`],
-          marked: [`Round ${now.round} is marked`, now.round === now.rounds ? 'A tap on the knob shows the scores.' : 'A tap on the knob goes on to the next spin.'],
-          finished: ['Final scores', 'A tap on the knob plays again.'],
+          marked: [`Round ${now.round} is marked`, now.round === now.rounds ? `${giver(now)} shows the scores.` : `${giver(now)} goes on to the next spin.`],
+          finished: ['Final scores', `${giver(now)} plays again.`],
         }[phase];
         $('head').textContent = head;
         $('note').textContent = note;
@@ -212,9 +211,8 @@
         // Before the game.
         $('setup').hidden = phase !== 'sides' || me < 0;
         if (phase === 'sides') people(now, me);
-        $('hosting').hidden = me !== 0;
+        $('hosting').hidden = me < 0 || me !== now.marshal;
         $('length').value = now.boxes === 18 ? 0 : 1;
-        $('start').disabled = !now.can_start || now.missing;
 
         // Writing: a phone's boxes, with a hint under any that is off the letter, and the big
         // screen's table of who has written against what.
@@ -268,7 +266,6 @@
         }
       }
 
-      $('start').onclick = () => table.say('start');
       $('length').onchange = event => table.say(`length ${event.target.value}`);
       $('snap').onclick = () => table.say(`snap ${state.snapped ? 0 : 1}`);
       $('sheet').onsubmit = event => event.preventDefault();

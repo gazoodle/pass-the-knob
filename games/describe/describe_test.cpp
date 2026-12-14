@@ -3,7 +3,7 @@
 //
 // Round the Houses played as the knob plays it: the real module (main.cpp) in a pack with a few words,
 // started from the navigator on the fake board. Three have phones and the fourth was seated by
-// the first, who may also sit them out, and then the three play each for themselves. The rules have their own test (game_test.cpp). This one is about choosing
+// the marshal, who may also sit them out, and then the three play each for themselves. The rules have their own test (game_test.cpp). This one is about choosing
 // partners, the knob going from hand to hand, the dial, the clock, who is told the word, the
 // scores and the words kept on the card. Prints nothing and exits 0 when it passes. tools/test
 // runs it with the folder the module was built into.
@@ -42,6 +42,8 @@ struct Knob {
     board.files["games/describe.pack"] = pack();
     engine = std::make_unique<Engine>(board, navigator);
     rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
+    board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
+    board.tap(180, 180);
     board.say(rowan, "seat Pip");
     while (navigator.page() != Page::directory) board.turn(1);
     board.tap(180, 180);
@@ -78,6 +80,22 @@ struct Knob {
     return all.substr(from, all.find_first_of(",}", from) - from);
   }
 
+  // What the game waits for a go-ahead to do, from what Rowan's phone was last told of the
+  // table. Nothing if it waits for none.
+  std::string awaited() {
+    static const std::string key = "\"gate\":{\"what\":\"";
+    const auto &sent = board.sent[rowan];
+    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"table\"", 0) == 0; });
+    const size_t at = last == sent.rend() ? std::string::npos : last->find(key);
+    return at == std::string::npos ? "" : last->substr(at + key.size(), last->find('"', at + key.size()) - at - key.size());
+  }
+  // What moves the game on: the go-ahead, from Rowan, the marshal, with the others ready,
+  // where the game waits for one, and a tap on the knob where it does not.
+  void tap() {
+    if (awaited().empty()) return board.tap(180, 180);
+    board.say(hazel, "ready 1"), board.say(ash, "ready 1");
+    board.say(rowan, "go");
+  }
   // Rowan and Hazel choose each other, and Rowan, who was first, pairs Ash with Pip.
   void pair_up() {
     board.say(hazel, "game ask 0");
@@ -87,9 +105,9 @@ struct Knob {
   // From the pairing, or the end of a turn, to the start of the next: the knob is passed,
   // and whoever has it taps twice, to say so and to begin.
   void start_turn() {
-    board.tap(180, 180);
-    board.tap(180, 180);
-    board.tap(180, 180);
+    tap();
+    tap();
+    tap();
     assert(told(rowan, "\"phase\":\"playing\""));
   }
   void swipe() { board.touch(Gesture::west, {250, 180}, {100, 180}); }
@@ -108,7 +126,7 @@ void people_choose_their_partners_and_the_first_pairs_the_rest() {
   knob.board.say(knob.rowan, "game ask 1");
   assert(knob.told(knob.ash, R"("partners":[1,0,-1,-1],"asked":[-1,-1,-1,-1],"pairs":[{"one":0,"other":1,"points":0}],"can_start":true)"));
 
-  // Only the first at the table pairs others, which is how Pip, with no phone, gets a partner.
+  // Only the marshal pairs others, which is how Pip, with no phone, gets a partner.
   // Until everyone has one, the game would be each for themselves.
   knob.board.say(knob.ash, "game pair 2 3");
   assert(knob.told(knob.ash, R"("partners":[1,0,-1,-1])") && knob.told(knob.ash, "\"solo\":true"));
@@ -116,7 +134,7 @@ void people_choose_their_partners_and_the_first_pairs_the_rest() {
   assert(knob.told(knob.hazel, R"("pairs":[{"one":0,"other":1,"points":0},{"one":2,"other":3,"points":0}],"can_start":true)"));
   assert(knob.told(knob.hazel, R"("solo":false,"in":[true,true,true,true])"));
 
-  // A pair is split by one of the two, or by the first at the table, and by nobody else.
+  // A pair is split by one of the two, or by the marshal, and by nobody else.
   knob.board.say(knob.ash, "game split 0");
   assert(knob.told(knob.hazel, "\"can_start\":true"));
   knob.board.say(knob.ash, "game split 2");
@@ -127,43 +145,42 @@ void people_choose_their_partners_and_the_first_pairs_the_rest() {
 
 void with_an_odd_one_it_is_each_for_themselves_and_a_quizmaster_keeps_the_knob() {
   Knob knob;
-  // Pip was seated by mistake. Anyone sits themselves out, and only the first sits another
+  // Pip was seated by mistake. Anyone sits themselves out, and only the marshal sits another
   // out. That leaves three, and two of them can't play, so Hazel comes back.
   knob.board.say(knob.ash, "game out 3 1");
   assert(knob.told(knob.ash, R"("in":[true,true,true,true])"));
   knob.board.say(knob.rowan, "game out 3 1");
   knob.board.say(knob.hazel, "game out 1 1");
   assert(knob.told(knob.ash, R"("can_start":false)") && knob.told(knob.ash, R"("in":[true,false,true,false])"));
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.told(knob.ash, "\"phase\":\"pairing\""));
   knob.board.say(knob.hazel, "game out 1 0");
 
   // Rowan is quizmaster first, and describes to Hazel and then to Ash without the knob moving.
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.logged("A new game, each for themselves, with 3 playing") && knob.said("The knob is to go to Rowan"));
   assert(knob.told(knob.ash, R"("solo":true,"in":[true,true,true,false])"));
-  knob.board.tap(180, 180), knob.board.tap(180, 180);
+  knob.tap(), knob.tap();
   assert(knob.said("Rowan describes to Hazel"));
-  for (int right = 0; right < 3; ++right) knob.board.tap(180, 180);
+  for (int right = 0; right < 3; ++right) knob.tap();
   knob.board.advance(60000);
   assert(knob.said("Hazel got 3 in Rowan's turn"));
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.told(knob.ash, R"("phase":"ready")") && knob.told(knob.ash, R"("round":1,"describer":0,"guesser":2)"));
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.said("Rowan describes to Ash"));
-  knob.board.tap(180, 180);
+  knob.tap();
   knob.board.advance(60000);
 
   // Each guesser has their own, and Rowan the average of the two. Then Hazel is quizmaster.
   assert(knob.scores(knob.ash).find(R"("board":[{"who":1,"name":"Hazel","points":3},{"who":0,"name":"Rowan","points":2},{"who":2,"name":"Ash","points":1}],"final":false)") != std::string::npos);
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.said("The knob is to go to Hazel") && knob.told(knob.ash, R"("round":2,"describer":1,"guesser":2)"));
 
   // The medals are each person's own.
-  knob.board.tap(180, 180), knob.board.tap(180, 180);
+  knob.tap(), knob.tap();
   knob.board.advance(60000);
-  knob.board.turn(1);
-  knob.board.tap(180, 180);
+  knob.board.say(knob.rowan, "game finish");
   assert(knob.scores(knob.ash).find(R"("final":true,"evening":[{"who":1,"name":"Hazel","gold":1,"silver":0,"bronze":0},{"who":0,"name":"Rowan","gold":0,"silver":1,"bronze":0},{"who":2,"name":"Ash","gold":0,"silver":0,"bronze":1}])") != std::string::npos);
 }
 
@@ -172,21 +189,21 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   knob.pair_up();
 
   // The game starts with a tap, and the engine asks for the knob to go to the first describer.
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.logged("A new game, with 2 pairs") && knob.said("The knob is to go to Rowan"));
   assert(knob.told(knob.hazel, R"("phase":"passing")") && knob.told(knob.hazel, R"("round":1,"describer":0,"guesser":1,"easier":false,"seconds":60)"));
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.said("Rowan has the knob") && knob.told(knob.hazel, "\"phase\":\"ready\""));
 
   // The turn: nobody's phone is told the word, since the describer is judging.
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.said("Rowan describes to Hazel"));
   assert(knob.told(knob.hazel, R"("adjudicator":-1,"left":60,"right":0,"fouls":0,"skip":true})"));
   for (const int phone : {knob.rowan, knob.hazel, knob.ash}) assert(!knob.told(phone, "\"word\""));
 
   // A tap is a point, felt in the hand. A swipe skips one word, and only one.
   const size_t clicks = knob.board.clicks.size();
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.told(knob.ash, "\"right\":1") && knob.board.clicks.size() == clicks + 1);
   knob.swipe();
   assert(knob.told(knob.ash, "\"right\":1,\"fouls\":0,\"skip\":false") && knob.board.clicks.size() == clicks + 2);
@@ -213,9 +230,9 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
 
   // The knob goes to the partner, and then to the next pair, where Pip has no phone.
   for (const char *next : {"Hazel", "Ash", "Pip", "Rowan"}) {
-    knob.board.tap(180, 180);
+    knob.tap();
     assert(knob.said(std::string("The knob is to go to ") + next));
-    knob.board.tap(180, 180), knob.board.tap(180, 180);
+    knob.tap(), knob.tap();
     knob.board.advance(60000);
     assert(knob.told(knob.rowan, "\"phase\":\"over\""));
   }
@@ -226,7 +243,7 @@ void the_words_dealt_are_kept_on_the_card() {
   Knob knob;
   knob.pair_up();
   knob.start_turn();
-  knob.board.tap(180, 180), knob.board.tap(180, 180);
+  knob.tap(), knob.tap();
   knob.board.advance(60000);
 
   // Three were dealt: the first, and one after each tap. A knob started later takes up there.
@@ -247,7 +264,7 @@ void every_word_is_out_once_before_any_comes_again() {
   std::vector<std::string> out;
   for (int word = 0; word < 7; ++word) {
     out.push_back(knob.value(knob.ash, "word"));
-    knob.board.tap(180, 180);
+    knob.tap();
   }
   std::vector<std::string> first(out.begin(), out.begin() + 6);
   std::sort(first.begin(), first.end());
@@ -280,7 +297,7 @@ void an_adjudicator_sees_the_word_and_says_what_became_of_it() {
   // A foul loses the word. The describer's own tap still counts.
   knob.board.say(knob.ash, "game foul " + knob.value(knob.ash, "number"));
   assert(knob.told(knob.hazel, "\"right\":1,\"fouls\":1"));
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.told(knob.hazel, "\"right\":2,\"fouls\":1"));
 }
 
@@ -290,9 +307,9 @@ void a_pair_with_a_child_has_the_easier_words() {
   knob.board.say(knob.rowan, "game adjudicate 1");
   knob.board.say(knob.hazel, "age 1 9");
 
-  knob.board.tap(180, 180);
+  knob.tap();
   assert(knob.told(knob.ash, "\"easier\":true"));
-  knob.board.tap(180, 180), knob.board.tap(180, 180);
+  knob.tap(), knob.tap();
   assert(knob.said("Rowan describes to Hazel, with the easier words"));
   const std::string word = knob.value(knob.ash, "word");
   assert(std::any_of(std::begin(easy), std::end(easy), [&](const char *one) { return word == "\"" + std::string(one) + "\""; }));
@@ -302,31 +319,68 @@ void the_table_finishes_the_game_and_the_pairs_get_medals() {
   Knob knob;
   knob.pair_up();
   knob.start_turn();
-  knob.board.tap(180, 180);
+  knob.tap();
   knob.board.advance(60000);
 
-  // A twist after a turn chooses to finish, and a tap does it. Each of the pair has a gold.
+  // With a marshal the knob's twist chooses nothing, and the marshal finishes the game on
+  // their phone. Each of the pair has a gold.
   knob.board.turn(1);
-  knob.board.tap(180, 180);
+  assert(knob.awaited() == "Next turn");
+  knob.board.say(knob.rowan, "game finish");
   assert(knob.logged("Round the Houses is over, and its medals are given") && knob.told(knob.ash, "\"phase\":\"finished\""));
   assert(knob.scores(knob.ash).find(R"("final":true,"evening":[{"who":0,"name":"Rowan","gold":1,"silver":0,"bronze":0},{"who":1,"name":"Hazel","gold":1,"silver":0,"bronze":0}])") != std::string::npos);
 
-  // A tap plays again with the same pairs, and a hold leaves for the knob's menu.
-  knob.board.tap(180, 180);
+  // The go-ahead plays again with the same pairs, and a hold leaves for the knob's menu.
+  knob.tap();
   assert(knob.told(knob.ash, R"("phase":"pairing","partners":[1,0,3,2])") && knob.told(knob.ash, "\"can_start\":true"));
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
   assert(knob.board.serving == "console.pack");
 }
 
-void the_first_at_the_table_may_start_and_finish_from_their_phone() {
+// A turn started too soon is taken back by the marshal, until its points are given.
+void the_marshal_takes_a_turn_back() {
   Knob knob;
   knob.pair_up();
-  knob.board.say(knob.hazel, "game start");
+  assert(knob.awaited() == "Start the game");
+  // Hazel and Ash are not ready, so the first go-ahead only nudges them.
+  knob.board.say(knob.rowan, "go");
   assert(knob.told(knob.ash, "\"phase\":\"pairing\""));
-  knob.board.say(knob.rowan, "game start");
+  knob.board.say(knob.rowan, "go");
+  assert(knob.told(knob.ash, "\"phase\":\"passing\"") && knob.awaited().empty());
+
+  // Taken back while the knob is on its way: the pairing again, and the knob is the game's.
+  knob.board.say(knob.hazel, "back");
+  assert(knob.told(knob.ash, "\"phase\":\"passing\""));
+  knob.board.say(knob.rowan, "back");
+  assert(knob.said("The marshal took the game back a step") && knob.told(knob.ash, "\"phase\":\"pairing\"") && knob.awaited() == "Start the game");
+
+  // And from the middle of a turn, with a point won: the points go with it.
+  knob.start_turn();
+  knob.board.tap(180, 180);
+  assert(knob.told(knob.ash, "\"right\":1"));
+  knob.board.say(knob.rowan, "back");
+  assert(knob.told(knob.ash, "\"phase\":\"pairing\""));
+  knob.board.advance(61000);
+  assert(knob.told(knob.ash, "\"phase\":\"pairing\""));
+
+  // A turn that has ended stays played.
+  knob.start_turn();
+  knob.board.advance(60000);
+  knob.board.say(knob.rowan, "back");
+  assert(knob.said("The marshal asked for a step back, and the game can't go back from here") && knob.told(knob.ash, "\"phase\":\"over\""));
+}
+
+void the_marshal_starts_and_finishes_from_their_phone() {
+  Knob knob;
+  knob.pair_up();
+  // The go-ahead is the marshal's: not another phone's, and not a tap's on the knob.
+  knob.board.say(knob.hazel, "go");
+  knob.board.tap(180, 180);
+  assert(knob.told(knob.ash, "\"phase\":\"pairing\""));
+  knob.tap();
   assert(knob.told(knob.ash, "\"phase\":\"passing\""));
   // A hold while the knob is on its way still leaves the game.
-  knob.board.tap(180, 180), knob.board.tap(180, 180);
+  knob.tap(), knob.tap();
   knob.board.advance(60000);
   knob.board.say(knob.hazel, "game finish");
   assert(knob.told(knob.ash, "\"phase\":\"over\""));
@@ -349,5 +403,6 @@ int main(int count, char **arguments) {
   an_adjudicator_sees_the_word_and_says_what_became_of_it();
   a_pair_with_a_child_has_the_easier_words();
   the_table_finishes_the_game_and_the_pairs_get_medals();
-  the_first_at_the_table_may_start_and_finish_from_their_phone();
+  the_marshal_takes_a_turn_back();
+  the_marshal_starts_and_finishes_from_their_phone();
 }

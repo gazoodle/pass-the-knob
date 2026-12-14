@@ -259,6 +259,17 @@
         </section>
 
         <section>
+          <h2>Controllers</h2>
+          <p class="quiet">Up to four Xbox controllers can join the knob by Bluetooth: a Series X|S, or an Xbox One S with its
+            firmware brought up to date. The knob remembers each one, and it joins again whenever it is switched on.</p>
+          <ul id="pads"></ul>
+          <div class="row">
+            <button class="main" id="pair">Pair a controller</button>
+            <button id="unpair">Forget every controller</button>
+          </div>
+        </section>
+
+        <section>
           <h2>Update</h2>
           <p id="status"></p>
           <p class="quiet">The knob fetches its firmware from this address. On its own Wi-Fi with a home network saved, it joins
@@ -336,6 +347,16 @@
         $('bare').checked = state.welcome_bare;
         $('url').value = state.url;
         $('status').textContent = state.status;
+        showPads(state);
+      };
+      const showPads = state => {
+        const lines = !state.pads_answering
+          ? ['The knob’s second chip, which looks after the controllers, isn’t answering.']
+          : state.pads.map((name, n) => name && `${n + 1}: ${name}`).filter(Boolean);
+        if (state.pads_answering && !lines.length) lines.push('None connected.');
+        if (state.pairing) lines.push('Looking for a new controller…');
+        $('pads').replaceChildren(...lines.map(line => Object.assign(document.createElement('li'), { textContent: line })));
+        $('pair').disabled = $('unpair').disabled = !state.pads_answering;
       };
       const load = () =>
         fetch(`/config/state?k=${encodeURIComponent(came_with)}`)
@@ -358,6 +379,9 @@
       $('words').onclick = () => post({ welcome: $('welcome').value });
       $('bare').onchange = () => post({ welcome_bare: $('bare').checked });
       $('getpack').onclick = () => post({ pack: $('pack').value });
+      // The list is read again when the 30 seconds of looking are up, by when it has joined or not.
+      $('pair').onclick = () => post({ pads: 'pair' }).then(load).then(() => setTimeout(load, 31000));
+      $('unpair').onclick = () => post({ pads: 'forget' }).then(load);
 
       // Forgetting everything takes a second press of the same button, which says so.
       const sure = on => {

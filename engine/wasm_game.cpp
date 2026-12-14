@@ -86,6 +86,11 @@ class WasmGame : public Game {
   }
   void woke() override { call("woke"); }
   void passed(int seat) override { call("passed", {static_cast<uint32_t>(seat)}); }
+  void go() override { call("go"); }
+  bool back() override {
+    uint32_t went = 0;
+    return call("back", {}, &went) && went != 0;
+  }
   void draw(Canvas &canvas) override {
     canvas_ = &canvas;
     call("draw");
@@ -173,6 +178,10 @@ void scored(wasm_exec_env_t env, int32_t final) { WasmGame::of(env).console().sc
 int32_t seat_age(wasm_exec_env_t env, int32_t seat) { return WasmGame::of(env).console().seat_age(seat); }
 int32_t seat_present(wasm_exec_env_t env, int32_t seat) { return WasmGame::of(env).console().seat_present(seat); }
 void pass(wasm_exec_env_t env, int32_t seat) { WasmGame::of(env).console().pass(seat); }
+int32_t marshal(wasm_exec_env_t env) { return WasmGame::of(env).console().marshal(); }
+void go_ahead(wasm_exec_env_t env, const char *what, uint32_t size, int32_t everyone, int32_t back) {
+  WasmGame::of(env).console().go_ahead(text(what, size), everyone != 0, back != 0);
+}
 void score_pair(wasm_exec_env_t env, int32_t one, int32_t other, int32_t points) {
   WasmGame::of(env).console().score_pair(one, other, points);
 }
@@ -294,6 +303,10 @@ NativeSymbol console[] = {
     NATIVE("seat_present", seat_present, "(i)i"),
     NATIVE("pass", pass, "(i)"),
     NATIVE("score_pair", score_pair, "(iii)"),
+    // Engine 0.7.0.
+    NATIVE("marshal", marshal, "()i"),
+    // Engine 0.8.0.
+    NATIVE("go_ahead", go_ahead, "(*~ii)"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

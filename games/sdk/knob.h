@@ -28,6 +28,8 @@
 //   said(seat, size)            A phone in this seat sent a message, which is knob::message(size).
 //   woke()                      The time asked for with knob::wake_at() has come.
 //   passed(seat)                Whoever is in the seat has the knob, after knob::pass().
+//   go()                        The go-ahead asked for with knob::go_ahead() has been given.
+//   back() -> int               The marshal wants the game taken back a step. 0 if it can't go.
 //   draw()                      Draw the whole screen. The drawing calls work only in here.
 
 // What a game may ask, as the module imports it. The wrappers in `knob` below are easier.
@@ -63,8 +65,11 @@ KNOB_IMPORT(load) int knob_load(const char *name, uint32_t name_size, int64_t of
 // From engine 0.6.0.
 KNOB_IMPORT(seat_age) int knob_seat_age(int seat);
 KNOB_IMPORT(seat_present) int knob_seat_present(int seat);
+KNOB_IMPORT(marshal) int knob_marshal();
 KNOB_IMPORT(pass) void knob_pass(int seat);
 KNOB_IMPORT(score_pair) void knob_score_pair(int one, int other, int points);
+// From engine 0.8.0.
+KNOB_IMPORT(go_ahead) void knob_go_ahead(const char *what, uint32_t size, int everyone, int back);
 }
 
 namespace knob {
@@ -102,21 +107,46 @@ inline void wake_at(int64_t time) { knob_wake_at(time); }
 // A number nobody could guess.
 inline uint32_t random() { return knob_random(); }
 
-// The table. Seats are numbered from 0 in the order they were taken, and none is given up.
+// The table. Seats are numbered from 0 in the order they were taken, and none is given up
+// while a game from the card is running.
 inline int seats() { return knob_seats(); }
 inline std::string seat_name(int seat) {
   std::string name(64, '\0');
   name.resize(knob_seat_name(seat, name.data(), name.size()));
   return name;
 }
-// The first at the table, who may do what the others may not: seat people who have no phone,
-// say how old a child is, and whatever a game leaves to them.
-inline constexpr int host = 0;
+// The marshal's seat, or -1 while nobody is: whoever keeps the session in order, whom the
+// knob agreed to with a tap. They seat people who have no phone and put the table right, and
+// a game leaves to them what one person must settle, such as starting it. It may change at
+// any time, so ask when a phone says something. Give the marshal nothing that helps them
+// win: no sight of an answer, and no say over a score. Engine 0.7.0.
+inline int marshal() { return knob_marshal(); }
+// Whether a marshal is there to give a go-ahead: there is one, with their page open.
+inline bool seat_present(int seat);
+inline bool marshalled() { return marshal() >= 0 && seat_present(marshal()); }
+// Says what the game is waiting to do next, and that it will do it when it is told go(), and
+// not on a tap. Every point where a game moves on for the whole table is one of these: its
+// start, its next round. `what` is the words of the marshal's button, such as "Start the
+// race", up to 40 letters. The marshal gives the go-ahead on their phone. With no marshal
+// there, a tap on the knob gives it, and the game is told go() and not the tap. With
+// `everyone`, each phone at the table is first asked to say it is ready, and a go-ahead given
+// too soon names and nudges whoever is not, and goes when it is given again. `back` says the
+// marshal may take the game back a step now, which the game is told as back(). Say it again
+// whenever any of this changes, and with no words when no go-ahead is awaited: it costs
+// nothing when nothing has changed. Why: on 2026-12-14 whoever held the knob tapped games on
+// before the table was ready. Engine 0.8.0.
+inline void go_ahead(std::string_view what, bool everyone = false, bool back = false) {
+  knob_go_ahead(what.data(), static_cast<uint32_t>(what.size()), everyone, back);
+}
+// The dial's words where a go-ahead is awaited: the game's own for a tap, such as "Tap to
+// start", or that it is the marshal's to give.
+inline std::string go_words(std::string_view tap) { return marshalled() ? "Ask the marshal" : std::string(tap); }
+
 // How old whoever is in a seat is, in years, or 0 if nobody has said. Engine 0.6.0, as the
 // next two are.
 inline int seat_age(int seat) { return knob_seat_age(seat); }
-// Whether a phone with its page open is in the seat now. Someone the first at the table
-// seated has no phone, so a game must not wait for them to press something on one.
+// Whether a phone with its page open is in the seat now. Someone the marshal seated
+// has no phone, so a game must not wait for them to press something on one.
 inline bool seat_present(int seat) { return knob_seat_present(seat) != 0; }
 // Asks for the knob to be passed to whoever is in a seat. The engine's own screen says who it
 // is for until they tap to say they have it, and then the game is told passed(seat). Until
@@ -131,7 +161,7 @@ inline void tell(int seat, std::string_view state) { knob_tell(seat, state.data(
 inline void nudge(int seat) { knob_nudge(seat); }
 
 // Whoever holds the knob has a place in a game though they have no phone. This is their name:
-// the one the first at the table gave them on the console's page, or "The Knob".
+// the one the marshal gave them on the console's page, or "The Knob".
 inline std::string holder_name() {
   std::string name(64, '\0');
   name.resize(knob_holder_name(name.data(), name.size()));
@@ -247,6 +277,26 @@ inline void ring(int lit, int dots, Colour on, Colour off) {
          is_on ? 4 : 2, is_on ? on : off);
   }
 }
+
+// The game as it was when the last go-ahead was given, for back() to return to. A game whose
+// rules are one value keeps one of these, and in go() says keep(game) before it moves on. In
+// back(), where a step back is still fair, it says restore(game). forget() is for when it no
+// longer is: once what the step led to has been shown or scored.
+template <typename Rules> class Before {
+ public:
+  void keep(const Rules &rules) { kept_ = {rules}; }
+  void forget() { kept_.clear(); }
+  bool kept() const { return !kept_.empty(); }
+  bool restore(Rules &rules) {
+    if (kept_.empty()) return false;
+    rules = std::move(kept_.back());
+    kept_.clear();
+    return true;
+  }
+
+ private:
+  std::vector<Rules> kept_;  // One or none. A vector so that Rules needn't be made from nothing.
+};
 
 // Asks for draw() only when what the screen shows has changed. A game keeps one, and gives it
 // every number its screen depends on each time something happens:

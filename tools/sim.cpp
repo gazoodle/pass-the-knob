@@ -9,20 +9,28 @@
 // on the standard input, and what the engine does to the board goes out as lines:
 //   in   time <ms> | turn <detents> | tap <x> <y> | hold <x> <y> | swipe <x> <y> <x> <y> | open
 //        | say <phone> <text> | close <phone> | put <path on the card> <the file on this computer>
-//        | cut | cut saving
-//   out  seed <n> | opened <phone> | send <phone> <text> | drop <phone> | frame | serve <pack>
-//        | click | wake <ms or never> | log <sentence> | wrote <path on the card> | off
+//        | wifi <phones on it> | cut | cut saving | sync
+//   out  seed <n> | steps <JSON> | opened <phone> | send <phone> <text> | drop <phone> | frame | serve <pack>
+//        | click | wake <ms or never> | log <sentence> | wrote <path on the card> | off | synced
 //
 // `cut` is the power going: the program says `off` and stops. `cut saving` is the power going
 // while the last file written was still being written. The knob writes a file whole beside the
 // old one and then renames it (os/main/board.cpp), so such a file is lost, not torn: the old one
 // is put back. A driver sees `wrote` to know when that can happen.
 //
-// usage: sim [--seed <n>] [--card <folder>] <picture to save frames as, or -> <path on the card>=<file> ...
+// The knob is on a home network, unless `--wifi <name>` makes it its own Wi-Fi, as a knob out of
+// the box is. Then `wifi <n>` says how many phones have joined it, as the scan of its Wi-Fi code
+// does, and the knob shows its joining pages as it would.
+//
+// `sync` is answered with `synced` once everything before it is done, for a driver that has to
+// keep in step with the engine through tools/sim.mjs.
+//
+// usage: sim [--seed <n>] [--card <folder>] [--wifi <name>] <picture to save frames as, or -> <path on the card>=<file> ...
 // The engine's headers come first: <filesystem> brings std::quoted, which argument-dependent
 // lookup would otherwise choose over engine::quoted() inside them.
 #include "../engine/engine.h"
 #include "../engine/fake_board.h"
+#include "../engine/guide.h"
 #include "../engine/navigator.h"
 #include "../engine/test_pack.h"
 #include "picture.h"
@@ -119,19 +127,26 @@ struct SimBoard : FakeBoard {
 int main(int count, char **arguments) {
   SimBoard board;
   uint32_t seed = std::random_device()();
+  std::string wifi;  // The knob's own Wi-Fi, or nothing for a home network.
   int argument = 1;
   for (; argument + 1 < count && arguments[argument][0] == '-' && arguments[argument][1] == '-'; argument += 2) {
     const std::string option = arguments[argument];
     if (option == "--seed") seed = static_cast<uint32_t>(std::stoul(arguments[argument + 1]));
     else if (option == "--card") board.card = arguments[argument + 1];
+    else if (option == "--wifi") wifi = arguments[argument + 1];
     else return std::fprintf(stderr, "sim: no such option as %s\n", option.c_str()), 2;
   }
-  if (count - argument < 2) return std::fprintf(stderr, "usage: sim [--seed <n>] [--card <folder>] <picture to save frames as, or -> <path on the card>=<file> ...\n"), 2;
+  if (count - argument < 2) return std::fprintf(stderr, "usage: sim [--seed <n>] [--card <folder>] [--wifi <name>] <picture to save frames as, or -> <path on the card>=<file> ...\n"), 2;
 
   board.dice.seed(seed);
   std::cout << "seed " << seed << '\n';
+
+  // The knob's first instructions, which /help shows, as Knob OS sends them (os/main/settings.cpp).
+  std::string steps = "[";
+  for (const Step &step : what_next) steps += std::string(steps.size() > 1 ? "," : "") + "{\"heading\":" + quoted(step.heading) + ",\"words\":" + quoted(step.words) + "}";
+  std::cout << "steps " << steps << "]\n";
   board.picture = arguments[argument++];
-  board.net = {false, "", "http://localhost", 0, true};
+  board.net = wifi.empty() ? Network{false, "", "http://localhost", 0, true} : Network{true, wifi, "http://localhost", 0, false};
   for (; argument < count; ++argument) {
     const std::string pair = arguments[argument];
     const size_t equals = pair.find('=');
@@ -185,6 +200,12 @@ int main(int count, char **arguments) {
       std::string path, file;
       words >> path >> file;
       board.put(path, file_bytes(file));
+    } else if (word == "wifi") {
+      Network network = board.net;
+      words >> network.joined;
+      if (network.own && network.joined != board.net.joined) board.change(network);
+    } else if (word == "sync") {
+      std::cout << "synced\n";
     } else if (word == "cut") {
       std::string saving;
       words >> saving;

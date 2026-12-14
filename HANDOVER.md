@@ -215,8 +215,8 @@ where it moves on, phones say "I'm ready", the marshal gives it from their phone
 the knob with no marshal's page open) and can take a step back. Its tests are
 `engine/go_ahead_test.cpp` and one for stepping back in each of the horse race's, Round the
 Houses' and Starts With…'s. **Its packs are not on the knob**: the knob was running another session's
-"0.17.0-link" when this was finished, so nothing was pushed then. The firmware has gone on
-since (below), and the packs need pushing. `BACKLOG.md` lists that and what else is open, with the
+"0.17.0-link" when this was finished, so nothing was pushed then. The firmware and the packs have gone on
+since (below). Nobody has played with them there. `BACKLOG.md` lists that and what else is open, with the
 choices made here that are the owner's to overrule. In a script or a test, a game with a
 marshal is started by the phones saying `ready 1` and the marshal's saying `go`.
 
@@ -229,7 +229,7 @@ once each end emptied its UART at 32 bytes instead of 120 (`docs/design-notes.md
 measurement). `/esp32/*` on the knob is the second chip's pages, so its log and its firmware
 update need no Wi-Fi of its own (`CLAUDE.md`), and both About pages show both chips. The
 firmware pushed for this was built from a copy of the working tree, so it has the go-ahead in
-it, **and the packs on the knob are older than it**: push them before playing. Not tried: the
+it, and the console's pack and the six games' packs built from the same tree went on after it. Not tried: the
 S3 receiving over the link while it writes its flash or card, and a second chip that doesn't
 answer, which should show "Not answering" a second late. The speed-test pages (`/link`, and
 `/baud`, `/counts`, `/sink` and `/source` on the second chip) are still in. `BACKLOG.md` has

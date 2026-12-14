@@ -1,0 +1,14 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Runs a playtest: tools/playtest/README.md says what it does and what it takes.
+#   tools/playtest/run --game <name> [--dry] [--knowing | --after <run folder>] [--power-cut <minute>[,saving]] ...
+set -e
+cd "$(dirname "$0")/../.."
+. tools/host.sh
+ls build/packs/console.pack >/dev/null 2>&1 || { echo "tools/playtest: no packs in build/packs. Make them with tools/pack console and tools/pack <game>." >&2; exit 1; }
+[ -d tools/playtest/node_modules ] || (cd tools/playtest && npm ci --silent)
+c++ $flags tools/sim.cpp $(engine_objects) -o "$out/sim"
+exec node tools/playtest/playtest.mjs --program "$out/sim" "$@"

@@ -5,3 +5,30 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 # A new firmware that fails before it has started its own update page is rolled back at the next
 # boot, so a bad upload can't take away the way to upload.
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# The link to the S3 runs at 4 megabaud, where the UART's 128 bytes of buffer fill in 320
+# microseconds. Writing a firmware to the flash holds ordinary interrupts off for longer than
+# that, so the UART's must be one that still runs then.
+CONFIG_UART_ISR_IN_IRAM=y
+# Xbox controllers over Bluetooth LE (main/pads.cpp): NimBLE as a central, with its HID host,
+# four controllers at once, and their pairings kept in NVS so they survive a restart. The HID host
+# is only built with the HID service, which needs the GATT server and so the peripheral role,
+# though this chip never advertises.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=4
+CONFIG_BT_NIMBLE_MAX_BONDS=4
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_HID_SERVICE=y
+# A controller paired again, after it was paired elsewhere, gets a new pairing in place of the old.
+# Otherwise NimBLE asks esp_hidh, which doesn't answer, and the pairing is refused.
+CONFIG_BT_NIMBLE_HANDLE_REPEAT_PAIRING_DELETION=y
+# NimBLE's own notes, a few lines for every scan, would push everything else out of /log.
+CONFIG_BT_NIMBLE_LOG_LEVEL_WARNING=y
+# Bluetooth and Wi-Fi together don't fit the ESP32's IRAM with Wi-Fi's speed-ups in it. This chip's
+# Wi-Fi only carries its spare update page, so they are what goes.
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n

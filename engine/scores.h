@@ -37,6 +37,7 @@ class Scores {
  public:
   static constexpr int knob = -1, spare = -2;  // Who an entry is, where it is not a seat.
   static constexpr int alone = -3;             // Who else it is, where it is not a pair.
+  static constexpr int left = -4;              // Who has medals, where their seat was taken away.
   // The most entries a game's board takes: the table, the knob and a field of spares. A game
   // arrives over the air, so what it may make the knob keep has a limit.
   static constexpr size_t most = 32;
@@ -78,6 +79,17 @@ class Scores {
     board_.clear();
     final_ = false;
     changed_ = true;
+  }
+  // The marshal put a name right (table.h): the evening's medals follow it.
+  void renamed(int seat, std::string_view name) {
+    for (Medals &medals : evening_)
+      if (medals.who == seat) medals.name = name, changed_ = true;
+  }
+  // The marshal took a seat away, and the seats after it moved down by one. Whoever was in it
+  // keeps their medals, as someone who has left.
+  void unseated(int seat) {
+    for (Medals &medals : evening_)
+      if (medals.who >= seat) medals.who = medals.who == seat ? left : medals.who - 1, changed_ = true;
   }
   // The table has emptied.
   void forget_evening() {

@@ -243,6 +243,10 @@ void update(int turned) {
   // Every seat is told what it may know, and the phones with no seat. The table passes on
   // only what has changed.
   for (int seat = -1; seat < game.count(); ++seat) knob::tell(seat, state(seat));
+
+  // The game is the quizmaster's to move on, from the dial, as it was in the prototype, so it
+  // waits for no go-ahead. A marshal may step it back where the quizmaster may (knob.h).
+  knob::go_ahead("", false, phase == yule::Phase::stories || phase == yule::Phase::voting);
 }
 
 // The prototype placed a line by its top, and the engine's text is placed by its baseline.
@@ -281,6 +285,15 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   if (!knob::is_tap(gesture)) return;
   tap();
   update(0);
+}
+
+// The marshal steps the game back, as the quizmaster's "Back" does: a speaker, or from the
+// vote to the last speaker, or from the first speaker to the briefing.
+KNOB_EXPORT(back) int back() {
+  if (!game.back()) return 0;
+  pick = 0;
+  update(0);
+  return 1;
 }
 
 // A new seat joins the game, unless the game is over, when the rules take nobody.

@@ -199,7 +199,7 @@
     </div>
 
     <script type="module">
-      import { connect } from './table.js';
+      import { connect, giver } from './table.js';
 
       const $ = id => document.getElementById(id);
       const ordinal = place => ['', '1st', '2nd', '3rd'][place] || `${place}th`;
@@ -245,11 +245,11 @@
         const cup = riders.reduce((best, rider) => (rider.points > best.points ? rider : best)).name;
         const place = mine < 0 ? '' : `You are ${ordinal(riders[mine].place)} of ${riders.length}`;
         const [head, note] = {
-          lineup: ['Horse Race', 'The race starts with a tap on the knob.'],
+          lineup: ['Horse Race', `${giver(now)} starts the race.`],
           countdown: [now.go_in, race],
           racing: [race, place],
-          result: [`${won} won race ${now.race}`, 'A tap on the knob starts the next race, and a hold ends the cup.'],
-          finished: [`${cup} wins the cup!`, 'A tap on the knob starts a new cup.'],
+          result: [`${won} won race ${now.race}`, `${giver(now)} starts the next race, and a hold on the knob ends the cup.`],
+          finished: [`${cup} wins the cup!`, `${giver(now)} starts a new cup.`],
         }[phase];
         $('head').textContent = head;
         $('note').textContent = note;

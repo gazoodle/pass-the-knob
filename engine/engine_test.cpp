@@ -83,7 +83,7 @@ void the_navigator_starts_a_game_from_the_card() {
   // Before it, the console's page was told that nothing is picked.
   const auto &sent = knob.board->sent.at(watcher);
   assert(sent[1] == R"({"game":{"picked":null}})");
-  assert(sent[2] == R"({"table":{"page":"probe","count":0,"you":-1,"name":"","knob":"The Knob","table":[]}})");
+  assert(sent[2] == R"({"table":{"page":"probe","count":0,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":[]}})");
   assert(sent[3] == R"({"game":{"probe":"watching"}})");
 
   // The game drew the screen: a blue ground, a red box, white text, and a block of its own pixels.
@@ -173,7 +173,7 @@ void a_game_that_quits_gives_way_to_the_navigator() {
   // Rowan's phone is sent back to the console's page, and told what is picked, which is nothing.
   const auto &sent = knob.board->sent.at(rowan);
   assert(sent[sent.size() - 2].find("{\"table\":{\"page\":\"\",\"count\":1,\"you\":0") == 0);
-  assert(sent.back().find(R"({"game":{"picked":null,"games":[{"name":"probe","title":"The Probe")") == 0);
+  assert(sent.back() == R"({"game":{"picked":null}})");
   knob.board->advance(1000);
 
   // The navigator is where it was left, with nothing to say about a fault, and plays it again.
@@ -226,6 +226,33 @@ void a_hidden_game_is_offered_only_by_an_engine_that_shows_them() {
   Navigator navigator;
   Engine showing(*board, navigator, true);
   assert(second_game_is_there(*board));
+}
+
+void the_games_come_in_the_order_their_packs_give() {
+  const auto game = [](const char *title, const char *order) {
+    std::map<std::string, std::vector<uint8_t>> files{{"title", bytes_of(title)}, {"game.wasm", probe_module}};
+    if (order) files["order"] = bytes_of(order);
+    return make_pack(files);
+  };
+  const auto card = [&] {
+    return std::map<std::string, std::vector<uint8_t>>{{"games/a.pack", game("Unordered A\n", nullptr)},
+                                                       {"games/b.pack", game("Second\n", "20\n")},
+                                                       {"games/c.pack", game("Unreadable\n", "first\n")},
+                                                       {"games/d.pack", game("First\n", "10\n")},
+                                                       {"games/e.pack", game("Also second\n", "20\n")}};
+  };
+
+  // Each game's page in turn, opened from the games level and played.
+  const std::vector<std::string> in_order{"d", "b", "e", "a", "c"};
+  for (size_t page = 0; page < in_order.size(); page++) {
+    Knob knob(card());
+    knob.board->turn(1), knob.board->turn(1);
+    knob.board->tap(180, 180);
+    for (size_t twist = 0; twist < page; twist++) knob.board->turn(1);
+    knob.board->tap(180, 180);
+    assert(knob.board->serving == "games/" + in_order[page] + ".pack");
+    if (page == 0) assert(knob.logged("games/c.pack gives its place in an order the knob can't read: first"));
+  }
 }
 
 void a_pack_that_is_not_a_game_is_left_out_or_refused() {
@@ -298,6 +325,8 @@ void the_table_never_empties_under_a_game() {
 void a_game_keeps_score_and_the_evening_gets_its_medals() {
   Knob knob;
   const int rowan = knob.player("Rowan");
+  knob.board->say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
+  knob.board->tap(180, 180);
   knob.board->say(rowan, "knob Pip");
   knob.play();
 
@@ -391,6 +420,7 @@ int main(int count, char **arguments) {
   a_game_that_quits_gives_way_to_the_navigator();
   a_game_that_fails_is_stopped_and_the_navigator_says_so();
   a_hidden_game_is_offered_only_by_an_engine_that_shows_them();
+  the_games_come_in_the_order_their_packs_give();
   a_pack_that_is_not_a_game_is_left_out_or_refused();
   a_pack_that_arrives_is_offered_and_restarts_its_game();
   the_table_never_empties_under_a_game();

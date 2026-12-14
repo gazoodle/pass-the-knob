@@ -133,7 +133,7 @@
     </div>
 
     <script type="module">
-      import { connect } from './table.js';
+      import { connect, giver } from './table.js';
 
       const $ = id => document.getElementById(id);
       const pen = $('pen');
@@ -162,10 +162,10 @@
 
         const winners = now.raptors.filter(raptor => raptor.stash === now.best).map(raptor => raptor.name);
         const [head, note] = {
-          lineup: ['Ravenous Raptors', 'Turn your head, and munch the food as it goes by. A tap on the knob starts.'],
+          lineup: ['Ravenous Raptors', `Turn your head, and munch the food as it goes by. ${giver(now)} starts the round.`],
           countdown: [now.go_in, 'Get ready'],
           playing: [now.left, 'Lean right over to bite a hole in the fence next door.'],
-          result: [`${winners.join(' and ')} ${winners.length > 1 ? 'win' : 'wins'}!`, 'A tap on the knob goes again.'],
+          result: [`${winners.join(' and ')} ${winners.length > 1 ? 'win' : 'wins'}!`, `${giver(now)} starts another round.`],
         }[now.phase];
         $('head').textContent = head;
         $('note').textContent = note;

@@ -36,7 +36,7 @@ inline constexpr Length long_game{12, 18}, short_game{8, 12};
 inline constexpr int most_questions = 18;            // In a set, and so in a round.
 inline constexpr int sets = 12;                      // Of questions. A round uses one.
 inline constexpr int64_t countdown_ms = 5000;        // The letters whirling, and "3, 2, 1".
-inline constexpr int64_t writing_ms = 150 * 1000;    // How long a round is written for.
+inline constexpr int64_t writing_ms = 180 * 1000;    // How long a round is written for.
 inline constexpr size_t longest_answer = 40;         // Bytes of an answer that are kept.
 inline constexpr int fewest_players = 2;             // A point needs someone else to differ from.
 // Q, U, V, X, Y and Z are left out: too few answers start with them.

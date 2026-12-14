@@ -99,9 +99,28 @@ The limit is getting it to them, because every byte comes from the knob over its
   Bluetooth audio receiver (A2DP with AVRCP) that writes to I2S and has its own knob and serial
   code. So the audio DAC may be wired to it rather than to the S3; one community survey has the
   S3 playing through it on pins 39 to 41. Unchecked. Ideas: join the home or venue network on its radio while the S3 stays an
-  access point; play sound through a Bluetooth speaker. The link's speed is unmeasured: a serial
-  link between two such chips typically runs at 100 to 300 KB a second, about what the knob's
-  Wi-Fi delivers to a phone today. Whether those two pins are the only connection is unchecked.
+  access point; play sound through a Bluetooth speaker. Whether those two pins are the only connection is unchecked.
+  The link was measured on 2026-12-14 with a test firmware since removed. The second chip
+  receives on its pin 18 and sends on 23, which that firmware found for itself. With the
+  second chip's access point running, 256 KB each way in 1 KB frames: 44 KB a second at 460800
+  baud, 96 at 1 megabaud and 190 at 2, with nothing damaged. At 3, 4 and 5 megabaud the S3
+  still received everything (up to 451 KB a second), and the second chip lost 1, 2 and 5 frames
+  of 256. 4 MB at 2 megabaud lost one frame of 4096 going to the second chip.
+  Since then the link is a network of the two chips at 2 megabaud (`os/main/link.h`), by
+  Espressif's `eppp_link`, so TCP sends again what is lost. Two things had to be put right on
+  the second chip before a firmware would go through it, both in its log as UART overflows:
+  the UART's interrupt has to be one that runs while the flash is written
+  (`os/esp32/sdkconfig.defaults`), and its buffer has to be emptied at 32 bytes, not the
+  driver's 120 (`os/esp32/main/main.cpp`). An 831 KB firmware then went through the S3 and the link in 6.7 seconds, three times, with
+  no overflow. The link as it now runs was then measured with `/link` on the S3, 1 MB each
+  way over TCP. Before the S3 had the same change to its buffer it overflowed from 3 megabaud
+  up, and a megabyte from the second chip took 73 seconds at 4 megabaud and broke off at 5.
+  With it, neither chip overflowed or had a damaged packet at any speed, and the rates to and
+  from the second chip in KB a second were 93 and 89 at 1 megabaud, 181 and 157 at 2, 266 and
+  215 at 3, 335 and 266 at 4, and 406 and about 300 at 5. The owner set the link to 4 megabaud: 5 gains little and leaves less room for a chip whose
+  interrupts are busy. At 4 the second chip took its own firmware through the link in 4.7
+  seconds with no overflow. Not tried: the S3 receiving while it writes its flash or card. The S3's UART interrupt is not yet
+  one that runs during a flash write.
   The owner found that the way round the USB-C plug goes in chooses which chip the computer talks
   to, so the second chip is reached by turning the plug over. Confirmed on 2026-12-12: it then
   appears as `/dev/cu.usbserial-*`, and its flash was read and backed up that way.

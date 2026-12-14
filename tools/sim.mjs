@@ -21,6 +21,8 @@
 //   CLOCK=driver    The engine's time moves only when the driver says `time <ms>`, so a driver
 //                   that takes a while to decide doesn't run out of time. Wakes are told to it.
 //   CARD=<folder>   Where what the engine writes is kept. Otherwise a new folder each run.
+//   WIFI=<name>     The knob is its own Wi-Fi, as one out of the box is, and shows its Wi-Fi
+//                   code. A driver says `wifi <n>` when n phones have joined it.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, watch } from 'node:fs';
@@ -92,6 +94,7 @@ let engine = null; // The program, while the knob has power.
 let boots = 0; // How many times it has started. A phone belongs to one of them.
 let started = 0; // When it last started: a knob's clock starts again at power-up.
 let serving = {}; // The files in the pack the pages come from now.
+let steps = '[]'; // The knob's first instructions, for /help.
 const phones = new Map(); // Each phone's way of being sent to, by its number.
 const opening = []; // Phones that have connected and not yet been given their number.
 const dials = new Set();
@@ -102,6 +105,7 @@ const tell = line => engine?.stdin.write(driven ? `${line}\n` : `time ${Date.now
 
 const told = {
   seed: n => console.log(`The engine's seed is ${n}`),
+  steps: json => (steps = json),
   opened: number => opening.shift()(Number(number)),
   send: rest => {
     const space = rest.indexOf(' ');
@@ -127,31 +131,39 @@ const told = {
 function powerOn() {
   if (engine) return;
   const life = ++boots;
-  const options = ['--card', folder, ...(seed === undefined ? [] : ['--seed', String(Number(seed) + life - 1)])];
+  const options = ['--card', folder, ...(seed === undefined ? [] : ['--seed', String(Number(seed) + life - 1)]), ...(process.env.WIFI ? ['--wifi', process.env.WIFI] : [])];
   started = Date.now();
-  engine = spawn(program, [...options, picture, ...Object.entries(card).map(([path, file]) => `${path}=${file}`)], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const program_ = spawn(program, [...options, picture, ...Object.entries(card).map(([path, file]) => `${path}=${file}`)], { stdio: ['pipe', 'pipe', 'inherit'] });
+  engine = program_;
   let cut = false;
-  createInterface({ input: engine.stdout }).on('line', line => {
+  createInterface({ input: program_.stdout }).on('line', line => {
     const space = (line + ' ').indexOf(' ');
     const word = line.slice(0, space);
-    if (word === 'off') cut = true;
+    // The power is off as soon as the engine says so, before its process has gone: a driver
+    // that hears `off` may say `power on` straight away, and that must start a new engine.
+    if (word === 'off') {
+      cut = true;
+      powerOff();
+    }
     told[word]?.(line.slice(space + 1));
     // The drivers hear everything but what is for the phones.
     if (word !== 'send' && word !== 'opened') dials.forEach(send => send(line));
   });
-  engine.on('exit', code => {
-    if (!cut) {
-      console.error(`The engine stopped (${code}).`);
-      process.exit(1);
-    }
-    // The power went: every phone has lost the knob, and the knob has forgotten them.
-    engine = null;
-    clearTimeout(wake);
-    opening.length = 0;
-    for (const { socket } of phones.values()) socket.destroy();
-    phones.clear();
-    console.log('The power is off');
+  program_.on('exit', code => {
+    if (cut) return;
+    console.error(`The engine stopped (${code}).`);
+    process.exit(1);
   });
+}
+
+// The power went: every phone has lost the knob, and the knob has forgotten them.
+function powerOff() {
+  engine = null;
+  clearTimeout(wake);
+  opening.length = 0;
+  for (const { socket } of phones.values()) socket.destroy();
+  phones.clear();
+  console.log('The power is off');
 }
 powerOn();
 
@@ -195,6 +207,15 @@ const server = createServer((request, response) => {
   if (path === '/dial.bmp') return send('image/bmp', readFileSync(picture), { 'Cache-Control': 'no-store' });
   // A knob with no power serves nothing.
   if (!engine) return request.socket.destroy();
+
+  // The help page, as Knob OS serves it (os/main/settings.cpp): a skin from the console's pack,
+  // or else the firmware's own. /config/state, which it also asks for, is the OS's and isn't here.
+  if (path === '/help/steps') return send('application/json', steps);
+  if (path === '/help' || path.startsWith('/help/')) {
+    const skin = filesIn(card['console.pack'])[`web${path === '/help' ? '/help/index.html' : path}`];
+    if (skin && !request.url.includes('plain')) return send(types[path.split('.').pop()] || 'text/html', skin);
+    if (path === '/help') return send('text/html', readFileSync(new URL('../os/main/help.html', import.meta.url)));
+  }
 
   // A page from the pack, compressed if the pack keeps it so.
   if (path === '/') path = '/index.html';

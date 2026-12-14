@@ -15,7 +15,7 @@
 // when the describer says the word, which loses it.
 //
 // People pair themselves: one asks another, and they are a pair when the other asks back. The
-// first at the table may pair any two. Nobody is ever in a team of three.
+// marshal may pair any two. Nobody is ever in a team of three.
 //
 // The game is in pairs only if everyone has a partner, which an odd table can't manage. If
 // anyone hasn't, it is each for themselves, and the pairs count for nothing. One is the
@@ -25,7 +25,7 @@
 // guessing well. Then the next is quizmaster. Three can play this way, and two can't play at
 // all.
 //
-// Anyone may sit a game out, and the first at the table may sit anyone out, which is what
+// Anyone may sit a game out, and the marshal may sit anyone out, which is what
 // becomes of someone seated by mistake or gone home.
 //
 // The words are not here. The knob deals one whenever word() changes (main.cpp).
@@ -108,7 +108,7 @@ class Game {
     }
     return pair(seat, other, seats);
   }
-  // The first at the table pairs two, whoever they were with before, sitting out or not.
+  // The marshal pairs two, whoever they were with before, sitting out or not.
   bool pair(int one, int other, int seats) {
     if (!may_pair(one, other, seats)) return false;
     split(one), split(other);

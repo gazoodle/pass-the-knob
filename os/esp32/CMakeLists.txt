@@ -1,7 +1,8 @@
-# The firmware for the knob's second chip, an ESP32-U4WDH. For now it only takes a new firmware
-# over its own Wi-Fi, so that later firmware can be put on it without turning the USB plug over.
+# The firmware for the knob's second chip, an ESP32-U4WDH. It talks to the S3 over their serial
+# link, and takes a new firmware over its own Wi-Fi, so that one can be put on it without turning
+# the USB plug over.
 cmake_minimum_required(VERSION 3.16)
-set(PROJECT_VER "0.1.0")
+set(PROJECT_VER "0.4.6")
 
 # The access point's password is kept out of git. Without it there is no build: an open access
 # point would let anyone nearby replace the firmware.

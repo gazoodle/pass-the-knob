@@ -25,6 +25,9 @@ struct Listener : Events {
     heard += std::string(names[static_cast<int>(touch.gesture)]) + std::to_string(touch.down.x) + "," +
              std::to_string(touch.down.y) + ">" + std::to_string(touch.up.x) + "," + std::to_string(touch.up.y) + " ";
   }
+  void pad(int controller, const Pad &now) override {
+    heard += "pad" + std::to_string(controller) + (now.connected ? ":" + std::to_string(now.buttons) : ":gone") + " ";
+  }
   void joined(int phone) override { heard += "join" + std::to_string(phone) + " "; }
   void said(int phone, std::string_view message) override {
     heard += "say" + std::to_string(phone) + ":" + std::string(message) + " ";
@@ -48,6 +51,15 @@ void people_reach_the_engine() {
   board.tap(180, 20);
   board.touch(Gesture::west, {300, 180}, {60, 170});
   assert(engine.heard == "turn2 turn-1 tap180,20>180,20 west300,180>60,170 ");
+
+  // A controller is told by its number, and so is its going.
+  engine.heard.clear();
+  Pad pressed;
+  pressed.connected = true;
+  pressed.buttons = Pad::a;
+  board.pad(1, pressed);
+  board.pad(1, Pad{});
+  assert(engine.heard == "pad1:1 pad1:gone ");
 }
 
 void phones_come_talk_and_go() {
@@ -204,9 +216,11 @@ void the_network_is_told_when_it_changes() {
 
   // The link to the settings carries a key, new each time.
   const std::string first = board.config_link(), second = board.config_link();
-  // It says something of itself for the About page, in each of the three places.
+  // It says something of itself for the About page, in each of the three places every board
+  // has. This one has a second chip as well.
   const About about = board.about();
   assert(!about.version.empty() && !about.card.empty() && !about.power.empty());
+  assert(!about.second.empty() && !about.second_address.empty());
   assert(first != second);
   assert(first.rfind(network.address + "/config?k=", 0) == 0);
 }

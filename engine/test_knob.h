@@ -32,6 +32,11 @@ struct Knob {
     board->say(phone, "join " + name);
     return phone;
   }
+  // The phone asks to be the marshal, and whoever holds the knob agrees.
+  void make_marshal(int phone) {
+    board->say(phone, "marshal");
+    board->tap(180, 180);
+  }
   bool logged(const std::string &sentence) const {
     return std::find(board->logged.begin(), board->logged.end(), sentence) != board->logged.end();
   }

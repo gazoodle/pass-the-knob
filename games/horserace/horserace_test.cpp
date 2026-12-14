@@ -27,12 +27,14 @@ struct Knob {
   std::unique_ptr<Engine> engine;
   int rowan = 0, hazel = 0;  // Their phones. Rowan sat down first.
 
-  // `holder` is who the first at the table says is holding the knob, if they say.
+  // `holder` is who the marshal says is holding the knob, if they say.
   explicit Knob(const std::string &holder = "") {
     board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
     board.files["games/horserace.pack"] = make_pack({{"title", bytes_of("Horse Race\n")}, {"players", bytes_of("1-12\n")}, {"game.wasm", module}});
     engine = std::make_unique<Engine>(board, navigator);
     rowan = join("Rowan"), hazel = join("Hazel");
+    board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
+    board.tap(180, 180);
     if (!holder.empty()) board.say(rowan, "knob " + holder);
     while (navigator.page() != Page::directory) board.turn(1);
     board.tap(180, 180);
@@ -46,15 +48,22 @@ struct Knob {
     return phone;
   }
   bool said(const std::string &sentence) const { return board.logged.back() == sentence; }
-  // Whether the last thing a phone was sent, the scores aside, has this in it.
+  // Whether the last thing the game told a phone has this in it.
   bool told(int phone, const std::string &part) {
     const auto &sent = board.sent[phone];
-    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"leaderboard\"", 0) != 0; });
+    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"game\"", 0) == 0; });
     return last != sent.rend() && last->find(part) != std::string::npos;
   }
-  // Taps, waits out the countdown, and has a phone gallop until the race is over.
-  void race(int phone) {
+  // The go-ahead for whatever the game waits to do, from Rowan, the marshal, with Hazel ready.
+  // A tap on the knob gives none while a marshal is there.
+  void go() {
     board.tap(180, 180);
+    board.say(hazel, "ready 1");
+    board.say(rowan, "go");
+  }
+  // Goes, waits out the countdown, and has a phone gallop until the race is over.
+  void race(int phone) {
+    go();
     board.advance(3000);
     for (int batch = 0; batch < 200 && board.logged.back().find(" is off") != std::string::npos; ++batch) {
       board.say(phone, "game go lr");
@@ -91,7 +100,7 @@ void the_cup_is_the_engines_leaderboard_and_gives_medals() {
 
 void a_race_is_counted_down_run_and_won() {
   Knob knob;
-  knob.board.tap(180, 180);
+  knob.go();
   assert(knob.said("Race 1 is about to start") && knob.told(knob.rowan, "\"go_in\":3"));
 
   // Nothing counts before the off, on a phone or on the knob.
@@ -133,11 +142,11 @@ void a_cup_is_three_races_and_then_another() {
   assert(knob.board.logged[knob.board.logged.size() - 2] == "The cup went to Hazel" && knob.said("Horse Race is over, and its medals are given"));
   assert(knob.told(knob.rowan, "\"phase\":\"finished\""));
 
-  // Nothing more happens by itself. A tap is a new cup's line-up, and a hold leaves.
+  // Nothing more happens by itself. A go-ahead is a new cup's line-up, and a hold leaves.
   const size_t logged = knob.board.logged.size();
   knob.board.advance(5000);
   assert(knob.board.logged.size() == logged);
-  knob.board.tap(180, 180);
+  knob.go();
   assert(knob.said("A new cup, with 3 riders") && knob.told(knob.rowan, "\"points\":0},{\"name\":\"Rowan\",\"at\":0,\"place\":1,\"points\":0"));
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
   assert(knob.navigator.page() == Page::game && knob.board.serving == "console.pack");
@@ -161,13 +170,46 @@ void a_hold_between_races_leaves_the_cup() {
 
 void someone_who_sits_down_late_gets_a_horse() {
   Knob knob;
-  knob.board.tap(180, 180);
+  knob.go();
   knob.board.advance(3000);
   const int ash = knob.join("Ash");
   assert(knob.told(ash, "\"name\":\"Ash\",\"at\":0"));
   knob.board.say(ash, "game go l");
   knob.board.advance(200);
   assert(knob.told(knob.rowan, "\"name\":\"Ash\",\"at\":6,\"place\":1"));
+}
+
+// A race started too soon is called back by the marshal, until it has a result.
+void the_marshal_calls_a_race_back() {
+  Knob knob;
+  // Hazel is not ready, so the first go-ahead only nudges her, and the second starts the race.
+  knob.board.say(knob.rowan, "go");
+  assert(knob.told(knob.rowan, "\"phase\":\"lineup\""));
+  knob.board.say(knob.rowan, "go");
+  assert(knob.said("Race 1 is about to start"));
+
+  // Ash sits down during the countdown. Called back, the line-up has Ash's horse in it.
+  knob.join("Ash");
+  knob.board.say(knob.hazel, "back");
+  assert(knob.told(knob.rowan, "\"phase\":\"countdown\""));
+  knob.board.say(knob.rowan, "back");
+  assert(knob.said("The marshal took the game back a step") && knob.told(knob.rowan, "\"phase\":\"lineup\"") && knob.told(knob.rowan, "\"name\":\"Ash\""));
+  const size_t logged = knob.board.logged.size();
+  knob.board.advance(5000);
+  assert(knob.board.logged.size() == logged);
+
+  // It is run again as race 1, and called back from the middle of it as well.
+  knob.go();
+  knob.board.advance(3000);
+  knob.board.say(knob.hazel, "game go lr");
+  knob.board.say(knob.rowan, "back");
+  assert(knob.told(knob.rowan, "\"phase\":\"lineup\""));
+  knob.race(knob.hazel);
+  assert(knob.said("Race 1 went to Hazel"));
+
+  // A race that has its result stays run.
+  knob.board.say(knob.rowan, "back");
+  assert(knob.said("The marshal asked for a step back, and the game can't go back from here") && knob.told(knob.rowan, "\"phase\":\"result\""));
 }
 
 // With nobody at the table the knob races two horses of its own, and the game is not objected to.
@@ -209,5 +251,6 @@ int main(int count, char **arguments) {
   a_cup_is_three_races_and_then_another();
   a_hold_between_races_leaves_the_cup();
   someone_who_sits_down_late_gets_a_horse();
+  the_marshal_calls_a_race_back();
   one_person_plays_alone_against_the_knobs_horses();
 }

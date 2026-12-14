@@ -20,12 +20,14 @@
 #include "esp_ota_ops.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "link.h"
 #include "esp_random.h"
 #include "esp_vfs_fat.h"
 #include "esp_wifi.h"
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "packs.h"
+#include "pads.h"
 #include "phones.h"
 #include "screen.h"
 #include "sdkconfig.h"
@@ -129,6 +131,8 @@ char forget;
 void restart_soon(void *what) {
   vTaskDelay(pdMS_TO_TICKS(1000));  // Long enough for the answer to reach the page.
   if (what == &forget) {
+    // The controllers the second chip remembers are something the knob has learnt too.
+    if (!pads::forget()) ESP_LOGE(tag, "The second chip isn't listening, so it still remembers its controllers");
     esp_wifi_stop();  // It keeps settings of its own, and must not write them while they are erased.
     nvs_flash_deinit();
     const esp_err_t err = nvs_flash_erase();
@@ -223,6 +227,10 @@ std::string state(std::string_view with) {
   text("power", battery::power());
   text("card", card());
   text("engine", engine::version);
+  text("address", wifi::address());
+  const link_to_esp32::About second = link_to_esp32::about();
+  text("second", second.version);
+  text("second_address", second.address);
   cJSON_AddNumberToObject(json.get(), "games", games_on_card());
   uint64_t total = 0, free = 0;
   if (esp_vfs_fat_info(board::card_root, &total, &free) == ESP_OK) {
@@ -252,6 +260,11 @@ std::string state(std::string_view with) {
     text("welcome", welcome_file(engine::welcome_words_path, engine::longest_welcome));
     cJSON_AddBoolToObject(json.get(), "welcome_bare", !welcome_file(engine::welcome_bare_path, 1).empty());
     cJSON_AddNumberToObject(json.get(), "longest_welcome", engine::longest_welcome);
+    const pads::Seen pads = pads::seen();
+    cJSON_AddBoolToObject(json.get(), "pads_answering", pads.answering);
+    cJSON_AddBoolToObject(json.get(), "pairing", pads.pairing);
+    cJSON *names = cJSON_AddArrayToObject(json.get(), "pads");
+    for (const std::string &name : pads.names) cJSON_AddItemToArray(names, name.empty() ? cJSON_CreateNull() : cJSON_CreateString(name.c_str()));
   }
 
   const std::unique_ptr<char, void (*)(void *)> printed(cJSON_PrintUnformatted(json.get()), cJSON_free);
@@ -279,6 +292,17 @@ std::string post(std::string_view body, bool &accepted) {
     accepted = true;
     return "The knob is forgetting everything and restarting as its own Wi-Fi, \"Pass the Knob\", with its welcome on "
            "the screen.";
+  }
+
+  // The controllers, which change no setting here: the second chip remembers them.
+  if (const char *pads = text("pads")) {
+    const bool pair = std::strcmp(pads, "pair") == 0;
+    if (!pair && std::strcmp(pads, "forget") != 0) return "That wasn't understood.";
+    if (!(pair ? pads::pair() : pads::forget())) return "The knob's second chip, which looks after the controllers, isn't answering.";
+    accepted = true;
+    return pair ? "Looking for 30 seconds. Hold the pair button on the top of the controller until its Xbox button flashes "
+                  "quickly. It rumbles when it has joined."
+                : "Every controller is forgotten. Pair one again to use it.";
   }
 
   // A pack, which changes no setting.

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Which pages are in the navigator's round as people arrive, sit down and leave, the game the
-// first at the table may pick, and the welcome the knob was given, played on the fake board
+// marshal may pick, and the welcome the knob was given, played on the fake board
 // through the engine. Prints nothing and exits 0 when it passes. Run it with tools/test.
 #include "guide.h"
 #include "test_knob.h"
@@ -164,7 +164,7 @@ void a_big_screen_counts_for_nothing() {
   knob.board->advance(ten_minutes);
   assert(knob.logged("The table is emptied: nobody has had a page open for ten minutes"));
   const std::vector<std::string> &sent = knob.board->sent.at(screen);
-  assert(sent[sent.size() - 2] == R"({"table":{"page":"","count":0,"you":-1,"name":"","knob":"The Knob","table":[]}})");
+  assert(sent[sent.size() - 2] == R"({"table":{"page":"","count":0,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":[]}})");
 }
 
 // The last thing the game told this phone.
@@ -175,17 +175,18 @@ std::string told(Knob &knob, int phone) {
   return "";
 }
 
-void the_first_at_the_table_picks_the_game() {
+void the_marshal_picks_the_game() {
   Knob knob(at_home, {{"games/alpha.pack", game_pack("Alpha")}, {"games/beta.pack", game_pack("Beta", {{"players", bytes_of("2\n")}})}});
   const int rowan = knob.player("Rowan"), hazel = knob.player("Hazel");
+  knob.make_marshal(rowan);
 
-  // Only the first is told what may be picked.
+  // Only the marshal is told what may be picked.
   assert(told(knob, rowan) == R"({"game":{"picked":null,"games":[{"name":"alpha","title":"Alpha","description":""},{"name":"beta","title":"Beta","description":""}]}})");
   assert(told(knob, hazel) == R"({"game":{"picked":null}})");
 
-  // And only the first may pick, and only what is on the card.
+  // And only the marshal may pick, and only what is on the card.
   knob.board->say(hazel, "game pick alpha");
-  assert(knob.logged("Hazel can't pick the game: only Rowan can"));
+  assert(knob.logged("Hazel can't pick the game: only the marshal can"));
   knob.board->say(rowan, "game pick gamma");
   assert(knob.logged("Rowan picked a game that isn't on the card: gamma"));
   assert(told(knob, hazel) == R"({"game":{"picked":null}})");
@@ -359,7 +360,7 @@ int main() {
   someone_sitting_down_moves_the_knob_on();
   the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes();
   a_big_screen_counts_for_nothing();
-  the_first_at_the_table_picks_the_game();
+  the_marshal_picks_the_game();
   the_welcome_is_the_one_the_knob_was_given();
   a_clean_knob_shows_what_next_until_it_is_accepted();
   the_welcome_is_not_marked();

@@ -94,7 +94,9 @@ void an_asking_can_be_taken_back_and_a_seat_must_be_there() {
 
 void a_game_knows_ages_and_phones_and_scores_a_pair() {
   Knob knob;
-  // Pip has no phone: Rowan, first at the table, seats them. Hazel says how old she is.
+  // Pip has no phone: Rowan, the marshal, seats them. Hazel says how old she is.
+  knob.board.say(knob.rowan, "marshal");
+  knob.board.tap(180, 180);
   knob.board.say(knob.rowan, "seat Pip");
   knob.board.say(knob.hazel, "age 1 9");
   knob.board.say(knob.rowan, "game who");

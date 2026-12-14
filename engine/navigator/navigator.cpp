@@ -123,7 +123,7 @@ void Navigator::play() {
   console_->play(chosen());
 }
 
-// Tells the phones what was picked, and the first at the table what may be.
+// Tells the phones what was picked, and the marshal what may be.
 void Navigator::tell_phones() {
   const int picked = picked_.empty() ? -1 : index_of(picked_);
   std::string state = "{\"picked\":";
@@ -135,7 +135,7 @@ void Navigator::tell_phones() {
              ",\"description\":" + quoted(game.description) + "}";
 
   console_->tell(-1, state + "}");
-  for (int seat = 0; seat < console_->seats(); ++seat) console_->tell(seat, seat == 0 ? state + games + "]}" : state + "}");
+  for (int seat = 0; seat < console_->seats(); ++seat) console_->tell(seat, seat == console_->marshal() ? state + games + "]}" : state + "}");
 }
 
 // One step of the factory reset. `right` says whether what was done is what comes next.
@@ -260,7 +260,7 @@ void Navigator::turned(int detents) {
 
 // Someone new is at the table. While the knob is going round for people to join, it says so
 // and asks to be passed on. Anywhere else the page is only drawn again, with the new count,
-// unless the first at the table has taken the page away.
+// unless the marshal has taken the page away.
 bool Navigator::seated(int seat) {
   const Page showing = page();
   newcomer_ = console_->seat_name(seat);
@@ -280,17 +280,17 @@ bool Navigator::seated(int seat) {
   return true;
 }
 
-// Only the first at the table may pick, and only a game that is on the card.
+// Only the marshal may pick, and only a game that is on the card.
 void Navigator::said(int seat, std::string_view message) {
-  const std::string first_name = console_->seat_name(0);
+  const std::string who = console_->seat_name(seat);
   if (message != "pick" && message.substr(0, 5) != "pick ") return console_->log("A phone said something the navigator doesn't know: " + std::string(message.substr(0, 40)));
-  if (seat != 0) return console_->log(console_->seat_name(seat) + " can't pick the game: only " + first_name + " can");
+  if (seat != console_->marshal()) return console_->log(who + " can't pick the game: only the marshal can");
   const std::string name(message.substr(std::min<size_t>(5, message.size())));
-  if (!name.empty() && index_of(name) < 0) return console_->log(first_name + " picked a game that isn't on the card: " + name.substr(0, 40));
+  if (!name.empty() && index_of(name) < 0) return console_->log(who + " picked a game that isn't on the card: " + name.substr(0, 40));
   if (name == picked_) return;
 
   picked_ = name;
-  console_->log(name.empty() ? first_name + " took back the pick" : first_name + " picked " + console_->games()[index_of(name)].title);
+  console_->log(name.empty() ? who + " took back the pick" : who + " picked " + console_->games()[index_of(name)].title);
   arrange();
   tell_phones();
   if (objecting_ && !browsing_) return show(at_, "the pick changed");  // The objection was to the last pick.

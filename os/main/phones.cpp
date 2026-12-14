@@ -16,6 +16,7 @@
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "files.h"
+#include "link.h"
 #include "settings.h"
 #include "wifi.h"
 
@@ -232,7 +233,7 @@ void start_server() {
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
-  config.max_uri_handlers = 15;  // Fifteen are registered: three here, nine by settings and three by files.
+  config.max_uri_handlers = 18;  // Eighteen are registered: three here, nine by settings, three by files and three by the link.
   // A phone that went out of range or flat never closes its connection, and would count as
   // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
   // keepalive closes it within a minute.
@@ -258,6 +259,7 @@ void start_server() {
 
   settings::serve(server);  // Before the pages, whose pattern would take its addresses.
   files::serve(server);     // Likewise.
+  link_to_esp32::start(server);  // Likewise.
 
   httpd_uri_t files{};
   files.uri = "/*";

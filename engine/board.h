@@ -53,6 +53,9 @@ struct About {
   std::string version;  // Its firmware's: "0.11.5", or "0.11.5 (development)".
   std::string card;     // How much of the card is free: "84% free of 499 MB", "No card".
   std::string power;    // "USB power", "Battery 80%".
+  // A board with a second chip says its firmware's version, or "Not answering", and where its
+  // own pages are, or nothing. A board with one chip leaves both empty.
+  std::string second, second_address;
 };
 
 struct Network {
@@ -62,6 +65,25 @@ struct Network {
   std::string address;    // Where the knob's pages are from there, such as "http://192.168.4.1".
   int joined;             // Phones on the knob's own Wi-Fi now. Always 0 on a home network.
   bool configured;        // A home network has been saved, whether or not the knob is on it.
+};
+
+// A game controller: on the knob, an Xbox controller over Bluetooth (os/esp32/main/pads.cpp).
+// A board has up to `pads` of them, numbered from 0.
+inline constexpr int pads = 4;
+struct Pad {
+  // The buttons, as the bits of `buttons`. They are the Xbox controller's own, so some bits are none.
+  enum Button : uint16_t {
+    a = 1 << 0, b = 1 << 1, x = 1 << 3, y = 1 << 4, lb = 1 << 6, rb = 1 << 7,
+    view = 1 << 10, menu = 1 << 11, xbox = 1 << 12, left_stick = 1 << 13, right_stick = 1 << 14, share = 1 << 15,
+  };
+  // The d-pad: none, or up and on clockwise to up and to the left.
+  enum Hat : uint8_t { centre, up, up_right, right, down_right, down, down_left, left, up_left };
+  bool connected = false;  // False for one that has gone, and then the rest is all zero.
+  uint16_t buttons = 0;
+  Hat hat = centre;
+  int8_t lx = 0, ly = 0, rx = 0, ry = 0;  // The sticks, -128 to 127, right and down positive.
+  uint8_t lt = 0, rt = 0;                 // The triggers, 0 to 255.
+  bool held(Button button) const { return buttons & button; }
 };
 
 // What the hand feels. The board chooses the effect for each.
@@ -89,6 +111,10 @@ class Events {
   // Something in network() has changed: a phone joined or left the knob's Wi-Fi, or the home
   // network was found or lost.
   virtual void network_changed() = 0;
+
+  // A controller has connected, gone, or changed what it is doing. Told on any change, so a
+  // stick that is moving is told often.
+  virtual void pad(int controller, const Pad &now) = 0;
 
   // The time asked for with wake_at() has come.
   virtual void woke() = 0;

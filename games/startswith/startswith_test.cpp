@@ -21,7 +21,7 @@ using Page = Navigator::Page;
 namespace {
 
 std::vector<uint8_t> module;
-constexpr uint64_t whirl_ms = 2000, count_ms = 3000, writing_ms = 150000;  // As game.h and main.cpp have them.
+constexpr uint64_t whirl_ms = 2000, count_ms = 3000, writing_ms = 180000;  // As game.h and main.cpp have them.
 
 struct Knob {
   FakeBoard board;
@@ -39,6 +39,8 @@ struct Knob {
     board.files["games/startswith.pack"] = make_pack(files);
     engine = std::make_unique<Engine>(board, navigator);
     rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
+    board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
+    board.tap(180, 180);
     screen = board.connect();
     board.say(screen, "display");
     while (navigator.page() != Page::directory) board.turn(1);
@@ -72,7 +74,21 @@ struct Knob {
     return all.substr(from, all.find_first_of(",}", from) - from);
   }
 
-  void tap() { board.tap(180, 180); }
+  // What the game waits for a go-ahead to do, from what Rowan's phone was last told of the
+  // table. Nothing if it waits for none.
+  std::string awaited() {
+    static const std::string key = "\"gate\":{\"what\":\"";
+    const std::string &table = last(rowan, "table");
+    const size_t at = table.find(key);
+    return at == std::string::npos ? "" : table.substr(at + key.size(), table.find('"', at + key.size()) - at - key.size());
+  }
+  // What moves the game on: the go-ahead, from Rowan, the marshal, with the others ready,
+  // where the game waits for one, and a tap on the knob where it does not.
+  void tap() {
+    if (awaited().empty()) return board.tap(180, 180);
+    board.say(hazel, "ready 1"), board.say(ash, "ready 1");
+    board.say(rowan, "go");
+  }
   void swipe() { board.touch(Gesture::west, {250, 180}, {100, 180}); }
   void hold() { board.touch(Gesture::hold, {180, 180}, {180, 180}); }
   // From the sides, or a marked round, to the writing of the next: the knob is passed, whoever
@@ -96,20 +112,25 @@ void the_sides_and_the_length_are_chosen_on_the_phones() {
   assert(knob.told(knob.ash, R"({"phase":"sides","passing":false,"missing":false,"can_start":true,"rounds":12,"boxes":18,"round":0,"spinner":0,"sides":[0,0,0],"points":0})"));
   assert(knob.last(knob.screen, "game").find("\"points\"") == std::string::npos);
 
-  // Anyone puts themselves in a side, and only the first at the table puts anyone else in one.
+  // Anyone puts themselves in a side, and only the marshal puts anyone else in one.
   knob.board.say(knob.ash, "game side 2 1");
   knob.board.say(knob.ash, "game side 1 1");
   assert(knob.told(knob.hazel, R"("sides":[0,0,1])"));
   knob.board.say(knob.rowan, "game side 1 2");
   assert(knob.told(knob.hazel, R"("sides":[0,2,1])"));
 
-  // The length and the start are the first's as well.
+  // The length is the marshal's as well, and so is the go-ahead that starts the game: a tap
+  // on the knob gives none while the marshal is there. Given before Hazel and Ash are ready,
+  // it nudges them, and given again it starts.
   knob.board.say(knob.hazel, "game length 1");
-  knob.board.say(knob.hazel, "game start");
-  assert(knob.told(knob.hazel, R"("rounds":12,"boxes":18)") && knob.phase("sides"));
+  knob.board.say(knob.hazel, "go");
+  knob.board.tap(180, 180);
+  assert(knob.told(knob.hazel, R"("rounds":12,"boxes":18)") && knob.phase("sides") && knob.awaited() == "Start the game");
   knob.board.say(knob.rowan, "game length 1");
   assert(knob.told(knob.hazel, R"("rounds":8,"boxes":12)"));
-  knob.board.say(knob.rowan, "game start");
+  knob.board.say(knob.rowan, "go");
+  assert(knob.phase("sides"));
+  knob.board.say(knob.rowan, "go");
   assert(knob.logged("A new short game for 3, starting on set 1") && knob.said("The knob is to go to Rowan"));
   assert(knob.phase("spin") && knob.told(knob.ash, "\"passing\":true"));
 
@@ -122,9 +143,9 @@ void the_sides_and_the_length_are_chosen_on_the_phones() {
 void a_pack_with_no_questions_cannot_be_played() {
   Knob knob({}, false);
   assert(knob.logged("The pack has 0 questions and the game needs 216, so it can't be played"));
-  knob.tap();
-  knob.board.say(knob.rowan, "game start");
-  assert(knob.phase("sides") && knob.told(knob.ash, "\"missing\":true"));
+  knob.board.tap(180, 180);
+  knob.board.say(knob.rowan, "go");
+  assert(knob.phase("sides") && knob.told(knob.ash, "\"missing\":true") && knob.awaited().empty());
   knob.hold();
   assert(knob.board.serving != "games/startswith.pack");
 }
@@ -154,7 +175,7 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   knob.board.say(knob.rowan, "game answer 0 Too soon");
   assert(knob.phase("countdown"));
   knob.board.advance(1);
-  assert(knob.phase("writing") && knob.told(knob.ash, R"("left_ms":150000,"writing_ms":150000,"mine":["","","")"));
+  assert(knob.phase("writing") && knob.told(knob.ash, R"("left_ms":180000,"writing_ms":180000,"mine":["","","")"));
 
   // A phone is told its own boxes, with a hint where one is off the letter. Nobody else is
   // told what is in them, and the big screen only who has written against each question.
@@ -303,6 +324,36 @@ void someone_sits_down_while_a_round_is_written() {
 
 }  // namespace
 
+// A round started too soon is taken back by the marshal, until its writing is over.
+void the_marshal_takes_a_round_back() {
+  Knob knob;
+  // From the spin, with the knob on its way: back to the sides.
+  knob.tap();
+  assert(knob.phase("spin") && knob.awaited().empty());
+  knob.board.say(knob.hazel, "back");
+  assert(knob.phase("spin"));
+  knob.board.say(knob.rowan, "back");
+  assert(knob.said("The marshal took the game back a step") && knob.phase("sides") && knob.awaited() == "Start the game");
+
+  // From the writing, with an answer in: back to the sides, and the answer is lost. Ash, who
+  // sat down in the round, is still in the game.
+  const std::string letter = knob.spin();
+  knob.board.say(knob.rowan, "game answer 0 " + letter + "ob");
+  const int elm = knob.join("Elm");
+  knob.board.say(knob.rowan, "back");
+  assert(knob.phase("sides") && knob.told(elm, R"("sides":[0,0,0,0])"));
+  knob.board.advance(writing_ms + 10000);
+  assert(knob.phase("sides"));
+
+  // A round whose writing is over stays written.
+  knob.board.say(elm, "ready 1");
+  knob.spin();
+  knob.board.advance(writing_ms);
+  assert(!knob.phase("writing") && !knob.phase("sides"));
+  knob.board.say(knob.rowan, "back");
+  assert(knob.said("The marshal asked for a step back, and the game can't go back from here") && !knob.phase("sides"));
+}
+
 int main(int count, char **arguments) {
   assert(count == 2);
   module = file_bytes(std::string(arguments[1]) + "/startswith.wasm");
@@ -314,4 +365,5 @@ int main(int count, char **arguments) {
   owning_up_is_done_on_a_phone_and_can_be_taken_back();
   a_hold_opens_the_menu_and_the_scores_come_at_the_end();
   someone_sits_down_while_a_round_is_written();
+  the_marshal_takes_a_round_back();
 }

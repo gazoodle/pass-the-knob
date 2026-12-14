@@ -34,13 +34,16 @@ inline constexpr gpio_num_t sd_data[4] = {GPIO_NUM_5, GPIO_NUM_6, GPIO_NUM_42, G
 // IngoDuesentrieb/esp32-s3-knob-hardware-explorer, which reports it working.
 inline constexpr gpio_num_t battery = GPIO_NUM_1;
 
+// The serial link to the second chip, an ESP32-U4WDH (link.cpp), which receives on its pin 18
+// and sends on its pin 23.
+inline constexpr gpio_num_t link_send = GPIO_NUM_38, link_receive = GPIO_NUM_48;
+
 // Not used yet. From the same project, which reports each one working. muness/roon-knob puts
 // the audio DAC on the second chip instead: check before use.
 //   PCM5100A audio DAC: I2S clock 39, word select 40, data 41; enable 0 (high plays).
 //   PDM microphone: clock 45, data 46.
-// The second chip, an ESP32-U4WDH, is on a serial link: the S3 sends on 38 and receives on 48.
-// Its shipped firmware is a Bluetooth audio receiver that writes to I2S, which suggests the DAC
-// is wired to it.
+// The second chip's shipped firmware was a Bluetooth audio receiver that writes to I2S, which
+// suggests the DAC is wired to it.
 // Which way round the USB-C plug goes in chooses which chip the computer sees.
 
 }  // namespace pins

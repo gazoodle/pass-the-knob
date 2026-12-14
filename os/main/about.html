@@ -63,6 +63,9 @@
         gap: 1rem;
         padding: 0.75rem 0;
       }
+      dl > div[hidden] {
+        display: none;
+      }
       dl > div + div {
         border-top: 1px solid var(--line);
       }
@@ -112,6 +115,9 @@
 
       <dl>
         <div><dt>Knob OS</dt><dd id="version">&hellip;</dd></div>
+        <div><dt>Its address</dt><dd id="address">&hellip;</dd></div>
+        <div><dt>Second chip</dt><dd id="second">&hellip;</dd></div>
+        <div id="second_row"><dt>Its address</dt><dd id="second_address">&hellip;</dd></div>
         <div><dt>Game engine</dt><dd id="engine">&hellip;</dd></div>
         <div><dt>Games</dt><dd id="games">&hellip;</dd></div>
         <div>
@@ -135,6 +141,11 @@
         .then(state => {
           $('version').textContent = state.version + (state.dev ? ' (development)' : '');
           $('engine').textContent = state.engine;
+          $('address').textContent = state.address;
+          // A second chip that didn't answer has said no address.
+          $('second').textContent = state.second;
+          $('second_address').textContent = state.second_address;
+          $('second_row').hidden = !state.second_address;
           $('games').textContent = state.games;
           // The knob makes these words, and says the same on its own About page.
           $('power').textContent = state.power;

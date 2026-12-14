@@ -525,7 +525,7 @@ with `esptool.py write_flash 0 <that file>`.
     some questions, and that is accepted.
   - The table may choose a short game instead: up to 8 rounds of 12 questions, the first 12
     of each set.
-  - Everyone has a phone and their own sheet, the same for all, written in 2 to 3 minutes (to
+  - Everyone has a phone and their own sheet, the same for all, written in 3 minutes (owner, 2026-12-14; it was 2½, and is still to
     be tuned in play). A box takes anything, and hints to everyone when an answer does not
     start with the letter. When the time is up the boxes can no longer be changed.
   - A point is for an answer the table judges valid and that nobody else gave.
@@ -573,6 +573,19 @@ with `esptool.py write_flash 0 <that file>`.
     them. They get nothing that shows an answer or changes a score.
   - A game asks who the marshal is with `knob::marshal()` and leaves to them what one person
     must settle, such as starting it.
+  - **The marshal may open `/config`, all of it** (owner, 2026-12-14, not built): their phone
+    has the settings link with a key of its own, beside the one in the knob's code. Parts may
+    be given a password later. Why: the marshal is usually the person who owns the knob, and
+    it is a game controller, not a banking appliance.
+- **Xbox controllers join over Bluetooth on the second chip** (owner, 2026-12-14, being built):
+  - BLE only, by ESP-IDF's NimBLE, with the Xbox report read by our own code. Not Bluepad32.
+    Why: Bluepad32 is built on BTstack, whose licence allows only personal or non-commercial
+    use, and that can't be combined with GPLv3. So a controller needs BLE: a Series X|S, or
+    an Xbox One S on firmware 5 or later.
+  - At most four controllers.
+  - Paired from `/config`. The second chip remembers them, and a factory reset forgets them.
+  - First a controller works the knob, so every game can be played with one; then it is a
+    player of its own (`BACKLOG.md`). That order is the builder's plan, for the owner to overrule.
 - **A game moves on only with the table's go-ahead** (owner, 2026-12-14; built the same day,
   engine 0.8.0, not yet on a knob). Why: in play on 2026-12-14 whoever was quickest to tap
   drove a game on before everyone was ready, which is not fair.

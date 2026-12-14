@@ -38,6 +38,9 @@ so the knob doesn't read every file's header to find one. A pack without it stil
                    number for both. A game played on the knob alone says `0`
     hidden         there if the game is not to be offered: the knob leaves it out of its games
                    and `tools/sim` shows it all the same. What it says is for whoever reads it
+    order          a number: the game's place among the games, lowest first. A game with none
+                   comes after those that have one, and games of the same number go by the
+                   names of their packs. The games here are spaced by ten
     art            the picture behind the game's page: the whole screen, 360 by 360, two bytes
                    a pixel of RGB565, low byte first. `tools/art` makes one from a painting
     game.wasm      the game, a WebAssembly module (`games/sdk/knob.h`)

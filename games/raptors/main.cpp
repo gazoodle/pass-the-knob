@@ -23,6 +23,10 @@ constexpr int knob_raptor = 0;
 constexpr int64_t tick_ms = 200;
 
 Game game;
+// The game as it was before the round that is on, and how many were at the table then, for
+// the marshal to call the round back to.
+Before<Game> before;
+int seats_before = 0;
 
 bool timed() { return game.phase() == Phase::countdown || game.phase() == Phase::playing; }
 int seconds(int64_t until) { return static_cast<int>(std::max<int64_t>(0, until - now() + 999) / 1000); }
@@ -80,6 +84,11 @@ void update() {
   // The table passes on only what has changed.
   tell_everyone(state());
 
+  // What the table gives its go-ahead for (knob.h). A round that is on can be called back,
+  // until it has ended.
+  if (!timed()) before.forget();
+  go_ahead(game.phase() == Phase::lineup ? "Start the round" : game.phase() == Phase::result ? "Go again" : "", true, before.kept());
+
   if (timed()) wake_at(now() + tick_ms);
 }
 
@@ -108,15 +117,30 @@ KNOB_EXPORT(turned) void turned(int detents) {
   update();
 }
 
+// A tap munches, in a round. Between rounds the tap that started one is now the table's
+// go-ahead, which the engine takes.
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
-  if ((!timed() && left_on_hold(gesture)) || !is_tap(gesture)) return;
-
-  if (game.phase() == Phase::playing) {
-    if (game.munch(knob_raptor, now()) != 0) click(Click::tap);
-  } else if (game.next(now(), knob::random())) {
-    click(Click::tap);
-  }
+  if ((!timed() && left_on_hold(gesture)) || !is_tap(gesture) || game.phase() != Phase::playing) return;
+  if (game.munch(knob_raptor, now()) != 0) click(Click::tap);
   update();
+}
+
+// The go-ahead: a round's countdown starts.
+KNOB_EXPORT(go) void go() {
+  Game was = game;
+  if (!game.next(now(), knob::random())) return;
+  before.keep(was), seats_before = seats();
+  update();
+}
+
+// The marshal calls back a round that is counting down or on: it was started too soon.
+// Whoever sat down since still has their raptor.
+KNOB_EXPORT(back) int back() {
+  if (!timed() || !before.restore(game)) return 0;
+  for (int seat = seats_before; seat < seats(); ++seat) game.join(seat_name(seat));
+  log("The round was called back");
+  update();
+  return 1;
 }
 
 // What a phone's page sends: "l" or "r" for a step of its raptor's head, and "m" for a munch.
@@ -142,7 +166,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::heading, "Ravenous\nRaptors", middle, 104, gold);
       text(Font::small, "Twist to turn your head\nTap to munch", middle, 200, faint);
       text(Font::small, std::to_string(game.count()) + " raptors", middle, 258, faint);
-      text(Font::body, "Tap to start", middle, 300, white);
+      text(Font::body, go_words("Tap to start"), middle, 300, white);
       break;
 
     case Phase::countdown:
@@ -166,7 +190,7 @@ KNOB_EXPORT(draw) void draw() {
     case Phase::result:
       text(Font::plain, "The round", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      text(Font::body, "Tap to go again", middle, 296, white);
+      text(Font::body, go_words("Tap to go again"), middle, 296, white);
       text(Font::plain, "Hold to leave", middle, 326, faint);
       break;
   }

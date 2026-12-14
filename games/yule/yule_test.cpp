@@ -75,7 +75,7 @@ void an_evening_from_the_lobby_to_the_final_scores() {
   evening.tap();
   assert(board.clicks.size() == clicks);
   const int ash = evening.player("Ash");
-  assert(evening.last(ash, "table").find(R"("page":"yule","count":3,"you":2,"name":"Ash","knob":"The Knob","table":["Rowan","Hazel","Ash"])") != std::string::npos);
+  assert(evening.last(ash, "table").find(R"("page":"yule","count":3,"you":2,"name":"Ash","knob":"The Knob","marshal":-1,"asking":-1,"table":["Rowan","Hazel","Ash"])") != std::string::npos);
 
   // A tap opens the chooser and a tap deals the first question. The fake board's random
   // numbers count up, so the bluffer is seat 1 and the made-up story the third.

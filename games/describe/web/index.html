@@ -5,7 +5,7 @@
 
   Round the Houses on a phone and on a big screen. The game is played on the knob (../main.cpp), so
   this page is not needed to play a turn. Before the game it is where people choose their
-  partners or sit out, and where the first at the table pairs anyone who has no phone, sits
+  partners or sit out, and where the marshal (engine/table.h) pairs anyone who has no phone, sits
   out anyone who shouldn't be playing, says whether turns are adjudicated, and may start the
   game. It says whether the game will be in pairs or each for themselves. During a turn it shows the room who is describing to
   whom, the seconds left, what the turn has scored and whether the skip is still there, with
@@ -137,7 +137,6 @@
         margin: 0.1rem 0 0;
         accent-color: var(--gold);
       }
-      #start,
       #finish {
         display: block;
         width: 100%;
@@ -249,7 +248,7 @@
 
       <section id="hosting" hidden>
         <h2>Pair two people</h2>
-        <p class="quiet">You were first at the table, so you may pair anyone, which is how someone with no phone gets
+        <p class="quiet">You are the marshal, so you may pair anyone, which is how someone with no phone gets
           a partner.</p>
         <form id="pairing">
           <div class="row">
@@ -266,12 +265,11 @@
         <h2>Who is playing</h2>
         <p class="quiet">Sit out anyone who was seated by mistake or has gone home.</p>
         <div class="stack" id="sitting" style="margin-bottom: 1rem"></div>
-        <button id="start">Start the game</button>
       </section>
     </main>
 
     <script type="module">
-      import { connect, leaderboard } from './table.js';
+      import { connect, giver, leaderboard } from './table.js';
 
       const $ = id => document.getElementById(id);
       const make = (tag, text, className = '') => Object.assign(document.createElement(tag), { textContent: text, className });
@@ -281,12 +279,12 @@
 
       const table = connect('describe', show);
 
-      // The people a phone may choose from, the pairs, and the first at the table's two lists.
+      // The people a phone may choose from, the pairs, and the marshal's two lists.
       // They are made again only when who is with whom has changed, so a list that is open on
       // a phone is not taken from under the finger.
       function people(now, me) {
         const { table: names, partners, asked } = now;
-        const key = JSON.stringify([names, partners, asked, now.in, me, now.phase === 'pairing']);
+        const key = JSON.stringify([names, partners, asked, now.in, me, now.marshal, now.phase === 'pairing']);
         if (key === listed) return;
         listed = key;
 
@@ -309,7 +307,7 @@
           sit,
         );
 
-        // The first at the table's list of everyone, to sit out or bring back.
+        // The marshal's list of everyone, to sit out or bring back.
         $('sitting').replaceChildren(
           ...names.map((name, seat) => {
             const button = make('button', now.in[seat] ? `Sit ${name} out` : `${name} is sitting out. Press to bring them back`, 'plain');
@@ -318,13 +316,13 @@
           }),
         );
 
-        // The pairs, each with a way to split it for the two in it and the first at the table.
+        // The pairs, each with a way to split it for the two in it and the marshal.
         $('pairs').replaceChildren(
           ...now.pairs.map(pair => {
             const mine = me >= 0 && (pair.one === me || pair.other === me);
             const row = make('div', '', mine ? 'pair mine' : 'pair');
             row.append(make('span', `${names[pair.one]} & ${names[pair.other]}`));
-            if (now.phase === 'pairing' && (mine || me === 0)) {
+            if (now.phase === 'pairing' && (mine || (me >= 0 && me === now.marshal))) {
               const split = make('button', 'Split', 'plain small');
               split.onclick = () => table.say(`split ${mine ? me : pair.one}`);
               row.append(split);
@@ -348,7 +346,7 @@
         state = now;
         const { phase, table: names } = now;
         const me = now.display ? -1 : now.you;
-        const first = me === 0;
+        const first = me >= 0 && me === now.marshal; // Whether this phone is the marshal's.
         const pairing = phase === 'pairing';
         const playing = phase === 'playing';
         const describer = names[now.describer];
@@ -364,13 +362,13 @@
         const [head, note] = {
           pairing: ['Round the Houses', now.no_words ? 'This game’s words are missing from its pack.'
             : !now.can_start ? 'It takes three people to play.'
-            : now.solo ? 'A tap on the knob starts the game, each for themselves.' : 'A tap on the knob starts the game, in pairs.'],
+            : now.solo ? `${giver(now)} starts the game, each for themselves.` : `${giver(now)} starts the game, in pairs.`],
           passing: [`Pass the knob to ${describer}`, `Round ${now.round}. ${describer} describes to ${guesser}.`],
           ready: [`${describer} describes to ${guesser}`,
             `They have ${now.seconds} seconds${now.easier ? ', with the easier words' : ''}, from a tap on the knob.`],
           playing: [`${describer} describes to ${guesser}`, mine + judging],
-          over: ['Time’s up', `${now.right} right. The last one was “${now.word}”. A tap on the knob goes on.`],
-          finished: ['Final scores', 'A tap on the knob plays again.'],
+          over: ['Time’s up', `${now.right} right. The last one was “${now.word}”. ${giver(now)} goes on.`],
+          finished: ['Final scores', `${giver(now)} plays again.`],
         }[phase];
         $('head').textContent = head;
         $('note').textContent = note;
@@ -390,13 +388,11 @@
           $('word').textContent = now.word;
         }
 
-        // Before the game: partners, and what the first at the table does.
+        // Before the game: partners, and what the marshal does.
         people(now, me);
         $('choose').hidden = !pairing || me < 0 || now.partners[me] >= 0;
         $('hosting').hidden = !pairing || !first;
         $('adjudicated').checked = now.adjudicated;
-        $('start').disabled = !now.can_start;
-        $('start').style.opacity = now.can_start ? 1 : 0.4;
         $('finish').hidden = phase !== 'over' || !first;
 
         // The pairs before the game, and the scores once it has started.
@@ -416,7 +412,6 @@
 
       $('right').onclick = () => table.say(`right ${state.number}`);
       $('foul').onclick = () => table.say(`foul ${state.number}`);
-      $('start').onclick = () => table.say('start');
       $('finish').onclick = () => table.say('finish');
       $('adjudicated').onchange = event => table.say(`adjudicate ${event.target.checked ? 1 : 0}`);
       $('pairing').onsubmit = event => {

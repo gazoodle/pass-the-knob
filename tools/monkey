@@ -1,0 +1,14 @@
+#!/bin/sh
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Plays every game at random with the packs in build/packs/ (tools/pack), checking what must
+# always hold, and lists what didn't, each with the seed that plays it again. tools/monkey.cpp
+# says what is checked. Arguments go to it: [--runs <n>] [--steps <n>] [--seed <n>] [--trace] [--hidden].
+# Exits 0 when nothing was found.
+set -e
+cd "$(dirname "$0")/.."
+. tools/host.sh
+ls build/packs/*.pack >/dev/null 2>&1 || { echo "tools/monkey: no packs in build/packs. Make them with tools/pack console and tools/pack <game>." >&2; exit 1; }
+c++ $flags -O2 tools/monkey.cpp $(engine_objects) -o "$out/monkey"
+exec "$out/monkey" "$@" build/packs

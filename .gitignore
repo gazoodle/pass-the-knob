@@ -4,6 +4,7 @@ dist/
 .env*.local
 os/build/
 os/managed_components/
+os/esp32/managed_components/
 os/sdkconfig
 os/sdkconfig.old
 os/esp32/build/

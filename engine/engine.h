@@ -13,15 +13,27 @@
 // people who have gone home stop counting, and the knob is back where it started. The
 // evening's scores (scores.h) go with it. It never
 // empties under a game from the card: the time starts again when that game ends.
+//
+// Two screens are the engine's own, over whatever game is running (marshal.h). While someone
+// waits to be made the marshal (table.h), the knob asks: a tap agrees, and a twist or any
+// other touch refuses. And the marshal may ask for the joining codes, which stay until a tap.
+//
+// A game that is waiting to move on asks for a go-ahead (Console::go_ahead(), table.h). The
+// marshal gives it on their phone. With no marshal there, a tap on the knob gives it, and
+// that tap is the engine's: if it comes before everyone is ready the knob says who is not,
+// and a second tap goes anyway. With a marshal there, the tap does nothing.
 #pragma once
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <limits>
 #include <memory>
 #include <utility>
 #include "board.h"
 #include "game.h"
+#include "marshal.h"
 #include "pack.h"
+#include "pads.h"
 #include "passing.h"
 #include "picture.h"
 #include "table.h"
@@ -46,13 +58,33 @@ class Engine : public Events, private Console {
 
   // Events.
   void turned(int detents) override {
-    if (passing_ == Table::nobody) game().turned(detents);
+    if (table_.asking() != Table::nobody) answer(false);
+    else if (codes_ != Codes::none) codes_ = detents > 0 && board_.network().own ? Codes::second : Codes::first, stale_ = true;
+    else if (waiting_) wait_on();
+    else if (passing_ == Table::nobody) game().turned(detents);
     settle();
   }
   void touched(const Touch &touch) override {
+    const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
+    // The engine's own screens come first. A drag's movements are not an answer: the swipe
+    // that ends it is.
+    if (table_.asking() != Table::nobody || codes_ != Codes::none || waiting_) {
+      if (touch.gesture == Gesture::moving) return;
+      if (table_.asking() != Table::nobody) answer(tap);
+      else if (codes_ != Codes::none && tap) codes_ = Codes::none, stale_ = true, board_.click(Click::tap);
+      else if (waiting_ && tap) give_go(true);
+      else if (waiting_) wait_on();
+      return settle();
+    }
+    // A tap while the game waits for a go-ahead is the knob giving it, if no marshal is there
+    // to, and is nothing if one is. The game hears of neither.
+    if (tap && table_.awaited() && passing_ == Table::nobody) {
+      if (table_.marshalled()) board_.click(Click::tick), board_.log("The knob was tapped, and the go-ahead is the marshal's to give");
+      else give_go(true);
+      return settle();
+    }
     // While the knob is changing hands, a tap says it has, and nothing else reaches the game
     // but a hold, which is how a game is left.
-    const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
     if (passing_ == Table::nobody || touch.gesture == Gesture::hold) {
       game().touched(touch);
     } else if (tap) {
@@ -64,14 +96,19 @@ class Engine : public Events, private Console {
     }
     settle();
   }
+  // A controller works the knob, as pads.h says.
+  void pad(int controller, const Pad &now) override { as_knob_.changed(controller, now, *this); }
   void joined(int phone) override { table_.joined(phone); }
   void said(int phone, std::string_view message) override {
+    const int marshal = table_.marshal(), asking = table_.asking();
     table_.said(phone, message, game());
+    table_heard(marshal, asking);
     phones_changed();  // It may have said hello, which is when it starts to count.
     settle();
   }
   void gone(int phone) override {
     table_.gone(phone);
+    if (table_.awaited()) stale_ = true;  // Whose go-ahead it is may have changed, which the game's screen says.
     phones_changed();
     settle();
   }
@@ -132,6 +169,64 @@ class Engine : public Events, private Console {
 
   Game &game() { return loaded_ ? *loaded_ : navigator_; }
 
+  // The knob's answer to whoever waits to be made the marshal.
+  void answer(bool agreed) {
+    const int marshal = table_.marshal(), asking = table_.asking();
+    board_.click(agreed ? Click::tap : Click::tick);
+    table_.answer(agreed);
+    table_heard(marshal, asking);
+  }
+
+  // The go-ahead the game waits for, from the knob or from the marshal's phone. Given before
+  // everyone is ready, it is a warning the first time: on the knob's screen, if the knob gave it.
+  void give_go(bool by_knob) {
+    if (table_.warn()) {
+      waiting_ = by_knob;
+      stale_ = true;
+      board_.click(Click::tick);
+      return board_.log("\"" + table_.awaited_for() + "\" was asked for before everyone was ready, so they were nudged");
+    }
+    waiting_ = false;
+    stale_ = true;
+    board_.click(Click::tap);
+    board_.log("\"" + table_.awaited_for() + "\": the go-ahead was given by " + (by_knob ? "a tap on the knob" : "the marshal"));
+    game().go();
+  }
+
+  // The knob's warning is put away without the go-ahead.
+  void wait_on() {
+    waiting_ = false;
+    stale_ = true;
+    table_.relent();
+    board_.click(Click::tick);
+  }
+
+  // The table has heard something that may be for the engine as well: the marshal's doings,
+  // and who the marshal is, which were as given before it.
+  void table_heard(int marshal, int asking) {
+    const int unseated = table_.take_unseated();
+    if (unseated != Table::nobody) scores_.unseated(unseated);
+    const int renamed = table_.take_renamed();
+    if (renamed != Table::nobody) scores_.renamed(renamed, table_.name(renamed));
+    if (table_.take_go() && table_.awaited()) give_go(false);
+    if (table_.take_back()) {
+      const bool went = game().back();
+      board_.log(went ? "The marshal took the game back a step" : "The marshal asked for a step back, and the game can't go back from here");
+      stale_ = true;
+    }
+    if (table_.awaited()) stale_ = true;  // Whose go-ahead it is may have changed, which the game's screen says.
+    const bool codes = table_.take_codes();
+    if (codes) {
+      codes_ = Codes::first;
+      board_.log("Showing the joining codes, because the marshal asked for them");
+    }
+    if (!codes && unseated == Table::nobody && marshal == table_.marshal() && asking == table_.asking()) return;
+
+    stale_ = true;
+    // The navigator tells the marshal what may be picked, and counts the seats.
+    if (!loaded_) navigator_.table_changed();
+  }
+
   // Console.
   void redraw() override { stale_ = true; }
   void click(Click click) override { board_.click(click); }
@@ -146,6 +241,13 @@ class Engine : public Events, private Console {
   std::string seat_name(int seat) override { return table_.name(seat); }
   int seat_age(int seat) override { return table_.age(seat); }
   bool seat_present(int seat) override { return table_.present(seat); }
+  int marshal() override { return table_.marshal(); }
+  void go_ahead(std::string_view what, bool everyone, bool back) override {
+    // A game arrives over the air, so what it asks the phones to show is checked.
+    if (what.size() > 40 || !Table::utf8(what)) return board_.log("A go-ahead was not asked for: the knob can't show what it is for");
+    if (what != table_.awaited_for()) waiting_ = false;
+    table_.go_ahead(what, everyone, back);
+  }
   void pass(int seat) override {
     if (seat >= table_.seats()) return board_.log("The knob was not passed: the game named a seat nobody is in");
     passing_ = std::max(seat, Table::nobody);
@@ -247,7 +349,10 @@ class Engine : public Events, private Console {
     if (scores_.take_changed()) table_.leaderboard(scores_.json());
     if (!stale_) return;
     stale_ = false;
-    if (passing_ == Table::nobody) game().draw(canvas_);
+    if (table_.asking() != Table::nobody) draw_asking(canvas_, table_.name(table_.asking()));
+    else if (codes_ != Codes::none) draw_codes(canvas_, board_.network(), codes_ == Codes::second);
+    else if (waiting_) draw_waiting(canvas_, waited_for());
+    else if (passing_ == Table::nobody) game().draw(canvas_);
     else draw_passing(canvas_, table_.name(passing_));
     board_.show(*frame_);
   }
@@ -257,6 +362,8 @@ class Engine : public Events, private Console {
       board_.log(playing_.title + " has ended");
       loaded_.reset();
       passing_ = Table::nobody;
+      codes_ = Codes::none;
+      waiting_ = false;
       scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
       arm();
@@ -303,6 +410,13 @@ class Engine : public Events, private Console {
     if (!loaded_) navigator_.table_changed();
   }
 
+  // The names of those a go-ahead waits for, with commas between.
+  std::string waited_for() {
+    std::string names;
+    for (const int seat : table_.waiting()) names += (names.empty() ? "" : ", ") + table_.name(seat);
+    return names;
+  }
+
   static std::string trimmed(std::string text) {
     text.erase(text.find_last_not_of(" \r\n") + 1);
     return text;
@@ -341,9 +455,12 @@ class Engine : public Events, private Console {
     });
   }
 
-  // The games on the card: every pack in games/ that has a game and a title in it.
+  // The games on the card: every pack in games/ that has a game and a title in it, in the
+  // order their `order` files give, lowest first. A pack with none comes after those with
+  // one, and packs of the same order keep the card's alphabetical order of their files.
   void look_for_games() {
     games_.clear();
+    std::vector<std::pair<int, Choice>> found;
     for (const std::string &file : board_.list("games")) {
       static constexpr std::string_view ending = ".pack";
       if (file.size() <= ending.size() || file.compare(file.size() - ending.size(), ending.size(), ending) != 0) continue;
@@ -372,8 +489,18 @@ class Engine : public Events, private Console {
         if (!players.empty()) board_.log("games/" + file + " says who it is for in a way the knob can't read: " + players);
         game.fewest = 0, game.most = -1;
       }
-      games_.push_back(std::move(game));
+
+      const std::string order = words(name, pack, "order", 12);
+      int place = std::numeric_limits<int>::max();
+      if (!order.empty() && std::sscanf(order.c_str(), "%d", &place) != 1) {
+        board_.log("games/" + file + " gives its place in an order the knob can't read: " + order);
+        place = std::numeric_limits<int>::max();
+      }
+      found.emplace_back(place, std::move(game));
     }
+
+    std::stable_sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    for (auto &[place, game] : found) games_.push_back(std::move(game));
   }
 
   // The start of a small text file in a game's pack, without the space at its end. Empty if
@@ -389,6 +516,7 @@ class Engine : public Events, private Console {
   Game &navigator_;
   const bool show_hidden_;
   Table table_;
+  PadsAsKnob as_knob_;
   Scores scores_;
   std::vector<Choice> games_;
 
@@ -398,6 +526,11 @@ class Engine : public Events, private Console {
   Choice next_;                   // The game asked for with play(), until it is started.
   bool leaving_ = false;          // The running game asked to quit, or failed.
   int passing_ = Table::nobody;   // The seat the knob is being passed to, at the game's asking.
+  // The joining codes are showing, at the marshal's asking: the first, or the page's after the
+  // Wi-Fi's on the knob's own Wi-Fi.
+  enum class Codes { none, first, second };
+  Codes codes_ = Codes::none;
+  bool waiting_ = false;          // The knob gave a go-ahead too soon, and says who is not ready.
   std::string fault_;
 
   std::unique_ptr<Frame> frame_ = std::make_unique<Frame>();

@@ -5,8 +5,8 @@
 
   The console's own page: what a phone shows while no game is running. It takes a seat at the
   table and shows who else is there. It may instead be made the big screen, for the room to
-  watch: that takes no seat, and shows who is at the table in large letters. The first at the
-  table may pick the game here, and then
+  watch: that takes no seat, and shows who is at the table in large letters. The marshal
+  (engine/table.h) may pick the game here, and then
   the knob offers only that one (engine/navigator.h). They also say who is holding the knob,
   who plays with no phone, and give a seat to anyone else who has none. Anyone may say how old
   they are, for the games that go easier on a child. Once a game has given medals the evening's leaderboard is here too. When the knob starts a game, table.js
@@ -214,7 +214,7 @@
 
       <section id="pick" hidden>
         <h2>Pick the game</h2>
-        <p class="quiet">You were first at the table, so you may pick. The knob then offers only that game, and whoever
+        <p class="quiet">You are the marshal, so you may pick. The knob then offers only that game, and whoever
           holds it starts it. Or leave it for the knob to choose.</p>
         <div class="games" id="games"></div>
       </section>
@@ -306,8 +306,9 @@
         ages = state.ages || [];
         me = state.you;
         $('looking').hidden = true;
-        // The first at the table seats those with no phone, and anyone seated says their own age.
-        $('phoneless').hidden = state.display || state.you !== 0;
+        // The marshal seats those with no phone, and anyone seated says their own age.
+        const marshal = seated && state.you === state.marshal;
+        $('phoneless').hidden = state.display || !marshal;
         $('child').hidden = state.display || !seated;
         if (seated && document.activeElement !== $('years')) $('years').value = ages[state.you] || '';
         // A big screen shows the room who is at the table and what was picked, and nothing to press
@@ -316,8 +317,8 @@
         // The evening's medals, for phones and big screens alike, once there are any.
         $('evening').hidden = state.leaderboard.evening.length === 0;
         leaderboard($('medals'), state.leaderboard.evening, state.display ? -1 : state.you);
-        // Only the first at the table says who holds the knob. What they are typing is left alone.
-        $('holder').hidden = state.display || state.you !== 0;
+        // Only the marshal says who holds the knob. What they are typing is left alone.
+        $('holder').hidden = state.display || !marshal;
         if (document.activeElement !== $('held')) $('held').value = state.knob === 'The Knob' ? '' : state.knob;
         $('screen').hidden = $('leave').hidden = !state.display;
         $('become').hidden = state.display || seated;
@@ -325,7 +326,7 @@
           for (const id of ['join', 'seated', 'others', 'pick']) $(id).hidden = true;
           chips($('everyone'), state.table, -1);
           $('news').textContent = state.picked
-            ? `${state.table[0]} picked ${state.picked.title}. Whoever holds the knob starts it.`
+            ? `The marshal picked ${state.picked.title}. Whoever holds the knob starts it.`
             : state.count ? 'Waiting for a game to be chosen on the knob.' : 'Nobody is at the table yet. Scan the code on the knob.';
           return;
         }
@@ -337,12 +338,12 @@
         chips($('mine'), state.table, state.you);
         chips($('theirs'), state.table, -1);
 
-        // Only the first at the table is told the games, and so only they may pick.
+        // Only the marshal is told the games, and so only they may pick.
         const picked = state.picked;
         $('waiting').textContent = picked
-          ? `${state.you === 0 ? 'You' : state.table[0]} picked ${picked.title}. Whoever holds the knob starts it.`
+          ? `${marshal ? 'You' : 'The marshal'} picked ${picked.title}. Whoever holds the knob starts it.`
           : 'Waiting for a game to be chosen on the knob.';
-        $('pick').hidden = !seated || !state.games?.length;
+        $('pick').hidden = !marshal || !state.games?.length;
         if (state.games) choices(state.games, picked?.name);
       });
 
@@ -367,6 +368,13 @@
         table.age(me, $('years').value.trim() || 0);
         $('years').blur();
       };
+
+      // Who the marshal is, and the marshal's controls (table.js), go under the table's names.
+      // There it takes this page's look for a section, in place of the margins it came with.
+      if ($('marshal')) {
+        $('marshal').style.margin = $('marshal').style.font = '';
+        $('seated').after($('marshal'));
+      }
 
       $('become').onclick = () => table.display(true);
       $('leave').onclick = () => table.display(false);

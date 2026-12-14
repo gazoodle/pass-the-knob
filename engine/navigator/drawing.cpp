@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include "../guide.h"
+#include "../marshal.h"
 #include "../picture.h"
 #include "../version.h"
 
@@ -17,17 +18,6 @@ namespace {
 constexpr Colour background = rgb(10, 22, 58), accent = rgb(255, 196, 64), faint = rgb(90, 104, 150);
 constexpr Colour warning = rgb(255, 120, 100), button = rgb(192, 57, 43), soft = rgb(205, 210, 228);
 constexpr int middle = screen_size / 2;
-
-// What a phone's camera takes for an open Wi-Fi to join. These characters in a name need a
-// backslash before them.
-std::string wifi_code(const std::string &name) {
-  std::string code = "WIFI:T:nopass;S:";
-  for (const char character : name) {
-    if (std::string_view(R"(\;,:")").find(character) != std::string_view::npos) code += '\\';
-    code += character;
-  }
-  return code + ";;";
-}
 
 // Breaks text into lines of at most `width` characters, at spaces, for the round screen.
 std::string wrapped(std::string text, size_t width) {
@@ -273,18 +263,22 @@ void Navigator::draw(Canvas &canvas) {
       return;  // No marker either.
     }
     case Page::about: {
-      // The same five facts as the page at /about, in the same words. Each row is a name, quietly,
+      // The same facts as the page at /about, in the same words. Each row is a name, quietly,
       // and what it is, with the pair centred.
       const About about = console_->about();
-      int baseline = 126;
+      int baseline = 98;
       const auto row = [&](const std::string &name, const std::string &value) {
-        const int named = Canvas::width(small_font, name), gap = 8, left = middle - (named + gap + Canvas::width(small_font, value)) / 2;
-        canvas.text(small_font, name, left + named / 2, baseline, soft);
-        canvas.text(small_font, value, left + named + gap + Canvas::width(small_font, value) / 2, baseline, white);
-        baseline += 25;
+        // At 14 pixels, so that an address with its words fits across the glass (owner, 2026-12-14).
+        const int named = Canvas::width(reading_font, name), gap = 8, left = middle - (named + gap + Canvas::width(reading_font, value)) / 2;
+        canvas.text(reading_font, name, left + named / 2, baseline, soft);
+        canvas.text(reading_font, value, left + named + gap + Canvas::width(reading_font, value) / 2, baseline, white);
+        baseline += 21;
       };
-      canvas.text(body_font, "Pass the Knob", middle, 88, white);
+      canvas.text(body_font, "Pass the Knob", middle, 66, white);
       row("Knob OS", about.version);
+      row("Its address", network_.address);
+      if (!about.second.empty()) row("Second chip", about.second);
+      if (!about.second_address.empty()) row("Its address", about.second_address);
       row("Game engine", version);
       row("Games", std::to_string(console_->games().size()));
       row("Card", about.card);

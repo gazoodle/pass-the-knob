@@ -24,6 +24,8 @@ engine::Board &start(i2c_master_bus_handle_t bus);
 void phone_joined(int phone);
 void phone_said(int phone, std::unique_ptr<std::string> message);
 void phone_gone(int phone);
+// A controller connected, went, or changed what it is doing (pads.h). From any task.
+void pad_changed(int controller, const engine::Pad &now);
 // Turns the screen a quarter clockwise and shows the picture that way up. From any task.
 void turn_screen();
 // Where a file for this path on the card, from the card's root, is written before it takes

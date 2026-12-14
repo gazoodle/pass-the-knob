@@ -85,7 +85,7 @@ void it_is_each_for_themselves_unless_everyone_has_a_partner() {
   // Sitting out ends a pair and any asking, and nobody asks someone who is out.
   assert(game.sit_out(0, true, 5) && game.partner(1) == nobody && !game.in_pairs(5) && game.can_start(5));
   assert(!game.ask(1, 0, 5) && !game.ask(0, 1, 5) && !game.sit_out(5, true, 5) && !game.sit_out(-1, true, 5));
-  // They come back in by saying so, or by the first at the table pairing them.
+  // They come back in by saying so, or by the marshal pairing them.
   assert(game.sit_out(4, false, 5) && !game.out(4) && game.pair(0, 1, 5) && !game.out(0) && game.in(5) == 5);
 
   // The game takes everyone who is in, pairs or not, and leaves out whoever isn't.
