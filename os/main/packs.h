@@ -15,6 +15,10 @@ namespace packs {
 // with "Out of buffer". The address must outlive what is returned.
 esp_http_client_config_t request(const char *url);
 
+// Downloads what is at an address into a file, going on to wherever its server says it is
+// instead. False, with why, if it didn't all arrive, and then the file is not to be used.
+bool download(const std::string &url, const char *into, std::string &why);
+
 // Fetches the pack at this address and hands it to the board to put on the card. The file's
 // name in the address is the pack's: console.pack is the console's pages, and any other is a
 // game. It takes as long as the fetch does. `news` says how it went, for whoever asked.

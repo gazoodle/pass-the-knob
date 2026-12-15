@@ -25,29 +25,6 @@ void go(FakeBoard &board, int phones) {
   board.say(1, "go");
 }
 
-// Twists through every page the navigator has on this network, saving each.
-void walk(const std::string &folder, const std::string &name, const Network &network) {
-  FakeBoard board;
-  board.net = network;
-  Navigator navigator;
-  Engine engine(board, navigator);
-  for (int page = 1, shown = 0; board.shown != shown; ++page) {
-    shown = board.shown;
-    save(*board.frame, folder + "/" + name + "-" + std::to_string(page) + ".bmp");
-    std::printf("%s-%d %s\n", name.c_str(), page, navigator.code().c_str());
-    board.turn(1);
-  }
-
-  // The last page is the About page, and the one before it the factory reset: its steps, then
-  // a try that is cancelled.
-  board.turn(-1);
-  const auto step = [&](const char *called) { save(*board.frame, folder + "/" + name + "-reset-" + called + ".bmp"); };
-  board.tap(180, 180), step("1-tapped");
-  board.tap(180, 180), step("2-armed");
-  board.turn(-1), step("3-left");
-  board.tap(180, 180), step("4-cancelled");
-}
-
 // The navigator's pages for a game and for passing the knob on, then an evening of Yule with
 // each of its screens saved as it comes.
 void yule(const std::string &folder, const std::string &built) {
@@ -577,6 +554,7 @@ void startswith(const std::string &folder, const std::string &built) {
   shot("finished");
 }
 
+#include "screens_round.h"
 #include "screens_trivia.h"
 
 }  // namespace
@@ -586,6 +564,7 @@ int main(int count, char **arguments) {
   walk(arguments[1], "own", {true, "Pass the Knob", "http://192.168.4.1", 0, false});
   walk(arguments[1], "own-joined", {true, "Pass the Knob", "http://192.168.4.1", 3, false});
   walk(arguments[1], "home", {false, "", "http://192.168.1.50", 0, true});
+  update(arguments[1]);
   yule(arguments[1], arguments[2]);
   tictactoe(arguments[1], arguments[2]);
   horserace(arguments[1], arguments[2]);

@@ -126,6 +126,9 @@ class Console {
   virtual Network network() = 0;
   virtual std::string config_link() = 0;  // As Board::config_link(): each call ends the last link.
   virtual void factory_reset() = 0;       // As Board::factory_reset().
+  virtual Update update() = 0;            // As Board::update(), and the two that follow.
+  virtual void look_for_update() = 0;
+  virtual void install_update() = 0;
   // Whether the knob's first instructions have been accepted, which is kept on the card until
   // a factory reset (board.h). accept() is false if it couldn't be kept.
   virtual bool accepted() = 0;
@@ -197,6 +200,7 @@ class Game {
   // the table was emptied, or a game from the card has ended and the navigator is back).
   virtual void network_changed() {}
   virtual void games_changed() {}
+  virtual void update_changed() {}
   virtual void table_changed() {}
 };
 

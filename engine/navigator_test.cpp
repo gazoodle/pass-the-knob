@@ -259,7 +259,63 @@ void a_wifi_name_is_escaped_in_its_code() {
 
 }  // namespace
 
+// An update the board has found is a page after the welcome, installed as carefully as the
+// knob is reset, and never otherwise.
+void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
+  Knob knob(at_home);
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::page && knob.board->installs == 0);
+
+  // It comes into the round without moving the knob from where it is.
+  knob.board->offer({"Knob OS, the second chip, the knob's pages and 12 games", "", false});
+  assert(knob.navigator.page() == Page::page);
+  knob.board->turn(-1);
+  assert(knob.navigator.page() == Page::update);
+  knob.fits_the_round_screen();
+  knob.board->turn(-1);
+  assert(knob.navigator.page() == Page::welcome);
+  knob.board->turn(1);
+
+  // A wrong action cancels it, and the four right ones install it, once.
+  knob.board->tap(180, 180);
+  knob.board->turn(1);
+  assert(knob.board->logged.back() == "The update cancelled: the knob was turned when a tap was wanted" && knob.navigator.page() == Page::update);
+  knob.board->tap(180, 180), knob.board->tap(180, 180), knob.board->turn(-1);
+  assert(knob.board->installs == 0);
+  knob.board->turn(1);
+  assert(knob.board->installs == 1 && knob.board->logged.back() == "The update: twisted right, so it is installed");
+  knob.board->tap(180, 180), knob.board->turn(1);
+  assert(knob.board->installs == 1 && knob.navigator.page() == Page::update);
+
+  // It says how the install goes. One that fails gives the page back, to be tried again.
+  knob.board->offer({"Knob OS", "Fetching Knob OS", true});
+  knob.fits_the_round_screen();
+  knob.board->offer({"Knob OS", "Not updated: the release couldn't be reached. Nothing was changed.", false});
+  knob.fits_the_round_screen();
+  knob.board->tap(180, 180), knob.board->tap(180, 180), knob.board->turn(-1), knob.board->turn(1);
+  assert(knob.board->installs == 2);
+
+  // With nothing to install the page goes, and nobody at the table is offered one.
+  knob.board->offer({});
+  assert(knob.navigator.page() == Page::page);
+  Knob passed(at_home);
+  passed.board->offer({"Knob OS", "", false});
+  passed.board->say(passed.board->connect(), "hello");
+  passed.board->turn(1);
+  assert(passed.navigator.page() != Page::update);
+
+  // A hold on the About page looks again, and nowhere else does.
+  Knob about(at_home);
+  about.board->touch(Gesture::hold, {180, 180}, {180, 180});
+  assert(about.board->looks == 0);
+  for (int twist = 0; twist < 5; ++twist) about.board->turn(1);
+  assert(about.navigator.page() == Page::about);
+  about.board->touch(Gesture::hold, {180, 180}, {180, 180});
+  assert(about.board->looks == 1);
+}
+
 int main() {
+  an_update_has_a_page_and_is_installed_with_the_careful_gesture();
   a_clean_knob_brings_a_phone_to_its_page();
   a_twist_moves_one_page_however_fast();
   the_instruction_says_whether_anyone_has_joined();

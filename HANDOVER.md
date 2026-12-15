@@ -18,18 +18,21 @@ step 6, is the owner's to say.
 
 ## Where things stand
 
-- The knob runs Knob OS 2026.12.1-b1 with the engine of the same version (`tools/version`
-  made every part's version dated on 2026-12-15), a development build, on the home network,
+- The knob runs Knob OS 2026.12.1-b5 (`tools/version`), a development build, on the home network,
   so `tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own
   Wi-Fi only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`.
-  Its second chip still runs 0.4.6: the source says 2026.12.1-b1, and nothing in it has
-  changed, so it has not been flashed. Its card has `console.pack` and the eight games, built
-  before packs had a `version` file.
+  Its second chip runs 2026.12.1-b1, and its card has `console.pack` and the seven games
+  that are not hidden, each with its version: all of that arrived as an update from a release
+  on 2026-12-15, in 39 seconds, and a second update of Knob OS and one game followed.
+- The knob's release address is this computer's, port 8000. `tools/release` makes a release
+  from what is built and `tools/release serve` serves it. With nothing serving, the knob says
+  at each start that it couldn't look, and carries on.
 - Colossal Cave's pack on the knob is from before the kit (`BACKLOG.md`).
 - Everything is committed. Nothing has been pushed to the remote. `.vscode/` is left out of git.
 
 ## Built and not yet tried on the knob
 
+- The Update page's gesture, and the hold on the About page that looks again (`BACKLOG.md`).
 - A long hold on the glass to stop a game, and the board's timer for it (`os/main/board.cpp`).
 - The marshal's "Abandon game" (0.29.1).
 - Yule on its kit page, and noughts and crosses' new page.

@@ -18,6 +18,7 @@
 #include "esp_vfs_fat.h"
 #include "nvs_flash.h"
 #include "pins.h"
+#include "update.h"
 #include <thread>
 
 namespace {
@@ -100,6 +101,7 @@ extern "C" void app_main() {
     // The first screen is drawn and everything an update needs is up, so this firmware is kept.
     // One that fails before here is rolled back at the next start.
     config::start();
+    update::start();
     board::run();
   }).detach();
 }

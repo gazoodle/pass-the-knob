@@ -25,6 +25,10 @@ struct About {
 };
 About about();
 
+// Replaces the second chip's firmware with this file, which it checks and then restarts into.
+// False, with why, if it didn't take it, and then it runs what it ran before.
+bool update(const char *file, std::string &why);
+
 // Starts the link and adds /esp32 to the server. Needs the network (esp_netif) started.
 void start(httpd_handle_t server);
 

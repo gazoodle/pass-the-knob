@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Makes a release as a knob reads one (engine/release.h), and serves it.
+
+    tools/release              makes build/release/ from what is built
+    tools/release serve [port] serves that folder, on port 8000 unless another is given
+
+A release is a folder: Knob OS, the second chip's firmware, the console's pack, every game's
+pack, and `release`, the list of them with their versions (tools/version). The firmwares are
+taken as they were last built (idf.py build in os/ and in os/esp32/) and must say the version
+tools/version gives them. The packs are made again. A game with a `hidden` file is left out.
+
+Served, the folder stands in for a GitHub release: give a knob the address this prints as
+its release address at /config, and it looks there each time it is switched on at home.
+"""
+import functools
+import http.server
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+folder = root / "build/release"
+firmwares = {"os": root / "os/build/knob-os.bin", "esp32": root / "os/esp32/build/knob-esp32.bin"}
+
+
+def make():
+    listed = subprocess.run([root / "tools/version"], check=True, capture_output=True, text=True).stdout
+    versions = dict(line.split() for line in listed.splitlines())
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+
+    lines = []
+    for part, version in versions.items():
+        if part == "engine":  # It is in Knob OS, and has no file of its own.
+            continue
+        if part in firmwares:
+            built = firmwares[part]
+            if not built.is_file():
+                sys.exit(f"tools/release: there is no {built}. Build it first.")
+            if version.encode() + b"\0" not in built.read_bytes():
+                sys.exit(f"tools/release: {built} is not version {version}. Build it again.")
+        elif (root / "games" / part / "hidden").exists():
+            continue
+        else:
+            subprocess.run([root / "tools/pack", part], check=True, stdout=subprocess.DEVNULL)
+            built = root / "build/packs" / f"{part}.pack"
+        shutil.copy(built, folder / built.name)
+        lines.append(f"{part} {version} {built.name}")
+        print(lines[-1])
+    (folder / "release").write_text("\n".join(lines) + "\n")
+    print(f"The release is in {folder}.")
+
+
+def serve(port):
+    if not (folder / "release").is_file():
+        sys.exit("tools/release: there is no release to serve. Make one first, with tools/release.")
+    # This computer's address on the network, which is the one a knob at home can reach.
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.connect(("192.0.2.1", 80))  # Nothing is sent: this only chooses the way out.
+        here = probe.getsockname()[0]
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
+    with http.server.ThreadingHTTPServer(("", port), handler) as server:
+        print(f"The release address for a knob is http://{here}:{port}")
+        server.serve_forever()
+
+
+if sys.argv[1:] == []:
+    make()
+elif sys.argv[1] == "serve" and len(sys.argv) <= 3:
+    serve(int(sys.argv[2]) if len(sys.argv) == 3 else 8000)
+else:
+    sys.exit(__doc__)

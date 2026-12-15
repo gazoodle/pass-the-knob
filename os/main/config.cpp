@@ -14,7 +14,6 @@
 #include "cJSON.h"
 #include "diag.h"
 #include "esp_app_desc.h"
-#include "esp_https_ota.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "freertos/FreeRTOS.h"
@@ -29,6 +28,7 @@
 #include "pads.h"
 #include "phones.h"
 #include "screen.h"
+#include "update.h"
 #include "sdkconfig.h"
 #include "wifi.h"
 
@@ -101,11 +101,7 @@ void attempt(void *) {
       say(news, !fetched);
     } else {
       say("Fetching " + from + "...");
-      esp_http_client_config_t http = packs::request(from.c_str());
-      http.keep_alive_enable = true;
-      esp_https_ota_config_t ota{};
-      ota.http_config = &http;
-      const esp_err_t err = esp_https_ota(&ota);  // Checks the image and makes it the one to boot.
+      const esp_err_t err = update::firmware(from);
       if (err == ESP_OK) {
         say("Updated. Restarting into the new firmware.");
         vTaskDelay(pdMS_TO_TICKS(1000));  // Long enough for a page to read that.
@@ -222,6 +218,7 @@ std::string state(std::string_view with) {
   text("where", wifi::where());
   cJSON_AddBoolToObject(json.get(), "own_wifi", wifi::own());
   text("power", battery::power());
+  text("update", update::words());
   text("card", card());
   text("engine", engine::version);
   text("address", wifi::address());
@@ -253,6 +250,7 @@ std::string state(std::string_view with) {
     cJSON_AddBoolToObject(json.get(), "home", wifi::home());
     cJSON_AddNumberToObject(json.get(), "brightness", screen::brightness());
     text("url", url);
+    text("release", update::address());
     text("status", status);
     text("welcome", welcome_file(engine::welcome_words_path, engine::longest_welcome));
     cJSON_AddBoolToObject(json.get(), "welcome_bare", !welcome_file(engine::welcome_bare_path, 1).empty());
@@ -290,6 +288,18 @@ std::string post(std::string_view body, bool &accepted) {
     return "The knob is forgetting everything and restarting as its own Wi-Fi, \"Pass the Knob\", with its welcome on "
            "the screen.";
   }
+
+#ifdef CONFIG_KNOB_DEV
+  // A development build looks for a release and installs it from here too, so that an update
+  // can be tried with nobody at the knob. Anywhere else only the knob's own screen does.
+  if (const char *act = text("update")) {
+    const bool install = std::strcmp(act, "install") == 0;
+    if (!install && std::strcmp(act, "look") != 0) return "That wasn't understood.";
+    install ? update::install() : update::look();
+    accepted = true;
+    return "Started. The knob's log says how it goes.";
+  }
+#endif
 
   // The controllers, which change no setting here: the second chip remembers them.
   if (const char *pads = text("pads")) {
@@ -342,6 +352,7 @@ std::string post(std::string_view body, bool &accepted) {
     const std::string given = password ? password : "";
     if (!wifi::remember(name, password ? &given : nullptr)) return "The home network couldn't be saved.";
   }
+  if (const char *release = text("release"); release && !update::remember(release)) return "The release's address couldn't be saved.";
   std::string from;
   {
     const std::lock_guard<std::mutex> guard(lock);

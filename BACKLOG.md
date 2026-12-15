@@ -12,21 +12,23 @@ sections. Remove an item when it is done.
 - **Firmware and packs may be fetched over plain HTTP.** A development build keeps that
   (owner, 2026-12-15): the owner's knob takes its builds from a stand-in for GitHub on the
   owner's computer, which is plain HTTP. A release build should fetch over HTTPS only.
-- **Updates from a release are not built** (feedback, section 8; the rulings are in
-  `CLAUDE.md`, Releases). The knob can reach a GitHub release since Knob OS 0.29.2
-  (2026-12-15): a firmware address there gets through TLS and both of GitHub's redirects,
-  and a pack is fetched through two redirects to a 900-character address. Tried with another
-  project's file, which the knob rightly refused as not its firmware, and with a pack behind
-  a redirecting server on the bench, over plain HTTP: a pack has not come from GitHub itself.
-  Still to build: the knob reading a pack's version, a pack saying the engine it needs, a release
-  with a list of what is in it, the knob's page for an update and the look at power-up
-  (`CLAUDE.md`, Releases), the second chip's firmware through the S3, a stand-in for GitHub's releases on
-  the owner's computer, and the tool that makes a release.
-- **Updating a knob that has been reset means typing the firmware's address again** on a
-  phone, because a reset forgets it and there is no release address yet.
-- **The About page says whether an update is available** (owner). It needs somewhere to look:
-  the releases of the console's public repository, which doesn't exist yet. Build it with
-  the release address, and check when the page is opened, not on a timer.
+- **Updates from a release are built, and nothing has been released** (feedback, section 8;
+  the rulings are in `CLAUDE.md`, Releases; built 2026-12-15, `os/main/update.h`). Still to do:
+  - The knob has no release address until it is typed at `/config`, and a reset forgets it.
+    It wants a default: the releases of the public repository, which doesn't exist yet.
+  - `tools/release` takes the firmwares as built, which are development builds. A release for
+    other people's knobs needs a build with `CONFIG_KNOB_DEV` off, that fetches over HTTPS only.
+  - A pack has not come from GitHub itself over HTTPS, only from the stand-in and from a
+    redirecting server on the bench.
+  - A pack doesn't say which engine it needs, so a new pack may reach an old Knob OS when
+    an install stops part way.
+  - The gesture on the knob's Update page has been drawn (`tools/screens`) and tested on
+    this computer, and not made by a hand: both installs on the knob were started from
+    `/config`, which a development build allows.
+  - The low battery that refuses an install (`low_mv` in `os/main/battery.cpp`) is a guess
+    made with no cell to try.
+  - The knob's own About page doesn't say whether there is an update. The browser's does.
+- **`os/main/board.cpp` is 595 lines** and must be split before its next change.
 - **The maker's line links to the maker's GitHub home** (`web/table.js`, `os/main/about.html`,
   `os/main/settings.html`). Point it at the console's repository once that is public.
 - **A fetched pack is not checked beyond its shape**: it must be a whole tar with a title and

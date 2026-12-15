@@ -1,0 +1,327 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "update.h"
+
+#include <algorithm>
+#include <atomic>
+#include <cstdio>
+#include <dirent.h>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <vector>
+#include "../../engine/pack.h"
+#include "../../engine/release.h"
+#include "battery.h"
+#include "board.h"
+#include "diag.h"
+#include "esp_app_desc.h"
+#include "esp_https_ota.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "link.h"
+#include "nvs.h"
+#include "packs.h"
+#include "wifi.h"
+
+namespace update {
+namespace {
+
+namespace release = engine::release;
+
+const char *const tag = "update";
+// With the firmware's address (config.cpp), so a factory reset forgets both.
+constexpr char settings_namespace[] = "update";
+constexpr char setting[] = "release";
+
+using File = std::unique_ptr<FILE, int (*)(FILE *)>;
+
+// Read by the engine's task and the web server's, and written by the task that looks or installs.
+std::mutex lock;
+std::string where;                 // The release's address.
+engine::Update now;                // What the engine is told.
+std::vector<release::Part> fetch;  // What the last look found to fetch.
+std::string looked = "Not looked for since the knob started.";
+std::atomic<bool> busy{false};     // A look or an install is running. One at a time.
+
+// A file staged on the card, removed however the work with it ends.
+struct Staged {
+  const std::string path;
+  explicit Staged(const char *name) : path(board::arrival(name)) {}
+  ~Staged() { remove(path.c_str()); }
+};
+
+// The version a pack on the card says it is, or nothing: for a pack that isn't there, isn't
+// whole, or was made before packs had versions. Any of those is older than every release.
+std::string version_of(const std::string &pack_path) {
+  const File file(fopen(pack_path.c_str(), "rb"), fclose);
+  engine::Pack pack;
+  const auto read = [&](uint64_t offset, size_t length, uint8_t *into) {
+    return fseek(file.get(), static_cast<long>(offset), SEEK_SET) == 0 && fread(into, 1, length, file.get()) == length;
+  };
+  if (!file || !pack.open(read)) return "";
+  const engine::Pack::File *version = pack.find("version");
+  if (!version || version->size > 32) return "";
+
+  std::string said(version->size, '\0');
+  if (!read(version->offset, said.size(), reinterpret_cast<uint8_t *>(said.data()))) return "";
+  return said.substr(0, said.find_first_of(" \r\n"));
+}
+
+// Each part the knob has, and its version. A second chip that doesn't answer is left out,
+// and `second` says so, because it can't be sent a firmware either.
+std::map<std::string, std::string> installed(bool &second) {
+  std::map<std::string, std::string> has{{"os", esp_app_get_description()->version}};
+
+  const link_to_esp32::About chip = link_to_esp32::about();
+  second = !chip.address.empty();
+  if (second) has["esp32"] = chip.version;
+
+  const std::string root = board::card_root;
+  has["console"] = version_of(root + "/console.pack");
+  static constexpr std::string_view ending = ".pack";
+  const std::unique_ptr<DIR, int (*)(DIR *)> games(opendir((root + "/games").c_str()), closedir);
+  for (const dirent *entry = games ? readdir(games.get()) : nullptr; entry; entry = readdir(games.get())) {
+    const std::string name = entry->d_name;
+    if (name.size() > ending.size() && name.compare(name.size() - ending.size(), ending.size(), ending) == 0)
+      has[name.substr(0, name.size() - ending.size())] = version_of(root + "/games/" + name);
+  }
+  return has;
+}
+
+// A file's name is put on the end of the release's address, and a pack's is its place on the
+// card, so a list can name only plain files, and a pack only as its part is called.
+bool plain(const release::Part &part) {
+  const bool simple = !part.file.empty() && part.file[0] != '.' && std::all_of(part.file.begin(), part.file.end(), [](char c) {
+    return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+  });
+  return simple && (part.name == "os" || part.name == "esp32" || part.file == part.name + ".pack");
+}
+
+// Tells the engine, and the log, what an install is doing.
+void say(const std::string &doing, bool installing, bool fault = false) {
+  ESP_LOG_LEVEL(fault ? ESP_LOG_ERROR : ESP_LOG_INFO, tag, "%s", doing.c_str());
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    now.doing = doing;
+    now.installing = installing;
+  }
+  board::update_changed();
+}
+
+// Reads the release's list and works out what to fetch. False, with why, if it couldn't.
+bool find(const std::string &from, std::vector<release::Part> &wanted, std::string &why) {
+  const Staged list(release::list_name);
+  if (!packs::download(from + "/" + release::list_name, list.path.c_str(), why)) return false;
+
+  std::string text(release::longest_list, '\0');
+  {
+    const File file(fopen(list.path.c_str(), "rb"), fclose);
+    text.resize(file ? fread(text.data(), 1, text.size(), file.get()) : 0);
+  }
+  std::vector<release::Part> parts = release::listed(text);
+  if (parts.empty()) return why = "what is at its address is not a release's list", false;
+
+  bool second = false;
+  const std::map<std::string, std::string> has = installed(second);
+  parts.erase(std::remove_if(parts.begin(), parts.end(), [&](const release::Part &part) {
+                if (!plain(part)) ESP_LOGW(tag, "The release's line for %s is passed over: %s is not a name it may give", part.name.c_str(), part.file.c_str());
+                return !plain(part) || (part.name == "esp32" && !second);
+              }), parts.end());
+  if (!second) ESP_LOGW(tag, "The second chip isn't answering, so nothing is offered for it");
+  wanted = release::wanted(parts, has);
+  return true;
+}
+
+void looking(void *) {
+  std::string from, result;
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    from = where;
+  }
+
+  std::vector<release::Part> wanted;
+  if (wifi::network().empty()) {
+    result = "None, because the knob has not been given a home network.";
+  } else if (from.empty()) {
+    result = "None, because the knob has not been given a release's address.";
+  } else {
+    const wifi::Reach reach;
+    std::string why;
+    if (!reach.ok()) result = "Couldn't look: " + reach.why() + ".";
+    else if (!find(from, wanted, why)) result = "Couldn't look: " + why + ".";
+    else result = wanted.empty() ? "Nothing new." : "";
+  }
+
+  const std::string news = release::news(wanted);
+  ESP_LOGI(tag, "Looked for an update at %s: %s", from.c_str(), news.empty() ? result.c_str() : news.c_str());
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    looked = result;
+    fetch = wanted;
+    now.news = news;
+    now.doing.clear();
+  }
+  board::update_changed();
+  busy = false;
+  vTaskDelete(nullptr);
+}
+
+// Fetches and installs each part. Empty if all of it went, or why it stopped. `written` is
+// whether a new Knob OS is in the spare slot, when only a restart is left to do for it.
+std::string fetch_all(const std::string &from, const std::vector<release::Part> &parts, bool &written) {
+  const wifi::Reach reach;
+  if (!reach.ok()) return reach.why();
+  if (battery::low()) return "the battery is low. Plug the knob in";
+
+  // Knob OS first, while nothing else has changed.
+  for (const release::Part &part : parts) {
+    if (part.name != "os") continue;
+    say("Fetching Knob OS", true);
+    const esp_err_t err = firmware(from + "/" + part.file);
+    if (err != ESP_OK) return std::string("Knob OS couldn't be fetched (") + esp_err_to_name(err) + ")";
+    written = true;
+  }
+
+  for (const release::Part &part : parts) {
+    if (part.name == "os" || part.name == "esp32") continue;
+    say("Fetching " + (part.name == "console" ? std::string("the knob's pages") : part.name), true);
+    std::string news;
+    if (!packs::fetch(from + "/" + part.file, news)) return part.file + " was not fetched. The log says why";
+  }
+
+  for (const release::Part &part : parts) {
+    if (part.name != "esp32") continue;
+    say("Updating the second chip", true);
+    const Staged staged(part.file.c_str());
+    std::string why;
+    if (!packs::download(from + "/" + part.file, staged.path.c_str(), why) || !link_to_esp32::update(staged.path.c_str(), why)) {
+      ESP_LOGE(tag, "The second chip was not updated: %s", why.c_str());
+      return "the second chip was not updated. The log says why";
+    }
+  }
+  return "";
+}
+
+void installing(void *) {
+  std::string from;
+  std::vector<release::Part> parts;
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    from = where;
+    parts = fetch;
+  }
+
+  bool written = false;
+  const std::string why = fetch_all(from, parts, written);
+  if (written) {
+    // The new Knob OS is the one to boot whatever else happened, so the knob goes to it now.
+    // What failed is in the log it saves, and the look at the next start offers it again.
+    say(why.empty() ? "Restarting" : "Restarting. Not all of it: " + why, true, !why.empty());
+    vTaskDelay(pdMS_TO_TICKS(why.empty() ? 1000 : 5000));  // Long enough to be read.
+    // Packs that arrived are put in place on the board's task, which takes a second or two
+    // each: on 2026-12-15 the last of eight was in place five seconds after it was fetched.
+    if (!board::settle()) ESP_LOGE(tag, "The board is still busy after 30 seconds: a pack that arrived may not be in place");
+    diag::save();
+    esp_restart();
+  }
+
+  if (why.empty()) {
+    const std::lock_guard<std::mutex> guard(lock);
+    fetch.clear();
+    now.news.clear();
+    looked = "Nothing new.";
+  }
+  say(why.empty() ? "Updated" : "Not updated: " + why, false, !why.empty());
+  busy = false;
+  vTaskDelete(nullptr);
+}
+
+// Room for TLS, which a fetch from GitHub uses.
+constexpr uint32_t stack = 8192;
+
+// Starts a look or an install on a task of its own, unless one is running. An install says
+// that it has begun before its task can say anything else.
+void run(TaskFunction_t task, bool install) {
+  if (busy.exchange(true)) {
+    if (install) say("Not started: the knob is still looking. Try again", false, true);
+    else ESP_LOGW(tag, "A look or an install is running already, so another look isn't started");
+    return;
+  }
+  if (install) say("Starting", true);
+  if (xTaskCreate(task, install ? "install" : "look", stack, nullptr, 5, nullptr) == pdPASS) return;
+  busy = false;
+  say("Not started: there was no memory for it", false, true);
+}
+
+}  // namespace
+
+void start() {
+  nvs_handle_t settings;
+  if (nvs_open(settings_namespace, NVS_READONLY, &settings) == ESP_OK) {
+    size_t size = 0;
+    if (nvs_get_str(settings, setting, nullptr, &size) == ESP_OK && size > 1) {
+      const std::lock_guard<std::mutex> guard(lock);
+      where.resize(size);
+      nvs_get_str(settings, setting, where.data(), &size);
+      where.resize(size - 1);  // Without the terminator.
+    }
+    nvs_close(settings);
+  }
+
+  // Only on a home network: a knob that is its own Wi-Fi has people joining it, and leaves
+  // them alone unless someone holds its About page.
+  if (wifi::home() && !wifi::own()) return look();
+  const std::lock_guard<std::mutex> guard(lock);
+  looked = "Not looked for, because the knob is its own Wi-Fi.";
+}
+
+std::string address() {
+  const std::lock_guard<std::mutex> guard(lock);
+  return where;
+}
+
+bool remember(std::string address) {
+  while (!address.empty() && (address.back() == '/' || address.back() == ' ')) address.pop_back();
+
+  nvs_handle_t settings;
+  esp_err_t err = nvs_open(settings_namespace, NVS_READWRITE, &settings);
+  if (err == ESP_OK) {
+    err = nvs_set_str(settings, setting, address.c_str());
+    if (err == ESP_OK) err = nvs_commit(settings);
+    nvs_close(settings);
+  }
+  if (err != ESP_OK) {
+    ESP_LOGE(tag, "Couldn't save the release's address: %s", esp_err_to_name(err));
+    return false;
+  }
+
+  const std::lock_guard<std::mutex> guard(lock);
+  where = std::move(address);
+  return true;
+}
+
+engine::Update state() {
+  const std::lock_guard<std::mutex> guard(lock);
+  return now;
+}
+
+void look() { run(looking, false); }
+void install() { run(installing, true); }
+
+std::string words() {
+  const std::lock_guard<std::mutex> guard(lock);
+  if (!now.news.empty()) return "New: " + now.news + ". The Update page on the knob's screen installs it.";
+  return looked;
+}
+
+esp_err_t firmware(const std::string &url) {
+  esp_http_client_config_t http = packs::request(url.c_str());
+  http.keep_alive_enable = true;
+  esp_https_ota_config_t ota{};
+  ota.http_config = &http;
+  return esp_https_ota(&ota);
+}
+
+}  // namespace update

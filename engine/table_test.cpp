@@ -55,6 +55,7 @@ struct Room : Events {
   void said(int phone, std::string_view message) override { table.said(phone, message, game); }
   void gone(int phone) override { table.gone(phone); }
   void network_changed() override {}
+  void update_changed() override {}
   void woke() override {}
   void card_changed(std::string_view) override {}
 

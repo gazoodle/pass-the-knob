@@ -15,7 +15,9 @@
 //                 welcome, what next
 //   Resting     Nobody at the table and no page open. The knob starts here, and comes back
 //               here when the table empties (engine.h).
-//                 welcome, [Wi-Fi code, instruction], page code, games, settings code, reset
+//                 welcome, [update], [Wi-Fi code, instruction], page code, games, settings
+//                 code, reset, about
+//               The update is there only while the board has found one (Board::update()).
 //   Arriving    Nobody at the table yet, but a page is open: as resting, without the settings
 //               code and the factory reset, which are not for a knob being passed round.
 //   Gathering   One or more at the table: the joining pages and the games. The welcome has
@@ -53,10 +55,13 @@
 //   The games: one page with a picture, which a tap opens (below).
 //   The code for the knob's settings. Its link is asked for once, on reaching the page,
 //   because asking ends the last.
-//   Last is the factory reset. It takes two taps, a twist left and a twist right,
-//   in that order, and the page says which comes next. Anything else on the way cancels it,
-//   so it can't be done by a knob knocked about in a bag. Until the first tap a twist moves
-//   between the pages as it does everywhere else.
+//   Last but for the About page is the factory reset. It takes two taps, a twist left and a
+//   twist right, in that order, and the page says which comes next. Anything else on the way
+//   cancels it, so it can't be done by a knob knocked about in a bag. Until the first tap a
+//   twist moves between the pages as it does everywhere else.
+//   An update is installed from its page in the same way, and says how it is going. The knob
+//   never installs one otherwise. A hold on the About page has the board look for one again,
+//   which the page doesn't say: the help does.
 //
 // When the page that is showing leaves the round, the knob shows the code for its page, or the
 // games while a big screen has taken the codes; when the table empties, the welcome. A factory reset under way when its page goes is cancelled.
@@ -100,7 +105,7 @@ namespace engine {
 
 class Navigator : public Game {
  public:
-  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, about, dev, passed, evening, what_next };
+  enum class Page { welcome, wifi, joined, page, directory, picked, game, objection, settings, reset, about, dev, passed, evening, what_next, update };
 
   void start(Console &console) override;
   void turned(int detents) override;
@@ -112,6 +117,7 @@ class Navigator : public Game {
   void network_changed() override;
   void games_changed() override;
   void table_changed() override;
+  void update_changed() override;
   void draw(Canvas &canvas) override;
 
   Page page() const { return passed_ ? Page::passed : objecting_ ? Page::objection : browsing_ ? Page::game : pages_[at_]; }
@@ -129,6 +135,8 @@ class Navigator : public Game {
   void tell_phones();
   int index_of(const std::string &game) const;  // In the games on the card, or -1.
   void reset_step(bool right, const char *done);
+  // Whether the page showing is one worked by the careful gesture: the reset, or the update.
+  bool careful() const { return pages_[at_] == Page::reset || pages_[at_] == Page::update; }
   bool read_on(int by);
   void accept();
   const Choice &chosen() const { return console_->games()[game_]; }
@@ -168,9 +176,12 @@ class Navigator : public Game {
   std::string played_;       // The game last started here, whose page shows why it stopped.
   std::string settings_link_;  // Asked for on reaching the settings page: asking ends the last.
 
-  // How far the factory reset has got: nothing yet, one tap, two taps, the twist left, and done.
+  // How far the careful gesture has got on the page that is showing, the factory reset or the
+  // update: nothing yet, one tap, two taps, the twist left, and done. One will do for both,
+  // because leaving a page cancels it.
   enum class Reset { idle, tapped, armed, left, done };
   Reset reset_ = Reset::idle;
+  const char *careful_ = "Factory reset";  // Which it is under way on, as the log calls it.
   bool cancelled_ = false;  // The last try was cancelled, which the page says until it is left.
 };
 

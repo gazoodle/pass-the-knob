@@ -60,6 +60,13 @@ struct About {
   std::string second, second_address;
 };
 
+// An update for the knob, as its board has found it (release.h), already in words.
+struct Update {
+  std::string news;         // What is new: "Knob OS and 3 games". Empty while nothing is.
+  std::string doing;        // What an install is doing, or how the last one ended. Empty before one.
+  bool installing = false;  // An install is under way. The board restarts when it has worked.
+};
+
 struct Network {
   bool own;               // The knob is its own Wi-Fi. Otherwise it has joined a home network.
   std::string wifi_name;  // The knob's own Wi-Fi, which is open. Empty on a home network: its name
@@ -113,6 +120,10 @@ class Events {
   // Something in network() has changed: a phone joined or left the knob's Wi-Fi, or the home
   // network was found or lost.
   virtual void network_changed() = 0;
+
+  // Something in update() has changed: an update was found, or an install has got further or
+  // has failed.
+  virtual void update_changed() = 0;
 
   // A controller has connected, gone, or changed what it is doing. Told on any change, so a
   // stick that is moving is told often.
@@ -210,6 +221,16 @@ class Board {
   // wake: asking again replaces it, and `never` cancels it.
   static constexpr uint64_t never = std::numeric_limits<uint64_t>::max();
   virtual void wake_at(uint64_t time) = 0;
+
+  // What there is to update, and how an install is going. A board looks for an update by
+  // itself once, when it starts and has joined a home network, and never installs one unless
+  // asked (owner, 2026-12-15).
+  virtual Update update() = 0;
+  // Looks for an update again, now. What it finds is told with update_changed().
+  virtual void look_for_update() = 0;
+  // Installs what update() says is new. It returns at once: update().doing says how it goes,
+  // and the board restarts if it worked.
+  virtual void install_update() = 0;
 
   // Forgets everything the board has saved (the home network, the screen's settings, the
   // firmware's address) and restarts it as it was when new. It returns first, so that a last

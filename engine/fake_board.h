@@ -118,6 +118,16 @@ class FakeBoard : public Board {
   uint64_t now() override { return now_; }
   void wake_at(uint64_t time) override { wake_ = time; }
   void factory_reset() override { ++resets; }
+  Update updates;
+  int looks = 0, installs = 0;
+  Update update() override { return updates; }
+  void look_for_update() override { ++looks; }
+  void install_update() override { ++installs, updates.installing = true; }
+  // The board finds an update, or an install gets further.
+  void offer(const Update &update) {
+    updates = update;
+    events().update_changed();
+  }
   About about() override { return {"2026.12.10-b100 (development)", "84% free of 499 MB", "Battery 100%", "2026.12.10-b100", "http://192.168.4.1 on its own Wi-Fi"}; }
   void log(std::string_view sentence) override { logged.emplace_back(sentence); }
   uint32_t random() override { return next_random++; }

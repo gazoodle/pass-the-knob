@@ -154,6 +154,10 @@ class Engine : public Events, private Console {
     navigator_.network_changed();
     settle();
   }
+  void update_changed() override {
+    navigator_.update_changed();
+    settle();
+  }
   // The board has one wake, which the engine shares between the game and the table.
   void woke() override {
     const uint64_t now = board_.now();
@@ -373,6 +377,9 @@ class Engine : public Events, private Console {
   std::string config_link() override { return board_.config_link(); }
   About about() override { return board_.about(); }
   void factory_reset() override { board_.factory_reset(); }
+  Update update() override { return board_.update(); }
+  void look_for_update() override { board_.look_for_update(); }
+  void install_update() override { board_.install_update(); }
   const std::vector<Choice> &games() override { return games_; }
   bool welcome_picture(std::vector<uint8_t> &into) override { return card_.screen_at(welcome_art_path, into); }
   bool dev_picture(const std::string &name, std::vector<uint8_t> &into) override { return card_.screen_at(std::string(dev_folder) + "/" + name, into); }

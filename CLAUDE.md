@@ -24,7 +24,8 @@ What is here:
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
   `/ws` and pages served from the `web/` folder of the pack the engine names (`phones.cpp`), or
-  its own page if that pack has none. It fetches a pack from an address onto the card
+  its own page if that pack has none. It looks for a release and installs one (`update.cpp`,
+  with what to fetch decided by `engine/release.h`). It fetches a pack from an address onto the card
   (`packs.cpp`). The engine runs on a pthread, because WAMR stops the firmware on any other
   kind of task (`main.cpp`).
   Every event reaches the engine on one task (`board.cpp`), which restarts the knob if the engine
@@ -151,7 +152,10 @@ random, with phones, big screens and power cuts, checks what must always hold
 (`tools/monkey.cpp` lists it), and prints what didn't with a seed that plays it again
 (`--seed <n> --trace`). Twenty runs take about 40 seconds. `tools/playtest/run --game <name>`
 has a table of invented people, each played by Claude, meet a game on phones and the knob in
-`tools/sim`, and writes a report of what confused or pleased them (`tools/playtest/README.md`). `tools/push <game>`, `tools/push console` and
+`tools/sim`, and writes a report of what confused or pleased them (`tools/playtest/README.md`). `tools/release` makes a release in `build/release/` from the firmwares as built and the packs
+made again, and `tools/release serve` serves it, which is the stand-in for GitHub that the
+owner's knob takes its updates from: the address it prints is the knob's release address at
+`/config`. `tools/push <game>`, `tools/push console` and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
 
 Every page's package is in one npm workspace: `npm ci` at the top of the repository, once.
@@ -750,7 +754,7 @@ with `esptool.py write_flash 0 <that file>`.
   at all, so promising one for every game would give a hollow first evening. Not before
   Christmas 2026. It is not the tool for the owner to feel a full table's game on the knob:
   that wants scripted phones, which work for every game.
-- **Releases** (owner, 2026-12-13, and 2026-12-15 where it says; nothing is built):
+- **Releases** (owner, 2026-12-13, and 2026-12-15 where it says; updating from one is built, `os/main/update.h`, and nothing has been released):
   - The repository goes public, and a knob looks for updates in its GitHub releases. This
     repository, not a second one that holds only builds (owner, 2026-12-15).
   - **A knob never updates by itself** (owner, 2026-12-15: "I hate auto-update"). The

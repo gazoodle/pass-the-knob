@@ -28,6 +28,9 @@ constexpr int samples = 8;
 // ponytail: a cell being charged reads as a cell, so the knob then says "Battery". Read the
 // charger's status pin, if the board brings one out, to say "charging".
 constexpr int charger_mv = 4350;
+// Calibration: below this a firmware is not started on. About a third left by the straight line
+// above, chosen without a cell to try: the first cells arrive after 2026-12-15.
+constexpr int low_mv = 3600;
 
 adc_oneshot_unit_handle_t unit = nullptr;
 adc_cali_handle_t calibration = nullptr;
@@ -92,6 +95,11 @@ std::string power() {
   if (mv == 0) return "Not known";
   if (mv > charger_mv) return "USB power";
   return "Battery " + std::to_string(std::clamp((mv - flat_mv) * 100 / (full_mv - flat_mv), 0, 100)) + "%";
+}
+
+bool low() {
+  const int mv = millivolts();
+  return mv != 0 && mv < low_mv;
 }
 
 }  // namespace battery

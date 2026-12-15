@@ -37,7 +37,8 @@ usual = {
     "card": "84% free of 499 MB", "card_bytes": 499000000, "card_free": 419000000,
     "address": "http://192.168.4.1", "second": "2026.12.1", "second_address": "http://192.168.4.1 on its own Wi-Fi",
     "where": "On its own Wi-Fi, Pass the Knob.", "own_wifi": True, "allowed": True, "key": "abcd2345", "ssid": "", "has_password": False,
-    "home": False, "brightness": 80, "url": "", "status": "", "welcome": "", "longest_welcome": 100, "welcome_bare": False,
+    "home": False, "brightness": 80, "url": "", "release": "", "status": "",
+    "update": "Nothing new.", "welcome": "", "longest_welcome": 100, "welcome_bare": False,
 }
 cases = {
     "usual": usual,
@@ -49,11 +50,14 @@ cases = {
              "ssid": "A network with a name of 32 bytes", "has_password": True,
              "url": "http://a-computer-with-a-long-name.local:8000/builds/2026-12-13/knob-os.bin",
              "status": "Not updated: http://a-computer-with-a-long-name.local:8000/builds/2026-12-13/knob-os.bin couldn't be fetched or isn't firmware for this knob (ESP_FAIL)",
+             "release": "https://github.com/an-owner-with-a-long-name/a-repository-with-a-long-name/releases/latest/download",
+             "update": "New: Knob OS, the second chip, the knob's pages and 12 games. The Update page on the knob's screen installs it.",
              "welcome": "Happy Christmas to Ann and Bob, with love from all of us at number twelve. Pass it round, and enjoy!", "welcome_bare": True},
     # No card, a battery that can't be read, and someone who came without the key.
     "bare": {"version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 0, "power": "Not known", "card": "No card",
              "address": "http://192.168.4.1", "second": "Not answering", "second_address": "",
-             "where": "On its own Wi-Fi, Pass the Knob.", "allowed": False},
+             "where": "On its own Wi-Fi, Pass the Knob.", "allowed": False,
+             "update": "None, because the knob has not been given a home network."},
 }
 state = usual
 

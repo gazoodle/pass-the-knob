@@ -29,10 +29,10 @@ bool forget_everything();
 
 // The settings as JSON, for the page at /config (settings.h) and for whoever came with this
 // key. Everyone is told the firmware's "version" and the "engine"'s, "where" the knob is and
-// whether that is its "own_wifi", its "address", the "second" chip's version and "second_address" (link.h), its "power", how many "games" are on the card, the "card" in words and its size and free space in
+// whether that is its "own_wifi", its "address", the "second" chip's version and "second_address" (link.h), its "power", what there is to "update" in a sentence (update.h), how many "games" are on the card, the "card" in words and its size and free space in
 // bytes ("card_bytes", "card_free"), whether it is a "dev" build, and whether they are "allowed" to
 // change anything. The About page shows those. Someone who is allowed is also told
-// the "key" to post with, "ssid", "has_password", "home", "brightness", "url", the update's
+// the "key" to post with, "ssid", "has_password", "home", "brightness", "url", the "release"'s address, the update's
 // "status", the "welcome" words with "longest_welcome" and "welcome_bare", and the controllers
 // (pads.h): whether the second chip is "pads_answering", whether it is "pairing", and the
 // "pads" connected, a name or null for each of the four.
@@ -40,7 +40,7 @@ std::string state(std::string_view key);
 // How much of the card is free, as the About pages say it: "84% free of 499 MB", "No card".
 std::string card();
 // Handles what the page posts, a JSON object. "key" is the key the page came with. To save:
-// "ssid", "password", "url" and "brightness" (a missing one is left as it is). To act: "turn":
+// "ssid", "password", "url", "release" and "brightness" (a missing one is left as it is). To act: "turn":
 // true turns the screen a quarter, "home": true or false changes the Wi-Fi mode and restarts,
 // and "go": true fetches the firmware. "welcome" saves the welcome's words and "welcome_bare"
 // whether the knob's own are left off, "pack" fetches a pack, "pads": "pair" or "forget" looks

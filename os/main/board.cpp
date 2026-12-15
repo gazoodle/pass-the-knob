@@ -26,11 +26,13 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "haptic.h"
 #include "knob.h"
 #include "link.h"
 #include "phones.h"
 #include "screen.h"
+#include "update.h"
 #include "wifi.h"
 
 namespace board {
@@ -42,8 +44,8 @@ const char *const fresh = ".new";  // On the end of a file's name while Board::w
 // The first eight only say "look": at the knob, the finger, a timer, the network. One of each
 // waiting is enough, however many times it happened. The next three each carry a phone, then
 // a file's path on the card, as its message, and last a controller, by its number in `phone`.
-enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, beat, rotate, network, joined, said, gone, card, pad };
-constexpr int looks = static_cast<int>(Kind::network) + 1;
+enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, beat, rotate, network, update, joined, said, gone, card, pad, settle };
+constexpr int looks = static_cast<int>(Kind::update) + 1;
 struct Event {
   Kind kind;
   int phone = 0;
@@ -61,6 +63,7 @@ constexpr uint64_t idle_ms = 2 * 60 * 1000;
 constexpr uint64_t beat_ms = 5000;  // Between the heartbeats every page is sent (beat(), below).
 
 QueueHandle_t queue = nullptr;
+SemaphoreHandle_t settled = nullptr;  // Given when a `settle` event is reached (settle(), below).
 
 // False if the queue was full and the event is lost.
 bool post(const Event &event) { return xQueueSend(queue, &event, 0) == pdTRUE; }
@@ -271,6 +274,10 @@ class Knob : public engine::Board {
 
   void factory_reset() override { config::forget_everything(); }
 
+  engine::Update update() override { return update::state(); }
+  void look_for_update() override { update::look(); }
+  void install_update() override { update::install(); }
+
   void log(std::string_view sentence) override {
     ESP_LOGI("engine", "%.*s", static_cast<int>(sentence.size()), sentence.data());
   }
@@ -367,11 +374,17 @@ class Knob : public engine::Board {
       case Kind::gone:
         if (phones_.erase(event.phone) == 1) events_->gone(event.phone);
         break;
+      case Kind::update:
+        events_->update_changed();
+        break;
       case Kind::card:
         arrived(*message);
         break;
       case Kind::pad:
         events_->pad(event.phone, event.pad);
+        break;
+      case Kind::settle:
+        xSemaphoreGive(settled);
         break;
     }
   }
@@ -461,6 +474,7 @@ Knob the_knob;
 
 engine::Board &start(i2c_master_bus_handle_t bus) {
   queue = xQueueCreate(64, sizeof(Event));
+  settled = xSemaphoreCreateBinary();
   if (queue == nullptr) abort();
 
   the_knob.start_timers();
@@ -518,6 +532,12 @@ void pad_changed(int controller, const engine::Pad &now) {
 }
 
 void turn_screen() { look(Kind::rotate); }
+void update_changed() { look(Kind::update); }
+
+bool settle() {
+  xSemaphoreTake(settled, 0);  // One left from a wait that gave up.
+  return post({Kind::settle}) && xSemaphoreTake(settled, pdMS_TO_TICKS(30000)) == pdTRUE;
+}
 
 std::string arrival(const std::string &path) { return std::string(card_root) + "/" + path + ".arriving"; }
 

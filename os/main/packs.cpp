@@ -35,7 +35,18 @@ std::string name_in(const std::string &url) {
   return plain ? name : "";
 }
 
-// Downloads the address into a file. False, with why, if it didn't all arrive.
+}  // namespace
+
+esp_http_client_config_t request(const char *url) {
+  esp_http_client_config_t config{};
+  config.url = url;
+  config.timeout_ms = 10000;
+  config.crt_bundle_attach = esp_crt_bundle_attach;
+  config.buffer_size = 4096;
+  config.buffer_size_tx = 4096;
+  return config;
+}
+
 bool download(const std::string &url, const char *into, std::string &why) {
   const esp_http_client_config_t config = request(url.c_str());
   const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> client(esp_http_client_init(&config), esp_http_client_cleanup);
@@ -99,18 +110,6 @@ bool download(const std::string &url, const char *into, std::string &why) {
   tell();
   if (!esp_http_client_is_complete_data_received(client.get())) return why = "the fetch broke off", false;
   return true;
-}
-
-}  // namespace
-
-esp_http_client_config_t request(const char *url) {
-  esp_http_client_config_t config{};
-  config.url = url;
-  config.timeout_ms = 10000;
-  config.crt_bundle_attach = esp_crt_bundle_attach;
-  config.buffer_size = 4096;
-  config.buffer_size_tx = 4096;
-  return config;
 }
 
 bool fetch(const std::string &url, std::string &news) {

@@ -19,4 +19,7 @@ std::string report();
 // Where the knob's power comes from, as the About pages say it: "USB power", "Battery 80%".
 std::string power();
 
+// The knob is on its battery and that is low: too low to start writing a firmware on.
+bool low();
+
 }  // namespace battery

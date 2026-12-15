@@ -1,0 +1,49 @@
+// NEVER TEST THIS
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The navigator's round for tools/screens.cpp, which is too long to keep it: every page on a
+// network, the factory reset's steps, and an update's page. Included inside that file's
+// namespace.
+
+// Twists through every page the navigator has on this network, saving each.
+void walk(const std::string &folder, const std::string &name, const Network &network) {
+  FakeBoard board;
+  board.net = network;
+  Navigator navigator;
+  Engine engine(board, navigator);
+  for (int page = 1, shown = 0; board.shown != shown; ++page) {
+    shown = board.shown;
+    save(*board.frame, folder + "/" + name + "-" + std::to_string(page) + ".bmp");
+    std::printf("%s-%d %s\n", name.c_str(), page, navigator.code().c_str());
+    board.turn(1);
+  }
+
+  // The last page is the About page, and the one before it the factory reset: its steps, then
+  // a try that is cancelled.
+  board.turn(-1);
+  const auto step = [&](const char *called) { save(*board.frame, folder + "/" + name + "-reset-" + called + ".bmp"); };
+  board.tap(180, 180), step("1-tapped");
+  board.tap(180, 180), step("2-armed");
+  board.turn(-1), step("3-left");
+  board.tap(180, 180), step("4-cancelled");
+}
+
+// An update's page (board.h's Update), with the most the board can say is new, then its steps,
+// an install under way, and one that failed.
+void update(const std::string &folder) {
+  FakeBoard board;
+  board.net = {false, "", "http://192.168.1.50", 0, true};
+  Navigator navigator;
+  Engine engine(board, navigator);
+  const auto shot = [&](const char *called) { save(*board.frame, folder + "/update-" + called + ".bmp"); };
+
+  board.offer({"Knob OS, the second chip, the knob's pages and 12 games", "", false});
+  board.turn(1), shot("1-all");
+  board.offer({"1 game", "", false}), shot("2-one-game");
+  board.tap(180, 180), board.tap(180, 180), shot("3-armed");
+  board.turn(1), shot("4-cancelled");
+  board.tap(180, 180), board.tap(180, 180), board.turn(-1), board.turn(1), shot("5-begun");
+  board.offer({"1 game", "Fetching Round the Houses, 3 of 12", true}), shot("6-fetching");
+  board.offer({"1 game", "Not updated: the release couldn't be reached. Nothing was changed.", false}), shot("7-failed");
+}

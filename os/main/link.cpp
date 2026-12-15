@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "link.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -159,6 +160,34 @@ About about() {
   const size_t first = said.find('\n'), second = said.find('\n', first + 1);
   if (first == std::string::npos || second == std::string::npos) return {"Not answering", ""};
   return {said.substr(0, first), said.substr(first + 1, second - first - 1)};
+}
+
+bool update(const char *file, std::string &why) {
+  const std::unique_ptr<FILE, int (*)(FILE *)> firmware(fopen(file, "rb"), fclose);
+  if (!firmware) return why = "its firmware couldn't be read off the card", false;
+  fseek(firmware.get(), 0, SEEK_END);
+  const long size = ftell(firmware.get());
+  rewind(firmware.get());
+
+  const std::string url = std::string(second_chip) + "/update";
+  esp_http_client_config_t config{};
+  config.url = url.c_str();
+  config.method = HTTP_METHOD_POST;
+  config.timeout_ms = 20000;
+  const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> client(esp_http_client_init(&config), esp_http_client_cleanup);
+  if (!client || esp_http_client_open(client.get(), size) != ESP_OK) return why = "the second chip didn't answer", false;
+  const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> open(client.get(), esp_http_client_close);
+
+  // Its own buffer, because this is not the web server's task.
+  const std::unique_ptr<char[]> piece(new char[4096]);
+  for (size_t got; (got = fread(piece.get(), 1, 4096, firmware.get())) > 0;)
+    if (esp_http_client_write(client.get(), piece.get(), got) != static_cast<int>(got)) return why = "the second chip stopped taking its firmware", false;
+
+  if (esp_http_client_fetch_headers(client.get()) < 0) return why = "the second chip didn't say whether it took its firmware", false;
+  if (esp_http_client_get_status_code(client.get()) == 200) return true;
+  const int said = esp_http_client_read_response(client.get(), piece.get(), 200);
+  why = "the second chip refused its firmware: " + std::string(piece.get(), std::max(said, 0));
+  return false;
 }
 
 void start(httpd_handle_t server) {

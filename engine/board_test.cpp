@@ -34,6 +34,7 @@ struct Listener : Events {
   }
   void gone(int phone) override { heard += "gone" + std::to_string(phone) + " "; }
   void network_changed() override { heard += "network "; }
+  void update_changed() override { heard += "update "; }
   void card_changed(std::string_view path) override { heard += "card:" + std::string(path) + " "; }
   void woke() override {
     wakes.push_back(board.now());

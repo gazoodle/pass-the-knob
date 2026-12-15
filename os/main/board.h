@@ -28,12 +28,18 @@ void phone_gone(int phone);
 void pad_changed(int controller, const engine::Pad &now);
 // Turns the screen a quarter clockwise and shows the picture that way up. From any task.
 void turn_screen();
+// What update.h says of an update has changed, so the engine is to ask again. From any task.
+void update_changed();
 // Where a file for this path on the card, from the card's root, is written before it takes
 // its place: beside it, so that two arriving at once are kept apart.
 std::string arrival(const std::string &path);
 // A file has been written to arrival(path). It becomes the file at the path, replacing what
 // was there, and the engine is told. From any task: it queues the event.
 void card_arrived(const std::string &path);
+// Waits until everything queued before this was called has been dealt with, such as every
+// file that arrived being in its place. False if that took more than 30 seconds. Not from
+// the task that calls run().
+bool settle();
 // Writes a small file to the card, at a path from its root, in the same way. False, with
 // nothing changed, if the card couldn't be written to.
 bool put(const std::string &path, std::string_view bytes);

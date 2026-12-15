@@ -244,6 +244,16 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(body_font, next[static_cast<int>(reset_)], middle, 250, accent);
       break;
     }
+    case Page::update: {
+      static constexpr const char *next[] = {"Tap twice to install", "Tap once more", "Now twist left", "Now twist right", "Keep it plugged in"};
+      const Update update = console_->update();
+      // What the install is doing, or how the last ended, takes the place of what is new.
+      const std::string words = cancelled_ ? "Cancelled" : wrapped(update.doing.empty() ? "New: " + update.news : update.doing, 24);
+      canvas.text(title_font, reset_ == Reset::done ? "Updating" : "Update", middle, 104, reset_ != Reset::idle ? accent : white);
+      canvas.text(plain_font, words, middle, 146, white);
+      canvas.text(body_font, next[static_cast<int>(reset_)], middle, 262, accent);
+      break;
+    }
     case Page::evening:
       canvas.text(body_font, "Today", middle, 76, accent);
       leaderboard::draw_evening(canvas, console_->scores(), 106, 316, white);

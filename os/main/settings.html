@@ -276,6 +276,10 @@
             that for the update.</p>
           <label>Firmware address <input id="url" type="url" placeholder="http://&hellip;/knob-os.bin" autocapitalize="none" spellcheck="false" /></label>
           <div class="row"><button class="main" id="go">Save, and update now</button></div>
+          <p class="quiet">A release is the firmware, the games and the knob&rsquo;s pages together. The knob looks at this address
+            for a newer one each time it is switched on at home, and offers it on its own screen, where it is installed.</p>
+          <label>Release address <input id="release" type="url" placeholder="http://&hellip;" autocapitalize="none" spellcheck="false" /></label>
+          <div class="row"><button id="keep-release">Save</button></div>
         </section>
 
         <section>
@@ -346,6 +350,7 @@
         $('welcome').maxLength = state.longest_welcome;
         $('bare').checked = state.welcome_bare;
         $('url').value = state.url;
+        $('release').value = state.release;
         $('status').textContent = state.status;
         showPads(state);
       };
@@ -374,6 +379,7 @@
       $('join').onclick = () => post(form({ home: true }));
       $('own').onclick = () => post(form({ home: false }));
       $('go').onclick = () => post(form({ go: true }));
+      $('keep-release').onclick = () => post({ release: $('release').value }).then(load);
       $('turn').onclick = () => post({ turn: true });
       $('brightness').onchange = () => post({ brightness: Number($('brightness').value) });
       $('words').onclick = () => post({ welcome: $('welcome').value });

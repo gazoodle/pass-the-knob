@@ -15,7 +15,7 @@ namespace {
 
 constexpr const char *names[] = {"the welcome",   "the Wi-Fi code", "the instruction",   "the page's code",   "the games",       "the picked game",
                                  "a game's page", "the objection",  "the settings code", "the factory reset", "the About page",  "the dev page",      "the pass-on page",
-                                 "the evening's leaderboard", "What next"};
+                                 "the evening's leaderboard", "What next", "the update"};
 
 }  // namespace
 
@@ -48,6 +48,9 @@ bool Navigator::arrange() {
 
   pages_.clear();
   if (!gathering_) pages_.push_back(Page::welcome);
+  // An update the board has found, where whoever switches the knob on sees it. Not for a knob
+  // being passed round, as the settings code and the reset are not.
+  if (resting && !console_->update().news.empty()) pages_.push_back(Page::update);
   // While a big screen shows the joining codes to the whole room, the knob doesn't: it is
   // then only for choosing the game (owner, 2026-12-15). The screen's connection is the lease,
   // so a television that sleeps brings them back once the knob has seen it go.
@@ -96,9 +99,9 @@ void Navigator::show(int at, const std::string &why) {
   passed_ = browsing_ = objecting_ = false;
   if (pages_[at_] == Page::settings) settings_link_ = console_->config_link();
   step_ = 0;
-  if (pages_[at_] != Page::reset && reset_ != Reset::idle && reset_ != Reset::done) {
+  if (!careful() && reset_ != Reset::idle && reset_ != Reset::done) {
     reset_ = Reset::idle;
-    console_->log("Factory reset cancelled: its page went, because " + why);
+    console_->log(std::string(careful_) + " cancelled: its page went, because " + why);
   }
   cancelled_ = false;
   console_->log(std::string("Showing ") + names[static_cast<int>(pages_[at_])] + ", because " + why);
@@ -163,19 +166,22 @@ void Navigator::tell_phones() {
   for (int seat = 0; seat < console_->seats(); ++seat) console_->tell(seat, seat == console_->marshal() ? state + games + "]}" : state + "}");
 }
 
-// One step of the factory reset. `right` says whether what was done is what comes next.
+// One step of the careful gesture, on the factory reset's page or the update's. `right` says
+// whether what was done is what comes next.
 void Navigator::reset_step(bool right, const char *done) {
+  const bool update = pages_[at_] == Page::update;
+  careful_ = update ? "The update" : "Factory reset";
   if (!right) {
     reset_ = Reset::idle;
     cancelled_ = true;
     console_->click(Click::tick);
-    console_->log(std::string("Factory reset cancelled: ") + done);
+    console_->log(std::string(careful_) + " cancelled: " + done);
   } else {
     reset_ = static_cast<Reset>(static_cast<int>(reset_) + 1);
     cancelled_ = false;
     console_->click(Click::tap);
-    console_->log(std::string("Factory reset: ") + done);
-    if (reset_ == Reset::done) console_->factory_reset();
+    console_->log(std::string(careful_) + ": " + done);
+    if (reset_ == Reset::done) update ? console_->install_update() : console_->factory_reset();
   }
   console_->redraw();
 }
@@ -247,7 +253,13 @@ void Navigator::touched(const Touch &touch) {
     console_->log("Showing " + dev_[dev_at_] + " on the dev page, because it was tapped");
     return console_->redraw();
   }
-  if (pages_[at_] != Page::reset || reset_ == Reset::done) return;
+  // A hold on the About page looks for an update again. Nothing on the page says so.
+  if (pages_[at_] == Page::about && touch.gesture == Gesture::hold) {
+    console_->click(Click::tick);
+    console_->log("Looking for an update, because the About page was held");
+    return console_->look_for_update();
+  }
+  if (!careful() || reset_ == Reset::done) return;
 
   if (reset_ == Reset::idle) {
     if (tap) reset_step(true, "tapped once");
@@ -277,7 +289,10 @@ void Navigator::turned(int detents) {
   if (reset_ == Reset::done) return;
   if (reset_ == Reset::tapped) return reset_step(false, "the knob was turned when a tap was wanted");
   if (reset_ == Reset::armed) return reset_step(detents < 0, detents < 0 ? "twisted left" : "twisted right first");
-  if (reset_ == Reset::left) return reset_step(detents > 0, detents > 0 ? "twisted right, so everything is forgotten" : "twisted left again");
+  if (reset_ == Reset::left) {
+    const char *done = pages_[at_] == Page::update ? "twisted right, so it is installed" : "twisted right, so everything is forgotten";
+    return reset_step(detents > 0, detents > 0 ? done : "twisted left again");
+  }
 
   if (pages_[at_] == Page::what_next && read_on(detents > 0 ? 1 : -1)) return;
 
@@ -365,6 +380,14 @@ void Navigator::games_changed() {
   const int same = index_of(browsed_);
   if (same < 0) return browse(std::min(game_, static_cast<int>(games.size()) - 1), "its game left the card");
   game_ = same;
+  console_->redraw();
+}
+
+// The board found an update, or an install got further. One that has failed gives the page
+// back to be tried again.
+void Navigator::update_changed() {
+  if (pages_[at_] == Page::update && reset_ == Reset::done && !console_->update().installing) reset_ = Reset::idle;
+  if (!arrange()) return show(at_, "there is no longer an update");
   console_->redraw();
 }
 

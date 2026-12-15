@@ -23,6 +23,7 @@ struct Knob : Events {
   void said(int, std::string_view) override {}
   void gone(int) override {}
   void network_changed() override {}
+  void update_changed() override {}
   void woke() override {}
   void card_changed(std::string_view) override {}
 };
