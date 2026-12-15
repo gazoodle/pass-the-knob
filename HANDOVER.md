@@ -374,6 +374,7 @@ four newcomers.
     the owner discounts: real people almost never fill a sheet in three minutes, and the
     players did in half a minute. So the players are now told to be as slow and as stuck as
     people, with the dice thrown for them each turn (`players.mjs`, `blanks` in the table).
+    That prompt has not had a run yet: the owner stopped the first one on 2026-12-15.
     Mended from it: the marked answers on phones and the big screen were squeezed to a letter
     a line by a long "the same as"; the knob's "1 point as it stands" now says "1 gets a
     point, as it stands"; ending a round from the menu is logged. The harness's: the pages'
@@ -392,6 +393,8 @@ four newcomers.
     - Challenges went to the wrong answer four times, all one player's, probably from the
       squeezed list and the harness's like-named buttons.
     - The engine's log has a seat's age in it ("Nell is 7"), which `/log` then shows.
+    - Proposed, not agreed: answers that are the same shown as one row ("Priya, Nell and
+      Arthur: Jordan"), not each repeating the others' names.
   - "Snap! I had …" is pressed for answers that don't match, by mistake and for mischief,
     the game takes it, and the one who loses the point can't undo it. The holder's tap to
     move on also takes the button away before others can press it.
