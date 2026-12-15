@@ -27,8 +27,8 @@ const { values: options } = parseArgs({
     table: { type: 'string', default: join(here, 'tables/family.json') },
     knowing: { type: 'boolean', default: false },
     after: { type: 'string' },
-    calls: { type: 'string', default: '400' },
-    minutes: { type: 'string', default: '45' },
+    calls: { type: 'string', default: '1200' },
+    minutes: { type: 'string', default: '120' },
     seed: { type: 'string', default: '1' },
     port: { type: 'string', default: '8120' },
     effort: { type: 'string', default: 'medium' },
@@ -100,9 +100,9 @@ const players = makePlayers({ people: table.people, setting, dry: options.dry, e
 for (const player of players) if (before[player.name]) player.memory.push(`Last time you played, afterwards you said: ${JSON.stringify(before[player.name])}`);
 
 let holder = holder0.name;
-// The round the holder last held the knob up: the table can see its screen then and in the round after.
+// When the holder last held the knob up: the table can see its screen for a while after.
 let heldUp = -Infinity;
-const canSee = player => player.name === holder || round - heldUp <= 1;
+const canSee = player => player.name === holder || evening - heldUp <= 15_000;
 let plugOutAt = null;
 const started = Date.now();
 const tellAll = (line, except) => players.forEach(player => player.name !== except && player.memory.push(line));
@@ -161,7 +161,7 @@ async function perform(player, action) {
     },
     show_knob: async () => {
       if (player.name !== holder) return `You aren't holding the knob: ${holder} is.`;
-      heldUp = round;
+      heldUp = evening;
       tellAll(`${clock()} ${player.name} held the knob up so everyone could see its screen.`, player.name);
       return 'You held the knob up so everyone can see it.';
     },
@@ -256,7 +256,7 @@ let round = 0;
 try {
   while (players.some(player => !player.finished)) {
     const active = players.filter(player => !player.finished);
-    if (count.calls + active.length > cap.calls) {
+    if (count.calls + active.filter(player => (player.freeAt ?? 0) <= evening).length > cap.calls) {
       cutShort = `the cap of ${cap.calls} model calls`;
       break;
     }
@@ -264,46 +264,55 @@ try {
       cutShort = `the cap of ${options.minutes} minutes`;
       break;
     }
+    // Each person has their own time. The evening moves on to when the first of them is free,
+    // and only those who are free then are asked what they do next. So whoever taps the knob
+    // is asked again a second later, while someone in the middle of a sentence is not. Until
+    // 2026-12-15 everyone acted at once and the evening moved on by the slowest of them, so
+    // every tap cost the twenty seconds someone else spent talking, and a game that is a tap
+    // a question looked as slow as one that was nine.
+    const sooner = Math.max(Math.min(...active.map(player => player.freeAt ?? 0)) - evening, 0);
+    if (sooner > 0) {
+      await knob.advance(sooner);
+      await browsers.advance(sooner);
+      evening += sooner;
+      if (evening >= cutAt) {
+        cutAt = Infinity;
+        await cut(cutSaving === 'saving', 'The USB cable came out as the knob was moved');
+      }
+      if (plugOutAt !== null && evening - plugOutAt >= 15_000) {
+        await knob.on();
+        Object.assign(powerChanged, { wall: Date.now(), evening });
+        plugOutAt = null;
+        tellAll(`${clock()} ${holder} noticed the knob's cable had come out, and pushed it back in.`);
+        await new Promise(resolve => setTimeout(resolve, 5000)); // The phones' pages find the knob again.
+      }
+    }
+    const free = active.filter(player => (player.freeAt ?? 0) <= evening);
     round += 1;
 
-    // What can be seen, once for everyone, then everyone decides at once.
+    // What can be seen, once for all of them, then each decides.
+    await browsers.settle();
     const dial = knob.powered ? await browsers.knob() : null;
     if (dial) writeFileSync(join(folder, 'pictures', `r${round}-knob.png`), dial);
     const big = await browsers.bigScreen();
     if (big?.changed) writeFileSync(join(folder, 'pictures', `r${round}-tv.jpg`), big.picture);
     const views = [];
-    for (const player of active) views.push(await view(player, round, dial, big));
-    const chosen = await Promise.all(active.map((player, index) => player.turn(views[index])));
+    for (const player of free) views.push(await view(player, round, dial, big));
+    const chosen = await Promise.all(free.map((player, index) => player.turn(views[index])));
 
-    // Whoever holds the knob goes first, as their hand is already on it.
-    let longest = 1000;
-    const order = active.map((player, index) => [player, chosen[index]]).sort(([a], [b]) => (b.name === holder) - (a.name === holder));
+    // Whoever holds the knob goes first, as their hand is already on it. What someone does
+    // takes them as long as its parts do, one after another, and never no time at all.
+    const order = free.map((player, index) => [player, chosen[index]]).sort(([a], [b]) => (b.name === holder) - (a.name === holder));
     for (const [player, actions] of order) {
+      player.freeAt = evening + Math.max(1000, actions.slice(0, 4).reduce((sum, action) => sum + (takes[action.tool]?.(action) ?? 1000), 0));
       for (const action of actions.slice(0, 4)) {
         const result = await perform(player, action);
-        longest = Math.max(longest, takes[action.tool]?.(action) ?? 1000);
         const line = `r${round} ${clock()} ${player.name}: ${describe(action)}${result ? ` → ${result}` : ''}`;
         rounds.push(line);
         console.log(line);
         if (action.tool === 'think') player.memory.push(`${clock()} You thought: ${action.thought}`);
         else player.memory.push(`${clock()} You did ${describe(action)}${result ? `: ${result}` : ''}`);
       }
-    }
-
-    // The clock moves on, and the power comes and goes.
-    await knob.advance(longest);
-    await browsers.advance(longest);
-    evening += longest;
-    if (evening >= cutAt) {
-      cutAt = Infinity;
-      await cut(cutSaving === 'saving', 'The USB cable came out as the knob was moved');
-    }
-    if (plugOutAt !== null && evening - plugOutAt >= 15_000) {
-      await knob.on();
-      Object.assign(powerChanged, { wall: Date.now(), evening });
-      plugOutAt = null;
-      tellAll(`${clock()} ${holder} noticed the knob's cable had come out, and pushed it back in.`);
-      await new Promise(resolve => setTimeout(resolve, 5000)); // The phones' pages find the knob again.
     }
   }
 } finally {

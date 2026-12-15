@@ -338,8 +338,11 @@ void leaderboards(const std::string &folder) {
   save(*frame, folder + "/evening-long.bmp");
 
   // Who a go-ahead waits for, where they are the longest names and too many to fit.
-  draw_waiting(canvas, "Bartholomew Fotheringay-Phipps, Maximilian-Alexander, Wilhelmina Woods-Featherstonehaugh, Hazel, Ash, Bramble, Cedar, Elder, Fern");
+  const char *const slow = "Bartholomew Fotheringay-Phipps, Maximilian-Alexander, Wilhelmina Woods-Featherstonehaugh, Hazel, Ash, Bramble, Cedar, Elder, Fern";
+  draw_waiting(canvas, slow, true);
   save(*frame, folder + "/not-ready-long.bmp");
+  draw_waiting(canvas, slow, false);
+  save(*frame, folder + "/not-ready-by-the-marshal.bmp");
 }
 
 // The Cave pack has its own build. Show its dial views when it is available.
@@ -518,9 +521,8 @@ void startswith(const std::string &folder, const std::string &built) {
   shot("page");
   tap();
   shot("sides");
-  board.say(1, "game length 1");
-  shot("sides-short");
-  board.say(1, "game length 0");
+  board.say(1, "game length 0");  // The long game, which has the most on every screen after.
+  shot("sides-long");
   go(board, 12);
   shot("passing");
   tap();
@@ -537,7 +539,7 @@ void startswith(const std::string &folder, const std::string &built) {
   board.say(3, "game answer 0 Bartholomew the Great of Little Snoring");
   board.say(12, "game answer 0 Bri");
   board.say(4, "game answer 0 Bob");
-  board.advance(143000);
+  board.advance(173000);  // Seven seconds of the three minutes are left.
   shot("writing-last-seconds");
   hold();
   shot("menu");
@@ -546,22 +548,21 @@ void startswith(const std::string &folder, const std::string &built) {
   hold();
   board.advance(7000);
 
-  // Hazel reads first. The longest name keeps quiet with the same answer and is caught, and
-  // the last name owns up with a near one.
-  shot("reading");
-  board.turn(-1);
-  shot("reading-not-valid");
+  // The question as it stands, with the two who wrote "Brian" paired. Then the longest name
+  // doubts the longest answer, and the last name says theirs is the same as Hazel's.
+  shot("marking");
+  board.say(1, "game challenge 0 2");
+  shot("challenge");
   board.turn(1);
+  shot("challenge-not-valid");
   tap();
-  shot("owning");
-  board.say(12, "game snap 1");
-  board.say(5, "game snap 1");
-  shot("owning-owned-up");
+  board.say(12, "game same 0 1");
+  shot("same");
+  board.turn(1);
+  shot("same-yes");
   tap();
-  shot("reading-longest-answer");
-  tap(), tap(), tap(), tap();
-  shot("summary");
-  for (int question = 0; question < 18; ++question) tap();
+  shot("marking-decided");
+  tap();
   shot("marked");
   hold();
   board.turn(1);

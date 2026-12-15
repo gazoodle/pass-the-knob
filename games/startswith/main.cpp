@@ -4,10 +4,12 @@
 // Starts With… as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules in
 // game.h. The knob is passed to whoever spins next (knob::pass()), and a twist spins it for
 // the round's letter. While everyone writes on their phones the dial shows the letter, with a
-// ring that empties as the time goes. Then whoever holds the knob enters the table's decision
-// on each answer as it is read out: a twist chooses between "Valid" and "Not valid", a tap
-// enters it, and a swipe takes the last one back. A hold opens a short menu, to end the round
-// or the game or to leave, so that a hand on the glass ends nothing by accident.
+// ring that empties as the time goes. Then the round is marked a question at a time, with
+// everyone's answers to it on the phones and the big screen at once. A tap on the knob goes
+// on to the next question. Only what a phone disputes comes to the knob, where whoever holds
+// it enters the table's decision: a twist changes it and a tap enters it. A hold opens a
+// short menu, to end the round or the game or to leave, so that a hand on the glass ends
+// nothing by accident.
 //
 // The questions are the pack's `questions` file: twelve sets of eighteen, a line each, with a
 // blank line between sets. Which set the next game starts on is kept on the card.
@@ -17,7 +19,10 @@
 //
 // What a phone says:
 //   answer <question> <words>   What is in one of its boxes now.
-//   snap <0 or 1>               Owns up to having the answer being read, or takes that back.
+//   challenge <question> <seat> Doubts that the seat's answer to the question will do.
+//   same <question> <seat>      Says its own answer to it is the same as that seat's.
+// Both name the question, and are not taken once the knob has gone on from it: a press made
+// as the holder tapped landed on the next question's answer (playtest, 2026-12-15).
 //   side <seat> <side>          Puts its own seat in a side, or with 0 in none.
 // and what only the marshal (engine/table.h) may say:
 //   side <seat> <side>          Puts anyone in a side.
@@ -45,7 +50,7 @@ std::vector<std::string> asks;  // Every question, set by set. Empty if the pack
 int first_set = 0;              // The set of questions this game's first round uses.
 Game game;
 bool passing = false;  // The knob is on its way to whoever spins, and the engine has the screen.
-bool allow = true;     // The decision the dial is offering to enter.
+bool flipped = false;  // A twist has changed the decision the dial is offering to enter.
 int menu = -1;         // Which line of the menu is chosen, or -1 while it is shut.
 // The game as it was at the last go-ahead, for the marshal to take back a round that was
 // started too soon.
@@ -66,19 +71,23 @@ void read_questions() {
 }
 
 const std::string &ask(int question) { return asks[game.set() * most_questions + question]; }
-bool marking() { return game.phase() == Phase::reading || game.phase() == Phase::owning || game.phase() == Phase::summary; }
+bool marking() { return game.phase() == Phase::marking; }
 // During the countdown, whether the letters have stopped whirling.
 bool settled() { return game.phase() != Phase::countdown || now() >= game.go_at() - settled_ms; }
-Mark mark(int seat) { return game.players()[seat].marks[game.question()]; }
+Mark mark(int seat) { return game.mark(seat); }
+// The decision the dial offers on what is disputed. Untwisted, it leaves things as they are:
+// a doubted answer stands and two answers are not the same, so a tap meant for "next"
+// changes nothing (one such tap made Brazil the same as Belgium, playtest, 2026-12-15).
+bool allow() { return game.dispute() && game.dispute()->same ? flipped : !flipped; }
 const std::string &answer(int seat) { return game.players()[seat].answers[game.question()]; }
 
 // What a seat's phones are told. web/table.js gives the page this and the phone's place at the
 // table as one object, so no name here may be one of the table's (page, count, you, name,
 // table, knob, ages, display, leaderboard). A phone is told its own answers and nobody else's
-// until they are read out, and a big screen is never told an answer before then.
+// until their question is marked, and a big screen is never told an answer before then.
 std::string state(int seat) {
-  static const char *const phases[] = {"sides", "spin", "countdown", "writing", "reading", "owning", "summary", "marked", "finished"};
-  static constexpr char marks[] = "wnvisc";  // As Mark, a letter each.
+  static const char *const phases[] = {"sides", "spin", "countdown", "writing", "marking", "marked", "finished"};
+  static constexpr char marks[] = "nvis";  // As Mark, a letter each. "w" is for a question not marked yet.
   const Phase phase = game.phase();
   const bool player = seat >= 0 && seat < game.count();
   const int boxes = game.length().questions;
@@ -114,7 +123,8 @@ std::string state(int seat) {
     for (int question = 0; question < boxes; ++question)
       if (game.off_letter(seat, question)) root.value(question);
     std::string marked;
-    for (int question = 0; question < boxes; ++question) marked += marks[static_cast<int>(who.marks[question])];
+    for (int question = 0; question < boxes; ++question)
+      marked += phase == Phase::marked || question < game.marked() ? marks[static_cast<int>(who.marks[question])] : 'w';
     root.close(']').key("marks").value(marked);
   }
 
@@ -130,20 +140,18 @@ std::string state(int seat) {
     root.close(']');
   }
 
-  // The marking: the question, who is reading, and every answer that has been read out.
+  // The marking: the question, everyone's answer to it with what it is worth as things stand
+  // and which others it is the same as, and what the table is deciding now.
   if (marking()) {
-    root.key("question").value(game.question()).key("reader").value(game.reader());
-    if (game.reader() != nobody) root.key("read").value(answer(game.reader()));
-    root.key("shown").open('[');
+    const std::vector<int> group = game.groups();
+    root.key("question").value(game.question()).key("shown").open('[');
     for (int other = 0; other < game.count(); ++other) {
-      if (mark(other) == Mark::waiting) continue;
+      if (mark(other) == Mark::nothing) continue;
       root.open('{').key("who").value(other).key("answer").value(answer(other));
-      root.key("mark").value(std::string(1, marks[static_cast<int>(mark(other))])).key("owned").value(game.owned(other)).close('}');
+      root.key("mark").value(std::string(1, marks[static_cast<int>(mark(other))])).key("group").value(group[other]).close('}');
     }
     root.close(']');
-    // Owning up is for whoever has not read yet, or was allowed the answer earlier.
-    if (player && phase == Phase::owning && seat != game.reader())
-      root.key("may_snap").value(game.owned(seat) || mark(seat) == Mark::waiting || mark(seat) == Mark::valid).key("snapped").value(game.owned(seat));
+    if (const Dispute *asked = game.dispute()) root.key("dispute").open('{').key("same").value(asked->same).key("by").value(asked->by).key("about").value(asked->about).close('}');
   }
 
   // The end: everyone's points, and each side's average in tenths of a point.
@@ -213,7 +221,7 @@ void new_game() {
   fresh.choose(game.length());
   for (int seat = 0; seat < seats(); ++seat) fresh.side(fresh.join(), seat < game.count() ? game.players()[seat].side : 0);
   game = fresh;
-  passing = false, allow = true, menu = -1;
+  passing = false, flipped = false, menu = -1;
 }
 
 // What the dial and a phone both do.
@@ -235,7 +243,7 @@ bool end_game() {
 using Item = std::pair<const char *, void (*)()>;
 std::vector<Item> items() {
   std::vector<Item> lines{{"Carry on", [] {}}};
-  if (game.phase() == Phase::writing) lines.push_back({"End this round", [] { game.stop(); }});
+  if (game.phase() == Phase::writing) lines.push_back({"End this round", [] { log("The round was ended early, from the menu"); game.stop(); }});
   lines.push_back({"End the game", [] { end_game(); }});
   lines.push_back({"Leave", [] { log("Leaving, because the menu said so"); quit(); }});
   return lines;
@@ -246,7 +254,8 @@ std::vector<Item> items() {
 using Act = bool (*)(int seat, int first, int second, std::string_view rest);
 const std::pair<std::string_view, Act> acts[] = {
     {"answer", [](int seat, int question, int, std::string_view words) { return game.answer(seat, question, words); }},
-    {"snap", [](int seat, int on, int, std::string_view) { return game.snap(seat, on == 1); }},
+    {"challenge", [](int seat, int question, int about, std::string_view) { return question == game.question() && game.challenge(seat, about); }},
+    {"same", [](int seat, int question, int about, std::string_view) { return question == game.question() && game.claim(seat, about); }},
     {"side", [](int seat, int who, int side, std::string_view) { return (seat == who || seat == marshal()) && game.phase() != Phase::finished && game.side(who, side); }},
     {"length", [](int seat, int brief, int, std::string_view) { return seat == marshal() && game.choose(brief == 1 ? short_game : long_game); }},
 };
@@ -281,6 +290,9 @@ KNOB_EXPORT(start) void start() {
   read_questions();
   char kept = 0;
   if (load("set", 0, &kept, 1) == 1 && kept >= 0 && kept < sets) first_set = kept;
+  // A short game unless the marshal says otherwise (owner, 2026-12-15): twelve rounds of
+  // eighteen is a long evening, and the paper game people know is three of twelve.
+  game.choose(short_game);
   new_game();
   update();
 }
@@ -309,7 +321,7 @@ KNOB_EXPORT(go) void go() {
   } else if (game.phase() == Phase::finished) {
     new_game();
   }
-  allow = true;
+  flipped = false;
   update();
 }
 
@@ -319,7 +331,7 @@ KNOB_EXPORT(go) void go() {
 KNOB_EXPORT(back) int back() {
   if (!before.restore(game)) return 0;
   while (game.count() < seats()) game.join();
-  passing = false, allow = true, menu = -1;
+  passing = false, flipped = false, menu = -1;
   pass(-1);
   log("The round was taken back");
   update();
@@ -338,15 +350,14 @@ KNOB_EXPORT(turned) void turned(int detents) {
     click(Click::tap);
     log("Round " + std::to_string(game.round()) + " starts with " + game.letter() + ", spun by " + seat_name(game.spinner()));
     update();
-  } else if (game.phase() == Phase::reading && allow != (detents > 0)) {
-    allow = detents > 0;
+  } else if (marking() && game.dispute()) {
+    flipped = !flipped;  // Either way round: a twist the wrong way did nothing (playtest, 2026-12-15).
     click(Click::tick);
     redraw();
   }
 }
 
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
-  const bool swipe = gesture >= static_cast<int>(Gesture::north) && gesture <= static_cast<int>(Gesture::west);
   const bool hold = gesture == static_cast<int>(Gesture::hold);
 
   if (menu >= 0) {
@@ -374,20 +385,15 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
 
   // The taps that started the game, went on to the next round and played again are now the
   // table's go-ahead, which the engine takes (go()).
-  bool done = false;
-  switch (game.phase()) {
-    case Phase::reading:
-      done = is_tap(gesture) ? game.verdict(allow) : swipe && game.undo();
-      break;
-    case Phase::owning:
-    case Phase::summary:
-      done = is_tap(gesture) ? game.next() : swipe && game.undo();
-      break;
-    default:  // The spin is a twist, and the countdown and the writing are the clock's.
-      break;
+  if (!marking() || !is_tap(gesture)) return;  // The spin is a twist, and the countdown and the writing are the clock's.
+  if (const Dispute *asked = game.dispute()) {
+    const std::string whose = seat_name(asked->about) + "'s \"" + answer(asked->about) + "\"";
+    log(asked->same ? seat_name(asked->by) + "'s \"" + answer(asked->by) + "\" is " + (allow() ? "" : "not ") + "the same as " + whose + ", the table says"
+                    : whose + " is " + (allow() ? "" : "not ") + "allowed, the table says");
   }
+  const bool done = game.dispute() ? game.rule(allow()) : game.next();
   if (!done) return;
-  allow = true;
+  flipped = false;
   click(Click::tap);
   update();
 }
@@ -488,40 +494,37 @@ KNOB_EXPORT(draw) void draw() {
       break;
     }
 
-    case Phase::reading: {
+    case Phase::marking: {
       draw_question();
-      const std::string reader = seat_name(game.reader());
-      const Font name = largest({Font::reading, Font::note, Font::small, Font::body}, reader, 290), font = largest({Font::note, Font::small, Font::body, Font::large, Font::heading}, answer(game.reader()), 300);
-      text(name, fit(name, reader, 290), middle, 116, gold);
-      text(font, fit(font, answer(game.reader()), 300), middle, 178, white);
-      text(Font::heading, allow ? "Valid" : "Not valid", middle, 252, allow ? good : urgent);
-      text(Font::fine, "Twist to change it, tap to enter it", middle, 290, faint);
-      text(Font::fine, "Swipe to take the last one back", middle, 314, faint);
-      break;
-    }
-
-    case Phase::owning: {
-      draw_question();
-      const Font font = largest({Font::note, Font::small, Font::body, Font::large}, answer(game.reader()), 300);
-      text(font, fit(font, answer(game.reader()), 300), middle, 122, white);
-      text(Font::body, "Who else had it?", middle, 176, gold);
-      const std::string owners = named(Mark::same, Font::note, 290);
-      text(Font::note, owners.empty() ? "Nobody has owned up" : owners, middle, 212, owners.empty() ? faint : white);
-      text(Font::body, "Tap to move on", middle, 270, white);
-      text(Font::fine, "Swipe to take the decision back", middle, 306, faint);
-      break;
-    }
-
-    case Phase::summary: {
-      draw_question();
-      int points = 0;
-      for (int seat = 0; seat < game.count(); ++seat) points += mark(seat) == Mark::valid;
-      text(Font::giant, std::to_string(points), middle, 162, gold);
-      text(Font::small, points == 1 ? "point given" : "points given", middle, 194, faint);
-      const std::string caught = named(Mark::caught, Font::reading, 320 - text_width(Font::reading, "Caught: "));
-      if (!caught.empty()) text(Font::reading, "Caught: " + caught, middle, 228, urgent);
-      text(Font::body, game.question() + 1 < game.length().questions ? "Tap for the next" : "Tap to finish the round", middle, 276, white);
-      text(Font::fine, "Swipe to take the last one back", middle, 310, faint);
+      const Dispute *asked = game.dispute();
+      if (!asked) {
+        // Nothing to decide: what the question is worth as it stands, and on to the next.
+        int points = 0;
+        for (int seat = 0; seat < game.count(); ++seat) points += mark(seat) == Mark::valid;
+        text(Font::giant, std::to_string(points), middle, 162, gold);
+        text(Font::small, points == 1 ? "gets a point, as it stands" : "get a point, as it stands", middle, 194, faint);
+        const std::string same = named(Mark::same, Font::reading, 320 - text_width(Font::reading, "The same: "));
+        if (!same.empty()) text(Font::reading, "The same: " + same, middle, 228, urgent);
+        text(Font::body, game.question() + 1 < game.length().questions ? "Tap for the next" : "Tap to finish the round", middle, 276, white);
+        text(Font::fine, "A phone can challenge an answer", middle, 310, faint);
+        break;
+      }
+      // One answer, and whether it will do; or two, and whether they are the same.
+      const auto line = [](int seat, int y) {
+        const std::string words = seat_name(seat) + ": " + answer(seat);
+        const Font font = largest({Font::reading, Font::note, Font::small, Font::body, Font::large}, words, 300);
+        text(font, fit(font, words, 300), middle, y, white);
+      };
+      if (asked->same) {
+        line(asked->by, 122);
+        text(Font::fine, "the same as", middle, 150, faint);
+        line(asked->about, 184);
+      } else {
+        line(asked->about, 150);
+        text(Font::fine, "Challenged by " + fit(Font::fine, seat_name(asked->by), 180), middle, 190, faint);
+      }
+      text(Font::heading, asked->same ? (allow() ? "The same" : "Not the same") : (allow() ? "Valid" : "Not valid"), middle, 252, allow() ? good : urgent);
+      text(Font::fine, "Twist to change it, tap to enter it", middle, 296, faint);
       break;
     }
 

@@ -148,17 +148,31 @@ void with_a_marshal_the_go_ahead_is_theirs() {
   assert(knob.game.heard == "turned " && knob.games_screen() && knob.gate(knob.rowan).find(R"("warned":false)") != std::string::npos);
   assert(knob.logged("The knob was tapped, and the go-ahead is the marshal's to give"));
 
-  // The marshal gives it too soon: the others are nudged and told, the knob's screen is the
-  // game's still, and the marshal gives it again.
+  // The marshal gives it too soon: the others are nudged and told, and the knob says who is
+  // not ready, for whoever holds it may be one of them. A touch puts that away, and the game
+  // hears nothing of it. The marshal gives it again.
   knob.game.heard.clear();
   knob.board.say(knob.rowan, "go");
   assert(knob.game.heard.empty());
   knob.board.say(knob.hazel, "go");
+  assert(knob.game.heard.empty() && !knob.games_screen() && knob.gate(knob.rowan).find(R"("warned":true)") != std::string::npos);
+  knob.board.tap(180, 180);
   assert(knob.game.heard.empty() && knob.games_screen() && knob.gate(knob.rowan).find(R"("warned":true)") != std::string::npos);
   knob.board.say(knob.hazel, "go");
-  assert(knob.game.heard == "go " && knob.logged("\"Start the race\": the go-ahead was given by the marshal"));
+  assert(knob.game.heard == "go " && knob.games_screen() && knob.logged("\"Start the race\": the go-ahead was given by the marshal"));
+
   knob.board.say(knob.hazel, "go");  // Nothing is awaited now.
   assert(knob.game.heard == "go ");
+
+  // Given too soon again, the knob's list goes when the last of them is ready.
+  knob.board.say(knob.rowan, "game wait");
+  knob.board.say(knob.hazel, "go");
+  assert(!knob.games_screen());
+  knob.board.say(knob.rowan, "ready 1"), knob.board.say(knob.ash, "ready 1");
+  assert(knob.games_screen());
+  knob.board.say(knob.hazel, "go");
+  assert(knob.game.heard == "go go ");
+  knob.game.heard = "go ";
 
   // The marshal takes it back a step, if the game can go.
   knob.board.say(knob.rowan, "back");

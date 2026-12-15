@@ -145,9 +145,6 @@ inline bool marshalled() { return marshal() >= 0 && seat_present(marshal()); }
 inline void go_ahead(std::string_view what, bool everyone = false, bool back = false) {
   knob_go_ahead(what.data(), static_cast<uint32_t>(what.size()), everyone, back);
 }
-// The dial's words where a go-ahead is awaited: the game's own for a tap, such as "Tap to
-// start", or that it is the marshal's to give.
-inline std::string go_words(std::string_view tap) { return marshalled() ? "Ask the marshal" : std::string(tap); }
 
 // How old whoever is in a seat is, in years, or 0 if nobody has said. Engine 0.6.0, as the
 // next two are.
@@ -264,6 +261,11 @@ inline std::string fit(Font font, std::string words, int room) {
   while (!words.empty() && (text_width(font, words) > room || words.back() == ' ')) words.pop_back();
   return words;
 }
+
+// The dial's words where a go-ahead is awaited, in Font::body: the game's own for a tap, such
+// as "Tap to start", or who is waited for when it is the marshal's to give. It was "Ask the
+// marshal", which told whoever held the knob neither who nor for what (playtest, 2026-12-15).
+inline std::string go_words(std::string_view tap) { return marshalled() ? fit(Font::body, "Waiting for " + seat_name(marshal()), 300) : std::string(tap); }
 
 // The largest of these fonts, given smallest first, that the words fit `room` in.
 inline Font largest(std::initializer_list<Font> fonts, std::string_view words, int room) {

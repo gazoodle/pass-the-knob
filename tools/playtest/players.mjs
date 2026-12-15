@@ -11,11 +11,11 @@ import Anthropic from '@anthropic-ai/sdk';
 export const playerModel = 'claude-sonnet-5-5';
 const fallback = { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
 
-// How long each thing takes a person, in the engine's milliseconds. A round lasts as long as the
-// slowest thing done in it, as everyone at the table acts at once.
+// How long each thing takes a person, in the engine's milliseconds. Someone is asked what they
+// do next when what they last did is over, whatever the others are in the middle of.
 export const takes = {
   press_phone: () => 2000,
-  type_on_phone: action => 1500 + 150 * action.text.length,
+  type_on_phone: action => 3000 + 250 * action.text.length,  // A thumb on a phone, and a moment to find the box.
   choose_on_phone: () => 2500,
   scroll_phone: () => 1000,
   reload_phone: () => 3000,
@@ -77,7 +77,9 @@ At the table: ${table.map(other => `${other.name} (${other.age})`).join(', ')}.
 
 ${setting}
 
-Each turn you are shown what you can see now and what has happened since your last turn. Take the one or two things this person would do next, with the tools, and nothing else. Use think whenever something confuses, surprises, annoys or pleases you, in your own words: those notes are what the playtest is for. Call done when this person would stop.`;
+What this playtest is judged on is how true you are to this person, and the hardest part of that is being as slow and as stuck as people are. You can think of every answer at once, and they can't. So whenever a game asks this person to think of something, remember something, spell something or choose, first settle how it would really go for them. It may come straight away. It may take them a while, and then you use wait for those seconds before you answer. Or it may not come at all, and then the box stays empty, or they say "I can't think of one". Against a clock most people go blank on a third or more of what they are asked, put down the first ordinary thing and not the clever one, spell badly, and run out of time with boxes still empty. A child knows fewer things, and someone slow with a phone types a word in the time another types three. An empty box, a wrong answer, a wait or giving up is the right move whenever it is what they would do. A run where everyone answers everything quickly has failed, because it hides what the game is like for people, and a run where this person struggles as they really would is the one that is wanted. Each turn you are told how their mind is just then: go by it.
+
+Each turn you are shown what you can see now and what has happened since your last turn. A turn is a few seconds of their evening: one box typed in, not a sheetful. Take the one or two things this person would do next, with the tools, and nothing else. Use think whenever something confuses, surprises, annoys or pleases you, in your own words: those notes are what the playtest is for. Call done when this person would stop.`;
   return { blocks: [{ type: 'text', text, cache_control: { type: 'ephemeral' } }], tools: toolsFor };
 }
 
@@ -95,7 +97,13 @@ export function makePlayers({ people, setting, dry, effort, count }) {
       async turn(view) {
         if (dry) return chooseAtRandom(view, allowed, person.name);
         count.calls += 1;
-        const content = [...view.content, { type: 'text', text: `What you remember doing and noticing, oldest first:\n${this.memory.slice(-30).join('\n') || '(nothing yet)'}\n\nWhat do you do now?` }];
+        // Models are no good at being stuck by their own choice, or at chance, so the dice are
+        // thrown here: how often this person's mind is blank or slow is theirs (`blanks`).
+        const blank = person.blanks ?? 0.3, luck = Math.random();
+        const mind = luck < blank ? 'blank. If what you do next needs an answer, a word or a name thought of, it does not come: leave it, move to another, or say so'
+          : luck < blank + 0.35 ? `slow. If what you do next needs an answer thought of, wait ${5 + Math.floor(Math.random() * 15)} seconds first, and then put the plain, obvious one`
+          : 'clear. What you need comes to you';
+        const content = [...view.content, { type: 'text', text: `Your mind just now is ${mind}.\n\nWhat you remember doing and noticing, oldest first:\n${this.memory.slice(-30).join('\n') || '(nothing yet)'}\n\nWhat do you do now?` }];
         const response = await client.beta.messages.create({
           model: playerModel,
           max_tokens: 4000,

@@ -14,8 +14,8 @@ games.
     tools/playtest/run --game horserace --power-cut 4,saving   ... while the knob is saving
     tools/playtest/run --game tictactoe --dry             random players and no model, to try the plumbing
 
-Other options: `--table <file>` (default `tables/family.json`), `--calls <n>` (400) and
-`--minutes <n>` (45), the caps on a run; `--effort low|medium|high` for the players (medium);
+Other options: `--table <file>` (default `tables/family.json`), `--calls <n>` (1200) and
+`--minutes <n>` (120), the caps on a run; `--effort low|medium|high` for the players (medium);
 `--seed <n>` for the knob's random numbers; `--port <n>` (8120; check it is free with `lsof`
 first, since other sessions leave `tools/sim` running); `--home-network` to start the knob on
 a home network, which skips its Wi-Fi code.
@@ -26,9 +26,12 @@ on first use, and uses the headless Chromium that Playwright keeps, as `tools/lo
 
 ## What a run is
 
-- The players are Claude Sonnet 5.5, one request per person per round. A person sees only
+- The players are Claude Sonnet 5.5. Each has their own time: a person is asked what they do
+  next when what they last did is over, so whoever taps the knob is asked again a second
+  later while someone else is still talking. A "round" in the record is one such asking, of
+  whoever was free. A person sees only
   what they would see at the table: the knob's screen if they are holding it, or if whoever
-  holds it has held it up in this round or the last, their own phone
+  holds it has held it up in the last quarter of a minute, their own phone
   as a picture with a numbered list of what can be pressed or typed in, and the television
   when it changes. They hear what others say aloud. Their memory is a line for each thing they
   did and noticed, sent with every request. They are not Claude Code agents, so they can't
@@ -71,9 +74,13 @@ run cut short by a cap says so.
   they are given (`reads`), but they still see the whole screenshot.
 - Phones wandering off the knob's Wi-Fi during a power cut. Here every phone finds the knob
   again within seconds, which is kinder than real phones are.
-- Timing that the pages keep on their own clocks. The engine's time stands still between
-  rounds, but a page's own timers run on the computer's, so a countdown drawn by a page may
-  look wrong.
+- How hard a game against the clock is. Left alone the players are never lost for a word: a
+  table of them filled every box of Starts With… in half a minute and ended the round early,
+  which its owner has seen once in thirty years of playing. So each is told that being as
+  slow and as stuck as their person is what the run is judged on, and each turn the harness
+  throws the dice for them: their mind is blank, slow or clear, as often as the person's
+  `blanks` in the table says (0.3 if it says nothing). It is still a guess at how people are,
+  so be wary of what a run says about having time to spare.
 - Codes shown during a game. A scan only finds the navigator's Wi-Fi, page and settings codes,
   and the two the console's page draws on a big screen.
 - Knob OS's own pages other than `/help`. `/about` and `/config` aren't in the simulator.

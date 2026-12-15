@@ -37,8 +37,8 @@
           the average of its people&rsquo;s, so the sides need not be the same size.</p>
         <div id="hosting" hidden>
           <select id="length" aria-label="The length of the game">
-            <option value="0">A long game: up to 12 rounds of 18 questions</option>
             <option value="1">A short game: up to 8 rounds of 12 questions</option>
+            <option value="0">A long game: up to 12 rounds of 18 questions</option>
           </select>
         </div>
       </section>
@@ -46,7 +46,6 @@
       <section id="marking" hidden>
         <p id="reader"></p>
         <p id="read"></p>
-        <button id="snap" hidden></button>
         <div id="shown"></div>
       </section>
 
@@ -75,7 +74,7 @@
         return line;
       };
       // What became of an answer, as the knob's letter for it (../game.h's Mark).
-      const marks = { w: '', n: 'nothing', v: '✓ a point', i: '✗ not allowed', s: 'the same', c: 'caught with the same' };
+      const marks = { w: '', n: 'nothing', v: '✓ a point', i: '✗ not allowed', s: 'the same' };
 
       let state = null; // What the knob last said.
       let built = ''; // The round whose boxes are on the page.
@@ -173,10 +172,10 @@
         state = now;
         const { phase, table: names } = now;
         const me = now.display ? -1 : now.you;
-        const marking = ['reading', 'owning', 'summary'].includes(phase);
+        const marking = phase === 'marking';
         const timed = phase === 'countdown' || phase === 'writing';
         const spinner = names[now.spinner];
-        const reader = names[now.reader];
+        const mine = me < 0 || now.points === undefined ? '' : `You have ${now.points} ${now.points === 1 ? 'point' : 'points'}. `;
         const ask = marking ? `${now.asks[now.question]}, starting with\u00A0${now.letter}` : '';
         document.body.className = `${now.display ? 'display' : 'phone'} ${phase}`;
 
@@ -186,10 +185,9 @@
           spin: [now.passing ? `Pass the knob to ${spinner}` : `${spinner} spins the knob`, `Round ${now.round + 1} of ${now.rounds}.`],
           countdown: ['Starts with…', `Round ${now.round} of ${now.rounds}. Get ready.`],
           writing: [`Round ${now.round} of ${now.rounds}`, me < 0 ? '' : 'Anything will do, as long as it starts with the letter. A point if nobody else has it.'],
-          reading: [ask, me === now.reader ? 'Read the question out, and then your answer.' : `${reader} reads theirs out. The table decides, and ${spinner} enters it on the knob.`],
-          owning: [ask, 'Allowed. Did anyone else have the same?'],
-          summary: [ask, `That question is marked. A tap on the knob goes on.`],
-          marked: [`Round ${now.round} is marked`, now.round === now.rounds ? `${giver(now)} shows the scores.` : `${giver(now)} goes on to the next spin.`],
+          marking: [ask, now.dispute ? `The table decides, and whoever holds the knob enters it.`
+            : `${mine}${me < 0 ? '' : 'Read yours out. Challenge any you doubt, and own up if yours is the same. '}A tap on the knob goes on to the next question.`],
+          marked: [`Round ${now.round} is marked`, mine + (now.round === now.rounds ? `${giver(now)} shows the scores.` : `${giver(now)} goes on to the next spin.`)],
           finished: ['Final scores', `${giver(now)} plays again.`],
         }[phase];
         $('head').textContent = head;
@@ -234,19 +232,27 @@
           );
         }
 
-        // Marking: the answer being read, a button to own up with, and what has been read.
+        // Marking: everyone's answer to the question, and what the table is deciding, if
+        // anything. A phone can doubt any answer, and say its own is the same as another's.
         $('marking').hidden = !marking;
         if (marking) {
-          $('reader').textContent = now.reader < 0 ? '' : me === now.reader ? 'Your answer' : `${reader}’s answer`;
-          $('read').textContent = now.read ?? '';
-          $('snap').hidden = !now.may_snap;
-          $('snap').textContent = now.snapped ? `You owned up with “${now.mine[now.question]}”. Press to take it back` : `Snap! I had “${now.mine?.[now.question]}”`;
-          $('snap').className = now.snapped ? 'plain' : '';
+          const of = seat => now.shown.find(one => one.who === seat);
+          const quoted = seat => `${names[seat]}’s “${of(seat)?.answer}”`;
+          const asked = now.dispute;
+          $('reader').textContent = asked ? 'The table decides' : '';
+          $('read').textContent = !asked ? '' : asked.same ? `Is ${quoted(asked.by)} the same as ${quoted(asked.about)}?` : `Will ${quoted(asked.about)} do? ${names[asked.by]} doubts it.`;
           $('shown').replaceChildren(
             ...now.shown.map(one => {
-              const line = row('', marks[one.mark], `${one.mark} ${one.who === me ? 'mine' : ''}`);
-              line.firstElementChild.append(person(one.who), one.answer ? `: ${one.answer}` : '');
-              return line;
+              const others = now.shown.filter(other => other.group === one.group && other.who !== one.who).map(other => names[other.who]);
+              const line = row('', one.mark === 's' ? `the same as ${others.join(', ')}` : marks[one.mark], `${one.mark} ${one.who === me ? 'mine' : ''}`);
+              line.firstElementChild.append(person(one.who), `: ${one.answer}`);
+              if (me < 0) return line;
+
+              const press = (words, say) => Object.assign(make('button', words, 'plain small'), { onclick: () => table.say(say) });
+              const whole = make('div', '', 'answer');
+              whole.append(line, press(one.mark === 'i' ? 'Allow it after all?' : 'Challenge', `challenge ${now.question} ${one.who}`));
+              if (one.who !== me && of(me) && of(me).group !== one.group) whole.append(press('Same as mine', `same ${now.question} ${one.who}`));
+              return whole;
             }),
           );
         }
@@ -273,7 +279,6 @@
       }
 
       $('length').onchange = event => table.say(`length ${event.target.value}`);
-      $('snap').onclick = () => table.say(`snap ${state.snapped ? 0 : 1}`);
       $('sheet').onsubmit = event => event.preventDefault();
     </script>
   </body>

@@ -78,7 +78,7 @@ const std::map<std::string, std::vector<std::string>> said = {
     {"raptors", {"m", "l", "r"}},
     // Two pairs that will do with four at the table, which random seats seldom make.
     {"describe", {"ask %n", "pair %n %n", "pair 0 1", "pair 2 3", "split %n", "out %n %b", "adjudicate %b", "start", "right %n", "foul %n", "finish"}},
-    {"startswith", {"answer %q %a", "answer %q %a", "answer %q %a", "snap %q %b", "side %n %n", "length %b", "start"}},
+    {"startswith", {"answer %q %a", "answer %q %a", "answer %q %a", "challenge %q %n", "same %q %n", "side %n %n", "length %b", "start"}},
     {"colossal-cave", {"%c"}},
 };
 // Invented, as every name in this repository is, with the awkward ones a table might type.

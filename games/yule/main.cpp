@@ -195,6 +195,16 @@ std::string state(int seat) {
     root.key("verdict").value(verdicts[static_cast<int>(game.verdict(seat))]);
     root.key("fooled").value(game.fooled());
     root.key("players").value(game.participants());
+    // The big screen names who caught the bluffer and who was fooled (owner, 2026-12-15: glory
+    // and shame in the same breath). Only once the bluffer is revealed, never while voting.
+    if (seat < 0) {
+      for (const yule::Verdict which : {yule::Verdict::right, yule::Verdict::wrong}) {
+        root.key(which == yule::Verdict::right ? "caught" : "taken_in").open('[');
+        for (int other = 0; other < game.participants(); ++other)
+          if (game.verdict(other) == which) root.value(game.name(other));
+        root.close(']');
+      }
+    }
   }
   if (phase == yule::Phase::reveal || phase == yule::Phase::finished) {
     root.key("scores").open('[');

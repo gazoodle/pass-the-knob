@@ -89,7 +89,6 @@ struct Knob {
     board.say(hazel, "ready 1"), board.say(ash, "ready 1");
     board.say(rowan, "go");
   }
-  void swipe() { board.touch(Gesture::west, {250, 180}, {100, 180}); }
   void hold() { board.touch(Gesture::hold, {180, 180}, {180, 180}); }
   // From the sides, or a marked round, to the writing of the next: the knob is passed, whoever
   // has it says so and spins, and the letter is counted in. The round's letter.
@@ -101,7 +100,7 @@ struct Knob {
     assert(phase("writing"));
     return value(ash, "letter").substr(1, 1);
   }
-  // Taps through whatever is left of the marking, with every answer allowed.
+  // Taps through whatever is left of the marking, with nothing doubted.
   void mark_the_rest() {
     while (!phase("marked")) tap();
   }
@@ -109,7 +108,7 @@ struct Knob {
 
 void the_sides_and_the_length_are_chosen_on_the_phones() {
   Knob knob;
-  assert(knob.told(knob.ash, R"({"phase":"sides","passing":false,"missing":false,"can_start":true,"rounds":12,"boxes":18,"round":0,"spinner":0,"sides":[0,0,0],"points":0})"));
+  assert(knob.told(knob.ash, R"({"phase":"sides","passing":false,"missing":false,"can_start":true,"rounds":8,"boxes":12,"round":0,"spinner":0,"sides":[0,0,0],"points":0})"));
   assert(knob.last(knob.screen, "game").find("\"points\"") == std::string::npos);
 
   // Anyone puts themselves in a side, and only the marshal puts anyone else in one.
@@ -122,22 +121,22 @@ void the_sides_and_the_length_are_chosen_on_the_phones() {
   // The length is the marshal's as well, and so is the go-ahead that starts the game: a tap
   // on the knob gives none while the marshal is there. Given before Hazel and Ash are ready,
   // it nudges them, and given again it starts.
-  knob.board.say(knob.hazel, "game length 1");
+  knob.board.say(knob.hazel, "game length 0");
   knob.board.say(knob.hazel, "go");
   knob.board.tap(180, 180);
-  assert(knob.told(knob.hazel, R"("rounds":12,"boxes":18)") && knob.phase("sides") && knob.awaited() == "Start the game");
-  knob.board.say(knob.rowan, "game length 1");
-  assert(knob.told(knob.hazel, R"("rounds":8,"boxes":12)"));
+  assert(knob.told(knob.hazel, R"("rounds":8,"boxes":12)") && knob.phase("sides") && knob.awaited() == "Start the game");
+  knob.board.say(knob.rowan, "game length 0");
+  assert(knob.told(knob.hazel, R"("rounds":12,"boxes":18)"));
   knob.board.say(knob.rowan, "go");
   assert(knob.phase("sides"));
   knob.board.say(knob.rowan, "go");
-  assert(knob.logged("A new short game for 3, starting on set 1") && knob.said("The knob is to go to Rowan"));
+  assert(knob.logged("A new long game for 3, starting on set 1") && knob.said("The knob is to go to Rowan"));
   assert(knob.phase("spin") && knob.told(knob.ash, "\"passing\":true"));
 
   // Once the game has begun its length is settled, and a side may still be changed.
-  knob.board.say(knob.rowan, "game length 0");
+  knob.board.say(knob.rowan, "game length 1");
   knob.board.say(knob.hazel, "game side 1 3");
-  assert(knob.told(knob.ash, R"("rounds":8,"boxes":12)") && knob.told(knob.ash, R"("sides":[0,3,1])"));
+  assert(knob.told(knob.ash, R"("rounds":12,"boxes":18)") && knob.told(knob.ash, R"("sides":[0,3,1])"));
 }
 
 void a_pack_with_no_questions_cannot_be_played() {
@@ -155,7 +154,7 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
 
   // A tap starts the game, and the knob goes to the first to spin. A tap doesn't spin it.
   knob.tap();
-  assert(knob.logged("A new long game for 3, starting on set 1") && knob.said("The knob is to go to Rowan"));
+  assert(knob.logged("A new short game for 3, starting on set 1") && knob.said("The knob is to go to Rowan"));
   knob.tap();
   assert(knob.said("Rowan has the knob") && knob.phase("spin") && knob.told(knob.ash, "\"passing\":false"));
   knob.tap();
@@ -194,42 +193,39 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   knob.board.advance(3000);
   assert(knob.board.clicks.size() == before + 3 && knob.phase("writing"));
   knob.board.advance(7500);
-  assert(knob.logged("Round 1 was written, with 4 boxes filled") && knob.phase("reading"));
+  assert(knob.logged("Round 1 was written, with 4 boxes filled") && knob.phase("marking"));
   knob.board.say(knob.rowan, "game answer 2 Too late");
   assert(knob.told(knob.rowan, R"("mine":[")" + letter + R"(ob","Zebra","",)"));
 
-  // Hazel reads first, and everyone is told her answer and nobody else's.
-  assert(knob.told(knob.screen, "\"question\":0,\"reader\":1,\"read\":\"" + letter + "OB\",\"shown\":[]"));
-  assert(!knob.told(knob.screen, letter + "ill"));
-  knob.board.say(knob.rowan, "game snap 1");  // Not before the table has decided.
-  assert(knob.phase("reading"));
+  // Everyone, the big screen too, is told every answer to the first question and to no
+  // other. Rowan's and Hazel's are the same but for their capitals, and are paired at once.
+  const std::string rowans = "{\"who\":0,\"answer\":\"" + letter + "ob\",\"mark\":\"s\",\"group\":0}", hazels = "{\"who\":1,\"answer\":\"" + letter + "OB\",\"mark\":\"s\",\"group\":0}";
+  const auto ashs = [&](const char *mark) { return "{\"who\":2,\"answer\":\"" + letter + "ill\",\"mark\":\"" + mark + "\",\"group\":2}"; };
+  assert(knob.told(knob.screen, "\"question\":0,\"shown\":[" + rowans + "," + hazels + "," + ashs("v") + "]}"));
+  assert(!knob.told(knob.screen, "Zebra") && !knob.told(knob.hazel, "Zebra"));
 
-  // A tap enters "Valid". Rowan had the same and keeps quiet, so the knob catches him.
+  // Hazel doubts Ash's answer. The knob asks, and until it is answered a tap goes nowhere on.
+  knob.board.say(knob.hazel, "game challenge 1 2");  // Not for a question the knob is not on.
+  assert(knob.value(knob.screen, "dispute").empty());
+  knob.board.say(knob.hazel, "game challenge 0 2");
+  assert(knob.told(knob.screen, R"("dispute":{"same":false,"by":1,"about":2})"));
+  // A twist either way chooses "Not valid", and the tap enters it.
+  knob.board.turn(1);
   knob.tap();
-  assert(knob.phase("owning") && knob.told(knob.rowan, R"("may_snap":true,"snapped":false)") && knob.value(knob.hazel, "may_snap").empty());
-  knob.tap();
-  assert(knob.told(knob.screen, "\"reader\":2,\"read\":\"" + letter + "ill\",\"shown\":[{\"who\":0,\"answer\":\"" + letter + "ob\",\"mark\":\"c\",\"owned\":false},{\"who\":1,\"answer\":\"" + letter + "OB\",\"mark\":\"s\",\"owned\":false}]"));
+  assert(knob.phase("marking") && knob.told(knob.screen, "\"question\":0") && knob.told(knob.screen, ashs("i")) && knob.value(knob.screen, "dispute").empty());
+  assert(knob.logged("Ash's \"" + letter + "ill\" is not allowed, the table says"));
 
-  // A twist back chooses "Not valid", which is entered for Ash, and a swipe takes it back.
-  knob.board.turn(-1);
+  // Ash asks again, and the dial is back at "Valid".
+  knob.board.say(knob.ash, "game challenge 0 2");
   knob.tap();
-  assert(knob.phase("summary") && knob.told(knob.screen, R"("mark":"i")"));
-  knob.swipe();
-  assert(knob.phase("reading") && knob.told(knob.screen, "\"reader\":2") && !knob.told(knob.screen, R"("mark":"i")"));
+  assert(knob.told(knob.screen, ashs("v")) && knob.told(knob.ash, "\"points\":0"));
 
-  // The dial is back at "Valid". Hazel, who has read, can't own up to Ash's answer.
-  knob.tap();
-  knob.board.say(knob.hazel, "game snap 1");
-  assert(knob.told(knob.hazel, R"("may_snap":false,"snapped":false)"));
-  knob.tap();
-  assert(knob.phase("summary") && knob.told(knob.screen, R"("mark":"v")") && knob.told(knob.ash, "\"points\":0"));
-
-  // A point is a player's once the question's marks have been passed, and only they are told.
+  // A point is a player's once the question has been passed, and only they are told.
   knob.tap();
   assert(knob.told(knob.ash, "\"points\":1") && knob.told(knob.rowan, "\"points\":0") && knob.last(knob.screen, "game").find("\"points\"") == std::string::npos);
-  assert(knob.told(knob.screen, R"("question":1,"reader":0,"read":"Zebra")"));
+  assert(knob.told(knob.screen, R"("question":1,"shown":[{"who":0,"answer":"Zebra","mark":"v","group":0}]})") && knob.told(knob.rowan, R"("marks":"swwwwwwwwwww")"));
   knob.mark_the_rest();
-  assert(knob.told(knob.rowan, R"("points":1)") && knob.told(knob.rowan, R"("marks":"cvnnnnnnnnnnnnnnnn")") && knob.told(knob.ash, R"("marks":"vnnnnnnnnnnnnnnnnn")"));
+  assert(knob.told(knob.rowan, R"("points":1)") && knob.told(knob.rowan, R"("marks":"svnnnnnnnnnn")") && knob.told(knob.ash, R"("marks":"vnnnnnnnnnnn")"));
 
   // Nobody has been shown a leaderboard, and the knob goes on to Hazel for the next spin.
   assert(knob.last(knob.rowan, "leaderboard").find("\"board\":[]") != std::string::npos);
@@ -240,7 +236,7 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   assert(knob.phase("countdown") && knob.told(knob.ash, R"("round":2)") && knob.told(knob.ash, R"("asks":["A girl's name",)"));
 }
 
-void owning_up_is_done_on_a_phone_and_can_be_taken_back() {
+void owning_up_is_done_on_a_phone_and_the_table_decides() {
   Knob knob;
   knob.spin();
   knob.board.say(knob.rowan, "game answer 0 Tom");
@@ -248,19 +244,23 @@ void owning_up_is_done_on_a_phone_and_can_be_taken_back() {
   knob.board.say(knob.ash, "game answer 0 Dan");
   knob.board.advance(writing_ms);
 
-  // Hazel reads "Thomas", and Rowan says his "Tom" is the same, thinks again, and says so again.
+  // Rowan says his "Tom" is the same as Hazel's "Thomas", and the table agrees with a twist
+  // and a tap.
+  knob.board.say(knob.rowan, "game same 0 1");
+  assert(knob.told(knob.screen, R"("dispute":{"same":true,"by":0,"about":1})"));
+  knob.board.turn(1);
   knob.tap();
-  knob.board.say(knob.rowan, "game snap 1");
-  assert(knob.told(knob.rowan, R"("may_snap":true,"snapped":true)") && knob.told(knob.screen, R"({"who":0,"answer":"Tom","mark":"s","owned":true})"));
-  knob.board.say(knob.rowan, "game snap 0");
-  assert(knob.told(knob.rowan, R"("may_snap":true,"snapped":false)") && knob.told(knob.screen, R"("shown":[])"));
-  knob.board.say(knob.rowan, "game snap 1");
-  knob.tap();
+  assert(knob.told(knob.screen, R"({"who":0,"answer":"Tom","mark":"s","group":0},{"who":1,"answer":"Thomas","mark":"s","group":0})"));
+  assert(knob.logged("Rowan's \"Tom\" is the same as Hazel's \"Thomas\", the table says"));
 
-  // Rowan is not asked to read, and Ash's "Dan" is the only point.
-  assert(knob.told(knob.screen, R"("reader":2,"read":"Dan")"));
-  knob.tap(), knob.tap(), knob.tap();
-  assert(knob.told(knob.rowan, "\"points\":0") && knob.told(knob.hazel, "\"points\":0") && knob.told(knob.ash, "\"points\":1"));
+  // Ash says the same of his "Dan" for mischief. A tap alone leaves things as they were.
+  knob.board.say(knob.ash, "game same 0 0");
+  knob.tap();
+  assert(knob.logged("Ash's \"Dan\" is not the same as Rowan's \"Tom\", the table says") && knob.told(knob.screen, R"({"who":2,"answer":"Dan","mark":"v","group":2})"));
+
+  // "Dan" is the only point.
+  knob.tap();
+  assert(knob.phase("marked") && knob.told(knob.rowan, "\"points\":0") && knob.told(knob.hazel, "\"points\":0") && knob.told(knob.ash, "\"points\":1"));
 }
 
 void a_hold_opens_the_menu_and_the_scores_come_at_the_end() {
@@ -283,7 +283,7 @@ void a_hold_opens_the_menu_and_the_scores_come_at_the_end() {
   knob.hold();
   knob.board.turn(1);
   knob.tap();
-  assert(knob.phase("reading"));
+  assert(knob.phase("marking"));
   knob.mark_the_rest();
 
   // Once the writing is over that line is gone, and the second ends the game. Only now is
@@ -300,10 +300,10 @@ void a_hold_opens_the_menu_and_the_scores_come_at_the_end() {
   knob.tap();
   assert(knob.phase("sides") && knob.told(knob.ash, R"("sides":[1,1,0])"));
   knob.tap();
-  assert(knob.logged("A new long game for 3, starting on set 2"));
+  assert(knob.logged("A new short game for 3, starting on set 2"));
   Knob later({{"state/startswith/set", {11}}});
   later.tap();
-  assert(later.logged("A new long game for 3, starting on set 12"));
+  assert(later.logged("A new short game for 3, starting on set 12"));
 
   // The last line of the menu leaves for the knob's own pages.
   later.tap();
@@ -362,7 +362,7 @@ int main(int count, char **arguments) {
   the_sides_and_the_length_are_chosen_on_the_phones();
   a_pack_with_no_questions_cannot_be_played();
   a_round_is_spun_written_and_marked_on_the_dial();
-  owning_up_is_done_on_a_phone_and_can_be_taken_back();
+  owning_up_is_done_on_a_phone_and_the_table_decides();
   a_hold_opens_the_menu_and_the_scores_come_at_the_end();
   someone_sits_down_while_a_round_is_written();
   the_marshal_takes_a_round_back();

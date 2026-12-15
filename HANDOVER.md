@@ -341,6 +341,69 @@ four newcomers.
   was called a scoring fault by all five, three rounds running, though the scores were
   right; the one with no phone took "Passed to me, let me in!" for a way to join; a tap the
   moment a speaker was called skipped a story; nobody is named as quizmaster.
+  The owner called a halt to running Yule on 2026-12-15, as churn, and had its big screen
+  name who guessed right and who was fooled (CLAUDE.md), which is on the knob.
+  Starts With… had its first run (`build/playtest/2026-12-15-00-15-startswith-first/`, cut
+  short by the cap of 400 calls). Joining, the spin and the writing went well: 72 boxes in
+  under three minutes. Marking then took 20 minutes of the evening for 7 of 18 questions of
+  round 1, and nobody would play again. Found, none acted on but the last two:
+  - Marking is about 150 knob actions a round, all by one holder whom nobody else can see.
+    The owner chose a new marking for it the same day (CLAUDE.md, under Starts With…), built
+    and on the knob: a tap a question, and only what a phone disputes comes to the knob. That
+    also takes away the next two findings.
+    Its first run (`build/playtest/2026-12-15-00-42-startswith-first/`, cut short by the cap)
+    marked two rounds where the old marking managed 7 questions, and still called marking
+    slow: a tap is 20 seconds in the harness, so 18 questions are 6 minutes there whatever is
+    built. It found a challenge landing on the next question's answer, and a tap meant for
+    "next" agreeing that two answers were the same. Both mended since: a phone names the
+    question, and an untwisted tap leaves things as they were. Open from it: no join code
+    once the game is on, and no way in without a phone; "Tap to start" and "Marked / Ask the
+    marshal" on the knob when the go-ahead is the marshal's; a first "Start" refused because
+    the knob's holder, who has no ready button in sight, was not ready; nobody found their
+    points, which are under the answers on the phone.
+    On 2026-12-15 the owner had these mended: the knob says who it waits for and who is not
+    ready (CLAUDE.md), the short game is the default, and a phone's points are at the top.
+    "Tap to start" on a marshalled knob was the harness, which looked while the pages were
+    loading the game's own. The harness also made every tap cost what the slowest talker
+    took, about 20 seconds, so marking looked slow whatever was built: each player now has
+    their own time (`tools/playtest/README.md`), and a run covers less of an evening for the
+    same calls, so the cap on calls is now 1200 (owner, 2026-12-15) and on minutes 120. Everything is on the knob, untried by hand.
+    The run with that harness (`build/playtest/2026-12-15-01-08-startswith-first/`, 700 calls)
+    played seven rounds of eight in 23 minutes of the evening, with ten disputes ruled on the
+    knob in seconds each. Its first finding, that a round doesn't end when every box is full,
+    the owner discounts: real people almost never fill a sheet in three minutes, and the
+    players did in half a minute. So the players are now told to be as slow and as stuck as
+    people, with the dice thrown for them each turn (`players.mjs`, `blanks` in the table).
+    Mended from it: the marked answers on phones and the big screen were squeezed to a letter
+    a line by a long "the same as"; the knob's "1 point as it stands" now says "1 gets a
+    point, as it stands"; ending a round from the menu is logged. The harness's: the pages'
+    clocks ran about a fifth fast, because they counted this computer's seconds too, so a
+    phone said 0:00 while the knob had 40 seconds left. Open from it, none acted on:
+    - Nobody could see who was winning or how far through the game they were, and a round's
+      marks were taken for the end of the game. Scores are held back by decision.
+    - The knob and the phones name people by what they typed, and a silly name ("pass the
+      knob to xX_PoopLord_Xx") had the table asking who that was all evening.
+    - The countdown's 3, 2, 1 under the letter has no words, and "Pass the knob to Priya"
+      was held for 25 seconds by someone who thought it wanted a tap first.
+    - "End this round" sits beside "End the game" and "Leave", and two people would not
+      open the menu for fear of them.
+    - Whoever holds the knob rules on a challenge, their own answer included.
+    - Nothing on a phone says an answer is kept as it is typed.
+    - Challenges went to the wrong answer four times, all one player's, probably from the
+      squeezed list and the harness's like-named buttons.
+    - The engine's log has a seat's age in it ("Nell is 7"), which `/log` then shows.
+  - "Snap! I had …" is pressed for answers that don't match, by mistake and for mischief,
+    the game takes it, and the one who loses the point can't undo it. The holder's tap to
+    move on also takes the button away before others can press it.
+  - Clockwise is "Valid" and anticlockwise "Not valid", so a twist the wrong way does nothing.
+  - The marshal's "Show joining codes" took the knob over in the middle of marking.
+  - "Tap to start" on the knob does nothing while the go-ahead is the marshal's, and says so
+    only in the log. Nobody knew what "sides" were.
+  - A marshal request waits for a go-ahead, which marking never asks for, so it hung for
+    fifteen minutes while phones said "a tap agrees, and a twist refuses" of a knob that was
+    asking about an answer. The phones now say it asks at the next pause (words mine).
+  - The marshal's "Rename" renamed the wrong seat: the harness pressed the first of several
+    buttons that read the same. Mended in `phones.mjs`, not run since.
   What the earlier runs found that was not among the nine:
   - Joining: after the first phone joins, the knob leaves the Wi-Fi code, and after every
     hand-on it goes back to it. Both are as decided, and the new hint and the big screen's

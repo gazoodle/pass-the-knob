@@ -5,10 +5,16 @@
 //
 // The knob is spun for a letter, and everyone has the same questions to answer on their
 // phone with something that starts with it, against the clock. Then the table marks the round
-// a question at a time. Each person in turn reads the question and their answer aloud, and the
-// table decides whether it will do, which whoever holds the knob enters. Anyone who had the
-// same answer owns up on their phone, and the knob names anyone with exactly the same answer
-// who has not. A point is for an answer the table allowed and nobody else gave.
+// a question at a time, and everyone's answers to it are shown at once. An answer stands
+// unless someone challenges it from their phone, and then the table decides, which whoever
+// holds the knob enters. Answers that are exactly the same are paired at once, and anyone may
+// say on their phone that theirs is the same as another's, which the table decides too. A
+// point is for an answer that stood and nobody else gave.
+//
+// Until 2026-12-15 each person read in turn and every answer was entered on the knob, with
+// the owning up a step after it: 162 taps a round for four people, which a table of invented
+// players gave up on. The owner chose this instead: a tap a question, and the rest by
+// exception.
 //
 // People may be put in sides of any sizes. A side is only a way of scoring: everyone answers
 // and scores for themselves, and a side's score is the average of its members'.
@@ -18,7 +24,6 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
-#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -49,27 +54,34 @@ inline constexpr int nobody = -1;
 // spin       The knob waits to be spun for the round's letter.
 // countdown  The letter is chosen and writing is about to start.
 // writing    Everyone answers, until the time is up.
-// reading    Marking: the reader reads the question and their answer, and the table decides.
-// owning     Marking: the answer was allowed, and those who had the same own up.
-// summary    Marking: everyone has read, and the question's marks are shown.
+// marking    A question's answers are shown, and the table settles what is disputed.
 // marked     The round is marked. The next spin follows, or the end of the game.
 // finished   The final scores.
-enum class Phase : uint8_t { sides, spin, countdown, writing, reading, owning, summary, marked, finished };
+enum class Phase : uint8_t { sides, spin, countdown, writing, marking, marked, finished };
 
 // What became of one answer.
-// waiting    Not read out yet.
 // nothing    The box was empty.
-// valid      Allowed, and nobody else had it: a point.
-// invalid    Not allowed.
-// same       Someone else had it too, and this player owned up or was the one who read it.
-// caught     Someone else had exactly the same, and this player did not own up.
-enum class Mark : uint8_t { waiting, nothing, valid, invalid, same, caught };
+// valid      It stood, and nobody else had it: a point.
+// invalid    The table would not have it.
+// same       Someone else had it too.
+enum class Mark : uint8_t { nothing, valid, invalid, same };
 
 struct Player {
   int side = 0;    // 0 for nobody's side but their own.
   int banked = 0;  // Points from the rounds before this one.
   std::array<std::string, most_questions> answers;
   std::array<Mark, most_questions> marks{};
+  // For the question being marked: whose answer the table agreed this one is the same as, and
+  // whether the table would not have it.
+  int like = -1;
+  bool refused = false;
+};
+
+// Something the table is asked to decide, in the order it was raised. With `same`, `by` says
+// their answer is the same as `about`'s. Otherwise `by` doubts that `about`'s will do.
+struct Dispute {
+  bool same;
+  int by, about;
 };
 
 inline char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter + 32) : letter; }
@@ -125,7 +137,7 @@ class Game {
   int64_t go_at() const { return go_at_; }      // When writing starts.
   int64_t ends_at() const { return ends_at_; }  // And when it ends.
   int question() const { return question_; }    // The one being marked.
-  int reader() const { return reader_; }        // Who is reading it out, or nobody.
+  int marked() const { return marked_; }        // How many of this round's are marked.
   const std::vector<Player> &players() const { return players_; }
   int count() const { return static_cast<int>(players_.size()); }
   bool can_start() const { return count() >= fewest_players; }
@@ -138,7 +150,6 @@ class Game {
   int join() {
     if (phase_ == Phase::finished) return nobody;
     players_.emplace_back();
-    if (phase_ > Phase::writing) players_.back().marks.fill(Mark::nothing);
     return count() - 1;
   }
 
@@ -180,7 +191,7 @@ class Game {
       break;
     }
 
-    for (Player &player : players_) player.answers.fill({}), player.marks.fill(Mark::waiting);
+    for (Player &player : players_) player.answers.fill({}), player.marks.fill(Mark::nothing);
     ++round_;
     go_at_ = now + countdown_ms;
     ends_at_ = go_at_ + writing_ms;
@@ -208,70 +219,75 @@ class Game {
     return true;
   }
 
-  // The table's decision on what the reader read out. An answer that is not allowed scores
-  // nothing and costs nobody else anything.
-  bool verdict(bool valid) {
-    if (phase_ != Phase::reading) return false;
-
-    Undo before{reader_, {}};
-    for (const Player &player : players_) before.marks.push_back(player.marks[question_]);
-    undo_ = std::move(before);
-
-    if (valid) {
-      owned_.clear();
-      phase_ = Phase::owning;
-    } else {
-      players_[reader_].marks[question_] = Mark::invalid;
-      call_reader();
+  // Each player's group for the question being marked: the lowest number among those whose
+  // answers are the same as theirs, exactly or by the table's agreement. Nobody for an empty box.
+  std::vector<int> groups() const {
+    std::vector<int> group(players_.size(), nobody);
+    std::vector<std::string> plains(players_.size());
+    for (int player = 0; player < count(); ++player) {
+      plains[player] = plain(players_[player].answers[question_]);
+      if (!players_[player].answers[question_].empty()) group[player] = player;
     }
-    return true;
-  }
-
-  // A player owns up to having the reader's answer, or with `on` false takes that back. It
-  // may be someone who has not read yet, who then does not, or someone whose answer was
-  // allowed earlier in the question and now turns out to be the same thing.
-  bool snap(int player, bool on) {
-    if (phase_ != Phase::owning || !is_player(player) || player == reader_) return false;
-    Mark &mark = players_[player].marks[question_];
-    const auto owned = std::find_if(owned_.begin(), owned_.end(), [&](const auto &entry) { return entry.first == player; });
-
-    if (on) {
-      if (owned != owned_.end() || (mark != Mark::waiting && mark != Mark::valid)) return false;
-      owned_.emplace_back(player, mark);
-      mark = Mark::same;
-    } else {
-      if (owned == owned_.end()) return false;
-      mark = owned->second;
-      owned_.erase(owned);
-    }
-    return true;
-  }
-
-  // Whether a player has owned up to the answer being read, and may still take it back.
-  bool owned(int player) const {
-    return std::any_of(owned_.begin(), owned_.end(), [&](const auto &entry) { return entry.first == player; });
-  }
-
-  // The tap that moves on: from the owning up to the next reader, from a question's marks to
-  // the next question, and from a marked round to the next spin or the end of the game.
-  bool next() {
-    if (phase_ == Phase::owning) {
-      // Anyone left with exactly the reader's answer is caught out, and shares its fate.
-      const std::string read = plain(players_[reader_].answers[question_]);
-      bool shared = !owned_.empty();
-      for (int player = 0; player < count(); ++player) {
-        Mark &mark = players_[player].marks[question_];
-        if (player == reader_ || mark != Mark::waiting || plain(players_[player].answers[question_]) != read) continue;
-        mark = Mark::caught;
-        shared = true;
+    for (bool changed = true; changed;) {
+      changed = false;
+      for (int one = 0; one < count(); ++one) {
+        for (int other = one + 1; other < count(); ++other) {
+          if (group[one] == nobody || group[other] == nobody || group[one] == group[other]) continue;
+          if (plains[one] != plains[other] && players_[one].like != other && players_[other].like != one) continue;
+          const int from = std::max(group[one], group[other]), to = std::min(group[one], group[other]);
+          std::replace(group.begin(), group.end(), from, to);
+          changed = true;
+        }
       }
-      players_[reader_].marks[question_] = shared ? Mark::same : Mark::valid;
-      owned_.clear();
-      call_reader();
-    } else if (phase_ == Phase::summary) {
-      ++marked_;
-      if (question_ + 1 < length_.questions) begin(question_ + 1);
-      else phase_ = Phase::marked;
+    }
+    return group;
+  }
+
+  // What a player's answer to the question being marked is worth as things stand.
+  Mark mark(int player) const {
+    if (!is_player(player) || players_[player].answers[question_].empty()) return Mark::nothing;
+    if (players_[player].refused) return Mark::invalid;
+    const std::vector<int> group = groups();
+    return std::count(group.begin(), group.end(), group[player]) > 1 ? Mark::same : Mark::valid;
+  }
+
+  // A player doubts that someone's answer will do. Their own may be doubted too, and one
+  // already decided may be raised again, which is how a decision is put right.
+  bool challenge(int by, int about) { return raise({false, by, about}); }
+
+  // A player says their answer is the same as someone else's ("Tom" and "Thomas").
+  bool claim(int by, int about) {
+    if (by == about || !is_player(by) || players_[by].answers[question_].empty()) return false;
+    const std::vector<int> group = groups();
+    return is_player(about) && group[by] != group[about] && raise({true, by, about});
+  }
+
+  // What the table is to decide next, if anything.
+  const Dispute *dispute() const { return disputes_.empty() ? nullptr : &disputes_.front(); }
+
+  // The table's decision on it. An answer that is not allowed takes with it every answer that
+  // is the same, scores nothing and costs nobody else anything.
+  bool rule(bool yes) {
+    if (phase_ != Phase::marking || disputes_.empty()) return false;
+    const Dispute settled = disputes_.front();
+    disputes_.erase(disputes_.begin());
+
+    if (settled.same) {
+      if (yes) players_[settled.by].like = settled.about;
+    } else {
+      const std::vector<int> group = groups();
+      for (int player = 0; player < count(); ++player)
+        if (group[player] == group[settled.about]) players_[player].refused = !yes;
+    }
+    return true;
+  }
+
+  // The tap that moves on: from a question with nothing left to decide to the next, and from
+  // a marked round to the next spin or the end of the game.
+  bool next() {
+    if (phase_ == Phase::marking && disputes_.empty()) {
+      settle();
+      begin(question_ + 1);
     } else if (phase_ == Phase::marked) {
       bank();
       phase_ = round_ == length_.rounds ? Phase::finished : Phase::spin;
@@ -281,22 +297,11 @@ class Game {
     return true;
   }
 
-  // Takes back the last decision on this question, and whatever owning up followed it, so
-  // that the same reader's answer is decided again.
-  bool undo() {
-    if (!undo_) return false;
-    for (size_t player = 0; player < undo_->marks.size(); ++player) players_[player].marks[question_] = undo_->marks[player];
-    reader_ = undo_->reader;
-    owned_.clear();
-    undo_.reset();
-    phase_ = Phase::reading;
-    return true;
-  }
-
-  // Ends the game where it stands. The questions already marked count, and no others.
+  // Ends the game where it stands. The questions already marked count, and the one being
+  // marked if nothing about it waits to be decided.
   bool finish() {
     if (phase_ == Phase::finished) return false;
-    if (phase_ == Phase::summary) ++marked_;
+    if (phase_ == Phase::marking && disputes_.empty()) settle();  // The table has seen it, and doubted nothing.
     bank();
     phase_ = Phase::finished;
     return true;
@@ -336,33 +341,37 @@ class Game {
   }
 
  private:
-  struct Undo {
-    int reader;
-    std::vector<Mark> marks;  // Every player's for the question, before the decision.
-  };
-
   bool is_player(int player) const { return player >= 0 && player < count(); }
 
-  // Starts the marking of a question. Empty boxes are marked at once and never read out.
+  // Starts the marking of a question, passing over any that nobody answered.
   void begin(int question) {
-    question_ = question;
-    undo_.reset();
-    for (Player &player : players_) player.marks[question] = player.answers[question].empty() ? Mark::nothing : Mark::waiting;
-    call_reader();
+    for (;; ++question) {
+      if (question == length_.questions) {
+        phase_ = Phase::marked;
+        return;
+      }
+      question_ = question;
+      disputes_.clear();
+      for (Player &player : players_) player.like = nobody, player.refused = false;
+      if (std::any_of(players_.begin(), players_.end(), [&](const Player &player) { return !player.answers[question].empty(); })) break;
+      settle();
+    }
+    phase_ = Phase::marking;
   }
 
-  // Whoever reads next: the first still waiting, starting one further round the table for
-  // each question, so nobody always reads first. With nobody left, the question's summary.
-  void call_reader() {
-    for (int turn = 0; turn < count(); ++turn) {
-      const int player = (question_ + round_ + turn) % count();
-      if (players_[player].marks[question_] != Mark::waiting) continue;
-      reader_ = player;
-      phase_ = Phase::reading;
-      return;
-    }
-    reader_ = nobody;
-    phase_ = Phase::summary;
+  // The question's marks are kept, and it counts from now on.
+  void settle() {
+    for (int player = 0; player < count(); ++player) players_[player].marks[question_] = mark(player);
+    ++marked_;
+  }
+
+  // Puts something before the table, unless the same thing already waits.
+  bool raise(const Dispute &raised) {
+    if (phase_ != Phase::marking || !is_player(raised.by) || !is_player(raised.about) || players_[raised.about].answers[question_].empty()) return false;
+    const auto waits = [&](const Dispute &other) { return other.same == raised.same && other.about == raised.about && (!raised.same || other.by == raised.by); };
+    if (std::any_of(disputes_.begin(), disputes_.end(), waits)) return false;
+    disputes_.push_back(raised);
+    return true;
   }
 
   // Moves this round's points into each player's total.
@@ -372,15 +381,13 @@ class Game {
   }
 
   std::vector<Player> players_;
-  std::vector<std::pair<int, Mark>> owned_;  // Who has owned up to the reader's answer, and their mark before.
-  std::optional<Undo> undo_;
+  std::vector<Dispute> disputes_;  // What the table has still to decide about this question.
   Phase phase_ = Phase::sides;
   Length length_ = long_game;
   int first_set_;
   int round_ = 0;
   int question_ = 0;
   int marked_ = 0;  // Questions of this round whose marking is finished.
-  int reader_ = nobody;
   uint32_t used_ = 0;  // A bit for each of `letters` this game has had.
   char letter_ = 0;
   int64_t go_at_ = 0, ends_at_ = 0;

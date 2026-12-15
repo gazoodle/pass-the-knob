@@ -8,7 +8,8 @@
       "about": "Busy and capable, and organising the evening. Skims instructions and expects things to work like any app on her phone. Impatient with anything slow or fiddly, and quick to blame the gadget.",
       "phone": true,
       "reads": 40,
-      "holds": true
+      "holds": true,
+      "blanks": 0.25
     },
     {
       "name": "Nell",
@@ -16,14 +17,16 @@
       "about": "Loves winning and hates waiting. Reads slowly, only short words, and skips anything longer than a line. Taps whatever is biggest and brightest. Gets bored after a minute with nothing to do, and grabs the knob when it is near her.",
       "phone": true,
       "reads": 12,
-      "unplugs": true
+      "unplugs": true,
+      "blanks": 0.5
     },
     {
       "name": "Arthur",
       "age": 76,
       "about": "A retired joiner. Careful and slow with phones, uses one finger, and reads every word, but doesn't know words like tap, swipe or QR code. Worries about pressing the wrong thing. Enjoys a game once he understands it.",
       "phone": true,
-      "reads": 400
+      "reads": 400,
+      "blanks": 0.4
     },
     {
       "name": "Callum",
@@ -31,14 +34,16 @@
       "about": "A bored teenager who likes to find what breaks. Types silly names, presses things he shouldn't, and tries to make the knob do what it wasn't meant to. Gets interested if it turns out to be actually fun.",
       "phone": true,
       "reads": 25,
-      "unplugs": true
+      "unplugs": true,
+      "blanks": 0.3
     },
     {
       "name": "Joan",
       "age": 52,
       "about": "Sociable, loves board games and quizzes, chats a lot and is a bit forgetful. Happy to read instructions aloud to everyone. Left her phone in her coat in the hall.",
       "phone": false,
-      "reads": 150
+      "reads": 150,
+      "blanks": 0.25
     }
   ]
 }

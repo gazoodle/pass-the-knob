@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.22.1 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.22.2 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -541,6 +541,8 @@ with `esptool.py write_flash 0 <that file>`.
     (`BACKLOG.md`).
 - **Starts With…** (owner, 2026-12-14; built the same day as `games/startswith/`, and the
   owner approved its questions):
+  - A short game unless the marshal chooses the long one (owner, 2026-12-15). Why: twelve
+    rounds of eighteen is a long evening.
   - Up to 12 rounds. The knob is spun for a random letter, never the same one twice in a game
     and never Q, U, V, X, Y or Z, and every answer in the round must start with it.
   - A round has 18 questions, each under six words. There are 216 in twelve fixed sets, so a
@@ -555,11 +557,17 @@ with `esptool.py write_flash 0 <that file>`.
   - Sides are only a way of scoring: any arrangement of any sizes, each person scoring for
     themselves as well. A side's score is the average of its members', so it is fractional.
     Why: with a sum the bigger side would win however badly it played.
-  - Marking is a question at a time, each person in turn reading the question and their answer
-    aloud. The verdict is a twist and a tap on the knob. Those with the same answer own up on
-    their phones, and the knob names anyone with an exact match who has not. Nothing is struck
-    out silently. Why: owning up is where the table talks to each other, which is what the
-    knob is for; Yule kept eight people together who usually split in two.
+  - Marking is a question at a time, with everyone's answers to it on the phones and the big
+    screen at once (owner, 2026-12-15; built the same day). An answer stands unless a phone
+    challenges it, and exact matches are paired at once, by name. A phone may say its answer
+    is the same as another's. Only a challenge or such a claim comes to the knob, where the
+    table's decision is a twist and a tap, and a tap alone goes on to the next question. A
+    decision is put right by raising it again. Why: it was each person reading in turn with
+    every answer entered on the knob, 162 taps a round for four people, and a first playtest
+    got through 7 questions in 20 minutes and nobody would play again. The owner chose this
+    over one tap an answer: anyone can still read theirs out, there is no ambiguity, and it
+    plays as paper can't, so it uses the technology. Nothing is struck out silently, as
+    before.
   - The dial shows the letter as large as it can, with a ring that starts full and empties
     with the time. The big screen shows the questions in two columns, with the names of those
     who have typed anything against each and never an answer, a bar that shortens with the
@@ -618,7 +626,18 @@ with `esptool.py write_flash 0 <that file>`.
   - The pass-on page leads to the games, not the Wi-Fi code, when a big screen is showing the
     codes and no phone is still to give a name. With no big screen it leads to the code as
     before, because the next person scans the knob.
-  - Left as they are: the pass-on page itself, and "fell for it" on the reveal.
+  - Left as it is: the pass-on page itself.
+  - Yule's big screen names who guessed right and who was fooled at the reveal: "Rowan
+    guessed right. Hazel fooled Ash and Fern." (owner, 2026-12-15, who chose it from four
+    wordings: "glory and shame in the same breath"). Why: "Nobody fell for it" was taken by a
+    whole table, three rounds running, for a fault in the scores. The names are told to big
+    screens only, and only once the bluffer is revealed. A phone's own words are unchanged.
+- **Where a go-ahead is the marshal's, the knob says who it waits for, and who is not ready**
+  (owner, 2026-12-15, who called both faults; engine 0.11.3, Knob OS 0.22.2). A game's
+  screen says "Waiting for Priya" where it said "Ask the marshal" (`go_words()` in
+  `games/sdk/knob.h`). When the marshal gives a go-ahead too soon, the knob lists who is not
+  ready and says they say so on their phones, until it is touched or they are. Why: whoever
+  held the knob in a playtest was the one not ready, looking at a knob that told her nothing.
 - **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14,
   not built, `BACKLOG.md`): a long hold, a prompt, a twist and a tap. Why: the owner has had
   to turn the knob off and on to get out of a game.

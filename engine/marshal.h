@@ -47,8 +47,9 @@ inline void draw_asking(Canvas &canvas, const std::string &name) {
   canvas.text(small_font, "Tap to agree\nTwist to refuse", middle, 284, white);
 }
 
-// Who a go-ahead still waits for, as names with commas between, cut to three lines.
-inline void draw_waiting(Canvas &canvas, const std::string &names) {
+// Who a go-ahead still waits for, as names with commas between, cut to three lines. The knob
+// gave it too soon and may give it again, or the marshal did, and the knob only says who.
+inline void draw_waiting(Canvas &canvas, const std::string &names, bool by_knob) {
   constexpr int middle = screen_size / 2, room = 280;
   canvas.fill(rgb(10, 22, 58));
   canvas.text(body_font, "Not ready yet", middle, 84, white);
@@ -72,7 +73,7 @@ inline void draw_waiting(Canvas &canvas, const std::string &names) {
     line = name;
   }
   canvas.text(small_font, lines + line, middle, 132, leaderboard::gold);
-  canvas.text(small_font, "Tap again to go anyway\nTwist to wait for them", middle, 262, white);
+  canvas.text(small_font, by_knob ? "Tap again to go anyway\nTwist to wait for them" : "They say so on their phones,\nat the top of the page", middle, 262, white);
 }
 
 // A page that is a code to scan: a heading and a line under it, the code, and two lines below,

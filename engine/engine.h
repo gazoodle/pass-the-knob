@@ -63,6 +63,7 @@ class Engine : public Events, private Console {
   void turned(int detents) override {
     if (asked()) answer(false);
     else if (codes_ != Codes::none) codes_ = detents > 0 && board_.network().own ? Codes::second : Codes::first, stale_ = true;
+    else if (nudged_) nudged_ = false, stale_ = true;
     else if (waiting_) wait_on();
     else if (passing_ == Table::nobody) game().turned(detents);
     settle();
@@ -71,9 +72,10 @@ class Engine : public Events, private Console {
     const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
     // The engine's own screens come first. A drag's movements are not an answer: the swipe
     // that ends it is.
-    if (asked() || codes_ != Codes::none || waiting_) {
+    if (asked() || codes_ != Codes::none || waiting_ || nudged_) {
       if (touch.gesture == Gesture::moving) return;
       if (asked()) answer(tap);
+      else if (nudged_) nudged_ = false, stale_ = true;
       else if (codes_ != Codes::none && tap) codes_ = Codes::none, stale_ = true, board_.click(Click::tap);
       else if (waiting_ && tap) give_go(true);
       else if (waiting_) wait_on();
@@ -104,7 +106,7 @@ class Engine : public Events, private Console {
   void pad(int controller, const Pad &now) override {
     table_.pad_seen(controller, now.connected);
     const int seat = table_.seat_with_pad(controller);
-    const bool engine_screen = asked() || codes_ != Codes::none || waiting_ || passing_ != Table::nobody;
+    const bool engine_screen = asked() || codes_ != Codes::none || waiting_ || nudged_ || passing_ != Table::nobody;
     if (seat != Table::nobody && !engine_screen && game().pad(seat, now)) {
       as_knob_.remember(controller, now);
       return settle();
@@ -197,15 +199,16 @@ class Engine : public Events, private Console {
   }
 
   // The go-ahead the game waits for, from the knob or from the marshal's phone. Given before
-  // everyone is ready, it is a warning the first time: on the knob's screen, if the knob gave it.
+  // everyone is ready, it is a warning the first time, and the knob's screen says who is not:
+  // whoever holds it may be one of them, looking at the knob and not at their phone.
   void give_go(bool by_knob) {
     if (table_.warn()) {
-      waiting_ = by_knob;
+      waiting_ = by_knob, nudged_ = !by_knob;
       stale_ = true;
       board_.click(Click::tick);
       return board_.log("\"" + table_.awaited_for() + "\" was asked for before everyone was ready, so they were nudged");
     }
-    waiting_ = false;
+    waiting_ = nudged_ = false;
     stale_ = true;
     board_.click(Click::tap);
     board_.log("\"" + table_.awaited_for() + "\": the go-ahead was given by " + (by_knob ? "a tap on the knob" : "the marshal"));
@@ -234,6 +237,7 @@ class Engine : public Events, private Console {
       stale_ = true;
     }
     if (table_.awaited()) stale_ = true;  // Whose go-ahead it is may have changed, which the game's screen says.
+    if (waited_for().empty()) nudged_ = false;
     const bool codes = table_.take_codes();
     if (codes) {
       codes_ = Codes::first;
@@ -264,7 +268,7 @@ class Engine : public Events, private Console {
   void go_ahead(std::string_view what, bool everyone, bool back) override {
     // A game arrives over the air, so what it asks the phones to show is checked.
     if (what.size() > 40 || !words::utf8(what)) return board_.log("A go-ahead was not asked for: the knob can't show what it is for");
-    if (what != table_.awaited_for()) waiting_ = false;
+    if (what != table_.awaited_for()) waiting_ = nudged_ = false;
     if (!what.empty()) gated_ = true;
     const bool was = asked();
     table_.go_ahead(what, everyone, back);
@@ -384,7 +388,7 @@ class Engine : public Events, private Console {
       const bool second = codes_ == Codes::second || !board_.network().own;
       draw_joining(canvas_, board_.network(), second, second ? "Tap when they are in" : "Twist for the next code");
     }
-    else if (waiting_) draw_waiting(canvas_, waited_for());
+    else if (waiting_ || nudged_) draw_waiting(canvas_, waited_for(), waiting_);
     else if (passing_ == Table::nobody) game().draw(canvas_);
     else draw_passing(canvas_, table_.name(passing_));
     board_.show(*frame_);
@@ -396,7 +400,7 @@ class Engine : public Events, private Console {
       loaded_.reset();
       passing_ = Table::nobody;
       codes_ = Codes::none;
-      waiting_ = false;
+      waiting_ = nudged_ = false;
       gated_ = false;
       scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
@@ -566,6 +570,7 @@ class Engine : public Events, private Console {
   enum class Codes { none, first, second };
   Codes codes_ = Codes::none;
   bool waiting_ = false;          // The knob gave a go-ahead too soon, and says who is not ready.
+  bool nudged_ = false;           // The marshal did, and the knob says who until it is touched.
   std::string fault_;
 
   std::unique_ptr<Frame> frame_ = std::make_unique<Frame>();

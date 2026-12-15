@@ -88,6 +88,7 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
     const page = await (await context(phoneSize)).newPage();
     watch(page, person.name);
     await page.clock.install();
+    await page.clock.pauseAt(Date.now());
     phones.set(person.name, { page, open: false, seen: '' });
   }
 
@@ -96,6 +97,7 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
     big = await (await context({ viewport: { width: 960, height: 540 } })).newPage();
     watch(big, 'The big screen');
     await big.clock.install();
+    await big.clock.pauseAt(Date.now());
     await big.goto(`${base}/?big-screen`);
   }
 
@@ -106,8 +108,21 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
     // The evening moves on faster than this computer's clock, and the pages' clocks go with
     // it, as the engine's does. Without this a page's countdown of 8 seconds outlasted a
     // minute of the evening, and Yule's table was never ready (the run of 2026-12-14 23:24).
+    // The clocks are stopped but for this, or they count this computer's seconds as well, and
+    // a phone's three minutes were up 40 seconds before the knob's (the run of 2026-12-15).
     async advance(ms) {
       await Promise.all([...[...phones.values()].map(phone => phone.page), ...(big ? [big] : [])].map(page => page.clock.runFor(ms)));
+    },
+
+    // Waits for the pages to have heard the knob and said who they are again. When a game
+    // starts, every page loads the game's own, and for that moment the knob has no marshal
+    // and nobody ready: a picture taken then showed "Tap to start" on a knob that a moment
+    // later said to ask the marshal (the run of 2026-12-15).
+    async settle() {
+      const pages = [...[...phones.values()].filter(phone => phone.open).map(phone => phone.page), ...(big ? [big] : [])];
+      await new Promise(resolve => setTimeout(resolve, 150));
+      await Promise.all(pages.map(page => page.waitForLoadState('load', { timeout: 5000 }).catch(() => {})));
+      await new Promise(resolve => setTimeout(resolve, 150));
     },
 
     // The knob's screen as it is now, as a PNG.
@@ -168,9 +183,14 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
       let item = action.item;
       if (item !== undefined) {
         const what = control => control?.replace(/^\[\d+\] /, '').replace(/ \((further down|further up)\)$/, '');
-        const seen = what(phone.controls?.[item - 1]);
+        const before = (phone.controls ?? []).map(what);
+        const seen = before[item - 1];
         const now = (await page.evaluate(markControls).catch(() => [])).map(what);
-        item = now.indexOf(seen) + 1;
+        // Several may read the same, as each row's "Rename" does: the one meant is as far down
+        // those as it was. The first of them renamed the wrong person (the run of 2026-12-15).
+        const nth = before.slice(0, item - 1).filter(other => other === seen).length;
+        const same = now.flatMap((other, index) => (other === seen ? [index + 1] : []));
+        item = same[nth] ?? same[0] ?? 0;
         if (!item) return `What you meant to use${seen ? `, ${seen},` : ''} isn't on your phone now: the page has changed.`;
       }
       const control = page.locator(`[data-pt="${item}"]`);

@@ -141,6 +141,10 @@ void an_evening_from_the_lobby_to_the_final_scores() {
   evening.tap();
   assert(evening.told(rowan, R"({"phase":"reveal","culprit":"Hazel","verdict":"right","fooled":1,"players":3,)"));
   assert(evening.told(ash, R"("verdict":"wrong")") && evening.told(hazel_again, R"("verdict":"bluffer")") && evening.told(fern, R"("verdict":"none")"));
+  // A big screen is told who caught the bluffer and who was fooled, by name. A phone is not.
+  const int screen = board.connect();
+  board.say(screen, "display");
+  assert(evening.told(screen, R"("caught":["Rowan"],"taken_in":["Ash"])") && !evening.told(rowan, "caught"));
   assert(evening.told(fern, R"("scores":[{"name":"Rowan","score":1},{"name":"Hazel","score":1},{"name":"Ash","score":0},{"name":"Fern","score":0}]})"));
 
   // The leaderboard, then the chooser, which has stepped past the question already played.

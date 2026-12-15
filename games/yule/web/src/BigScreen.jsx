@@ -66,7 +66,7 @@ function View({ game, question, scores }) {
           <section className="card verdict">
             <p className="eyebrow">The bluffer</p>
             <h2>It was {game.culprit}!</h2>
-            <p className="result">{game.fooled ? `${game.fooled} of the other ${game.players - 1} fell for it.` : 'Nobody fell for it.'}</p>
+            <p className="result">{outcome(game)}</p>
           </section>
           {scores}
         </>
@@ -76,6 +76,15 @@ function View({ game, question, scores }) {
     default:
       return null;
   }
+}
+
+// Who caught the bluffer and who was fooled, by name. "Nobody fell for it" was taken for the
+// voters' result, and for a fault in the scores, by a whole table (playtest, 2026-12-14).
+const list = names => new Intl.ListFormat('en-GB').format(names);
+function outcome({ culprit, caught = [], taken_in: fooled = [] }) {
+  if (!caught.length && !fooled.length) return 'Nobody voted.';
+  if (!caught.length) return `${culprit} fooled ${list(fooled)}!`;
+  return `${list(caught)} guessed right.${fooled.length ? ` ${culprit} fooled ${list(fooled)}.` : ''}`;
 }
 
 // Who was dealt in, so someone with no phone can see they are not in this round.

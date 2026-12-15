@@ -48,7 +48,7 @@ export const states = {
   // The big screen: what a phone with no seat is told, with `display` set.
   biglobby: { phase: 'lobby', count: 5, you: -1, name: '', table, display: true },
   bigvoting: { ...round, you: -1, name: '', role: 'spectator', story: '', phase: 'voting', votes: 3, voted: false, waiting: slow, suspects: [], display: true },
-  bigreveal: { ...round, you: -1, name: '', phase: 'reveal', culprit: 'Hazel', verdict: 'none', fooled: 2, display: true },
+  bigreveal: { ...round, you: -1, name: '', phase: 'reveal', culprit: 'Hazel', verdict: 'none', fooled: 2, caught: ['Rowan', 'Ash'], taken_in: ['Bramble', 'Cedar'], display: true },
   finished: {
     phase: 'finished',
     count: 5,

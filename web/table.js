@@ -258,7 +258,7 @@ function marshalling(page, send, selfie) {
     asked = asking === you;
     status.textContent =
       asking === you ? 'You have asked to be the marshal. The knob asks whoever holds it to agree, at the next pause if a game is in play.'
-      : asking >= 0 ? `${names[asking]} has asked to be the marshal. The knob asks whoever holds it: a tap agrees, and a twist refuses.`
+      : asking >= 0 ? `${names[asking]} has asked to be the marshal. The knob will ask whoever holds it, at the next pause if a game is in play.`
       : marshal === you ? 'You are the marshal: you keep the table in order.'
       : refused ? 'The knob refused. You can ask again in a little while.'
       : marshal >= 0 ? `${names[marshal]} is the marshal, who keeps the table in order.`
