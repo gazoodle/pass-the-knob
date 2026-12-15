@@ -58,19 +58,16 @@ struct Knob {
   }
   bool logged(const std::string &sentence) const { return std::find(board.logged.begin(), board.logged.end(), sentence) != board.logged.end(); }
   bool said(const std::string &sentence) const { return board.logged.back() == sentence; }
-  // The last thing a phone was told by the game.
-  const std::string &game(int phone) {
+  // The last thing a phone was told by the game, or about the scores or the time.
+  const std::string &last(int phone, const std::string &kind) {
     static const std::string nothing;
     const auto &sent = board.sent[phone];
-    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"game\"", 0) == 0; });
-    return last == sent.rend() ? nothing : *last;
+    const auto found = std::find_if(sent.rbegin(), sent.rend(), [&](const std::string &message) { return message.rfind("{\"" + kind + "\"", 0) == 0; });
+    return found == sent.rend() ? nothing : *found;
   }
+  const std::string &game(int phone) { return last(phone, "game"); }
   bool told(int phone, const std::string &part) { return game(phone).find(part) != std::string::npos; }
-  std::string scores(int phone) {
-    const auto &sent = board.sent[phone];
-    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"leaderboard\"", 0) == 0; });
-    return last == sent.rend() ? "" : *last;
-  }
+  std::string scores(int phone) { return last(phone, "leaderboard"); }
   // What follows a name in what the phone was last told, up to the next comma or bracket.
   std::string value(int phone, const std::string &name) {
     const std::string &all = game(phone);
@@ -198,7 +195,9 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   // The turn: nobody's phone is told the word, since the describer is judging.
   knob.tap();
   assert(knob.said("Rowan describes to Hazel"));
-  assert(knob.told(knob.hazel, R"("adjudicator":-1,"left":60,"right":0,"fouls":0,"skip":true})"));
+  assert(knob.told(knob.hazel, R"("adjudicator":-1,"right":0,"fouls":0,"skip":true})"));
+  // The time is the engine's to tell, to phones and big screens alike (engine/countdown.h).
+  assert(knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":60000,"total":60000}})");
   for (const int phone : {knob.rowan, knob.hazel, knob.ash}) assert(!knob.told(phone, "\"word\""));
 
   // A tap is a point, felt in the hand. A swipe skips one word, and only one.
@@ -210,9 +209,11 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   knob.swipe();
   assert(knob.board.clicks.size() == clicks + 2);
 
-  // The phones are told each second, and a hold on the glass doesn't end the turn or the game.
+  // The phones are told the time each second, and nothing else when nothing else has changed.
+  // A hold on the glass doesn't end the turn or the game.
+  const size_t told = knob.board.sent[knob.ash].size();
   knob.board.advance(1000);
-  assert(knob.told(knob.ash, "\"left\":59"));
+  assert(knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":59000,"total":60000}})" && knob.board.sent[knob.ash].size() == told + 1);
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
   knob.board.turn(1);
   assert(knob.board.serving == "games/describe.pack" && knob.told(knob.ash, "\"phase\":\"playing\""));
@@ -220,12 +221,13 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   knob.board.advance(53500);
   const size_t before = knob.board.clicks.size();
   knob.board.advance(3000);
-  assert(knob.board.clicks.size() == before + 3 && knob.told(knob.ash, "\"left\":3"));
+  assert(knob.board.clicks.size() == before + 3 && knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":3000,"total":60000}})");
 
   // Time is up: the pair's point is the engine's leaderboard, everyone is told the last word,
   // and a tap after it scores nothing.
   knob.board.advance(2500);
   assert(knob.said("Rowan & Hazel got 1 in Rowan's turn") && knob.told(knob.ash, "\"phase\":\"over\"") && knob.told(knob.ash, "\"word\":\""));
+  assert(knob.last(knob.ash, "countdown") == R"({"countdown":null})");
   assert(knob.scores(knob.ash).find(R"("board":[{"who":0,"also":1,"name":"Rowan & Hazel","points":1},{"who":2,"also":3,"name":"Ash & Pip","points":0}],"final":false)") != std::string::npos);
 
   // The knob goes to the partner, and then to the next pair, where Pip has no phone.

@@ -15,17 +15,8 @@
   color: var(--gold);
 }
 
-/* A person and the side they are in. */
-.startswith .sides > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.8em;
-  padding: 0.3em 0;
-}
+/* The side a person is in, beside them. */
 .startswith .sides select {
-  flex: none;
-  width: auto;
   padding: 0.3em 0.6em;
 }
 

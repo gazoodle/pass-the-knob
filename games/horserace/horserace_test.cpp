@@ -49,11 +49,13 @@ struct Knob {
   }
   bool said(const std::string &sentence) const { return board.logged.back() == sentence; }
   // Whether the last thing the game told a phone has this in it.
-  bool told(int phone, const std::string &part) {
+  // The last thing a phone was told by the game, or about the time.
+  std::string last(int phone, const std::string &kind) {
     const auto &sent = board.sent[phone];
-    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"game\"", 0) == 0; });
-    return last != sent.rend() && last->find(part) != std::string::npos;
+    const auto found = std::find_if(sent.rbegin(), sent.rend(), [&](const std::string &message) { return message.rfind("{\"" + kind + "\"", 0) == 0; });
+    return found == sent.rend() ? "" : *found;
   }
+  bool told(int phone, const std::string &part) { return last(phone, "game").find(part) != std::string::npos; }
   // The go-ahead for whatever the game waits to do, from Rowan, the marshal, with Hazel ready.
   // A tap on the knob gives none while a marshal is there.
   void go() {
@@ -102,15 +104,18 @@ void the_cup_is_the_engines_leaderboard_and_gives_medals() {
 void a_race_is_counted_down_run_and_won() {
   Knob knob;
   knob.go();
-  assert(knob.said("Race 1 is about to start") && knob.told(knob.rowan, "\"go_in\":3"));
+  assert(knob.said("Race 1 is about to start"));
+  // The seconds to the off are the engine's to tell (engine/countdown.h).
+  assert(knob.last(knob.rowan, "countdown") == R"({"countdown":{"starts":3000,"left":93000,"total":90000}})");
 
   // Nothing counts before the off, on a phone or on the knob.
   const size_t clicks = knob.board.clicks.size();
   knob.board.say(knob.hazel, "game go lrlr");
   knob.board.turn(2);
   knob.board.advance(1000);
-  assert(knob.board.clicks.size() == clicks && knob.told(knob.rowan, "\"go_in\":2"));
+  assert(knob.board.clicks.size() == clicks && knob.last(knob.rowan, "countdown") == R"({"countdown":{"starts":2000,"left":92000,"total":90000}})");
   knob.board.advance(2000);
+  assert(knob.last(knob.rowan, "countdown") == R"({"countdown":null})");
   assert(knob.said("Race 1 is off") && knob.told(knob.hazel, "\"points\":0,\"waiting\":false},{\"name\":\"Rowan\",\"at\":0"));
 
   // The knob is rocked: each swing is felt, and spinning on is not.

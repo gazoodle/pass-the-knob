@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // What happens the same way in every game's play (docs/look-and-feel.md): where the game has
-// got to, a countdown, and something the table must decide.
+// got to, whose go it is, a countdown, and something the table must decide.
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Person, Table } from './Person.jsx';
 
@@ -27,6 +27,15 @@ export function Context({ round, turn, doing = '', points }) {
       )}
     </div>
   );
+}
+
+// Whose go it is, as a headline: the knob on its way to them (`passing`), or them and what
+// they do, which is `children` in the game's words, such as "spins the knob". The phone's
+// own chip is marked.
+export function Turn({ seat, passing = false, children }) {
+  const { you } = useContext(Table);
+  const who = <Person seat={seat} mine={you >= 0 && seat === you} />;
+  return <p className="turn headline">{passing ? <>Pass the knob to {who}</> : <>{who} {children}</>}</p>;
 }
 
 // A sound is made only once the page has been touched, which a browser insists on.
@@ -58,7 +67,7 @@ export function Sound() {
 // A countdown: a bar that starts full and empties, and the time left beside it. The time is
 // the game's, which the knob says each second and to a page as it loads (`countdown` in the
 // table, engine/countdown.h): the milliseconds until it `starts`, during which the bar stays
-// full and the seconds to go are shown, those `left`, and the `total` the bar was full at.
+// full and the seconds to go are shown large, those `left`, and the `total` the bar was full at.
 // Between the knob's words the bar runs on this page's own clock. `time` is for a page that
 // shows a time of its own making, as the specimen does. The last ten seconds are marked, and
 // with `tick` they tick, if <Sound> was pressed. `onEnding` is called once, half a second
@@ -103,7 +112,7 @@ export function Countdown({ time, tick = false, onEnding, children }) {
   // Between a game's times there is none, and only what the time was for is shown.
   if (!time) return children ?? null;
   return (
-    <div className={urgent ? 'countdown urgent' : 'countdown'}>
+    <div className={urgent ? 'countdown urgent' : running ? 'countdown' : 'countdown soon'}>
       {children}
       <div className="bar">
         <i style={{ width: `${(running ? Math.min(remaining / total, 1) : 1) * 100}%` }} />

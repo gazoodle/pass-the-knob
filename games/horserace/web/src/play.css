@@ -1,0 +1,150 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The horse race's own play: the turf, the lanes, the horses and the two buttons a horse is
+  ridden with. Every rule is inside .horserace, so nothing here reaches the kit.
+*/
+
+.horserace {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The field: a lane for each horse, on turf. */
+.horserace .track {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  margin: 0 -0.5em 1em;
+  padding: 0.5em;
+  border-radius: 0.8em;
+  background: #0e4626;
+}
+.horserace .lane {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.1em 0.4em;
+  border-radius: 0.4em;
+  background: hsl(var(--hue) 40% 24%);
+}
+.horserace .lane.mine {
+  outline: 0.14em solid var(--gold);
+  background: hsl(var(--hue) 55% 32%);
+}
+.horserace .lane .name {
+  flex: 0 0 5.6em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+/* The run is from a horse's length in, so a horse at the start is on the page, to the post
+   at its right edge, which a horse's nose reaches as it finishes. */
+.horserace .run {
+  flex: 1;
+  position: relative;
+  height: 1.9em;
+  margin-left: 1.9em;
+  border-right: 0.16em dashed #fff;
+}
+.horserace .rider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateX(-100%);
+  transition: left 0.2s linear;
+}
+.horserace .horse {
+  display: inline-block;
+  font-size: 1.5em;
+  line-height: 1.27;
+  /* The picture faces left, and the race runs to the right. */
+  transform: scaleX(-1);
+}
+/* The rider's face, on the horse's back. */
+.horserace .rider .face {
+  position: absolute;
+  top: -0.25em;
+  left: 0.55em;
+  font-size: 0.55em;
+  box-shadow: 0 0 0 0.12em #0e4626;
+}
+/* A hurdle, where a horse's nose stops until its rider jumps. */
+.horserace .hurdle {
+  position: absolute;
+  top: 0.15em;
+  bottom: 0.15em;
+  width: 0.3em;
+  transform: translateX(-50%);
+  background: repeating-linear-gradient(#fff 0 0.3em, #d23 0.3em 0.6em);
+  border-radius: 0.1em;
+}
+.horserace .waiting .rider {
+  animation: horserace-bob 0.5s ease-in-out infinite alternate;
+}
+@keyframes horserace-bob {
+  to {
+    top: -0.25em;
+  }
+}
+.horserace .lane .score {
+  flex: 0 0 2.4em;
+  text-align: right;
+  color: var(--gold);
+}
+
+/* The two buttons a horse is ridden with, which stay in reach at the foot of the phone. The
+   one to press next is lit. */
+.horserace .hooves {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+  height: 36dvh;
+  margin: 0 -0.5em;
+  padding: 0.6em 0 calc(0.6em + env(safe-area-inset-bottom));
+  background: var(--ground);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.horserace .hooves button {
+  border: 0;
+  border-radius: 0.7em;
+  background: #1c6a3c;
+  color: #fff;
+  font: inherit;
+  font-size: 1.5em;
+  font-weight: 700;
+  opacity: 0.45;
+}
+.horserace .hooves.racing button {
+  opacity: 0.75;
+}
+.horserace .hooves.racing button.next {
+  opacity: 1;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+
+/* A big screen can't be scrolled, so its lanes shrink until every horse is on it: what is
+   left of the height under the heading and the seconds to the off, shared between the
+   riders, at 2.4em a lane. */
+.big .horserace .track {
+  font-size: min(2em, calc((100dvh - 13.5rem) / var(--riders) / 2.4));
+}
+.big .horserace .leaderboard {
+  columns: 2;
+  column-gap: 3em;
+  font-size: 1.25em;
+}
+.big .horserace .leaderboard li {
+  break-inside: avoid;
+}
+
+/* The marshal's button to end the cup, clear of what is under it. */
+.horserace > .button {
+  margin-bottom: 1em;
+}

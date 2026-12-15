@@ -8,8 +8,8 @@
 // leaderboard: a pair's, or each person's when the game is each for themselves, which it is
 // unless everyone has a partner (game.h). The phones are for choosing partners before the
 // game, and for whoever adjudicates a turn, who is the only one but the describer to see the
-// word. Every phone and big screen is told the rest: who is describing to whom, the seconds
-// left, and the scores (web/). A hold leaves for the knob's menu, except during a turn, when
+// word. Every phone and big screen is told the rest: who is describing to whom and the scores
+// (web/), and the engine tells them the time left (knob::countdown()). A hold leaves for the knob's menu, except during a turn, when
 // a hand gripping the glass must not end it.
 //
 // The words are the lists in the pack (lists/), one to a line: people, places and things, and
@@ -193,7 +193,7 @@ std::string state(int seat) {
     root.key("easier").value(easier()).key("seconds").value(static_cast<int>(turn_ms / 1000));
   }
   if (phase == Phase::playing || phase == Phase::over) {
-    root.key("adjudicator").value(game.adjudicator()).key("left").value(game.left(now()));
+    root.key("adjudicator").value(game.adjudicator());
     root.key("right").value(game.right()).key("fouls").value(game.fouls()).key("skip").value(game.can_skip());
   }
   const bool sees = phase == Phase::over || (phase == Phase::playing && seat >= 0 && seat == game.adjudicator());
@@ -201,8 +201,17 @@ std::string state(int seat) {
   return root.close('}').text;
 }
 
-// Shows the dial and the phones whatever has changed, and keeps the turn's clock going: a
-// wake each time the seconds left change, which is when the dial and the pages have news.
+// The turn's clock. The engine tells every page the time (knob.h), and the dial is woken each
+// time the seconds left change, to draw them.
+void clock() {
+  const bool timed = game.phase() == Phase::playing;
+  countdown(timed ? game.ends_at() - turn_ms : 0, timed ? game.ends_at() : 0);
+  if (!timed) return;
+  const int64_t left_ms = game.ends_at() - now();
+  wake_at(now() + (left_ms > 0 ? (left_ms - 1) % 1000 + 1 : 0));
+}
+
+// Shows the dial and the phones whatever has changed, and keeps the turn's clock going.
 void update() {
   if (game.phase() == Phase::playing && word_number != game.word()) deal();
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
@@ -216,9 +225,7 @@ void update() {
            : phase == Phase::over ? (finishing ? "Finish the game" : "Next turn")
            : phase == Phase::finished ? "Play again" : "",
            phase == Phase::pairing, before.kept());
-  if (game.phase() != Phase::playing) return;
-  const int64_t left_ms = game.ends_at() - now();
-  wake_at(now() + (left_ms > 0 ? (left_ms - 1) % 1000 + 1 : 0));
+  clock();
 }
 
 // What the dial and a phone both do.
@@ -394,15 +401,19 @@ KNOB_EXPORT(said) void said(int seat, int size) {
 
 // The clock: the turn ends, or has a second less, with a tick for each of the last five.
 KNOB_EXPORT(woke) void woke() {
-  if (game.tick(now())) {
-    click(Click::tap);
-    finishing = false;
-    log((game.solo() ? seat_name(game.guesser()) : names(game.playing())) + " got " + std::to_string(game.right()) + " in " + seat_name(game.describer()) + "'s turn");
-    for (const Set &set : sets) keep(set);
-    report(false);
-  } else if (game.left(now()) <= 5) {
-    click(Click::tick);
+  if (!game.tick(now())) {
+    // A second less is news for the dial alone: the pages have the time from the engine.
+    if (game.left(now()) <= 5) click(Click::tick);
+    redraw();
+    clock();
+    return;
   }
+
+  click(Click::tap);
+  finishing = false;
+  log((game.solo() ? seat_name(game.guesser()) : names(game.playing())) + " got " + std::to_string(game.right()) + " in " + seat_name(game.describer()) + "'s turn");
+  for (const Set &set : sets) keep(set);
+  report(false);
   update();
 }
 

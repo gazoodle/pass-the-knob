@@ -45,7 +45,7 @@ std::string state() {
   static const char *const phases[] = {"lineup", "countdown", "racing", "result", "finished"};
   Json root;
   root.open('{').key("phase").value(phases[static_cast<int>(game.phase())]);
-  root.key("race").value(game.race()).key("races").value(races).key("go_in").value(seconds_to_go());
+  root.key("race").value(game.race()).key("races").value(races);
   root.key("riders").open('[');
   for (int rider = 0; rider < game.count(); ++rider) {
     const Rider &horse = game.riders()[rider];
@@ -91,8 +91,11 @@ void update() {
   static Shown shown;
   shown(game.phase(), seconds_to_go(), mine.last, game.position(knob_rider), mine.distance, game.count(), std::hash<std::string>{}(mine.name), game.waiting(knob_rider), game.race());
 
-  // The table passes on only what has changed.
+  // The table passes on only what has changed. The seconds to the off are the engine's to
+  // tell the pages (knob.h): the time begins at the off, and a race may run this long.
   tell_everyone(state());
+  const bool counting = game.phase() == Phase::countdown;
+  countdown(counting ? game.go_at() : 0, counting ? game.go_at() + longest_ms : 0);
 
   // What the table gives its go-ahead for (knob.h). A race that is off can be called back,
   // until it has a result.

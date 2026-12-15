@@ -38,8 +38,6 @@ std::string state() {
   static const char *const phases[] = {"lineup", "countdown", "playing", "result"};
   Json root;
   root.open('{').key("phase").value(phases[static_cast<int>(game.phase())]);
-  root.key("go_in").value(game.phase() == Phase::countdown ? seconds(game.go_at()) : 0);
-  root.key("left").value(game.phase() == Phase::playing ? seconds(game.ends_at()) : 0);
   root.key("step").value(game.step()).key("best").value(game.best());
   root.key("raptors").open('[');
   for (const Raptor &raptor : game.raptors()) {
@@ -81,8 +79,10 @@ void update() {
   static Shown shown;
   shown(game.phase(), seconds(game.go_at()), seconds(game.ends_at()), mine.aim, mine.stash, game.count());
 
-  // The table passes on only what has changed.
+  // The table passes on only what has changed. The seconds to the off and the round's time
+  // are the engine's to tell the pages (knob.h).
   tell_everyone(state());
+  countdown(timed() ? game.go_at() : 0, timed() ? game.ends_at() : 0);
 
   // What the table gives its go-ahead for (knob.h). A round that is on can be called back,
   // until it has ended.

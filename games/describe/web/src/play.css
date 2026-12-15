@@ -1,0 +1,65 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Round the Houses' own play. Every rule is inside .describe, so nothing here reaches the kit.
+*/
+
+/* What the turn has scored, beside its clock. */
+.describe .tally {
+  white-space: nowrap;
+}
+.describe .tally b {
+  font-size: 2em;
+  line-height: 1;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Whoever adjudicates sees the word, which nobody else's page ever has while it is described. */
+.describe .judge {
+  text-align: center;
+}
+.describe .word {
+  margin: 0.1em 0 0.6em;
+  font-size: 2em;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.describe .judge .row {
+  justify-content: center;
+}
+.describe .judge .button {
+  flex: 1 1 8em;
+}
+
+.describe .choice {
+  margin-top: 0.6em;
+}
+.describe .card > .headline:not(:first-child) {
+  margin-top: 1em;
+}
+
+/* The marshal's button to finish the game, clear of the scores under it. */
+.describe > .button {
+  margin-bottom: 1em;
+}
+
+/* On a big screen the turn is read from across the room, and the scores are in two columns. */
+.big .describe .turn {
+  font-size: 2.7em;
+}
+.big .describe .leaderboard {
+  font-size: 1.25em;
+}
+.big .describe .tally b {
+  font-size: 3.5em;
+}
+.big .describe .leaderboard {
+  columns: 2;
+  column-gap: 3em;
+}
+.big .describe .leaderboard li {
+  break-inside: avoid;
+}

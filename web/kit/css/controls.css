@@ -68,6 +68,20 @@ select.field {
   appearance: none;
 }
 
+/* A line with someone or something at its left, which gives way, and at its right what is
+   chosen or said for it, which stays whole. */
+.beside {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.3em 0;
+}
+.beside > :last-child:not(:first-child) {
+  flex: none;
+  width: auto;
+}
+
 /* What went wrong, which wraps. */
 .bad {
   margin: 0.6em 0 0;

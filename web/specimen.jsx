@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, Dispute, Face, Field, Leaderboard, People, Person, Raise, Said, Sure, Table } from 'kit';
+import { Context, Countdown, Dispute, Face, Field, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn } from 'kit';
 import { worst } from './kit/worst.js';
 import './specimen.css';
 
@@ -60,6 +60,10 @@ createRoot(document.getElementById('root')).render(
 
         <Part title="Where a game has got to, a countdown, and a box with its question and a hint">
           <Context round="Round 2 of 8" turn={2} doing="spins" points={14} />
+          <Turn seat={9} passing />
+          <Turn seat={8}>
+            describes to <Person seat={7} />
+          </Turn>
           <Countdown time={times[0]} />
           <Countdown time={times[1]} />
           <Field label="3. Something in a kitchen" defaultValue="Apron" hint={'That doesn\u2019t start with B'} />

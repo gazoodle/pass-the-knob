@@ -1,0 +1,60 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Ravenous Raptors' own play: the pen and the three buttons a raptor is played with. Every
+  rule is inside .raptors, so nothing here reaches the kit.
+*/
+
+.raptors {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The pen: a circle as wide as the phone, or as tall as is left above the buttons. */
+.raptors .pen {
+  display: block;
+  width: 100%;
+  height: min(100vw - 2.2em, 100dvh - 30dvh - 13em);
+  min-height: 12em;
+}
+/* A big screen can't be scrolled, so the pen has what is left of the height. */
+.big .raptors .pen {
+  height: calc(100dvh - 11.5rem);
+}
+
+/* The three buttons a raptor is played with, which stay in reach at the foot of the phone. */
+.raptors .jaws {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 0.6em;
+  height: 30dvh;
+  margin: 0 -0.5em;
+  padding: 0.6em 0 calc(0.6em + env(safe-area-inset-bottom));
+  background: var(--ground);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.raptors .jaws button {
+  border: 0;
+  border-radius: 0.7em;
+  background: #1c6a4c;
+  color: #fff;
+  font: inherit;
+  font-size: 2em;
+  font-weight: 700;
+}
+.raptors .jaws .munch {
+  background: var(--gold);
+  color: var(--on-gold);
+  font-size: 1.5em;
+}
+.raptors .jaws button:active {
+  filter: brightness(1.4);
+}
+
+.big .raptors .leaderboard {
+  font-size: 1.25em;
+}

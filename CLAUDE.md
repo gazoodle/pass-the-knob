@@ -67,14 +67,14 @@ What is here:
   level something to choose between. `game.h` is the rules and `main.cpp` the module.
 - `games/horserace/`: the horse race, the third game, for the whole table and a big screen.
   `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
-  `web/index.html` the page for phones and big screens.
+  `web/` the page for phones and big screens, on the kit, where the track is its own look.
 - `games/raptors/`: Ravenous Raptors, the fourth game, watched on a big screen. `game.h` is
-  the rules, with the numbers to tune at its top, `main.cpp` the module and `web/index.html`
-  the page.
+  the rules, with the numbers to tune at its top, `main.cpp` the module and `web/` the
+  page, on the kit, where the pen is its own look.
 - `games/describe/`: Round the Houses, the sixth game, in pairs or each for themselves, played
   on the knob alone. `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the
-  module, `lists/` its words and `web/index.html` the page, where partners are chosen and
-  people sit out.
+  module, `lists/` its words and `web/` the page, on the kit (`web/src/main.jsx`, with its
+  made-up states in `mock.js`), where partners are chosen and people sit out.
 - `games/startswith/`: Starts With…, the seventh game: answers that start with a spun letter,
   written on phones against the clock and then marked aloud, with the knob entering the
   table's decisions. `game.h` is the rules, with the numbers to tune at its top, `questions`
@@ -136,7 +136,7 @@ has a table of invented people, each played by Claude, meet a game on phones and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
 
 Every page's package is in one npm workspace: `npm ci` at the top of the repository, once.
-A page on the kit, from its folder (`web/` and `games/startswith/web/` so far): `npm run dev`, with `?mock=<name>` for one
+A page on the kit, from its folder (`web/` and every game's `web/` but Yule's): `npm run dev`, with `?mock=<name>` for one
 of its made-up states (`src/mock.js`), which a built page takes too. Yule's page, from
 `games/yule/web/`: `npm run build`, or `npm run dev` with
 `?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
@@ -320,7 +320,7 @@ with `esptool.py write_flash 0 <that file>`.
   - The marshal sends one for someone with no phone, from their row in the marshal's
     controls or as they are seated on the console's page.
 - **Every page and every dial screen has one look and feel, from one kit** (owner, 2026-12-15;
-  steps 1 to 3 of 8 built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
+  steps 1 to 4 of 8 built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
   people, what players put in, the game's own words, leaderboards, turns, hand-offs,
   disputes, countdowns and go-aheads the same way in every game, from shared components and
   one stylesheet. Every interaction that two games have belongs to the kit, not to a game.

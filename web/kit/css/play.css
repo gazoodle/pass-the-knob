@@ -13,6 +13,18 @@
   white-space: nowrap;
 }
 
+/* Whose go it is: a headline with their chip in it, at the size of ordinary words. The words
+   and each chip stay whole, and go onto more lines where they don't fit one. */
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15em 0.35em;
+}
+.turn .person {
+  font-size: 0.6em;
+}
+
 /* A countdown: what the time is for, a bar that empties, and the time left. On a phone it
    stays in sight while the page moves under it. */
 .countdown {
@@ -52,6 +64,13 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+/* Before the time starts, the seconds to go are what matters. */
+.countdown.soon .time {
+  min-width: 1.2em;
+  font-size: 3em;
+  line-height: 1;
+  color: var(--gold);
 }
 .countdown.urgent .bar i {
   background: var(--bad);

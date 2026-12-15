@@ -9,7 +9,7 @@
 // the last ten seconds, once someone has touched it.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, Dispute, Field, giver, Leaderboard, Page, People, Person, Raise, Said, Sound, useTable } from 'kit';
+import { Context, Countdown, Dispute, Field, giver, Leaderboard, Page, People, Person, Raise, Said, Sound, Turn, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -38,7 +38,7 @@ function Sides({ now, me, act }) {
       <h2 className="headline">Sides</h2>
       <div className="sides">
         {now.table.map((name, seat) => (
-          <div key={seat}>
+          <div className="beside" key={seat}>
             <Person seat={seat} mine={seat === me} />
             <select className="field" value={now.sides[seat]} disabled={seat !== me && me !== now.marshal} aria-label={`${name}’s side`} onChange={event => act.say(`side ${seat} ${event.target.value}`)}>
               {choices.map((words, value) => (
@@ -199,13 +199,12 @@ function Play({ now, act }) {
   const big = now.display;
   const me = big ? -1 : now.you;
   const timed = phase === 'countdown' || phase === 'writing';
-  const spinner = names[now.spinner];
   const ask = phase === 'marking' ? `${now.asks[now.question]}, starting with ${now.letter}` : '';
 
   // What the game says of where it has got to: a headline and an instruction.
   const [head, note] = {
     sides: ['', now.missing ? 'This game’s questions are missing from its pack.' : now.can_start ? `${giver(now)} starts the game.` : 'It takes two to play.'],
-    spin: [now.passing ? `Pass the knob to ${spinner}` : `${spinner} spins the knob`, ''],
+    spin: ['', ''],
     countdown: ['Starts with…', 'Get ready.'],
     writing: ['', me < 0 ? '' : 'Anything will do, as long as it starts with the letter. A point if nobody else has it.'],
     marking: [ask, `${me < 0 ? '' : 'Read yours out. Challenge any you doubt, and own up if yours is the same. '}A tap on the knob goes on to the next question.`],
@@ -221,6 +220,11 @@ function Play({ now, act }) {
         <Countdown tick={big} onEnding={() => flush.current()}>
           <Letter letter={now.letter} />
         </Countdown>
+      )}
+      {phase === 'spin' && (
+        <Turn seat={now.spinner} passing={now.passing}>
+          spins the knob
+        </Turn>
       )}
       {head && <h2 className="headline">{head}</h2>}
       {note && <p className="instruction">{note}</p>}

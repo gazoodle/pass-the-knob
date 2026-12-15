@@ -8,7 +8,7 @@ what is a game's own, not the plain pages, not the order. Ask the owner only abo
 this does not cover. Where a step turns out not to work as written, stop and tell the owner
 what was found, and change nothing here without their word.
 
-Steps 1 to 3 are built (2026-12-15, Knob OS 0.26.0, engine 0.14.0). The owner judged the
+Steps 1 to 4 are built (2026-12-15, Knob OS 0.26.0, engine 0.14.0). The owner judged the
 look the same day and approved it, at `/specimen.html` on a phone and `/specimen.html?big` on
 a television, while no game is running. When a step is done, take it out of the order at the
 end and describe the result where the kit lives.
@@ -64,6 +64,18 @@ What step 1 settled in the building, which the rest must keep to:
   (`engine/countdown.h`, 2026-12-15). A game's page gives it no time. `role()` in
   `web/table.js` puts the marshal's role into words once, for the kit's `Marshal` and for
   the pages not yet moved.
+- What Round the Houses added (step 4, 2026-12-15): `Turn`, the headline for whose go it is
+  or who the knob is on its way to, which Starts With…'s spin uses too, and the class
+  `beside`, a line with a person at its left and what is chosen or said for them at its
+  right. Its page is `games/describe/web/`, and its turn's time is the engine's countdown.
+  The marshal's "Finish the game" there is a `Sure`, so it now asks twice.
+- What the horse race and Ravenous Raptors added (step 4, 2026-12-15): nothing to the kit but
+  the seconds before a time starts, which `Countdown` now shows large in every game. Their
+  play is their own (`games/horserace/web/src/play.css`, the track and the two buttons;
+  `games/raptors/web/src/main.jsx`, the pen, drawn on a canvas), and a horse carries its
+  rider's face. After a race or a round both show the kit's `Leaderboard` and nothing of
+  their own, where the horse race had its lanes in order of points and Raptors its pen with
+  crowns. Their seconds to the off and Raptors' round are the engine's countdown.
 - A chip is never narrower than its face and four letters because it has that least width
   itself. In a row beside something that must stay whole, the other thing is `flex: none`.
 
@@ -213,8 +225,6 @@ Small, because a game's dial screens are its own (owner, 2026-12-15). It is in
 
 Each step ends with something the owner can look at.
 
-4. Round the Houses, then the horse race and Ravenous Raptors, whose play keeps its own
-   look. Noughts and crosses is not touched.
 5. Yule moved onto the kit, keeping its play.
 6. The dial's kit: the shared screens and the two tools, used where a game's text is
    crushed or cut today.

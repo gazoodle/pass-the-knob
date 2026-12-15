@@ -12,7 +12,39 @@ The findings, the kit and the order are in `docs/look-and-feel.md`, and the ruli
 specimen at `/specimen.html` (`?big` for a big screen), and the console's own page moved onto
 the kit. The owner judged the look on 2026-12-15 ("that's lovely") and may tweak it later in
 `kit.css`. Step 3, Starts With…'s page on the kit, is built and on the knob too. All of it is
-committed (`4e3441e`, 2026-12-15) and nothing is pushed to the remote. **Step 4 is next: Round the Houses, then the horse race and Ravenous Raptors.**
+committed (`4e3441e`, 2026-12-15) and nothing is pushed to the remote. **Step 4 is built and on the knob (2026-12-15, not committed): Round the Houses, the horse race and Ravenous Raptors are on the kit. Step 5, Yule, is next.**
+
+How the horse race and Ravenous Raptors were checked: every made-up state of each
+(`src/mock.js` in each page's folder) photographed from `npm run dev` at 320 and 390 wide,
+1024 by 768 and 1920 by 1080, and the big screen's race at 3840 by 2160; and in `tools/sim`
+by a headless browser as two phones and a big screen, a race ridden to its result and the
+cup ended by the marshal, and a round of Raptors munched to its end, with a big screen
+loaded again showing the same time as a phone. On the knob only the packs' arrival was
+checked: nobody has played either there on these pages. Changed without the owner's say,
+because scores pages are to be the same: after a race the phones and the big screen show
+the standard leaderboard, not the lanes in order of points, and after a round of Raptors
+the leaderboard, not the pen with a crown on the winner. A horse now carries its rider's
+face. Raptors has no module test, so its countdown is checked only in `tools/sim`.
+
+How Round the Houses was checked: twenty-two made-up states (`games/describe/web/src/mock.js`)
+photographed from `npm run dev` at 320 and 390 wide, 1024 by 768, 1920 by 1080 and 3840 by
+2160; and a game played in `tools/sim` by a headless browser as four phones and a big screen:
+asking and saying yes, the marshal pairing two and turning adjudication on, the go-ahead, a
+turn with the word on the adjudicator's phone alone, a big screen loaded again showing the
+same time as a phone, the turn ending by the clock, and the marshal finishing the game.
+`tools/test` and `tools/monkey` pass. On the knob only the packs' arrival was checked. Its
+turn's time is now the engine's countdown, so its pages are no longer told each second.
+A big screen now ticks for a turn's last ten seconds, once touched, as Starts With…'s does;
+the owner has not been asked about that or about "Finish the game" asking twice. The kit
+gained `Turn` and the class `beside`, and Starts With…'s spin and sides use them: its four
+changed states were photographed at 320 wide, and nothing else of it was looked at again.
+
+**The knob restarted itself by its watchdog on 2026-12-15** ("something hung"), when
+`describe.pack` was pushed six seconds after `console.pack`. Its log from before a watchdog
+restart is not kept, so nothing says what hung. It took the pack on the second push. It
+restarted that way once more about half an hour later, with nothing being pushed, and then
+took five packs half a minute apart with no trouble, so the pushes are probably not the cause. The firmware on it had been put there minutes before by another session.
+Nobody has looked into it.
 
 For whoever picks this up:
 - The working tree holds work that is not this session's and is not committed: `games/trivia/`
