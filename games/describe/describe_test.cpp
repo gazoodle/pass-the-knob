@@ -224,15 +224,17 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
   knob.board.turn(1);
   assert(knob.board.serving == "games/describe.pack" && knob.told(knob.ash, "\"phase\":\"playing\""));
-  // The last five seconds tick.
+  // The time running down is felt, twice a second in its last five seconds: at 5, 4.5, 4,
+  // 3.5, 3 and 2.5 here. That is the engine's doing (engine/countdown.h).
   knob.board.advance(53500);
   const size_t before = knob.board.clicks.size();
   knob.board.advance(3000);
-  assert(knob.board.clicks.size() == before + 3 && knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":3000,"total":60000,"ready":5000}})");
+  assert(knob.board.clicks.size() == before + 6 && knob.board.clicks.back() == Click::tick && knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":3000,"total":60000,"ready":5000}})");
 
   // Time is up: the pair's point is the engine's leaderboard, everyone is told the last word,
   // and a tap after it scores nothing.
   knob.board.advance(2500);
+  assert(knob.board.clicks.size() == before + 6 + 1 + 7 + 1 && knob.board.clicks.back() == Click::tap);  // At 2, four a second after it, and the end.
   assert(knob.said("Rowan & Hazel got 1 in Rowan's turn") && knob.told(knob.ash, "\"phase\":\"over\"") && knob.told(knob.ash, "\"word\":\""));
   assert(knob.last(knob.ash, "countdown") == R"({"countdown":null})");
   assert(knob.scores(knob.ash).find(R"("board":[{"who":0,"also":1,"name":"Rowan & Hazel","points":1},{"who":2,"also":3,"name":"Ash & Pip","points":0}],"final":false)") != std::string::npos);

@@ -11,9 +11,13 @@
 
 namespace wifi {
 
-// Starts the radio in the saved mode. If the home network can't be joined, the knob becomes
-// its own access point for this run, and says so, so that it can always be reached.
+// Starts the radio in the saved mode, and returns before a home network has been joined: that
+// takes seconds, and on_change() says when it has happened. If the home network can't be
+// joined within 20 seconds, the knob becomes its own access point for this run, and says so,
+// so that it can always be reached.
 void start();
+// Waits until the start has joined the home network or given up on it.
+void wait();
 
 // Calls `changed`, from the Wi-Fi's own task, whenever something below changes: a phone joins
 // or leaves the knob's Wi-Fi, the home network is found or lost, or one is saved where there

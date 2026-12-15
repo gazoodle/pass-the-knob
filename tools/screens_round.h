@@ -38,12 +38,15 @@ void update(const std::string &folder) {
   Engine engine(board, navigator);
   const auto shot = [&](const char *called) { save(*board.frame, folder + "/update-" + called + ".bmp"); };
 
-  board.offer({"Knob OS, the second chip, the knob's pages and 12 games", "", false});
+  board.offer({"Knob OS, the second chip, the knob's pages and 12 games", "", false, "2026.12.10-b100", -1});
   board.turn(1), shot("1-all");
-  board.offer({"1 game", "", false}), shot("2-one-game");
+  board.offer({"1 game", "", false, "2026.12.2", -1}), shot("2-one-game");
   board.tap(180, 180), board.tap(180, 180), shot("3-armed");
   board.turn(1), shot("4-cancelled");
   board.tap(180, 180), board.tap(180, 180), board.turn(-1), board.turn(1), shot("5-begun");
-  board.offer({"1 game", "Fetching Round the Houses, 3 of 12", true}), shot("6-fetching");
-  board.offer({"1 game", "Not updated: the release couldn't be reached. Nothing was changed.", false}), shot("7-failed");
+  board.offer({"1 game", "Downloading", true, "2026.12.2", 0}), shot("6-downloading-0");
+  board.offer({"1 game", "Downloading", true, "2026.12.2", 47}), shot("6-downloading-47");
+  board.offer({"1 game", "Installing", true, "2026.12.2", 100}), shot("6-installing-100");
+  board.offer({"1 game", "Restarting", true, "2026.12.2", -1}), shot("6-restarting");
+  board.offer({"1 game", "Not updated: the release couldn't be reached. Nothing was changed.", false, "2026.12.2", -1}), shot("7-failed");
 }

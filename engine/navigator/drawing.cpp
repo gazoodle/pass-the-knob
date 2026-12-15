@@ -10,6 +10,7 @@
 #include "../guide.h"
 #include "../marshal.h"
 #include "../picture.h"
+#include "../ready.h"
 #include "../version.h"
 
 namespace engine {
@@ -249,9 +250,18 @@ void Navigator::draw(Canvas &canvas) {
       const Update update = console_->update();
       // What the install is doing, or how the last ended, takes the place of what is new.
       const std::string words = cancelled_ ? "Cancelled" : wrapped(update.doing.empty() ? "New: " + update.news : update.doing, 24);
-      canvas.text(title_font, reset_ == Reset::done ? "Updating" : "Update", middle, 104, reset_ != Reset::idle ? accent : white);
-      canvas.text(plain_font, words, middle, 146, white);
-      canvas.text(body_font, next[static_cast<int>(reset_)], middle, 262, accent);
+      // Under way, with something to measure: the ring fills, and the knob can only be watched.
+      if (reset_ == Reset::done && update.installing && update.percent >= 0) {
+        draw_ring(canvas, 0, update.percent * 60 / 100);
+        canvas.text(body_font, update.doing, middle, 112, white);
+        canvas.text(giant_font, std::to_string(update.percent) + "%", middle, 212, accent);
+        canvas.text(plain_font, "Keep it plugged in", middle, 268, white);
+        break;
+      }
+      canvas.text(title_font, reset_ == Reset::done ? "Updating" : "Update", middle, 92, reset_ != Reset::idle ? accent : white);
+      if (update.doing.empty() && !cancelled_) canvas.text(plain_font, update.version, middle, 124, accent);
+      canvas.text(plain_font, words, middle, 156, white);
+      canvas.text(body_font, next[static_cast<int>(reset_)], middle, 268, accent);
       break;
     }
     case Page::evening:

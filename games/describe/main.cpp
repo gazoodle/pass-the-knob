@@ -418,14 +418,13 @@ KNOB_EXPORT(woke) void woke() {
     return update();
   }
   if (!game.tick(now())) {
-    // A second less is news for the dial alone: the pages have the time from the engine.
-    if (game.left(now()) <= 5) click(Click::tick);
+    // A second less is news for the dial alone: the pages have the time from the engine,
+    // which also clicks the knob as it runs down, and taps it at the end.
     redraw();
     clock();
     return;
   }
 
-  click(Click::tap);
   finishing = false;
   log((game.solo() ? seat_name(game.guesser()) : names(game.playing())) + " got " + std::to_string(game.right()) + " in " + seat_name(game.describer()) + "'s turn");
   for (const Set &set : sets) keep(set);

@@ -263,13 +263,20 @@ void a_game_asks_each_question_once_and_keeps_what_it_asked() {
   Knob knob;
   knob.begin();
   std::set<std::string> asked;
+  std::string first;
   for (int question = 1; question <= 10; ++question) {
     if (question == 1) {
       knob.board.say(knob.rowan, "game pick 0 0");
+      first = knob.value(knob.screen, "category");
     } else if (knob.phase("picking")) {
-      // The second round is Hazel's pick.
+      // The second round is Hazel's pick. The first round's category is still offered, as it
+      // has questions not yet asked, and Hazel picks it again.
       assert(question == 6 && knob.value(knob.screen, "picker") == "1");
-      knob.board.say(knob.hazel, "game pick 5 0");
+      const std::string &offer = knob.last(knob.screen, "game");
+      const size_t from = offer.find("\"offer\":["), at = offer.find("\"" + first + "\"", from);
+      assert(from != std::string::npos && at != std::string::npos);
+      knob.board.say(knob.hazel, "game pick 5 " + std::to_string(std::count(offer.begin() + from, offer.begin() + at, ',')));
+      assert(knob.value(knob.screen, "category") == first);
     }
     assert(knob.asking() && knob.number() == std::to_string(question));
     asked.insert(knob.value(knob.screen, "question"));
@@ -281,11 +288,11 @@ void a_game_asks_each_question_once_and_keeps_what_it_asked() {
   assert(knob.told(knob.rowan, R"("points":10)") && knob.last(knob.screen, "leaderboard").find(R"("final":true)") != std::string::npos);
   assert(knob.logged("The game is over after 10 questions"));
 
-  // Two categories' decks are on the card, each with five dealt.
+  // The one category's deck is on the card, with ten dealt: no question came twice.
   int decks = 0;
   for (const auto &[path, bytes] : knob.board.files)
-    if (path.find("state/trivia/deck-") == 0) ++decks, assert(bytes[2] == 5 && bytes[3] == 0);
-  assert(decks == 2);
+    if (path.find("state/trivia/deck-") == 0) ++decks, assert(bytes[2] == 10 && bytes[3] == 0);
+  assert(decks == 1);
 
   // Played again, the length is as it was, and the table starts from nothing.
   knob.board.say(knob.rowan, "go");

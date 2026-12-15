@@ -162,6 +162,7 @@ void wake_at(wasm_exec_env_t env, int64_t time) { WasmGame::of(env).console().wa
 void countdown(wasm_exec_env_t env, int64_t begins, int64_t ends) {
   WasmGame::of(env).console().countdown(begins < 0 ? 0 : begins, ends < 0 ? 0 : ends, false);
 }
+void clock_felt(wasm_exec_env_t env, int32_t felt) { WasmGame::of(env).console().clock_felt(felt != 0); }
 void get_ready(wasm_exec_env_t env, int64_t begins, int64_t ends) {
   WasmGame::of(env).console().countdown(begins < 0 ? 0 : begins, ends < 0 ? 0 : ends, true);
 }
@@ -328,6 +329,8 @@ NativeSymbol console[] = {
     NATIVE("paused", paused, "()i"),
     // Engine 0.17.0.
     NATIVE("get_ready", get_ready, "(II)"),
+    // Engine 2026.12.1.
+    NATIVE("clock_felt", clock_felt, "(i)"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

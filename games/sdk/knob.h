@@ -84,6 +84,8 @@ KNOB_IMPORT(pause) void knob_pause();
 KNOB_IMPORT(paused) int knob_paused();
 // From engine 0.17.0.
 KNOB_IMPORT(get_ready) void knob_get_ready(int64_t begins, int64_t ends);
+// From engine 2026.12.1.
+KNOB_IMPORT(clock_felt) void knob_clock_felt(int felt);
 }
 
 namespace knob {
@@ -130,6 +132,11 @@ inline void countdown(int64_t begins, int64_t ends) { knob_countdown(begins, end
 // as play. The dial is the engine's meanwhile. Use it wherever a time limit starts on people
 // who are not all waiting for it. Engine 0.17.0.
 inline void get_ready(int64_t begins, int64_t ends) { knob_get_ready(begins, ends); }
+// The engine clicks the knob as a game's time runs down, faster towards its end, with a tap
+// at the end (engine/countdown.h), so a game clicks nothing for its time. clock_felt(false)
+// stops that, for a game whose knob is clicked for something else all the while. A game
+// that uses it doesn't load on an engine before 2026.12.1.
+inline void clock_felt(bool felt) { knob_clock_felt(felt); }
 // A number nobody could guess.
 inline uint32_t random() { return knob_random(); }
 

@@ -7,10 +7,12 @@
 // installs anything by itself: the engine's Update page does that when someone holding the
 // knob has made its gesture (owner, 2026-12-15).
 //
-// An install writes the new Knob OS to the spare slot first, then fetches the packs, then
-// sends the second chip its firmware over the link, and then restarts once. If the first thing
-// fails, nothing has changed. After that each part is whole or as it was, the knob says which
-// failed, and the next look offers what is left.
+// An install is two parts, and the knob says how far each has got. First it downloads
+// everything: the new Knob OS into the spare slot, and the packs and the second chip's
+// firmware onto the card, where they wait. If any of that fails, nothing has changed. Then it
+// installs: the new Knob OS becomes the one to boot, the packs are put in place, the second
+// chip is sent its firmware over the link, and the knob restarts once. If that stops part
+// way, each part is whole or as it was, and the next look offers what is left.
 //
 // The release's files are staged on the card, so a knob with no card is updated from /config
 // with a firmware's address, as before.

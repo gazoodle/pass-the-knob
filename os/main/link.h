@@ -12,6 +12,7 @@
 // and /link?baud=3000000&kb=1024 tries the link at another speed: that much each way, how long
 // it took and what was lost.
 #pragma once
+#include <functional>
 #include <string>
 #include "esp_http_server.h"
 
@@ -27,7 +28,8 @@ About about();
 
 // Replaces the second chip's firmware with this file, which it checks and then restarts into.
 // False, with why, if it didn't take it, and then it runs what it ran before.
-bool update(const char *file, std::string &why);
+// `sent` is told the size of each piece as it goes.
+bool update(const char *file, std::string &why, const std::function<void(size_t)> &sent = {});
 
 // Starts the link and adds /esp32 to the server. Needs the network (esp_netif) started.
 void start(httpd_handle_t server);

@@ -19,11 +19,16 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
     knob and anyone who reads slowly. Teams are scored as Starts With…'s sides are, by the
     average of their members, and medals go to people.
   - The category is picked by each person in turn round the table, on their phone, or on the
-    knob when they have no phone, from every category that has had no round in the game, in
-    a random order (owner, 2026-12-15; it was six of them at random, and the owner asked
-    where the rest were). The order is random so that the first shown is not the one
+    knob when they have no phone, from every category that still has questions not yet
+    asked, in a random order (owner, 2026-12-15; it was six of them at random, and the owner
+    asked where the rest were). The order is random so that the first shown is not the one
     always picked. Why: everyone
     knows when their turn comes, and a child gets theirs.
+  - A category may be picked again in the same game (owner, 2026-12-16; a category used to
+    go once it had had a round). It goes for the rest of the game only when a round takes
+    the last of its questions not yet asked, so none is asked twice in a game. Why: in play
+    on 2026-12-16 someone wanted more of a category of 50 after ten of its questions, and
+    it was no longer offered.
   - A game is 10, 20 or 40 questions, chosen by the marshal.
   - No go-ahead between questions. Anyone may pause the game for a break, and it waits until
     everyone is ready again, so it waits for whoever went. A pause takes effect after the

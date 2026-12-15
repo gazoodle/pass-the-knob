@@ -4,6 +4,7 @@
 // Getting a pack (storage/README.md) onto the card: the knob fetches it from an address, as it
 // fetches its firmware.
 #pragma once
+#include <functional>
 #include <string>
 #include "esp_http_client.h"
 
@@ -17,7 +18,12 @@ esp_http_client_config_t request(const char *url);
 
 // Downloads what is at an address into a file, going on to wherever its server says it is
 // instead. False, with why, if it didn't all arrive, and then the file is not to be used.
-bool download(const std::string &url, const char *into, std::string &why);
+// `arrived` is told the size of each piece as it comes.
+bool download(const std::string &url, const char *into, std::string &why, const std::function<void(size_t)> &arrived = {});
+
+// Fetches the pack at this address as fetch() does, below, and checks it, but leaves it
+// waiting: `path` is its place on the card, and board::card_arrived(path) puts it there.
+bool stage(const std::string &url, std::string &news, std::string &path, const std::function<void(size_t)> &arrived = {});
 
 // Fetches the pack at this address and hands it to the board to put on the card. The file's
 // name in the address is the pack's: console.pack is the console's pages, and any other is a

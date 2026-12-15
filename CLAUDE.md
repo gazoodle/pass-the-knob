@@ -627,6 +627,14 @@ with `esptool.py write_flash 0 <that file>`.
   no time in what it tells. Why: what a game last told is sent again to a page that loads
   later, so a big screen loaded again showed 1:18 while the knob showed 25 seconds. The owner
   ruled that the knob posts the time as it ticks, "then there is no ambiguity".
+- **A game's time running down is felt on the knob, and that is the engine's** (owner,
+  2026-12-15; built the same day, `engine/countdown.h`): a click every 5 seconds while more
+  than 30 are left, then every second, twice a second from 5, four times a second from 2, and
+  a tap at the end. Every timed game has it and clicks nothing for its time itself. Ravenous
+  Raptors says not (`knob::clock_felt(false)`), and the horse race tells no time once a race
+  is on. If it costs a battery too much, an options page may turn it off (owner). Why: the
+  owner felt the update's clicks and wanted whoever holds the knob to know the time without
+  looking.
 - **A time limit that starts on people is announced with a Get Ready** (owner, 2026-12-15;
   built the same day, engine 0.17.0, Knob OS 0.29.0, `engine/ready.h`, `GetReady` in
   `web/kit/Play.jsx`). The knob's screen and every page, phones and big screens, show "Get
@@ -768,6 +776,10 @@ with `esptool.py write_flash 0 <that file>`.
       circumstances"). Why: push, never poll.
     - A hold on the knob's About page looks again. It is not shown on the knob, and the help
       says it.
+    - The page names the release, and an install shows how far it has got (owner,
+      2026-12-15, after the first one on the knob): a ring that fills twice, for downloading
+      and then installing, with the twist locked, a faint click at each hundredth, a tick at
+      each tenth and a tap at the end of each.
     - The builder proposed these and the owner did not object: the page is there only with
       nobody at the table, as the settings code and the reset are; it comes straight after
       the welcome; it says what is new, in words the browser's About page shows too; and

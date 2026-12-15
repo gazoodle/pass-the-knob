@@ -65,6 +65,10 @@ struct Update {
   std::string news;         // What is new: "Knob OS and 3 games". Empty while nothing is.
   std::string doing;        // What an install is doing, or how the last one ended. Empty before one.
   bool installing = false;  // An install is under way. The board restarts when it has worked.
+  std::string version;      // The release that is new: "2026.12.2".
+  // How far what it is doing has got, 0 to 100, or -1 where there is nothing to measure. An
+  // install is two things, each from 0 to 100: downloading, then installing.
+  int percent = -1;
 };
 
 struct Network {
@@ -96,7 +100,8 @@ struct Pad {
 };
 
 // What the hand feels. The board chooses the effect for each.
-enum class Click { tick, tap };
+// A faint one is the smallest there is, for something that comes a hundred times.
+enum class Click { tick, tap, faint };
 
 // What the board tells the engine. Every call is made on one thread, one at a time, and never
 // from inside a call the engine is making on the board. So the engine needs no locks.

@@ -10,10 +10,10 @@
 //   console 2026.12.2 console.pack
 //   yule 2026.12.1 yule.pack
 //
-// The part, its version and its file, which is beside the list. `os` is Knob OS with the engine
+// The part, its version, its file, which is beside the list, and the file's size in bytes, by
+// which a knob says how far a fetch has got. A list may leave the sizes out. `os` is Knob OS with the engine
 // in it, `esp32` the second chip's firmware, `console` the console's pages, and any other
-// part a game, by its pack's name. A line that isn't three words is passed over, so a list
-// may say more one day. tools/release writes it, and tools/version says what a version is.
+// part a game, by its pack's name. A line that isn't three or four words is passed over. tools/release writes it, and tools/version says what a version is.
 //
 // Portable, so that what a knob decides to fetch is tested on a computer. A board does the
 // fetching (os/main/update.cpp).
@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <string>
 #include <string_view>
@@ -33,6 +34,7 @@ inline constexpr size_t longest_list = 8 * 1024;  // Far more than a list of eve
 
 struct Part {
   std::string name, version, file;
+  size_t size = 0;  // The file's, in bytes, or 0 where the list doesn't say.
 };
 
 // A version as numbers that sort: the year, the month, the release, and the build, where a
@@ -67,7 +69,8 @@ inline std::vector<Part> listed(std::string_view list) {
       at = std::min(line.find_first_of(" \r\t", from), line.size());
       words.emplace_back(line.substr(from, at - from));
     }
-    if (words.size() == 3) parts.push_back({words[0], words[1], words[2]});
+    if (words.size() == 3 || words.size() == 4)
+      parts.push_back({words[0], words[1], words[2], words.size() == 4 ? static_cast<size_t>(std::strtoull(words[3].c_str(), nullptr, 10)) : 0});
   }
   return parts;
 }
@@ -82,6 +85,15 @@ inline std::vector<Part> wanted(const std::vector<Part> &parts, const std::map<s
     if (ordered(part.version) != std::array<long, 4>{} && newer(part.version, mine == has.end() ? "" : mine->second)) fetch.push_back(part);
   }
   return fetch;
+}
+
+// The release these parts make: the newest of their versions, since a part's version is the
+// release it last changed in. Nothing if there are none.
+inline std::string version(const std::vector<Part> &fetch) {
+  std::string newest;
+  for (const Part &part : fetch)
+    if (newer(part.version, newest)) newest = part.version;
+  return newest;
 }
 
 // What is new, in words for the knob's screen and the About page: "Knob OS, the second chip,

@@ -36,6 +36,7 @@ std::atomic<int> phones{0};       // On the knob's own Wi-Fi.
 std::atomic<bool> joined{false};  // The home network has given the knob an address.
 std::atomic<bool> stay{false};    // Rejoin if the home network lets go.
 SemaphoreHandle_t got_address = nullptr;
+SemaphoreHandle_t decided = nullptr;  // There to be taken once the start has ended (wait()).
 
 void on_event(void *, esp_event_base_t base, int32_t id, void *data) {
   if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
@@ -117,10 +118,43 @@ void announce() {
   if (err != ESP_OK) ESP_LOGE(tag, "The knob won't answer to %s.local: %s", host_name, esp_err_to_name(err));
 }
 
+// The end of the start: joins the home network if that is the knob's mode, and is its own
+// Wi-Fi if it isn't or can't. On a task of its own when there is a join to wait for, so that
+// the knob's first page is not kept waiting (owner, 2026-12-15: it was, for 3.6 seconds on a
+// good day and 20 with the network gone).
+void settle(void *task) {
+  bool at_home = false;
+  if (task) {
+    ESP_LOGI(tag, "Joining the home network \"%s\"", network().c_str());
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_start());
+    at_home = join();
+    if (!at_home) {
+      const std::lock_guard<std::mutex> guard(lock);
+      trouble = "It couldn't join \"" + name + "\" within 20 seconds, so it is on its own Wi-Fi until it is restarted.";
+      ESP_LOGE(tag, "%s", trouble.c_str());
+    }
+  }
+  if (!at_home) {
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
+    set_access_point();
+    ESP_ERROR_CHECK(esp_wifi_start());
+    ESP_LOGI(tag, "Access point \"%s\" is up", own_name_text);
+  }
+  ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+  announce();
+
+  xSemaphoreGive(decided);
+  if (!task) return;
+  if (!at_home && changed) changed();  // Joining was heard of when the address came.
+  vTaskDelete(nullptr);
+}
+
 }  // namespace
 
 void start() {
   got_address = xSemaphoreCreateBinary();
+  decided = xSemaphoreCreateBinary();
   nvs_handle_t settings;
   if (nvs_open(settings_namespace, NVS_READONLY, &settings) == ESP_OK) {
     name = load(settings, "name");
@@ -142,25 +176,20 @@ void start() {
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STACONNECTED, on_event, nullptr, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STADISCONNECTED, on_event, nullptr, nullptr));
 
-  bool at_home = false;
   if (want_home && !name.empty()) {
-    ESP_LOGI(tag, "Joining the home network \"%s\"", name.c_str());
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_start());
-    at_home = join();
-    if (!at_home) {
-      trouble = "It couldn't join \"" + name + "\" within 20 seconds, so it is on its own Wi-Fi until it is restarted.";
-      ESP_LOGE(tag, "%s", trouble.c_str());
-    }
+    // In home mode from now, though not yet joined, so that nothing takes the knob for its own Wi-Fi meanwhile.
+    stay = true;
+    static char joining;
+    if (xTaskCreate(settle, "join", 4096, &joining, 5, nullptr) == pdPASS) return;
+    ESP_LOGE(tag, "There was no memory to join the home network with, so the knob is its own Wi-Fi until it is restarted");
+    stay = false;
   }
-  if (!at_home) {
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_AP));
-    set_access_point();
-    ESP_ERROR_CHECK(esp_wifi_start());
-    ESP_LOGI(tag, "Access point \"%s\" is up", own_name_text);
-  }
-  ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
-  announce();
+  settle(nullptr);
+}
+
+void wait() {
+  // Taken and given back, so that everyone waiting gets through.
+  if (xSemaphoreTake(decided, join_deadline + pdMS_TO_TICKS(5000)) == pdTRUE) xSemaphoreGive(decided);
 }
 
 void on_change(void (*fn)()) { changed = fn; }
@@ -172,7 +201,8 @@ std::string own_name() { return own_name_text; }
 std::string address() {
   if (own()) return "http://192.168.4.1";
   const std::lock_guard<std::mutex> guard(lock);
-  return "http://" + address_text;
+  // By its name until the home network has given it an address, which takes a few seconds from the start.
+  return "http://" + (address_text.empty() ? std::string(host_name) + ".local" : address_text);
 }
 
 int phones_joined() { return phones; }
@@ -244,6 +274,7 @@ bool choose(bool at_home) {
 }
 
 Reach::Reach() {
+  wait();
   if (joined || network().empty()) return;  // There already, or nowhere else to go.
   if (stay) {  // Home mode, between losing the network and getting it back.
     ok_ = false;

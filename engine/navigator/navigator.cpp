@@ -386,6 +386,13 @@ void Navigator::games_changed() {
 // The board found an update, or an install got further. One that has failed gives the page
 // back to be tried again.
 void Navigator::update_changed() {
+  // Each step of an install is felt, since a hand is on the knob and nothing else moves: a
+  // faint click for each hundredth, a tick for each tenth and a tap at the end.
+  const Update update = console_->update();
+  const int percent = update.installing ? update.percent : -1;
+  if (percent > std::max(felt_, 0)) console_->click(percent >= 100 ? Click::tap : percent / 10 > felt_ / 10 ? Click::tick : Click::faint);
+  felt_ = percent;
+
   if (pages_[at_] == Page::update && reset_ == Reset::done && !console_->update().installing) reset_ = Reset::idle;
   if (!arrange()) return show(at_, "there is no longer an update");
   console_->redraw();

@@ -26,6 +26,11 @@ void a_list_is_a_line_for_each_part() {
   assert(parts.size() == 2 && parts[0].name == "os" && parts[0].version == "2026.12.2" && parts[0].file == "knob-os.bin");
   assert(parts[1].name == "yule" && parts[1].version == "2026.12.1" && parts[1].file == "yule.pack");
   assert(listed("").empty() && listed("<html>Not Found</html>").empty());
+
+  // A fourth word is the file's size, and the release is the newest version in it.
+  const std::vector<Part> sized = listed("os 2026.12.2-b3 knob-os.bin 3321456\nyule 2026.12.2 yule.pack\n");
+  assert(sized.size() == 2 && sized[0].size == 3321456 && sized[1].size == 0);
+  assert(version(sized) == "2026.12.2" && version({}).empty());
 }
 
 void only_what_is_newer_or_missing_is_fetched() {

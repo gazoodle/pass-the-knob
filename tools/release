@@ -8,7 +8,7 @@
     tools/release serve [port] serves that folder, on port 8000 unless another is given
 
 A release is a folder: Knob OS, the second chip's firmware, the console's pack, every game's
-pack, and `release`, the list of them with their versions (tools/version). The firmwares are
+pack, and `release`, the list of them with their versions (tools/version) and sizes. The firmwares are
 taken as they were last built (idf.py build in os/ and in os/esp32/) and must say the version
 tools/version gives them. The packs are made again. A game with a `hidden` file is left out.
 
@@ -50,7 +50,7 @@ def make():
             subprocess.run([root / "tools/pack", part], check=True, stdout=subprocess.DEVNULL)
             built = root / "build/packs" / f"{part}.pack"
         shutil.copy(built, folder / built.name)
-        lines.append(f"{part} {version} {built.name}")
+        lines.append(f"{part} {version} {built.name} {built.stat().st_size}")
         print(lines[-1])
     (folder / "release").write_text("\n".join(lines) + "\n")
     print(f"The release is in {folder}.")

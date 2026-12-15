@@ -316,6 +316,17 @@ sections. Remove an item when it is done.
     children are to be tuned in play (`game.h`, `main.cpp`).
   - Not looked at: the made-up states at 390 wide, and the lobby and picking states after the
     answers went to one a line on phones.
+- **Trivia on the knob alone** (owner, 2026-12-16, asked for so that it can be tried with no
+  made-up players, discussed and deferred the same day; nothing is decided or built). Today
+  it needs one phone joined: the rules refuse to start with nobody seated, and the pick is a
+  seat's turn, so with no seats there is nobody to name and the pick can't move on. The
+  holder already plays on the dial and the dial already makes the pick. The builder's
+  proposal, not agreed: start with nobody seated, with the holder in from the start and
+  every pick theirs ("Your pick"), and a phone that joins part way plays from there. Two
+  things for the owner: whether the knob still objects to the table's size (the pack says 2
+  to 12, and how the engine counts the holder there was not checked), and whether a game of
+  one gives a medal (the builder would give none; what the engine does with one entrant was
+  not checked).
 - **"Go for broke" in Trivia** (owner's idea, 2026-12-15, discussed and deferred the same day
   so the project gets finished; nothing is decided or built). The question is shown first
   with no answers, and each player has about 5 seconds to choose "Go for broke" or "Give me

@@ -96,6 +96,9 @@ void update() {
 }  // namespace
 
 KNOB_EXPORT(start) void start() {
+  // The knob is twisted and tapped all through a round, and each of those is felt, so the
+  // round's time is not (owner, 2026-12-15).
+  clock_felt(false);
   // Whoever holds the knob has the first raptor, under the name the table has for them, and
   // whoever is at the table already has one, up to the most a pen takes.
   game.name_knob(holder_name());

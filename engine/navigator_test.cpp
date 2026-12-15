@@ -267,7 +267,7 @@ void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
   assert(knob.navigator.page() == Page::page && knob.board->installs == 0);
 
   // It comes into the round without moving the knob from where it is.
-  knob.board->offer({"Knob OS, the second chip, the knob's pages and 12 games", "", false});
+  knob.board->offer({"Knob OS, the second chip, the knob's pages and 12 games", "", false, "2026.12.2", -1});
   assert(knob.navigator.page() == Page::page);
   knob.board->turn(-1);
   assert(knob.navigator.page() == Page::update);
@@ -288,9 +288,15 @@ void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
   assert(knob.board->installs == 1 && knob.navigator.page() == Page::update);
 
   // It says how the install goes. One that fails gives the page back, to be tried again.
-  knob.board->offer({"Knob OS", "Fetching Knob OS", true});
+  knob.board->offer({"Knob OS", "Fetching Knob OS", true, "2026.12.2", -1});
   knob.fits_the_round_screen();
-  knob.board->offer({"Knob OS", "Not updated: the release couldn't be reached. Nothing was changed.", false});
+  // Each hundredth of it is felt faintly, each tenth as a tick, and the end of each of its
+  // two parts as a tap. The second part begins again from nothing.
+  knob.board->clicks.clear();
+  for (int percent : {0, 1, 9, 10, 55, 99, 100, 0, 30, 100}) knob.board->offer({"Knob OS", "Downloading", true, "2026.12.2", percent});
+  assert((knob.board->clicks == std::vector<Click>{Click::faint, Click::faint, Click::tick, Click::tick, Click::tick, Click::tap, Click::tick, Click::tap}));
+
+  knob.board->offer({"Knob OS", "Not updated: the release couldn't be reached. Nothing was changed.", false, "2026.12.2", -1});
   knob.fits_the_round_screen();
   knob.board->tap(180, 180), knob.board->tap(180, 180), knob.board->turn(-1), knob.board->turn(1);
   assert(knob.board->installs == 2);
@@ -299,7 +305,7 @@ void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
   knob.board->offer({});
   assert(knob.navigator.page() == Page::page);
   Knob passed(at_home);
-  passed.board->offer({"Knob OS", "", false});
+  passed.board->offer({"Knob OS", "", false, "2026.12.2", -1});
   passed.board->say(passed.board->connect(), "hello");
   passed.board->turn(1);
   assert(passed.navigator.page() != Page::update);

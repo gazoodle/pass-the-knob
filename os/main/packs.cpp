@@ -47,7 +47,7 @@ esp_http_client_config_t request(const char *url) {
   return config;
 }
 
-bool download(const std::string &url, const char *into, std::string &why) {
+bool download(const std::string &url, const char *into, std::string &why, const std::function<void(size_t)> &arrived) {
   const esp_http_client_config_t config = request(url.c_str());
   const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> client(esp_http_client_init(&config), esp_http_client_cleanup);
   if (!client) return why = "the address isn't one the knob can fetch", false;
@@ -105,6 +105,7 @@ bool download(const std::string &url, const char *into, std::string &why) {
     if (fwrite(chunk.get(), 1, got, file.get()) != static_cast<size_t>(got)) return why = "the card is full, or couldn't be written to", false;
     lap(writing);
     size += got;
+    if (arrived) arrived(got);
     if (size - told >= 4 * 1024 * 1024) told = size, tell();
   }
   tell();
@@ -113,18 +114,25 @@ bool download(const std::string &url, const char *into, std::string &why) {
 }
 
 bool fetch(const std::string &url, std::string &news) {
+  std::string path;
+  if (!stage(url, news, path)) return false;
+  board::card_arrived(path);
+  return true;
+}
+
+bool stage(const std::string &url, std::string &news, std::string &path, const std::function<void(size_t)> &arrived) {
   const std::string name = name_in(url);
   if (name.empty()) {
     news = "Not fetched: the address must end in a pack's name, such as yule.pack.";
     return false;
   }
   const bool console = name == "console.pack";
-  const std::string path = console ? name : "games/" + name;
+  path = console ? name : "games/" + name;
 
   mkdir((std::string(board::card_root) + "/games").c_str(), 0775);  // Already there, on all but a new card.
   const std::string arrival = board::arrival(path);
   std::string why;
-  if (!download(url, arrival.c_str(), why)) {
+  if (!download(url, arrival.c_str(), why, arrived)) {
     remove(arrival.c_str());
     news = "Not fetched: " + why + ".";
     return false;
@@ -147,7 +155,6 @@ bool fetch(const std::string &url, std::string &news) {
     return false;
   }
 
-  board::card_arrived(path);
   news = "Fetched " + name + ", " + std::to_string(size / 1024) + " KB. The knob's log says when it is in place.";
   ESP_LOGI(tag, "%s", news.c_str());
   return true;

@@ -50,7 +50,7 @@ struct Category {
   std::string id, title, levels;  // A digit for each question: 1 a child can answer, 3 is hard.
   Deck deck;
   bool opened = false;  // Its deck has been read from the card.
-  bool picked = false;  // It has had a round in this game.
+  bool spent = false;   // A round in this game used up the last of its questions not yet asked.
 };
 std::vector<Category> categories;  // Empty if the pack's are missing.
 Game game;
@@ -137,19 +137,21 @@ bool child_at_table() {
   return false;
 }
 
-// The categories the next round is picked from: every one that has had no round in this
-// game, and once too few are left, all of them. They are shuffled, so that the first on the
+// The categories the next round is picked from: every one that still has questions not yet
+// asked, so one may be picked again in the same game (owner, 2026-12-16: someone wanted more
+// of a category that had gone after one round, with most of it unasked). Once too few are
+// left, all of them. They are shuffled, so that the first on the
 // dial and at the top of a phone, which is the easiest to pick, is not the same every time.
 void make_offer() {
   const auto fresh = [] {
     std::vector<int> found;
     for (int which = 0; which < static_cast<int>(categories.size()); ++which)
-      if (!categories[which].picked) found.push_back(which);
+      if (!categories[which].spent) found.push_back(which);
     return found;
   };
   offer = fresh();
   if (offer.size() < static_cast<size_t>(std::min<int>(fewest, categories.size()))) {
-    for (Category &each : categories) each.picked = false;
+    for (Category &each : categories) each.spent = false;
     offer = fresh();
   }
   for (size_t last = offer.size(); last > 1; --last) std::swap(offer[last - 1], offer[knob::random() % last]);
@@ -163,12 +165,15 @@ void make_offer() {
 void begin_round(int which) {
   category = offer[which];
   Category &picked = categories[category];
-  picked.picked = true;
   if (!picked.opened) picked.deck.open("deck-" + picked.id, picked.levels.size()), picked.opened = true;
   log(seat_name(game.picker()) + "'s pick is " + picked.title + ", with " + std::to_string(picked.deck.size() - picked.deck.dealt()) + " of its questions not yet asked");
 
   const bool easier = child_at_table();
   const int count = std::min(round_size, game.length() - game.asked());
+  // A deck with none left starts again with all of them. A round that takes the last of
+  // them is the category's last in this game, so that none is asked twice in it.
+  const size_t left = picked.deck.dealt() >= picked.deck.size() ? picked.deck.size() : picked.deck.size() - picked.deck.dealt();
+  picked.spent = left <= static_cast<size_t>(count);
   coming.clear();
   for (int slot = 0; slot < count; ++slot) {
     const bool easy = easier && slot % 2 == 0;
@@ -365,7 +370,7 @@ KNOB_EXPORT(go) void go() {
   if (game.phase() == Phase::lobby) {
     if (categories.empty() || !game.start()) return;
     log("A new game of " + std::to_string(game.length()) + " questions for " + std::to_string(game.count()));
-    for (Category &each : categories) each.picked = false;
+    for (Category &each : categories) each.spent = false;
     knob_last = false;
     scored();  // An empty leaderboard, in place of the last game's.
     make_offer();
@@ -449,7 +454,6 @@ KNOB_EXPORT(pad) int pad(int seat, int buttons, int, int, int, int, int, int, in
 KNOB_EXPORT(woke) void woke() {
   const Phase before = game.phase();
   if (!game.tick(now(), paused())) {
-    if (before == Phase::asking && game.ends_at() - now() <= 5000) click(Click::tick);
     redraw();
     clock();
     return;

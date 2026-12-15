@@ -72,6 +72,20 @@ class Countdown {
     return "{\"countdown\":" + time + (go(now) ? ",\"go\":true}" : "}");
   }
 
+  // The knob is felt as the time runs down, so that whoever holds it knows without looking
+  // (owner, 2026-12-15): every 5 seconds while more than 30 are left, then every second, twice
+  // a second from 5, four times a second from 2, and at the end. This is how often with this
+  // long left, in milliseconds.
+  static constexpr uint64_t pulse_every(uint64_t left) { return left > 30000 ? 5000 : left > 5000 ? 1000 : left > 2000 ? 500 : 250; }
+  // When it is next to be felt: the next time the time left is a whole number of those. The
+  // last is at its end, and there is none before it begins or after it ends.
+  uint64_t next_pulse(uint64_t now) const {
+    if (!running() || now >= ends_) return Board::never;
+    const uint64_t left = ends_ - std::max(now, begins_), every = pulse_every(left - 1);
+    return ends_ - (left - 1) / every * every;
+  }
+  uint64_t ends() const { return ends_; }
+
   // When the pages are next to be told: as each whole second is left before it begins, and
   // then before it ends. The last is at its end, and there is none after.
   uint64_t next(uint64_t now) const {

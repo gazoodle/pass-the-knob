@@ -432,7 +432,6 @@ KNOB_EXPORT(woke) void woke() {
     update();
     return;
   }
-  if (game.phase() == Phase::writing && game.ends_at() - now() <= 10000) click(Click::tick);
   redraw();
   clock();
 }

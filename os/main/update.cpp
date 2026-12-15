@@ -6,9 +6,11 @@
 #include <atomic>
 #include <cstdio>
 #include <dirent.h>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <utility>
 #include <vector>
 #include "../../engine/pack.h"
 #include "../../engine/release.h"
@@ -99,13 +101,14 @@ bool plain(const release::Part &part) {
   return simple && (part.name == "os" || part.name == "esp32" || part.file == part.name + ".pack");
 }
 
-// Tells the engine, and the log, what an install is doing.
+// Tells the engine, and the log, what an install is doing where there is nothing to measure.
 void say(const std::string &doing, bool installing, bool fault = false) {
   ESP_LOG_LEVEL(fault ? ESP_LOG_ERROR : ESP_LOG_INFO, tag, "%s", doing.c_str());
   {
     const std::lock_guard<std::mutex> guard(lock);
     now.doing = doing;
     now.installing = installing;
+    now.percent = -1;
   }
   board::update_changed();
 }
@@ -134,7 +137,9 @@ bool find(const std::string &from, std::vector<release::Part> &wanted, std::stri
   return true;
 }
 
-void looking(void *) {
+// `at_start` is the look the knob makes by itself, which is only for a knob on a home network.
+void looking(void *at_start) {
+  if (at_start) wifi::wait();
   std::string from, result;
   {
     const std::lock_guard<std::mutex> guard(lock);
@@ -142,7 +147,11 @@ void looking(void *) {
   }
 
   std::vector<release::Part> wanted;
-  if (wifi::network().empty()) {
+  if (at_start && wifi::own()) {
+    // A knob that is its own Wi-Fi has people joining it, and leaves them alone unless
+    // someone holds its About page.
+    result = "Not looked for, because the knob is its own Wi-Fi.";
+  } else if (wifi::network().empty()) {
     result = "None, because the knob has not been given a home network.";
   } else if (from.empty()) {
     result = "None, because the knob has not been given a release's address.";
@@ -161,46 +170,154 @@ void looking(void *) {
     looked = result;
     fetch = wanted;
     now.news = news;
+    now.version = release::version(wanted);
     now.doing.clear();
+    now.percent = -1;
   }
   board::update_changed();
   busy = false;
   vTaskDelete(nullptr);
 }
 
-// Fetches and installs each part. Empty if all of it went, or why it stopped. `written` is
-// whether a new Knob OS is in the spare slot, when only a restart is left to do for it.
+// Knob OS on its way into the spare slot. Left unfinished, for whatever reason, it is
+// abandoned, and the knob goes on booting what it runs.
+struct Slot {
+  esp_https_ota_handle_t handle = nullptr;
+  ~Slot() {
+    if (handle) esp_https_ota_abort(handle);
+  }
+
+  // Fetches the firmware at the address into the slot and checks it arrived whole.
+  esp_err_t fetch(const std::string &url, const std::function<void(size_t)> &arrived = {}) {
+    esp_http_client_config_t http = packs::request(url.c_str());
+    http.keep_alive_enable = true;
+    esp_https_ota_config_t ota{};
+    ota.http_config = &http;
+    esp_err_t err = esp_https_ota_begin(&ota, &handle);
+    if (err != ESP_OK) return handle = nullptr, err;
+
+    int had = 0;
+    while ((err = esp_https_ota_perform(handle)) == ESP_ERR_HTTPS_OTA_IN_PROGRESS) {
+      const int has = esp_https_ota_get_image_len_read(handle);
+      if (arrived) arrived(has - had);
+      had = has;
+    }
+    if (err == ESP_OK && !esp_https_ota_is_complete_data_received(handle)) err = ESP_ERR_INVALID_SIZE;
+    return err;
+  }
+
+  // Checks the image and makes it the one to boot.
+  esp_err_t finish() { return esp_https_ota_finish(std::exchange(handle, nullptr)); }
+};
+
+// Packs that have been fetched and checked and wait to be put in place. Any still waiting
+// at the end are removed, and the card is as it was.
+struct Waiting {
+  std::vector<std::pair<std::string, size_t>> packs;  // Each one's place on the card, and its size.
+  ~Waiting() {
+    for (const auto &[path, size] : packs) remove(board::arrival(path).c_str());
+  }
+};
+
+// How far one of an install's two parts has got, told to the engine at each new hundredth.
+class Gauge {
+ public:
+  Gauge(const char *doing, size_t total) : doing_(doing), total_(total) { tell(); }
+  void add(size_t bytes) {
+    done_ += bytes;
+    const int percent = total_ == 0 ? -1 : static_cast<int>(std::min<uint64_t>(done_ * 100ull / total_, 99));
+    if (percent != percent_) percent_ = percent, tell();
+  }
+  // All of it, whatever the sizes in the release's list came to.
+  void full() {
+    if (total_ != 0) percent_ = 100, tell();
+  }
+
+ private:
+  void tell() {
+    {
+      const std::lock_guard<std::mutex> guard(lock);
+      now.doing = doing_;
+      now.installing = true;
+      now.percent = percent_;
+    }
+    board::update_changed();
+  }
+  const char *doing_;
+  uint64_t total_, done_ = 0;
+  int percent_ = total_ == 0 ? -1 : 0;
+};
+
+// Fetches everything, and only then installs it. Empty if all of it went, or why it stopped.
+// `written` is whether the new Knob OS is the one to boot, when only a restart is left to do
+// for it. Until then nothing on the knob has changed.
 std::string fetch_all(const std::string &from, const std::vector<release::Part> &parts, bool &written) {
   const wifi::Reach reach;
   if (!reach.ok()) return reach.why();
   if (battery::low()) return "the battery is low. Plug the knob in";
 
-  // Knob OS first, while nothing else has changed.
-  for (const release::Part &part : parts) {
-    if (part.name != "os") continue;
-    say("Fetching Knob OS", true);
-    const esp_err_t err = firmware(from + "/" + part.file);
-    if (err != ESP_OK) return std::string("Knob OS couldn't be fetched (") + esp_err_to_name(err) + ")";
+  // The sizes are the list's, so a list without them has nothing to measure by.
+  size_t total = 0;
+  bool sized = true;
+  for (const release::Part &part : parts) total += part.size, sized = sized && part.size != 0;
+  if (!sized) total = 0;
+
+  Slot slot;
+  Waiting waiting;
+  const release::Part *os = nullptr, *second = nullptr;
+  const Staged chip("knob-esp32.bin");
+  {
+    ESP_LOGI(tag, "Downloading %u KB", static_cast<unsigned>(total / 1024));
+    Gauge gauge("Downloading", total);
+    const auto arrived = [&](size_t bytes) { gauge.add(bytes); };
+    for (const release::Part &part : parts) {
+      const std::string url = from + "/" + part.file;
+      std::string why, path;
+      if (part.name == "os") {
+        os = &part;
+        const esp_err_t err = slot.fetch(url, arrived);
+        if (err != ESP_OK) return std::string("Knob OS couldn't be fetched (") + esp_err_to_name(err) + ")";
+      } else if (part.name == "esp32") {
+        second = &part;
+        if (!packs::download(url, chip.path.c_str(), why, arrived)) {
+          ESP_LOGE(tag, "The second chip's firmware was not fetched: %s", why.c_str());
+          return "the second chip's firmware was not fetched. The log says why";
+        }
+      } else {
+        if (!packs::stage(url, why, path, arrived)) {
+          ESP_LOGE(tag, "%s", why.c_str());
+          return part.file + " was not fetched. The log says why";
+        }
+        waiting.packs.emplace_back(path, part.size);
+      }
+    }
+    gauge.full();
+  }
+
+  ESP_LOGI(tag, "Installing");
+  Gauge gauge("Installing", total);
+  if (os) {
+    const esp_err_t err = slot.finish();
+    if (err != ESP_OK) return std::string("what was fetched is not a Knob OS for this knob (") + esp_err_to_name(err) + ")";
     written = true;
+    gauge.add(os->size);
   }
-
-  for (const release::Part &part : parts) {
-    if (part.name == "os" || part.name == "esp32") continue;
-    say("Fetching " + (part.name == "console" ? std::string("the knob's pages") : part.name), true);
-    std::string news;
-    if (!packs::fetch(from + "/" + part.file, news)) return part.file + " was not fetched. The log says why";
+  // A pack is put in place on the board's task, which takes a second or two for each.
+  while (!waiting.packs.empty()) {
+    const auto [path, size] = waiting.packs.back();
+    waiting.packs.pop_back();
+    board::card_arrived(path);
+    if (!board::settle()) return path + " was not put in place within 30 seconds";
+    gauge.add(size);
   }
-
-  for (const release::Part &part : parts) {
-    if (part.name != "esp32") continue;
-    say("Updating the second chip", true);
-    const Staged staged(part.file.c_str());
+  if (second) {
     std::string why;
-    if (!packs::download(from + "/" + part.file, staged.path.c_str(), why) || !link_to_esp32::update(staged.path.c_str(), why)) {
+    if (!link_to_esp32::update(chip.path.c_str(), why, [&](size_t bytes) { gauge.add(bytes); })) {
       ESP_LOGE(tag, "The second chip was not updated: %s", why.c_str());
       return "the second chip was not updated. The log says why";
     }
   }
+  gauge.full();
   return "";
 }
 
@@ -218,19 +335,19 @@ void installing(void *) {
   if (written) {
     // The new Knob OS is the one to boot whatever else happened, so the knob goes to it now.
     // What failed is in the log it saves, and the look at the next start offers it again.
+    vTaskDelay(pdMS_TO_TICKS(1000));  // Long enough for the full ring to be seen.
     say(why.empty() ? "Restarting" : "Restarting. Not all of it: " + why, true, !why.empty());
     vTaskDelay(pdMS_TO_TICKS(why.empty() ? 1000 : 5000));  // Long enough to be read.
-    // Packs that arrived are put in place on the board's task, which takes a second or two
-    // each: on 2026-12-15 the last of eight was in place five seconds after it was fetched.
-    if (!board::settle()) ESP_LOGE(tag, "The board is still busy after 30 seconds: a pack that arrived may not be in place");
     diag::save();
     esp_restart();
   }
 
   if (why.empty()) {
+    vTaskDelay(pdMS_TO_TICKS(1000));  // Long enough for the full ring to be seen.
     const std::lock_guard<std::mutex> guard(lock);
     fetch.clear();
     now.news.clear();
+    now.version.clear();
     looked = "Nothing new.";
   }
   say(why.empty() ? "Updated" : "Not updated: " + why, false, !why.empty());
@@ -243,14 +360,15 @@ constexpr uint32_t stack = 8192;
 
 // Starts a look or an install on a task of its own, unless one is running. An install says
 // that it has begun before its task can say anything else.
-void run(TaskFunction_t task, bool install) {
+void run(TaskFunction_t task, bool install, bool at_start = false) {
   if (busy.exchange(true)) {
     if (install) say("Not started: the knob is still looking. Try again", false, true);
     else ESP_LOGW(tag, "A look or an install is running already, so another look isn't started");
     return;
   }
   if (install) say("Starting", true);
-  if (xTaskCreate(task, install ? "install" : "look", stack, nullptr, 5, nullptr) == pdPASS) return;
+  static char start;
+  if (xTaskCreate(task, install ? "install" : "look", stack, at_start ? &start : nullptr, 5, nullptr) == pdPASS) return;
   busy = false;
   say("Not started: there was no memory for it", false, true);
 }
@@ -270,11 +388,7 @@ void start() {
     nvs_close(settings);
   }
 
-  // Only on a home network: a knob that is its own Wi-Fi has people joining it, and leaves
-  // them alone unless someone holds its About page.
-  if (wifi::home() && !wifi::own()) return look();
-  const std::lock_guard<std::mutex> guard(lock);
-  looked = "Not looked for, because the knob is its own Wi-Fi.";
+  run(looking, false, true);
 }
 
 std::string address() {
@@ -317,11 +431,9 @@ std::string words() {
 }
 
 esp_err_t firmware(const std::string &url) {
-  esp_http_client_config_t http = packs::request(url.c_str());
-  http.keep_alive_enable = true;
-  esp_https_ota_config_t ota{};
-  ota.http_config = &http;
-  return esp_https_ota(&ota);
+  Slot slot;
+  const esp_err_t err = slot.fetch(url);
+  return err == ESP_OK ? slot.finish() : err;
 }
 
 }  // namespace update

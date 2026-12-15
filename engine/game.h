@@ -91,6 +91,9 @@ class Console {
   // With `ready`, the dial and every page count the last seconds before it begins, as a Get
   // Ready (ready.h), so the game says it that long before, and at most 5 seconds.
   virtual void countdown(uint64_t begins, uint64_t ends, bool ready) = 0;
+  // Whether the game's time is felt on the knob as it runs down (countdown.h). It is, unless a
+  // game says not, as one does whose knob is busy with something else. Until the game is left.
+  virtual void clock_felt(bool) {}
   // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
   virtual void nudge(int seat) = 0;
 

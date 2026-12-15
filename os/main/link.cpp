@@ -162,7 +162,7 @@ About about() {
   return {said.substr(0, first), said.substr(first + 1, second - first - 1)};
 }
 
-bool update(const char *file, std::string &why) {
+bool update(const char *file, std::string &why, const std::function<void(size_t)> &sent) {
   const std::unique_ptr<FILE, int (*)(FILE *)> firmware(fopen(file, "rb"), fclose);
   if (!firmware) return why = "its firmware couldn't be read off the card", false;
   fseek(firmware.get(), 0, SEEK_END);
@@ -180,8 +180,10 @@ bool update(const char *file, std::string &why) {
 
   // Its own buffer, because this is not the web server's task.
   const std::unique_ptr<char[]> piece(new char[4096]);
-  for (size_t got; (got = fread(piece.get(), 1, 4096, firmware.get())) > 0;)
+  for (size_t got; (got = fread(piece.get(), 1, 4096, firmware.get())) > 0;) {
     if (esp_http_client_write(client.get(), piece.get(), got) != static_cast<int>(got)) return why = "the second chip stopped taking its firmware", false;
+    if (sent) sent(got);
+  }
 
   if (esp_http_client_fetch_headers(client.get()) < 0) return why = "the second chip didn't say whether it took its firmware", false;
   if (esp_http_client_get_status_code(client.get()) == 200) return true;

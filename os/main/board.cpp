@@ -155,7 +155,7 @@ class Knob : public engine::Board {
   }
 
   void click(engine::Click click) override {
-    haptic::play(click == engine::Click::tick ? haptic::tick : haptic::tap);
+    haptic::play(click == engine::Click::tick ? haptic::tick : click == engine::Click::faint ? haptic::faint : haptic::tap);
   }
 
   bool send(int phone, std::string_view message) override {

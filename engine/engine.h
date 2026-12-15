@@ -166,6 +166,7 @@ class Engine : public Events, private Console {
       empty_table();
     }
     if (tick_at_ <= now) tick();
+    if (pulse_at_ <= now) pulse();
     if (frame_at_ <= now) frame();
     // By the time it was set for, not by due(), which has moved on once that time has come.
     if (role_due_ <= now) table_.time_passed(), stale_ = true;
@@ -312,7 +313,21 @@ class Engine : public Events, private Console {
   void tell(int seat, std::string_view state) override { table_.tell(seat, state); }
   void nudge(int seat) override { table_.nudge(seat); }
   void countdown(uint64_t begins, uint64_t ends, bool ready) override {
-    if (countdown_.set(begins, ends, ready, board_.now())) tick(), frame();
+    if (!countdown_.set(begins, ends, ready, board_.now())) return;
+    pulse_at_ = felt_ ? countdown_.next_pulse(board_.now()) : Board::never;
+    tick(), frame();
+  }
+  void clock_felt(bool felt) override {
+    felt_ = felt;
+    pulse_at_ = felt_ ? countdown_.next_pulse(board_.now()) : Board::never;
+    arm();
+  }
+  // The time running down is felt on the knob, faster towards its end, which is a tap
+  // (Countdown::next_pulse()).
+  void pulse() {
+    board_.click(pulse_at_ >= countdown_.ends() ? Click::tap : Click::tick);
+    pulse_at_ = felt_ ? countdown_.next_pulse(board_.now()) : Board::never;
+    arm();
   }
   // Every page is told the game's time, and the next second of it is waited for. Each second
   // of a Get Ready is felt, and so is its "Go".
@@ -433,6 +448,7 @@ class Engine : public Events, private Console {
       gated_ = false;
       scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
+      felt_ = true;  // The next game's time is felt unless it says not.
       countdown(0, 0, false);
       arm();
     }
@@ -449,7 +465,7 @@ class Engine : public Events, private Console {
     navigator_.table_changed();
   }
 
-  void arm() { board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, frame_at_, table_.due()})); }
+  void arm() { board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, frame_at_, pulse_at_, table_.due()})); }
 
   // Starts the ten minutes after which the table empties, if nobody has a page open.
   void count_down() {
@@ -553,6 +569,8 @@ class Engine : public Events, private Console {
   uint64_t tick_at_ = Board::never;    // When the pages are next told it.
   uint64_t frame_at_ = Board::never;   // When its Get Ready is next drawn, while it has one.
   bool went_ = false;                  // Its "Go" has been felt.
+  uint64_t pulse_at_ = Board::never;   // When its running down is next felt on the knob.
+  bool felt_ = true;                   // The game has not said that its time isn't to be felt.
   uint64_t role_due_ = Board::never;   // The table's time that the wake was last set for.
   uint64_t empty_at_ = Board::never;   // When the table empties, if no phone comes first.
   int phones_ = 0;                     // Table::phones() when it was last looked at.

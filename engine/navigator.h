@@ -181,6 +181,7 @@ class Navigator : public Game {
   // because leaving a page cancels it.
   enum class Reset { idle, tapped, armed, left, done };
   Reset reset_ = Reset::idle;
+  int felt_ = -1;  // How far an install had got when it was last felt (update_changed()).
   const char *careful_ = "Factory reset";  // Which it is under way on, as the log calls it.
   bool cancelled_ = false;  // The last try was cancelled, which the page says until it is left.
 };
