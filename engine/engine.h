@@ -254,6 +254,13 @@ class Engine : public Events, private Console {
     }
     if (table_.awaited()) stale_ = true;  // Whose go-ahead it is may have changed, which the game's screen says.
     if (waited_for().empty()) nudged_ = false;
+    // The marshal abandons the game from their phone (owner, 2026-12-15), as a long hold on
+    // the knob stops it. Why: a game the table has had enough of must not need the knob.
+    if (table_.take_abandon() && loaded_ != nullptr) {
+      board_.log(playing_.title + " was abandoned by the marshal");
+      stopping_ = false;
+      quit("");
+    }
     const bool codes = table_.take_codes();
     if (codes) {
       codes_ = Codes::first;

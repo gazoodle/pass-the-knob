@@ -55,6 +55,8 @@
 //   unseat <seat>        From the marshal: takes a seat away, if the game will give it up
 //                        (Game::unseated()). The seats after it move down by one.
 //   codes                From the marshal: the knob shows its joining codes again, over a game.
+//   abandon              From the marshal: the game is stopped where it is, as a long hold on
+//                        the knob stops it (stopping.h), and the knob goes back to its games.
 //   pad <seat> <n>       From the marshal: gives the seat controller n, 0 to 3, which then plays
 //                        as that seat in a game that takes controllers. -1 takes it back. A
 //                        controller is one seat's at a time, and stays its own while it is off.
@@ -219,6 +221,8 @@ class Table : public Role {
 
   // The marshal asked for the joining codes since this was last asked.
   bool take_codes() { return std::exchange(codes_, false); }
+  // The marshal asked for the game to be abandoned since this was last asked.
+  bool take_abandon() { return std::exchange(abandon_, false); }
   // The seat the marshal took away since this was last asked, or nobody.
   int take_unseated() { return std::exchange(unseated_, nobody); }
   int take_renamed() { return std::exchange(renamed_, nobody); }  // And the seat it renamed.
@@ -313,7 +317,7 @@ class Table : public Role {
       selfie(phone, found->second, rest);
     } else if (word == "shout" || word == "think") {
       shout(found->second, word == "think", rest);
-    } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "go" || word == "back" || word == "pad") {
+    } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "go" || word == "back" || word == "pad") {
       // What only the marshal may say.
       if (!has(found->second) || found->second != marshal_) return board_.log("Only the marshal may say \"" + std::string(word) + "\"");
       if (word == "knob") name_knob(rest);
@@ -321,6 +325,7 @@ class Table : public Role {
       else if (word == "rename") rename(phone, rest);
       else if (word == "unseat") unseat(rest, game);
       else if (word == "codes") codes_ = true;
+      else if (word == "abandon") abandon_ = true;
       else if (word == "pad") give_pad(rest);
       else (word == "go" ? go_ : back_) = true;
     } else if (word == "nudge") {
@@ -621,6 +626,7 @@ class Table : public Role {
   std::string displayed_;      // And the big screens, if anything.
   std::string knob_name_ = unnamed_knob;
   bool codes_ = false;         // The marshal asked for the joining codes.
+  bool abandon_ = false;       // The marshal asked for the game to be abandoned.
   int unseated_ = nobody;      // The seat the marshal took away, until the engine has heard.
   int renamed_ = nobody;       // And the seat it renamed.
   Gate gate_;

@@ -914,7 +914,11 @@ with `esptool.py write_flash 0 <that file>`.
   - It is a maintenance role. The marshal names whoever holds the knob, seats people with no
     phone, picks the game, puts a name right, takes a seat away and puts the joining codes
     back on the knob's screen. Their controls are in `web/table.js`, so every game's page has
-    them. They get nothing that shows an answer or changes a score.
+    them.
+  - **The marshal can abandon a game at any point** (owner, 2026-12-15; built the same day,
+    engine 0.17.1, Knob OS 0.29.1): "Abandon game" in their controls, under the people, asks
+    "Sure?" and then stops the game as a long hold on the knob does. Why: a game the table
+    has had enough of must not need the knob. They get nothing that shows an answer or changes a score.
   - A game asks who the marshal is with `knob::marshal()` and leaves to them what one person
     must settle, such as starting it.
   - **The marshal may open `/config`, all of it** (owner, 2026-12-14, not built): their phone

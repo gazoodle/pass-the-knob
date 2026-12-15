@@ -185,6 +185,25 @@ void a_game_that_quits_gives_way_to_the_navigator() {
   assert(*knob.board->frame == quit);
 }
 
+// The marshal abandons a game from their phone, and nobody else can. With no game running
+// it is nothing.
+void the_marshal_abandons_a_game() {
+  Knob knob;
+  const int rowan = knob.player("Rowan"), hazel = knob.player("Hazel");
+  knob.board->say(rowan, "marshal");
+  knob.board->tap(180, 180);
+  knob.board->say(rowan, "abandon");
+  assert(!knob.logged("The Probe was abandoned by the marshal"));
+  knob.play();
+  assert(knob.board->serving == "games/probe.pack");
+
+  knob.board->say(hazel, "abandon");
+  assert(knob.logged("Only the marshal may say \"abandon\"") && knob.board->serving == "games/probe.pack");
+  knob.board->say(rowan, "abandon");
+  assert(knob.logged("The Probe was abandoned by the marshal") && knob.logged("The Probe has ended"));
+  assert(knob.board->serving == "console.pack" && knob.navigator.page() == Page::game);
+}
+
 void a_game_that_fails_is_stopped_and_the_navigator_says_so() {
   Knob knob;
   knob.play();
@@ -418,6 +437,7 @@ int main(int count, char **arguments) {
   a_game_hears_the_knob_the_screen_and_the_clock();
   a_game_is_given_seats_and_talks_to_them();
   a_game_that_quits_gives_way_to_the_navigator();
+  the_marshal_abandons_a_game();
   a_game_that_fails_is_stopped_and_the_navigator_says_so();
   a_hidden_game_is_offered_only_by_an_engine_that_shows_them();
   the_games_come_in_the_order_their_packs_give();

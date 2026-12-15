@@ -24,10 +24,18 @@
   font-weight: 700;
   cursor: pointer;
 }
+/* The lines between the people, and under the last of them, are drawn in the quiet colour,
+   which is brighter than the cards' own line, and thicker, so that they can be seen
+   (owner, 2026-12-15). */
 .marshal .seat {
   margin-top: 0.8em;
   padding-top: 0.2em;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--quiet);
+}
+.marshal hr {
+  margin: 0.8em 0 0;
+  border: 0;
+  border-top: 2px solid var(--quiet);
 }
 .marshal .row {
   gap: 0.4em;

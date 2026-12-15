@@ -107,6 +107,16 @@ export function Marshal() {
             <Seat key={`${seat} ${name}`} seat={seat} />
           ))}
           {page !== '' && <p className="note">A seat can be taken away between games, not during one.</p>}
+          {/* The end of the people, and the start of what is for the whole table. */}
+          <hr />
+          {/* Stops the game where it is, as a long hold on the knob does (engine/table.h). */}
+          {page !== '' && (
+            <div className="row">
+              <Sure sure="Sure? Abandon it" onSure={() => act.tell('abandon')}>
+                Abandon game
+              </Sure>
+            </div>
+          )}
           <div className="row">
             <button type="button" className="button second" onClick={() => act.tell('codes')}>
               Show the joining codes on the knob
