@@ -8,7 +8,7 @@ what is a game's own, not the plain pages, not the order. Ask the owner only abo
 this does not cover. Where a step turns out not to work as written, stop and tell the owner
 what was found, and change nothing here without their word.
 
-Steps 1 and 2 are built (2026-12-15, Knob OS 0.23.1, engine 0.11.4). The owner judged the
+Steps 1 to 3 are built (2026-12-15, Knob OS 0.26.0, engine 0.14.0). The owner judged the
 look the same day and approved it, at `/specimen.html` on a phone and `/specimen.html?big` on
 a television, while no game is running. When a step is done, take it out of the order at the
 end and describe the result where the kit lives.
@@ -47,9 +47,25 @@ What step 1 settled in the building, which the rest must keep to:
   `words::letters`) and in every box a name is typed in.
 - The big screen's lobby (the joining codes and who is at the table) is the console's page's
   own, since no game has one yet. Yule's is the second, in step 5.
-- The three kinds of text are classes in `kit.css` for now (`person`, `said`, `choice`,
-  `field`, `score`, `headline`, `instruction`, `note`). `Said`, `Choice` and `Field` wrap
-  them in step 3.
+- The three kinds of text are classes in the stylesheet (`person`, `said`, `choice`, `field`,
+  `score`, `headline`, `instruction`, `note`). `Said` and `Field` wrap theirs. A choice is
+  still a `<button className="choice" aria-pressed>`: `Choice` comes with Yule's votes.
+- `kit.css` is a list of its parts, in `web/kit/css/`, a file for each.
+- A game's page is `games/startswith/web/` (step 3): a `package.json`, a `vite.config.js` of
+  two lines, `src/main.jsx`, its made-up states in `src/mock.js`, and `src/play.css`, where
+  every rule begins with the game's own class (`.startswith`), which wraps all that the game
+  draws. That is the rule step 8's check is to enforce. The only look that game has of its
+  own is its letter.
+- What step 3 added: `Context` (the round, whose go it is, your points), `Countdown` (with
+  `Sound`, the button that lets a big screen tick), `Dispute` (what the table is deciding)
+  and `Raise` (a small button that raises one, or says what happened in play), `Said` (who
+  said what, and what became of it) and `Field` (a box with its question and a hint).
+- `Countdown` takes its time from the table (`countdown`), which the knob posts each second
+  (`engine/countdown.h`, 2026-12-15). A game's page gives it no time. `role()` in
+  `web/table.js` puts the marshal's role into words once, for the kit's `Marshal` and for
+  the pages not yet moved.
+- A chip is never narrower than its face and four letters because it has that least width
+  itself. In a row beside something that must stay whole, the other thing is `flex: none`.
 
 ## What was found (2026-12-15)
 
@@ -197,7 +213,6 @@ Small, because a game's dial screens are its own (owner, 2026-12-15). It is in
 
 Each step ends with something the owner can look at.
 
-3. Starts With… moved, which brings `Context`, `Countdown`, `Dispute`, `Said` and `Field`.
 4. Round the Houses, then the horse race and Ravenous Raptors, whose play keeps its own
    look. Noughts and crosses is not touched.
 5. Yule moved onto the kit, keeping its play.

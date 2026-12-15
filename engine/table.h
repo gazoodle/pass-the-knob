@@ -16,10 +16,8 @@
 // with no seat are shown until the game tells the big screens something of their own.
 //
 // One seat may be the marshal's: whoever keeps the session in order, usually the one who got
-// the evening going. A phone asks for the role, and nobody has it until a tap on the knob
-// agrees (engine.h shows the question), so being first to the page gets nobody anything. The
-// marshal may hand the role to another seat, and anyone may ask for it again, and the same tap
-// decides. It is a maintenance role: everything the marshal may do is in this file, and none
+// the evening going. role.h says how the role is asked for, handed on and decided.
+// It is a maintenance role: everything the marshal may do is in this file, and none
 // of it reaches the scores or what a game tells a seat.
 //
 // A game that is waiting to move on asks for a go-ahead (Console::go_ahead()), and the table
@@ -38,7 +36,9 @@
 //                        which taunt goes with it.
 //   game <anything>      For the game, which hears it with the seat it came from.
 //   marshal              Asks to be the marshal. The knob asks whoever holds it to agree.
-//   marshal <seat>       From the marshal: hands the role to that seat, if the knob agrees.
+//   marshal <seat>       From the marshal: hands the role to that seat.
+//   support              For whoever asks to be the marshal: the marshal's hands the role over,
+//                        and another seat's backs them against the marshal (role.h).
 //   knob <name>          From the marshal: who is holding the knob, who has a place in the
 //                        games though they have no phone. No name takes it back.
 //   seat <name>          From the marshal: gives a seat to someone with no phone. A phone
@@ -79,12 +79,12 @@
 #include "board.h"
 #include "faces.h"
 #include "game.h"
-#include "seats.h"
+#include "role.h"
 #include "words.h"
 
 namespace engine {
 
-class Table : public Seats {
+class Table : public Role {
  public:
   static constexpr int capacity = 12;  // The knob's own Wi-Fi is set to take as many phones.
   static constexpr int display = -2;  // And for the big screens.
@@ -95,9 +95,21 @@ class Table : public Seats {
   static constexpr char unnamed_knob[] = "The Knob";  // Whoever holds the knob, until they are named.
   // One nudge in this long for each victim, or twelve phones could make it constant.
   static constexpr uint64_t nudge_rest_ms = 2000;
-  static constexpr uint64_t ask_rest_ms = 20000;  // Before a seat the knob turned down may ask again.
 
-  explicit Table(Board &board) : board_(board) {}
+  // The table is kept on the card and put back at a start (owner, 2026-12-15), so a phone
+  // that connects again after the power went, or after new firmware, is in its seat with
+  // nothing typed. Nobody is the marshal until the knob agrees again, and the scores and
+  // what a game was doing are not kept (BACKLOG.md, carrying on).
+  static constexpr char kept_path[] = "tmp/table";
+  explicit Table(Board &board) : Role(board) {
+    std::vector<uint8_t> bytes;
+    if (!board_.read(kept_path, 0, 4096, bytes)) return;
+    kept_.assign(bytes.begin(), bytes.end());
+    const size_t line = std::min(kept_.find('\n'), kept_.size());
+    if (line > 0) knob_name_ = kept_.substr(0, line);
+    restore(std::string_view(kept_).substr(std::min(line + 1, kept_.size())));
+    if (seats() > 0) board_.log("The table is as it was before the knob restarted: " + std::to_string(seats()) + " seats");
+  }
 
   // The phones with a page open that have said who they are, not counting big screens.
   int phones() const {
@@ -119,13 +131,8 @@ class Table : public Seats {
     watching_.clear();
     displayed_.clear();
     knob_name_ = unnamed_knob;
-    marshal_ = asking_ = nobody;
+    forget_role();
     tell_tables();  // The big screens.
-  }
-  // Whether a phone with its page open is in the seat now. Someone the marshal
-  // seated has none, and nor has someone whose phone has locked.
-  bool present(int seat) const {
-    return has(seat) && std::any_of(phones_.begin(), phones_.end(), [seat](const auto &phone) { return phone.second == seat; });
   }
   const std::string &knob_name() const { return knob_name_; }
 
@@ -138,20 +145,15 @@ class Table : public Seats {
 
   // The marshal's seat, and the seat that has asked to be the marshal and waits for the knob
   // to agree. Either may be nobody.
-  int marshal() const { return marshal_; }
-  int asking() const { return asking_; }
-  // The knob's answer to whoever is asking. A seat turned down rests before it may ask again,
-  // so that asking can't be used to keep the knob's screen from a game.
+  // The knob's answer to whoever is asking (role.h).
   void answer(bool agreed) {
-    if (!has(asking_)) return;
-    const int seat = std::exchange(asking_, nobody);
-    if (agreed) marshal_ = seat;
-    else seats_[seat].ask_rested_at = board_.now() + ask_rest_ms;
-    board_.log(agreed ? seats_[seat].name + " is the marshal now" : seats_[seat].name + " was not made the marshal: whoever holds the knob refused");
+    if (Role::answer(agreed)) tell_tables();
+  }
+  // The time in Role::due() has come: an asking lapses, or the knob is to decide it.
+  void time_passed() {
+    Role::time_passed();
     tell_tables();
   }
-  // Whether the marshal is there to give a go-ahead: there is one, with their page open.
-  bool marshalled() const { return present(marshal_); }
 
   // Console::go_ahead(). Nothing for `what` is no go-ahead awaited. Everyone starts not ready
   // each time what is awaited changes.
@@ -231,6 +233,11 @@ class Table : public Seats {
       if (its == seat || (its == unknown && seat == nobody) || (its == display && screens_too)) tell_game(phone);
   }
 
+  // Something for every page that is open, whoever it is.
+  void everyone(const std::string &json) {
+    for (const auto &[phone, seat] : phones_) board_.send(phone, json);
+  }
+
   // Console::nudge(): from whoever holds the knob, who may nudge as often as they like.
   void nudge(int seat) {
     if (has(seat)) nudged(seat, nobody, static_cast<int>(board_.random() % 64));
@@ -244,6 +251,8 @@ class Table : public Seats {
     if (found == phones_.end()) return;
     const int seat = found->second;
     phones_.erase(found);
+    if (seat == marshal_ && !present(seat)) marshal_left();
+    overrule();  // Fewer are at the table for an asking to need.
     // Who is away has changed, or who a go-ahead waits for, or who gives it.
     if (has(seat) || awaited()) tell_tables();
   }
@@ -268,7 +277,9 @@ class Table : public Seats {
     } else if (word == "join") {
       join(phone, rest, game);
     } else if (word == "marshal") {
-      ask(found->second, rest);
+      if (ask(found->second, words::number(rest, found->second))) tell_tables();
+    } else if (word == "support") {
+      if (support(found->second)) tell_tables();
     } else if (word == "age") {
       set_age(found->second, rest);
     } else if (word == "selfie") {
@@ -364,19 +375,6 @@ class Table : public Seats {
     return seats() - 1;
   }
 
-  // Someone asks to be the marshal, or the marshal hands the role to a seat. One is asked of
-  // the knob at a time. A seat with no phone can't be the marshal: it couldn't do anything.
-  void ask(int from, std::string_view said) {
-    const int seat = words::number(said, from);
-    if (!has(from) || (seat != from && from != marshal_)) return board_.log("Only the marshal hands the role on");
-    if (!present(seat) || seat == marshal_ || has(asking_)) return board_.log(name(seat) + " was not put to the knob as marshal");
-    if (seat == from && board_.now() < seats_[seat].ask_rested_at) return board_.log(name(seat) + " asked to be the marshal again too soon");
-
-    asking_ = seat;
-    board_.log(seat == from ? name(seat) + " asks to be the marshal" : name(from) + " hands the marshal's role to " + name(seat));
-    tell_tables();
-  }
-
   void name_knob(std::string_view name) {
     name = words::trimmed(name);
     if (words::letters(name) > longest_name || !words::utf8(name)) return board_.log("The knob's holder was not named: the table won't have that name");
@@ -425,8 +423,7 @@ class Table : public Seats {
       if (its == seat) ousted.push_back(phone);
       moved(its);
     }
-    moved(marshal_);
-    moved(asking_);
+    role_moved(seat);
     unseated_ = seat;
     tell_tables();
     for (const int phone : ousted) tell_game(phone);  // What a phone with no seat is shown.
@@ -477,6 +474,11 @@ class Table : public Seats {
 
   void tell_tables() {
     for (const auto &[phone, its] : phones_) tell_table(phone);
+    // And the card, if who is at the table has changed.
+    std::string now = knob_name_ + "\n" + kept();
+    if (now == kept_) return;
+    if (!board_.write(kept_path, now)) board_.log("The table couldn't be kept on the card: a restart would lose everyone's seat");
+    kept_ = std::move(now);
   }
 
   void refuse(int phone, std::string_view name, const char *why) {
@@ -514,8 +516,12 @@ class Table : public Seats {
     std::string json = "{\"table\":{\"page\":" + quoted(page_) + ",\"count\":" + std::to_string(seats()) + ",\"you\":" +
                        std::to_string(seat) + ",\"name\":" + quoted(name(seat)) + ",\"knob\":" + quoted(knob_name_) + ",\"marshal\":" + std::to_string(marshal_) +
                        ",\"asking\":" + std::to_string(asking_) + ",\"table\":[";
+    // Who decides an asking while there is a marshal (role.h), how many more of the table must
+    // back it to overrule them, and whether this seat has.
+    const char *by = knob_decides() ? "knob" : present(marshal_) ? "marshal" : "wait";
+    const std::string ask = !has(asking_) || !has(marshal_) ? "" : std::string(",\"ask\":{\"by\":\"") + by + "\",\"short\":" + std::to_string(short_of()) + ",\"backed\":" + (backs(seat) ? "true" : "false") + "}";
     for (int other = 0; other < seats(); ++other) json += (other ? "," : "") + quoted(seats_[other].name);
-    json += "]";
+    json += "]" + ask;
     json += lists();
     std::string gone;
     for (int other = 0; other < seats(); ++other)
@@ -550,14 +556,10 @@ class Table : public Seats {
     if (!leaderboard_.empty()) board_.send(phone, "{\"leaderboard\":" + leaderboard_ + "}");
   }
 
-  Board &board_;
-  std::map<int, int> phones_;  // The seat each connected phone is in, nobody, display or unknown.
   std::string page_;
   std::string watching_;       // What the game last told the phones with no seat.
   std::string displayed_;      // And the big screens, if anything.
   std::string knob_name_ = unnamed_knob;
-  int marshal_ = nobody;       // The marshal's seat.
-  int asking_ = nobody;        // The seat that waits for the knob to agree it is the marshal.
   bool codes_ = false;         // The marshal asked for the joining codes.
   int unseated_ = nobody;      // The seat the marshal took away, until the engine has heard.
   int renamed_ = nobody;       // And the seat it renamed.
@@ -565,6 +567,7 @@ class Table : public Seats {
   std::array<bool, pads> pads_{};  // The controllers connected now.
   bool go_ = false, back_ = false;  // The marshal gave the go-ahead, or asked for a step back.
   std::string leaderboard_;    // The scores as the phones were last told them, or nothing yet.
+  std::string kept_;           // The table as the card has it (kept_path).
 };
 
 }  // namespace engine

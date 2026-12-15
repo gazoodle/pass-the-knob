@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.23.1 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.26.0 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -36,14 +36,14 @@ What is here:
   `fake_board.h` the board for host tests, and `board_test.cpp` states the contract.
   `gestures.h` turns a finger's movements into taps, double taps, holds, hold-drags, swipes
   and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
-  (`font.h`: Roboto, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
+  (`font.h`: Roboto and a few emoji, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
   (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
   game. `table.h` is the table: seats, tokens, rejoining, nudges, the marshal, the people with no
   phone whom the marshal seats, how old each has said they are, and what each phone was last
   told, built on `seats.h`, the seats alone. `pads.h` makes a controller work the knob, and a
   controller the marshal gave a seat reaches the game instead. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
   evening's medals. `faces.h` keeps the selfies people take for their seats. `passing.h` is the screen shown while a game has asked for the knob to be
-  passed to someone, and `marshal.h` the two the engine shows for the marshal. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the one for stopping a game part way. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
   welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
@@ -79,7 +79,7 @@ What is here:
   written on phones against the clock and then marked aloud, with the knob entering the
   table's decisions. `game.h` is the rules, with the numbers to tune at its top, `questions`
   the 216 questions in twelve sets, `main.cpp` the module, and `web/` the page for phones and
-  big screens, with its stylesheet beside it. Played through in `tools/sim` and not yet on a
+  big screens, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played through in `tools/sim` and not yet on a
   knob.
 - `games/colossal-cave/`: Colossal Cave, the fifth game, hidden for now: the original 350-point adventure
   (`runtime/`, BSD Games' C, stopped for its input with Binaryen's Asyncify) behind a dial of
@@ -90,7 +90,7 @@ What is here:
   `README.md` there is the artwork's catalogue, and `IMPLEMENTATION-PLAN.md` the first plan.
 - `web/`: the console's own page, shown while no game is running (`src/main.jsx`, on the
   kit, with its made-up states in `src/mock.js`), and `table.js`, which every
-  page uses to join the table and talk to the knob. `web/kit/` is the kit every page is to be
+  page uses to join the table and talk to the knob (`web/table/` is what it is split into). `web/kit/` is the kit every page is to be
   built on (`docs/look-and-feel.md`): one stylesheet and React components, served with React
   at `/kit/` from `console.pack` in every game. `web/kit/index.js` is what it offers a page,
   `web/kit/worst.js` the worst table, and `web/specimen.jsx` the page that shows it all.
@@ -136,7 +136,7 @@ has a table of invented people, each played by Claude, meet a game on phones and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
 
 Every page's package is in one npm workspace: `npm ci` at the top of the repository, once.
-A page on the kit, from its folder (`web/` so far): `npm run dev`, with `?mock=<name>` for one
+A page on the kit, from its folder (`web/` and `games/startswith/web/` so far): `npm run dev`, with `?mock=<name>` for one
 of its made-up states (`src/mock.js`), which a built page takes too. Yule's page, from
 `games/yule/web/`: `npm run build`, or `npm run dev` with
 `?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
@@ -320,7 +320,7 @@ with `esptool.py write_flash 0 <that file>`.
   - The marshal sends one for someone with no phone, from their row in the marshal's
     controls or as they are seated on the console's page.
 - **Every page and every dial screen has one look and feel, from one kit** (owner, 2026-12-15;
-  steps 1 and 2 of 8 built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
+  steps 1 to 3 of 8 built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
   people, what players put in, the game's own words, leaderboards, turns, hand-offs,
   disputes, countdowns and go-aheads the same way in every game, from shared components and
   one stylesheet. Every interaction that two games have belongs to the kit, not to a game.
@@ -444,6 +444,13 @@ with `esptool.py write_flash 0 <that file>`.
   `engine/wasm_game.cpp`). `tools/make_font.py` keeps the fonts already drawn and draws only
   new ones. Why: 18 and 24 were left out as too close to 20 and 26, which Yule and the
   navigator are laid out with.
+  - **Beyond ASCII, every font has £, ° and … from Roboto, and ten emoji from Noto Emoji**
+    (owner, 2026-12-15, who asked for £ and "a handful of emojis" for Trivia; the builder
+    chose ° and … and the ten: ❤ ⭐ ✔ ❌ 🎵 ❄ 🎄 🎁 🏆 😀; engine 0.13.1). Text is UTF-8, and a
+    character no font has is one '?'. A new one goes on the end of `Font::extra` and the
+    script's `EXTRA`, which draws only what is new. Emoji are drawn in one colour at 0.8 of
+    the font's size, and ❤ as the solid heart of the suit of cards, because Noto Emoji's red
+    heart is striped. Accented letters are not there, so a name such as Zoë shows a '?'.
 - **The knob has a dev page** (owner, 2026-12-13): the last page of its round whenever the
   card's `dev/` folder holds a picture, each a whole screen shown with nothing drawn on it,
   and a tap goes to the next. A development build takes them at `/card/dev/<name>`. Why:
@@ -625,6 +632,42 @@ with `esptool.py write_flash 0 <that file>`.
   - It needed nothing new from the engine: the sides are the game's own, and the leaderboard
     is held back by not reporting scores until the end. The letter is drawn at 96 pixels,
     the largest font there is; a 128-pixel one is in `BACKLOG.md`.
+- **Trivia** (owner, 2026-12-15, not built, `BACKLOG.md`): a multiple-choice quiz for the
+  Christmas 2026 knobs, two or more players, each for themselves or in teams, the big screen
+  optional. The owner chose its name, who picks the category, famous quotes, no go-aheads
+  between questions and a pause. The rest was proposed by the builder in the same discussion
+  and not objected to, so it is the owner's to overrule.
+  - Everyone is asked the same question at once, on the phones, the big screen and the dial,
+    and has 20 seconds (to be tuned), which ends early when everyone has answered. The big
+    screen shows who has answered and never what.
+  - Four answers, one right. Why: a controller's A, B, X and Y are the four, a phone has them
+    in a 2 by 2 grid, and the dial shows one at a time to twist through. Five wrong answers to
+    a question would mostly be filler that gives the right one away. True or false is a
+    question with two.
+  - A right answer is a point, with no bonus for speed. Why: it would punish the child on the
+    knob and anyone who reads slowly. Teams are scored as Starts With…'s sides are, by the
+    average of their members, and medals go to people.
+  - The category is picked by each person in turn round the table, on their phone, or on the
+    knob when they have no phone, from about six that have questions left. Why: everyone
+    knows when their turn comes, and a child gets theirs.
+  - A game is 10, 20 or 40 questions, chosen by the marshal.
+  - No go-ahead between questions. Anyone may pause the game for a break, and it waits until
+    everyone is ready again, so it waits for whoever went. A pause takes effect after the
+    current question, so a question can't be looked up during one. The pause belongs to the
+    engine, beside its countdown (`engine/countdown.h`), so every timed game has it.
+  - A child plays on the knob or on a controller the marshal gives their seat. Their choice
+    can be seen as they twist, and that is accepted.
+  - Quotes are famous ones, asked as categories of the same format ("Who said it?", "Finish
+    the line"), not a game of their own.
+  - The questions are files on the card, a category each: the question, its right answer and
+    three wrong ones, which are shuffled when asked, with a tag for questions that suit
+    children. A table with anyone under 12 gets more of those. A question doesn't come again
+    until all have been asked, across evenings, as Round the Houses' words don't. A test keeps
+    an answer short enough for the dial. Every question is checked for fact and approved by
+    the owner. Why: a quiz with a wrong answer in it is argued about all evening.
+  - It is one game, not a platform for other quiz formats. A money-ladder quiz or a survey
+    game would be a game of its own reading the same files. Its name, look and questions are
+    our own, after no television quiz.
 - **What the first playtests changed** (owner, 2026-12-14, who chose all nine from what four
   runs of `tools/playtest` found; built the same day, engine 0.11.1, Knob OS 0.22.0):
   - A big screen shows both joining codes, with the knob's Wi-Fi named, and both of the
@@ -683,9 +726,42 @@ with `esptool.py write_flash 0 <that file>`.
   `games/sdk/knob.h`). When the marshal gives a go-ahead too soon, the knob lists who is not
   ready and says they say so on their phones, until it is touched or they are. Why: whoever
   held the knob in a playtest was the one not ready, looking at a knob that told her nothing.
-- **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14,
-  not built, `BACKLOG.md`): a long hold, a prompt, a twist and a tap. Why: the owner has had
-  to turn the knob off and on to get out of a game.
+- **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14;
+  built 2026-12-15, engine 0.13.0, `engine/stopping.h`): a long hold, a prompt, a twist and a
+  tap. Why: the owner has had to turn the knob off and on to get out of a game. A long hold
+  is 2 seconds, to be tuned on the knob (`engine/gestures.h`). It begins as an ordinary hold,
+  which the game is told first, so a game that leaves on a hold has left by then. No game is
+  told the long hold. `tools/monkey` checks that it leaves every game.
+- **The game's time is the engine's to tell** (owner, 2026-12-15; built the same day, engine
+  0.12.0, `engine/countdown.h`). A game says when its time begins and ends
+  (`knob::countdown()`), and the knob posts the time left to every page each second, as a
+  message of its own, and to a page as it loads. The kit's `Countdown` shows it. A game puts
+  no time in what it tells. Why: what a game last told is sent again to a page that loads
+  later, so a big screen loaded again showed 1:18 while the knob showed 25 seconds. The owner
+  ruled that the knob posts the time as it ticks, "then there is no ambiguity".
+- **Every page holds the knob on a lease** (owner, 2026-12-15; built the same day, Knob OS
+  0.26.0, `os/main/board.cpp`, `web/table.js`). The knob says a heartbeat to every page every
+  5 seconds. A page that hears nothing for 12 says "Lost touch with the knob" and connects
+  again. The beat carries a number that is new at each start of the knob and each time a
+  pack arrives, and a page that hears a different number from its first loads itself again.
+  Why: a knob that restarts closes no connection, and pages sat on a game that was gone until
+  they were loaded again by hand. The heartbeat is the board's, so `tools/sim` has its own.
+- **The table is kept on the card and comes back at a start** (owner, 2026-12-15; built the
+  same day, engine 0.14.0, `engine/table.h`, the file `tmp/table`): seats, names, ages,
+  tokens, selfies and who holds the knob. A phone that connects again is in its seat with
+  nothing typed. Nobody is the marshal until the knob agrees again. The scores, the medals
+  and what a game was doing are not kept: carrying a game on is still in `BACKLOG.md`. A
+  table nobody returns to empties after its usual ten minutes.
+- **`?player=<anything>` makes a browser tab a phone of its own** (owner, 2026-12-15,
+  `web/table.js`), with its own seat, selfie and choice of being a big screen. The tab
+  remembers it. Why: the owner tries a table of several players in one browser on the Mac,
+  where every tab shares what the browser keeps and so was the same player.
+- **The leaderboard across games is called "Today"** (owner, 2026-12-15; it was "This
+  evening"), on the dial, the console's page and the help. Why: a game may be played on a
+  Sunday afternoon. The code still calls it `evening`.
+- **Voting a player out of a game is not built** (owner, 2026-12-15, `BACKLOG.md`). Why: only
+  the marshal can hang a game, which the rules below now cover, and dropping a seat part way
+  is a job in every game.
 - **Games are tested by players that aren't people, before people play them** (owner,
   2026-12-14): `tools/monkey` plays at random and checks what must always hold, and
   `tools/playtest` has Claude Sonnet play invented people of different ages, attention spans
@@ -697,10 +773,18 @@ with `esptool.py write_flash 0 <that file>`.
   0.7.0, `engine/table.h`): usually whoever got the evening going, not a quizmaster and not
   whoever holds the knob. The marshal takes the place of "the first at the table" wherever
   these rules say it.
-  - A phone asks for the role and a tap on the knob confirms it. Nobody is the marshal until
-    that tap, after a restart as well. The marshal can hand the role on and anyone may ask
-    for it again, and the same tap decides. Why: the first at the table was whichever phone
-    said hello first, and the wrong person got it twice on 2026-12-14.
+  - With no marshal, a phone asks for the role and a tap on the knob confirms it. Nobody is
+    the marshal until that tap, after a restart as well. Why: the first at the table was
+    whichever phone said hello first, and the wrong person got it twice on 2026-12-14.
+  - **Once there is a marshal, the role is theirs to give up** (owner, 2026-12-15; built the
+    same day, engine 0.13.0, `engine/role.h`). The marshal hands it on at once. Anyone else's
+    asking goes to the marshal's phone, and the knob plays no part. A marshal who won't is
+    overruled when more than half of the people with a page open back whoever asks. A
+    marshal with no page open for a minute has gone, and the knob decides. An asking nobody
+    answers lapses after a minute. Why: whoever asked could be holding the knob, and their
+    own tap took the role from the marshal. The minute is because an iPhone's page closes
+    when its screen locks, and it is to be tuned. A real game never hangs on a stroppy
+    teenager, so this must not.
   - It is a maintenance role. The marshal names whoever holds the knob, seats people with no
     phone, picks the game, puts a name right, takes a seat away and puts the joining codes
     back on the knob's screen. Their controls are in `web/table.js`, so every game's page has

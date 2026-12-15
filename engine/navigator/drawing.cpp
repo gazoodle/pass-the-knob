@@ -245,7 +245,7 @@ void Navigator::draw(Canvas &canvas) {
       break;
     }
     case Page::evening:
-      canvas.text(body_font, "This evening", middle, 76, accent);
+      canvas.text(body_font, "Today", middle, 76, accent);
       leaderboard::draw_evening(canvas, console_->scores(), 106, 316, white);
       break;
     case Page::dev: {

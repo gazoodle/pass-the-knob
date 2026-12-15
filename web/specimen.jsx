@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { createRoot } from 'react-dom/client';
-import { Face, Leaderboard, People, Person, Sure, Table } from 'kit';
+import { Context, Countdown, Dispute, Face, Field, Leaderboard, People, Person, Raise, Said, Sure, Table } from 'kit';
 import { worst } from './kit/worst.js';
 import './specimen.css';
 
 // The big screen's look is asked for in the address here, and not kept as a real big screen
 // is (web/table.js), so looking at the specimen leaves a phone a phone.
+// Two made-up times, made once: a countdown starts again whenever it is given a new one.
+const times = [{ starts: 0, left: 95000, total: 180000 }, { starts: 0, left: 8000, total: 180000 }];
+
 const big = new URLSearchParams(location.search).has('big');
 document.documentElement.classList.toggle('big', big);
 
@@ -43,13 +46,27 @@ createRoot(document.getElementById('root')).render(
           </div>
         </Part>
 
-        <Part title="A chip beside what they said, where there is little room">
-          {[7, 8, 9].map(seat => (
-            <div key={seat} className="beside">
-              <Person seat={seat} />
-              <span className="said">A spatula</span>
-            </div>
-          ))}
+        <Part title="Who said what, and what became of it, with what can be said about it under">
+          <Said who={7} words="A spatula" note={'\u2713 a point'} tone="good" />
+          <Said who={8} words="A spatula that is also a fish slice and a toasting fork" mine note={'\u2717 not allowed'} tone="bad">
+            <Raise onPress={() => {}}>Allow it after all?</Raise>
+          </Said>
+          <Said who={9} words="Sieve" note="the same as Wolfeschlegelste, Bartholomew Rex">
+            <Raise onPress={() => {}}>Challenge</Raise>
+            <Raise onPress={() => {}}>Same as mine</Raise>
+          </Said>
+          <Said who={0} words="" />
+        </Part>
+
+        <Part title="Where a game has got to, a countdown, and a box with its question and a hint">
+          <Context round="Round 2 of 8" turn={2} doing="spins" points={14} />
+          <Countdown time={times[0]} />
+          <Countdown time={times[1]} />
+          <Field label="3. Something in a kitchen" defaultValue="Apron" hint={'That doesn\u2019t start with B'} />
+        </Part>
+
+        <Part title="Something the table must decide">
+          <Dispute>Is Priya&rsquo;s &ldquo;Sieve&rdquo; the same as Arthur&rsquo;s &ldquo;A sieve&rdquo;?</Dispute>
         </Part>
 
         <Part title="People on one line: chips while they fit, and then faces alone">

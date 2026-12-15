@@ -77,6 +77,8 @@ KNOB_IMPORT(pass) void knob_pass(int seat);
 KNOB_IMPORT(score_pair) void knob_score_pair(int one, int other, int points);
 // From engine 0.8.0.
 KNOB_IMPORT(go_ahead) void knob_go_ahead(const char *what, uint32_t size, int everyone, int back);
+// From engine 0.12.0.
+KNOB_IMPORT(countdown) void knob_countdown(int64_t begins, int64_t ends);
 }
 
 namespace knob {
@@ -111,6 +113,12 @@ inline int64_t now() { return knob_now(); }
 // Asks for one woke() at this time. There is one wake: asking again replaces it, and a
 // negative time cancels it.
 inline void wake_at(int64_t time) { knob_wake_at(time); }
+// The game's time: it begins and ends at these times, as now() counts, and the engine tells
+// every page how long is left as each second goes (Countdown in the kit shows it). Say it
+// again whenever it changes, and with two noughts when there is none. Never put a time in
+// what a game tells: that is sent again to a page that loads later, when it is no longer
+// true. Engine 0.12.0.
+inline void countdown(int64_t begins, int64_t ends) { knob_countdown(begins, ends); }
 // A number nobody could guess.
 inline uint32_t random() { return knob_random(); }
 

@@ -7,7 +7,7 @@
 // files on this computer, and what the engine writes goes in a folder that stands for the
 // rest of the card, so it is still there after a power cut. What people do comes in as lines
 // on the standard input, and what the engine does to the board goes out as lines:
-//   in   time <ms> | turn <detents> | tap <x> <y> | hold <x> <y> | swipe <x> <y> <x> <y> | open
+//   in   time <ms> | turn <detents> | tap <x> <y> | hold <x> <y> | longhold <x> <y> | swipe <x> <y> <x> <y> | open
 //        | say <phone> <text> | close <phone> | put <path on the card> <the file on this computer>
 //        | wifi <phones on it> | pad <n> [<buttons> <hat> <lx> <ly> <rx> <ry> <lt> <rt>] | cut | cut saving | sync
 //   out  seed <n> | steps <JSON> | opened <phone> | send <phone> <text> | drop <phone> | frame | serve <pack>
@@ -175,11 +175,11 @@ int main(int count, char **arguments) {
       int detents = 0;
       words >> detents;
       if (detents != 0) board.turn(detents);
-    } else if (word == "tap" || word == "hold") {
+    } else if (word == "tap" || word == "hold" || word == "longhold") {
       int x = 0, y = 0;
       words >> x >> y;
       if (word == "tap") board.tap(x, y);
-      else board.touch(Gesture::hold, {x, y}, {x, y});
+      else board.touch(word == "hold" ? Gesture::hold : Gesture::long_hold, {x, y}, {x, y});
     } else if (word == "swipe") {
       // A drag across the dial, told as the swipe it would be on the glass: the way it mostly went.
       Point down{}, up{};

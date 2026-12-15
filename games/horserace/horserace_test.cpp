@@ -195,7 +195,10 @@ void the_marshals_question_waits_for_the_race_to_end() {
   knob.board.advance(3000);
   assert(knob.said("Race 1 is off"));
 
-  // Hazel asks mid-race. The dial stays the race's, and a twist is a stride, not a refusal.
+  // Rowan, the marshal, closes his page, so the asking will be the knob's to decide once he has
+  // been gone a minute (role.h). Hazel asks mid-race. The dial stays the race's, and a twist
+  // is a stride, not a refusal.
+  knob.board.disconnect(knob.rowan);
   knob.board.say(knob.hazel, "marshal");
   assert(knob.said("Hazel asks to be the marshal") && corner() != question);
   knob.board.turn(1);
@@ -205,12 +208,33 @@ void the_marshals_question_waits_for_the_race_to_end() {
 
   // The race over, the game waits for a go-ahead, and the question is asked.
   for (int batch = 0; batch < 200 && logged.back().find(" went to ") == std::string::npos; ++batch) {
-    knob.board.say(knob.rowan, "game go lrj");
+    knob.board.say(knob.hazel, "game go lrj");
     knob.board.advance(200);
   }
+  knob.board.advance(Table::gone_ms);
   assert(corner() == question);
   knob.board.tap(180, 180);
   assert(knob.said("Hazel is the marshal now") && corner() != question);
+}
+
+// Any game can be stopped part way, by the engine (engine/stopping.h): a long hold asks, and
+// only a twist to "Stop the game" and a tap stop it. A race is where a hold alone does nothing.
+void a_long_hold_a_twist_and_a_tap_stop_the_game() {
+  Knob knob;
+  knob.go();
+  knob.board.advance(3000);
+  const Frame race = *knob.board.frame;
+  knob.board.touch(Gesture::long_hold, {180, 180}, {180, 180});
+  assert(*knob.board.frame != race);
+  knob.board.tap(180, 180);  // "Carry on" is what a tap alone does.
+  assert(knob.board.serving == "games/horserace.pack");
+
+  knob.board.touch(Gesture::long_hold, {180, 180}, {180, 180});
+  knob.board.turn(1);
+  knob.board.tap(180, 180);
+  const std::vector<std::string> &logged = knob.board.logged;
+  assert(std::find(logged.begin(), logged.end(), "Horse Race was stopped from the knob") != logged.end());
+  assert(knob.board.serving == "console.pack");
 }
 
 void someone_who_sits_down_late_gets_a_horse() {
@@ -343,6 +367,7 @@ int main(int count, char **arguments) {
   a_hold_between_races_leaves_the_cup();
   the_marshal_ends_the_cup_between_races();
   the_marshals_question_waits_for_the_race_to_end();
+  a_long_hold_a_twist_and_a_tap_stop_the_game();
   someone_who_sits_down_late_gets_a_horse();
   the_marshal_calls_a_race_back();
   one_person_plays_alone_against_the_knobs_horses();

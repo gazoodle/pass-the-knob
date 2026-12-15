@@ -46,16 +46,18 @@ void a_tap_on_the_knob_makes_the_marshal() {
   assert(told(knob, rowan).find(R"("games":[{"name":"alpha")") != std::string::npos);
   assert(told(knob, hazel) == R"({"game":{"picked":null}})");
 
-  // He hands it to Hazel, a hold refuses, and he is still the marshal.
-  knob.board->say(rowan, "marshal 1");
-  assert(knob.logged("Rowan hands the marshal's role to Hazel"));
-  knob.hold();
+  // Hazel asks for it instead. With a marshal that is his to answer, on his phone, and the
+  // knob's screen is left as it was: whoever asks may be the one holding it (role.h).
+  knob.board->advance(Table::ask_rest_ms);  // She was refused, and may ask again after a rest.
+  const Frame shown = *knob.board->frame;
+  knob.board->say(hazel, "marshal");
+  assert(std::count(knob.board->logged.begin(), knob.board->logged.end(), "Hazel asks to be the marshal") == 2 && *knob.board->frame == shown);
   knob.board->say(hazel, "game pick alpha");
   assert(knob.logged("Hazel can't pick the game: only the marshal can"));
 
-  // He hands it on again and the knob agrees: the games are Hazel's to pick from now.
-  knob.board->say(rowan, "marshal 1");
-  knob.board->tap(180, 180);
+  // He hands it over: the games are Hazel's to pick from now.
+  knob.board->say(rowan, "support");
+  assert(knob.logged("Rowan hands the marshal's role to Hazel"));
   assert(told(knob, hazel).find(R"("games":[)") != std::string::npos && told(knob, rowan) == R"({"game":{"picked":null}})");
   knob.board->say(hazel, "game pick alpha");
   assert(knob.logged("Hazel picked Alpha"));

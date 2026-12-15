@@ -343,6 +343,12 @@ void leaderboards(const std::string &folder) {
   save(*frame, folder + "/not-ready-long.bmp");
   draw_waiting(canvas, slow, false);
   save(*frame, folder + "/not-ready-by-the-marshal.bmp");
+
+  // Stopping a game part way: carrying on chosen, and stopping, with the longest title a pack may have.
+  draw_stopping(canvas, "Starts With...", false);
+  save(*frame, folder + "/stopping.bmp");
+  draw_stopping(canvas, "Wilhelmina's Would I Lie to Yule, the Boxing Day Edition Again", true);
+  save(*frame, folder + "/stopping-long.bmp");
 }
 
 // The Cave pack has its own build. Show its dial views when it is available.

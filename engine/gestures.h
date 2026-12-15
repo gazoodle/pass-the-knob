@@ -7,6 +7,7 @@
 // board agrees on what a hold or a swipe is.
 #pragma once
 #include <optional>
+#include <utility>
 #include "board.h"
 
 namespace engine {
@@ -19,6 +20,8 @@ class Gestures {
   static constexpr int drag_distance = 40;
   // How long a still finger must stay down to be a hold.
   static constexpr uint64_t hold_ms = 500;
+  // And how long to be a long hold, which stops a game (stopping.h). To be tuned on the knob.
+  static constexpr uint64_t long_hold_ms = 2000;
   // How soon after a tap a second one must land to make a double tap.
   static constexpr uint64_t double_tap_ms = 300;
 
@@ -26,7 +29,7 @@ class Gestures {
     down_ = last_ = at;
     down_at_ = now;
     finger_ = true;
-    dragged_ = holding_ = false;
+    dragged_ = holding_ = long_ = false;
   }
 
   // A drag is told as it goes: every movement after a hold, and every movement of a finger that
@@ -40,12 +43,13 @@ class Gestures {
 
   // When the finger, if it stays where it is, will have held: the board calls held() then.
   // Board::never if it won't.
-  uint64_t hold_at() const { return finger_ && !dragged_ && !holding_ ? down_at_ + hold_ms : Board::never; }
+  // A finger that has held and stays on will have held long, and that is the last of it.
+  uint64_t hold_at() const { return finger_ && !dragged_ && !long_ ? down_at_ + (holding_ ? long_hold_ms : hold_ms) : Board::never; }
 
   std::optional<Touch> held(uint64_t now) {
     if (now < hold_at()) return std::nullopt;
-    holding_ = true;
-    return Touch{Gesture::hold, down_, down_};
+    if (std::exchange(holding_, true)) long_ = true;
+    return Touch{long_ ? Gesture::long_hold : Gesture::hold, down_, down_};
   }
 
   std::optional<Touch> up(uint64_t now) {
@@ -84,7 +88,7 @@ class Gestures {
 
   Point down_{}, last_{}, tap_{};
   uint64_t down_at_ = 0, tap_at_ = 0;
-  bool finger_ = false, dragged_ = false, holding_ = false, tapped_ = false;
+  bool finger_ = false, dragged_ = false, holding_ = false, long_ = false, tapped_ = false;
 };
 
 }  // namespace engine

@@ -159,6 +159,9 @@ void log(wasm_exec_env_t env, const char *sentence, uint32_t size) { WasmGame::o
 int64_t now(wasm_exec_env_t env) { return static_cast<int64_t>(WasmGame::of(env).console().now()); }
 // A negative time is Board::never, which cancels the wake.
 void wake_at(wasm_exec_env_t env, int64_t time) { WasmGame::of(env).console().wake_at(time < 0 ? Board::never : time); }
+void countdown(wasm_exec_env_t env, int64_t begins, int64_t ends) {
+  WasmGame::of(env).console().countdown(begins < 0 ? 0 : begins, ends < 0 ? 0 : ends);
+}
 int32_t random(wasm_exec_env_t env) { return static_cast<int32_t>(WasmGame::of(env).console().random()); }
 int32_t seats(wasm_exec_env_t env) { return WasmGame::of(env).console().seats(); }
 // Copies as much of the name as there is room for, and says how long the whole name is.
@@ -313,6 +316,8 @@ NativeSymbol console[] = {
     NATIVE("marshal", marshal, "()i"),
     // Engine 0.8.0.
     NATIVE("go_ahead", go_ahead, "(*~ii)"),
+    // Engine 0.12.0.
+    NATIVE("countdown", countdown, "(II)"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

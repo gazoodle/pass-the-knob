@@ -108,11 +108,6 @@ std::string state(int seat) {
     for (int question = 0; question < boxes; ++question) root.value(ask(question));
     root.close(']');
   }
-  if (phase == Phase::countdown) root.key("whirl_ms").value(static_cast<int>(std::max<int64_t>(game.go_at() - settled_ms - now(), 0)));
-  if (phase == Phase::countdown || phase == Phase::writing) {
-    root.key("starts_ms").value(static_cast<int>(std::max<int64_t>(game.go_at() - now(), 0)));
-    root.key("left_ms").value(static_cast<int>(std::max<int64_t>(game.ends_at() - now(), 0))).key("writing_ms").value(static_cast<int>(writing_ms));
-  }
 
   // A player's own sheet, and how each answer was marked.
   if (player && phase >= Phase::writing && phase <= Phase::marked) {
@@ -168,9 +163,12 @@ std::string state(int seat) {
   return root.close('}').text;
 }
 
-// Asks to be woken when the dial next has news: the next letter of the whirl, or the next
+// Says what the game's time is, for the pages, and asks to be woken when the dial next has news: the next letter of the whirl, or the next
 // second of the countdown or of the writing.
 void clock() {
+  const bool timed = game.phase() == Phase::countdown || game.phase() == Phase::writing;
+  countdown(timed ? game.go_at() : 0, timed ? game.ends_at() : 0);
+
   const int64_t time = now(), settles = game.go_at() - settled_ms;
   const auto next_second = [&](int64_t until) { return time + (until > time ? (until - time - 1) % 1000 + 1 : 0); };
   if (game.phase() == Phase::countdown) wake_at(time < settles ? std::min(time + whirl_ms, settles) : next_second(game.go_at()));

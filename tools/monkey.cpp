@@ -18,8 +18,8 @@
 //     while the table writes.
 //   - From any moment of any game, a hold, then perhaps a twist and a tap, leaves it.
 //   - Nothing takes more than 5 seconds, and nothing crashes.
-//   - A phone that had a seat has it again after a power cut. This fails until the knob
-//     carries on after one (BACKLOG.md).
+//   - A phone that had a seat has it again after a power cut: the table is kept on the card
+//     (engine/table.h). Not a seat taken in the very write the cut fell in.
 //
 // usage: monkey [--runs <n>] [--steps <n>] [--seed <n>] [--trace] [--hidden] <folder of packs>
 // --seed plays the runs from that seed; --trace prints every step and everything logged.
@@ -192,6 +192,9 @@ class Monkey {
   void power_cut(bool saving) {
     engine_.reset();
     navigator_.reset();
+    // A cut in the middle of writing the table itself loses the table's last change, which
+    // may be a seat: that much is accepted.
+    const bool torn = saving && board_->last && board_->last->first == Table::kept_path;
     if (saving && board_->last) {
       auto &[path, before] = *board_->last;
       if (before) board_->files[path] = *before;
@@ -201,27 +204,23 @@ class Monkey {
     open_.clear();
     power_on(std::move(board_->files));
     for (const auto &[id, phone] : phones) {
-      if (open(phone) && phone.seat >= 0 && open_.rbegin()->second.seat < 0)
-        find("a seated phone has no seat after a power cut (BACKLOG.md: carrying on)", "");
+      if (open(phone) && phone.seat >= 0 && open_.rbegin()->second.seat < 0 && !torn)
+        find("a seated phone has no seat after a power cut", "");
     }
   }
 
-  // Whoever holds the knob tries to leave the game, as the owner would: a hold, then a hold,
-  // a twist and a tap, further each time.
+  // Whoever holds the knob leaves the game: a long hold, a twist and a tap, which the engine
+  // gives every game (engine/stopping.h).
   void escape() {
     const std::string from = game();
     const Point middle{180, 180};
-    for (int twist : {0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5}) {
-      board_->touch(Gesture::hold, middle, middle);
-      std::string how = "hold";
-      if (twist != 0) {
-        board_->turn(twist);
-        board_->tap(180, 180);
-        how += ", turn " + std::to_string(twist) + ", tap";
-      }
-      if (game() != from) return void(++left_by[from][how]);
-    }
-    find("no way out: a hold, a twist and a tap don't leave it", phase_.empty() ? "(no page open to be told a phase)" : "in " + phase_);
+    board_->touch(Gesture::hold, middle, middle);
+    if (game() != from) return void(++left_by[from]["hold"]);
+    board_->touch(Gesture::long_hold, middle, middle);
+    board_->turn(1);
+    board_->tap(180, 180);
+    if (game() != from) return void(++left_by[from]["long hold, twist, tap"]);
+    find("no way out: a long hold, a twist and a tap don't leave it", phase_.empty() ? "(no page open to be told a phase)" : "in " + phase_);
   }
 
   std::string say(int phone, const std::string &text) {

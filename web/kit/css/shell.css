@@ -1,0 +1,64 @@
+/* ---- The go-ahead's bar, the marshal's part, the maker's line ---- */
+
+.goahead {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  padding: max(0.6em, env(safe-area-inset-top)) 0.8em 0.6em;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  text-align: center;
+}
+.goahead p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.marshal summary {
+  margin-top: 0.6em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.marshal .seat {
+  margin-top: 0.8em;
+  padding-top: 0.2em;
+  border-top: 1px solid var(--line);
+}
+.marshal .row {
+  gap: 0.4em;
+}
+.marshal .button {
+  padding: 0.35em 0.7em;
+}
+.marshal .field {
+  padding: 0.35em 0.6em;
+}
+
+.credit {
+  margin: 2em 1em 1.2em;
+  color: var(--quiet);
+  font-size: 0.8em;
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* The knob is not being heard (web/table.js). Over everything, at the top. */
+.lost {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9;
+  margin: 0;
+  padding: 0.5em;
+  text-align: center;
+  font-weight: 700;
+  background: var(--bad);
+  color: var(--on-gold);
+}

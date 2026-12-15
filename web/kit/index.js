@@ -31,5 +31,7 @@ export { GoAhead, Sure } from './GoAhead.jsx';
 export { Join } from './Join.jsx';
 export { Marshal } from './Marshal.jsx';
 export { Page } from './Page.jsx';
+export { Context, Countdown, Dispute, Raise, Sound } from './Play.jsx';
+export { Field, Said } from './Said.jsx';
 export { useTable } from './useTable.js';
 export { giver, snap } from '../table.js';

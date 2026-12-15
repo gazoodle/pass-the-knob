@@ -1,0 +1,92 @@
+/* ---- What a player put in ---- */
+
+/* An answer, a vote, anything they wrote or chose, shown back. */
+.said {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.15em 0.6em;
+  border-radius: 0.45em;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  vertical-align: middle;
+}
+/* Where they put nothing in. */
+.said.nothing {
+  background: none;
+  outline: 1px dashed var(--quiet);
+  outline-offset: -1px;
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+/* A button to choose with: paper's outline until it is chosen, and paper then. */
+.choice {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.6em 0.9em;
+  border: 0.12em solid var(--paper);
+  border-radius: 0.6em;
+  background: none;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.choice[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* A box to type in. */
+.field {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.6em 0.8em;
+  border: 0.12em solid var(--paper);
+  border-radius: 0.6em;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+.field::placeholder {
+  color: var(--ink);
+  font-weight: 400;
+  opacity: 0.5;
+}
+.field:focus-visible,
+.choice:focus-visible {
+  outline: 0.18em solid var(--gold);
+  outline-offset: 0.12em;
+}
+
+/* A score: the paper's colour, in numerals of equal width so that columns line up. */
+.score {
+  color: var(--paper);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- The game's own words ---- */
+
+.headline {
+  margin: 0 0 0.3em;
+  font-size: 1.8em;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.instruction {
+  margin: 0 0 0.5em;
+  font-size: 1.1em;
+}
+.note {
+  margin: 0 0 0.5em;
+  font-size: 0.85em;
+  color: var(--quiet);
+}

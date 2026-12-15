@@ -402,6 +402,29 @@ void a_seat_may_have_an_age() {
   assert(room.table.age(1) == 0 && room.last(hazel).find("ages") == std::string::npos);
 }
 
+void the_table_comes_back_after_a_restart() {
+  Room room;
+  const int rowan = room.player("Rowan"), hazel = room.marshal("Hazel");
+  room.board.say(hazel, "seat Pip");
+  room.board.say(hazel, "knob Grandma Jo");
+  room.board.say(rowan, "age 0 9");
+
+  // The knob restarts: a new table on the same card. Everyone has their seat, name and age,
+  // whoever holds the knob is still named, and nobody is the marshal until the knob agrees.
+  Table again(room.board);
+  assert(again.seats() == 3 && again.name(0) == "Rowan" && again.name(1) == "Hazel" && again.name(2) == "Pip" && again.age(0) == 9);
+  assert(again.knob_name() == "Grandma Jo" && again.marshal() == Table::nobody && again.away(0) && !again.away(2));
+
+  // A table that has emptied stays empty, and a file cut short by the power going gives the
+  // seats that were whole.
+  room.table.empty();
+  assert(Table(room.board).seats() == 0);
+  const std::string cut = "The Knob\n0000002a 0 - Ash\n0000002b 7 - Fe";
+  room.board.files[Table::kept_path] = std::vector<uint8_t>(cut.begin(), cut.end());
+  Table torn(room.board);
+  assert(torn.seats() == 1 && torn.name(0) == "Ash");
+}
+
 void the_knob_decides_who_is_the_marshal() {
   Room room;
   const int rowan = room.player("Rowan"), hazel = room.player("Hazel");
@@ -427,21 +450,25 @@ void the_knob_decides_who_is_the_marshal() {
   room.table.answer(true);
   assert(room.table.marshal() == 1 && told(rowan, 1, -1));
 
-  // Only the marshal hands the role on, only to a seat with a phone in it, and the knob still
-  // decides. Anyone may ask for it for themselves.
+  // Once there is a marshal the role is theirs to give up (role.h). Only the marshal hands
+  // it on, only to a seat with a phone in it, and it is done at once with no tap on the knob.
   room.board.say(hazel, "seat Pip");
   room.board.say(rowan, "marshal 1");
   room.board.say(hazel, "marshal 2");
   room.board.say(hazel, "marshal 1");
   room.board.say(hazel, "marshal 9");
-  assert(room.table.asking() == Table::nobody);
+  assert(room.table.asking() == Table::nobody && room.table.marshal() == 1);
   room.board.say(hazel, "marshal 0");
-  assert(room.table.asking() == 0 && room.table.marshal() == 1);
-  room.table.answer(true);
-  assert(room.table.marshal() == 0);
+  assert(room.table.asking() == Table::nobody && room.table.marshal() == 0 && told(hazel, 0, -1));
+
+  // Anyone may ask for it for themselves, and that goes to the marshal's phone and not to the
+  // knob: whoever asks may be the one holding it. The marshal hands it over.
   room.board.say(hazel, "marshal");
+  assert(room.table.asking() == 1 && !room.table.knob_decides());
   room.table.answer(true);
-  assert(room.table.marshal() == 1);
+  assert(room.table.marshal() == 0 && room.last(rowan).find(R"("ask":{"by":"marshal","short":1,"backed":false})") != std::string::npos);
+  room.board.say(rowan, "support");
+  assert(room.table.marshal() == 1 && told(rowan, 1, -1) && room.last(rowan).find("\"ask\"") == std::string::npos);
 
   // Her own page loaded again is still the marshal's. Another phone that takes her seat by
   // typing her name is not: the role is asked for again.
@@ -456,6 +483,57 @@ void the_knob_decides_who_is_the_marshal() {
   room.table.answer(true);
   room.table.empty();
   assert(room.table.marshal() == Table::nobody);
+}
+
+void a_marshal_who_wont_is_overruled_and_one_who_has_gone_is_passed_by() {
+  Room room;
+  const int rowan = room.player("Rowan"), hazel = room.marshal("Hazel"), ash = room.player("Ash"), fern = room.player("Fern");
+  const auto told = [&](int phone, const std::string &part) { return room.last(phone).find(part) != std::string::npos; };
+
+  // The table overrules a marshal who won't hand the role over: more than half of the people
+  // with a page open, whoever asks among them. Here that is three of four. Nobody counts twice.
+  room.board.say(rowan, "marshal");
+  room.board.say(rowan, "support");
+  room.board.say(ash, "support");
+  room.board.say(ash, "support");
+  assert(room.table.marshal() == 1 && room.table.asking() == 0);
+  assert(told(fern, R"("ask":{"by":"marshal","short":1,"backed":false})") && told(ash, R"("short":1,"backed":true})"));
+  room.board.say(fern, "support");
+  assert(room.table.marshal() == 0 && room.table.asking() == Table::nobody);
+
+  // An asking that the marshal and the table leave alone lapses after a minute, and whoever
+  // asked rests before asking again.
+  room.board.say(hazel, "marshal");
+  assert(room.table.due() == room.board.now() + Table::ask_lasts_ms);
+  room.board.advance(Table::ask_lasts_ms);
+  room.table.time_passed();
+  assert(room.table.asking() == Table::nobody && room.table.marshal() == 0 && room.table.due() == Board::never);
+  room.board.say(hazel, "marshal");
+  assert(room.table.asking() == Table::nobody);
+  room.board.advance(Table::ask_rest_ms);
+
+  // A marshal whose page has closed has not gone yet: an iPhone's closes when its screen
+  // locks. After a minute they have, and the knob decides as it does with no marshal.
+  room.board.disconnect(rowan);
+  room.board.say(hazel, "marshal");
+  assert(room.table.asking() == 1 && !room.table.knob_decides() && told(ash, R"("by":"wait")"));
+  room.table.answer(true);
+  assert(room.table.marshal() == 0);
+  room.board.advance(Table::gone_ms);
+  room.table.time_passed();
+  assert(room.table.knob_decides() && told(ash, R"("by":"knob")") && room.table.due() == Board::never);
+  room.table.answer(true);
+  assert(room.table.marshal() == 1);
+
+  // Someone leaving may leave the table with the numbers. Of Hazel, Ash and Fern, two are
+  // more than half, and Ash asking with Fern's backing is two.
+  room.board.advance(Table::ask_rest_ms);
+  const int oak = room.player("Oak");
+  room.board.say(ash, "marshal");
+  room.board.say(fern, "support");
+  assert(room.table.marshal() == 1);
+  room.board.disconnect(oak);
+  assert(room.table.marshal() == 2);
 }
 
 void the_marshal_puts_the_table_right() {
@@ -601,7 +679,9 @@ void every_phone_is_told_the_scores() {
 int main() {
   the_marshal_names_whoever_holds_the_knob();
   the_marshal_seats_people_with_no_phone();
+  the_table_comes_back_after_a_restart();
   the_knob_decides_who_is_the_marshal();
+  a_marshal_who_wont_is_overruled_and_one_who_has_gone_is_passed_by();
   the_marshal_puts_the_table_right();
   the_marshal_gives_a_seat_a_controller();
   the_table_says_whose_page_is_closed();

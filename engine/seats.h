@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -50,6 +51,41 @@ class Seats {
   };
 
   bool has(int seat) const { return seat >= 0 && seat < seats(); }
+
+  // The seats as they are kept on the card, a line each: the token, the age, the selfie's
+  // file or a dash, and the name. Only what makes a phone the same person again after a
+  // restart: nudges, readiness, controllers and what a game said are not kept.
+  std::string kept() const {
+    std::string text;
+    for (const Seat &seat : seats_) {
+      char token[9];
+      std::snprintf(token, sizeof token, "%08x", static_cast<unsigned>(seat.token));
+      text += std::string(token) + " " + std::to_string(seat.age) + " " + (seat.face.empty() ? "-" : seat.face) + " " + seat.name + "\n";
+    }
+    return text;
+  }
+  // The seats put back from that. A line that can't be read ends it, as a file cut short by
+  // the power going would.
+  void restore(std::string_view text) {
+    seats_.clear();
+    while (!text.empty()) {
+      const size_t end = text.find('\n');
+      if (end == std::string_view::npos) return;
+      const std::string_view line = text.substr(0, end);
+      text.remove_prefix(end + 1);
+
+      Seat seat;
+      const size_t aged = line.find(' ', 9), faced = line.find(' ', aged + 1);
+      if (line.size() < 9 || aged == std::string_view::npos || faced == std::string_view::npos) return;
+      const bool token = std::from_chars(line.data(), line.data() + 8, seat.token, 16).ec == std::errc();
+      const bool age = std::from_chars(line.data() + 9, line.data() + aged, seat.age).ec == std::errc();
+      seat.face = line.substr(aged + 1, faced - aged - 1);
+      seat.name = line.substr(faced + 1);
+      if (!token || !age || seat.name.empty()) return;
+      if (seat.face == "-") seat.face.clear();
+      seats_.push_back(std::move(seat));
+    }
+  }
 
   int seat_with(std::string_view token_text) const {
     uint32_t token = 0;

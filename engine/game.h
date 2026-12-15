@@ -78,6 +78,10 @@ class Console {
   // keeps the last one for each, so a phone that connects later is told, and a phone is not
   // told the same thing twice.
   virtual void tell(int seat, std::string_view state) = 0;
+  // The game's time: it begins and ends at these times, as now() counts. The engine tells every
+  // page how long is left as each second goes, and a page as it loads (countdown.h), so a game
+  // puts no time in what it tells. An end that is not after the beginning is no countdown.
+  virtual void countdown(uint64_t begins, uint64_t ends) = 0;
   // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
   virtual void nudge(int seat) = 0;
 

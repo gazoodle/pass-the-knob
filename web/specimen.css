@@ -10,13 +10,13 @@
 .specimen .card > * + * {
   margin-top: 0.6em;
 }
-.specimen .beside {
-  display: flex;
-  gap: 0.5em;
-  align-items: center;
-}
-.specimen .beside .said {
-  flex: none;
+/* A countdown stays at the top of a page. Here it is one of the parts. */
+.specimen .countdown {
+  position: static;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .specimen .larger {
   font-size: 2em;

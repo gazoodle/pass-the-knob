@@ -260,11 +260,12 @@ The About page, recorded on 2026-12-13.
   sits down between races. The rules' test covers it, and the page removes the lane, but no
   picture of it was taken.
 - **Carrying on after the power is lost** (owner, 2026-12-14). The owner's knob is powered by
-  USB and the plug can fall out as it is passed. At power-up, if a game was running, the knob
-  offers to carry on from the game's last save, by a twist and a tap, and every phone is then
-  told the state at that point. The engine would have to keep the table (seats and tokens) on
-  the card as well as the game's own save; whether it keeps any of that today has not been
-  checked.
+  USB and the plug can fall out as it is passed. Half of it is built (2026-12-15): the table
+  is kept on the card and comes back, and every page finds the knob again and loads itself
+  afresh (`CLAUDE.md`). What is left: at power-up, if a game was running, the knob offers to
+  carry on from the game's last save, by a twist and a tap, and every phone is told the state
+  at that point. Each game has to keep enough to do that, and be tried with the power pulled.
+  The medals, the marshal and controllers given to seats are lost at a restart too.
 - **The next runs of `tools/playtest` with Claude** (owner, 2026-12-14). Five ran on 2026-12-14
   (`HANDOVER.md`). The fifth, Yule after the owner's nine changes, played a whole round and
   started a second. Run the other games, and Yule again with `--knowing`. A run is $2 to $4.
@@ -277,13 +278,15 @@ The About page, recorded on 2026-12-13.
   none does but to say it is leaving, so the log of every playtest stops at "is starting" and
   could not show why Yule stalled. Each game should log what it does and why: a deal, a round
   starting, whose turn, a go-ahead, the end.
-- **Leaving any game part way** (owner, 2026-12-14). A long hold, a prompt, a twist and a tap,
-  owned by the engine so no game can be without it. Today a game leaves on a hold only where
-  it has no other use for one, and the owner has had to turn the knob off and on to get out.
-  Which game that was has not been found, but `tools/monkey` finds these with no way out by
-  a hold, or a hold, a twist and a tap (2026-12-14): the horse race counting down and racing,
-  Ravenous Raptors counting down and playing, and Yule in its briefing, lobby and stories. It
-  changes how the existing games leave, and the monkey is its test.
+- **Voting a player out of a game's play** (owner, 2026-12-15, deferred). The owner's idea
+  for a player who holds a game up: the table votes them out. Not built, because since
+  2026-12-15 only the marshal could hang a game and the table can overrule them
+  (`engine/role.h`), and because each game would have to cope with a seat dropping out part
+  way. Build it if a real evening shows one player hanging a game.
+- **What the stop menu left open** (2026-12-15, `engine/stopping.h`). A long hold is 2 seconds
+  and untried on a knob. A controller can't make one: B is a hold (`engine/pads.h`). The
+  game's clock runs on while the question is up. Starts With… still has its own menu on a
+  hold, with "end the round" and "end the game", which the engine's has not.
 - **What Starts With… left open** (2026-12-14, built that day: `CLAUDE.md`, `games/startswith/`).
   - Nobody has played it, on a knob or off one. The numbers to tune are at the top of
     `games/startswith/game.h`: 150 seconds to write, and 5 for the spin and the count-in.
@@ -366,3 +369,19 @@ The About page, recorded on 2026-12-13.
   - Scripted phones against a real knob, for the owner to feel a full table's game there.
     Not checked for `tools/monkey`'s players: whether they can be pointed at a knob's `/ws`.
     `tools/playtest`'s can't: the driver sets the engine's clock through `tools/sim.mjs`.
+
+Trivia, recorded on 2026-12-15.
+
+- **Trivia is designed and not built** (the decision is in `CLAUDE.md`). For the Christmas
+  2026 knobs.
+  - It waits on the sides being lifted out of Starts With… into the kit and engine, which
+    another agent is building. Its countdown and being stopped part way are the engine's
+    already (`engine/countdown.h`, `engine/stopping.h`).
+  - The pause for a break is new engine support, beside the countdown.
+  - Not asking a question again until all have been, across evenings, is the second game to
+    want what Round the Houses does with its words, so it goes into `games/sdk/` rather than
+    being copied.
+  - The questions are most of the work: about 12 categories of 40 or more, each checked for
+    fact and approved by the owner.
+  - The 20 seconds, the six categories offered and the share of questions for children are to
+    be tuned in play.

@@ -123,7 +123,10 @@ const told = {
   },
   wake: at => {
     clearTimeout(wake);
-    if (!driven && at !== 'never') wake = setTimeout(() => tell(''), Math.max(0, Number(at) - (Date.now() - started)));
+    // The wake is told as happening no earlier than it was asked for. A timer here may fire a
+    // millisecond early, and the engine, told a time before its wake, did nothing and asked
+    // for no other: a game stood still until a phone next spoke (two games in four, 2026-12-15).
+    if (!driven && at !== 'never') wake = setTimeout(() => engine?.stdin.write(`time ${Math.max(Date.now() - started, Number(at))}\n\n`), Math.max(0, Number(at) - (Date.now() - started)));
   },
   log: sentence => console.log(sentence),
 };
@@ -168,6 +171,14 @@ function powerOff() {
 }
 powerOn();
 
+// The heartbeat, as a knob's board has it (os/main/board.cpp): every page hears from the knob
+// every five seconds, with a number that is new at each power-up and each new pack.
+let puts = 0;
+const run = Date.now();
+const beat = () => JSON.stringify({ beat: `${run}-${boots}-${puts}` });
+const beatAll = () => phones.forEach(phone => phone.send(beat()));
+setInterval(beatAll, 5000);
+
 // A pack that is built again is sent to the engine again, as a fetched pack is on a knob.
 const settling = new Map();
 watch(packs, (event, file) => {
@@ -177,6 +188,8 @@ watch(packs, (event, file) => {
   settling.set(file, setTimeout(() => {
     card[onCard(file)] = join(packs, file);
     tell(`put ${onCard(file)} ${card[onCard(file)]}`);
+    puts++;
+    beatAll();
   }, 300));
 });
 
@@ -193,7 +206,7 @@ if(e.data==='off'){glass.className='off';plug.textContent='Plug it in'}};
 plug.onclick=()=>ws.send(glass.className?'power on':'power cut');
 left.onclick=()=>ws.send('turn -1');right.onclick=()=>ws.send('turn 1');
 let held=false,swiped=false,holding,from;const at=e=>Math.round(e.offsetX)+' '+Math.round(e.offsetY);
-glass.onpointerdown=e=>{held=swiped=false;from=at(e);holding=setTimeout(()=>{held=true;ws.send('hold '+at(e))},500)};
+glass.onpointerdown=e=>{held=swiped=false;from=at(e);holding=setTimeout(()=>{held=true;ws.send('hold '+at(e));holding=setTimeout(()=>ws.send('longhold '+at(e)),1500)},500)};
 glass.onpointermove=e=>{if(from&&!held&&at(e)!==from)clearTimeout(holding)};
 glass.onpointerup=e=>{clearTimeout(holding);const[x,y]=(from||at(e)).split(' ');
 if(!held&&Math.hypot(e.offsetX-x,e.offsetY-y)>30){swiped=true;ws.send('swipe '+from+' '+at(e))}from=null};
@@ -278,6 +291,7 @@ server.on('upgrade', (request, socket) => {
     number = given;
     if (gone) return close();
     phones.set(number, { send, socket });
+    send(beat());
     early.forEach(text => tell(`say ${number} ${text}`));
   });
   tell('open');

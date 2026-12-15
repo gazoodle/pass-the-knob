@@ -40,7 +40,9 @@ struct Point {
 //               from where it went down to where it is now. One for each movement the board
 //               sees, so the places between a touch's start and its end are its path. The
 //               hold_drag or swipe that ends the drag still follows.
-enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving };
+// A long hold is the engine's own, for stopping a game (stopping.h), and no game is told one.
+// It comes after the hold it began as.
+enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving, long_hold };
 
 struct Touch {
   Gesture gesture;

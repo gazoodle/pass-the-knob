@@ -174,7 +174,9 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   knob.board.say(knob.rowan, "game answer 0 Too soon");
   assert(knob.phase("countdown"));
   knob.board.advance(1);
-  assert(knob.phase("writing") && knob.told(knob.ash, R"("left_ms":180000,"writing_ms":180000,"mine":["","","")"));
+  assert(knob.phase("writing") && knob.told(knob.ash, R"("mine":["","","")"));
+  // The time is the engine's to tell, to phones and big screens alike (engine/countdown.h).
+  for (const int phone : {knob.ash, knob.screen}) assert(knob.last(phone, "countdown") == R"({"countdown":{"starts":0,"left":180000,"total":180000}})");
 
   // A phone is told its own boxes, with a hint where one is off the letter. Nobody else is
   // told what is in them, and the big screen only who has written against each question.
@@ -187,13 +189,21 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   assert(knob.told(knob.screen, R"("who":[[0,1,2],[0],[],)"));
   for (const int phone : {knob.hazel, knob.ash, knob.screen}) assert(!knob.told(phone, "Zebra") && !knob.told(phone, letter + "ob\""));
 
-  // The last ten seconds tick, and then the time is up.
+  // The last ten seconds tick, and then the time is up. Every page is told the time each
+  // second, and a page that loads part way is told what is left then, not what was left when
+  // the game last spoke: a big screen loaded again showed 1:18 with 25 seconds to go
+  // (2026-12-15).
   knob.board.advance(writing_ms - 10500);
+  assert(knob.last(knob.hazel, "countdown") == R"({"countdown":{"starts":0,"left":11000,"total":180000}})");
+  const int late = knob.board.connect();
+  assert(knob.last(late, "countdown") == R"({"countdown":{"starts":0,"left":10500,"total":180000}})");
+  knob.board.disconnect(late);
   const size_t before = knob.board.clicks.size();
   knob.board.advance(3000);
   assert(knob.board.clicks.size() == before + 3 && knob.phase("writing"));
   knob.board.advance(7500);
   assert(knob.logged("Round 1 was written, with 4 boxes filled") && knob.phase("marking"));
+  assert(knob.last(knob.ash, "countdown") == R"({"countdown":null})");
   knob.board.say(knob.rowan, "game answer 2 Too late");
   assert(knob.told(knob.rowan, R"("mine":[")" + letter + R"(ob","Zebra","",)"));
 

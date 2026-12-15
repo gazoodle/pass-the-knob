@@ -7,11 +7,55 @@ the commands. This file is what the next session needs to know that those don't 
 
 One look and feel for every page and dial screen, from one kit, with every page in React.
 The findings, the kit and the order are in `docs/look-and-feel.md`, and the rulings in
-`CLAUDE.md`. Steps 1 and 2 are built and on the knob (Knob OS 0.23.1, engine 0.11.4 and
+`CLAUDE.md`. Steps 1 and 2 are built and on the knob (Knob OS 0.26.0, engine 0.14.0 and
 `console.pack`, 2026-12-15): the kit in `web/kit/`, served at `/kit/` in every game, the
 specimen at `/specimen.html` (`?big` for a big screen), and the console's own page moved onto
 the kit. The owner judged the look on 2026-12-15 ("that's lovely") and may tweak it later in
-`kit.css`. **Step 3 is next: Starts With….**
+`kit.css`. Step 3, Starts With…'s page on the kit, is built and on the knob too, and is not
+committed. **Step 4 is next: Round the Houses, then the horse race and Ravenous Raptors.**
+
+Built on 2026-12-15 after step 3, from the owner's play on the knob, all on the knob and none
+of it played there by anyone but the owner, and not committed:
+- The game's time is the engine's (`engine/countdown.h`, `knob::countdown()`), posted to every
+  page each second. Only Starts With… uses it. Round the Houses and the others still time
+  their own pages and should move to it with their pages in steps 4 and 5.
+- The marshal's role is theirs to give up, the table can overrule them, and the knob decides
+  only when there is no marshal or they have gone for a minute (`engine/role.h`). Checked in
+  the host tests and by a headless browser as three phones in `tools/sim`. The lapse after a
+  minute and the minute's grace have only been run in the host tests.
+- A long hold stops any game (`engine/stopping.h`). Checked in the host tests, by
+  `tools/monkey`, and as a picture from `tools/screens`. Nobody has made a long hold on the
+  knob's glass, and the board's timer for it (`os/main/board.cpp`) is untried.
+- "Today" for "This evening". The help's two sentences about medals were reworded for it and
+  the owner has not read them (`os/main/help.html`). The help says nothing yet of the long
+  hold or of the marshal's new rules.
+- `tools/sim` lost a wake when its timer fired a millisecond early, which left a game standing
+  still about one run in two. Mended in `tools/sim.mjs`. A knob was never affected.
+- Every page holds the knob on a lease: a heartbeat every 5 seconds from the knob's board, a
+  page that says it has lost the knob after 12 and connects again, and a page that loads
+  itself again when the knob has restarted or has a new pack. Checked in `tools/sim` by
+  stopping the simulator where it stood and by a power cut, and the knob's own beat was
+  listened to. Not seen: a real phone or the iPad coming back after a firmware push.
+- The table is kept on the card (`tmp/table`) and comes back at a start, so phones keep
+  their seats. `tools/monkey` now finds nothing at all. The scores, the medals, the marshal
+  and the game in play are still lost at a restart.
+- `?player=<anything>` makes a tab its own phone, for several players in one browser.
+- `engine/engine.h` was over the size limit, so what it reads off the card moved to
+  `engine/card.h` as it was. `engine/table.h` is 554 lines, in the warning band.
+
+How step 3 was checked: sixteen made-up states of the page (`games/startswith/web/src/mock.js`)
+photographed from `npm run dev` at 320 and 390 wide, 1024 by 768, 1920 by 1080 and 3840 by
+2160; and a round played in `tools/sim` by a headless browser as two phones and a big screen,
+with the engine's clock driven (`CLOCK=driver`): sides, the marshal's go-ahead, the spin, the
+sheet, a hint for an answer off the letter, the big screen showing who has written and never
+what, an answer typed in the last seconds being kept, the same answers paired, a challenge
+decided on the knob, and the round marked. On the knob only the pack's arrival was checked:
+nobody has played Starts With… there, on this page or the old one. The game's length is now
+two buttons, where it was a list whose words were cut off on a phone. A made-up state of a
+game's page can be looked at on a knob only while that game is running.
+
+When that pack was fetched the knob logged "There was no memory for big pieces: the card is
+written 4 KB at a time, which is slow". Nobody has looked into it.
 
 How step 2 was checked: every made-up state of the console's page (`/?mock=<name>`, the names
 in `web/src/mock.js`) photographed at 320 and 390 wide and at 1920 by 1080 and 3840 by 2160,

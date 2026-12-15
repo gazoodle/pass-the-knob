@@ -1,0 +1,108 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Starts With…'s own play. Every rule is inside .startswith, so nothing here reaches the kit.
+*/
+
+/* The letter the round's answers start with: the one thing that is this game's alone. */
+.startswith .letter {
+  min-width: 1.1em;
+  font-size: 3em;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  color: var(--gold);
+}
+
+/* A person and the side they are in. */
+.startswith .sides > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.3em 0;
+}
+.startswith .sides select {
+  flex: none;
+  width: auto;
+  padding: 0.3em 0.6em;
+}
+
+.startswith .choice {
+  margin-top: 0.6em;
+}
+
+/* A player's own sheet once it is marked, and a side's people with its average: what is on
+   the left gives way, and what became of it stays whole at the right. */
+.startswith .sheet > div,
+.startswith .averages > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8em;
+  padding: 0.3em 0;
+  border-top: 1px solid var(--line);
+}
+.startswith .sheet > div > :first-child,
+.startswith .averages > div > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.startswith .sheet .said {
+  margin-left: 0.4em;
+}
+.startswith .good {
+  color: var(--good);
+}
+.startswith .bad {
+  color: var(--bad);
+}
+.startswith .quiet {
+  color: var(--quiet);
+}
+
+/* On a big screen, while everyone writes, the whole table of questions fits the screen: two
+   columns, read down the first and then the second. After each question are those who have
+   written against it, and never what. */
+.startswith .grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 3em;
+  font-size: 1.25em;
+}
+.startswith .grid > div {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  min-width: 0;
+  min-height: 2.3em;
+  border-bottom: 1px solid var(--line);
+}
+.startswith .grid > div > span {
+  flex: none;
+}
+.startswith .grid .people {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.75em;
+}
+.startswith .grid .people > div {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+.big .startswith .letter {
+  font-size: 4.5em;
+}
+
+/* The answers being marked, and the final scores, in two columns on a big screen. */
+.big .startswith .answers,
+.big .startswith .leaderboard {
+  columns: 2;
+  column-gap: 3em;
+}
+.big .startswith .answers > *,
+.big .startswith .leaderboard li {
+  break-inside: avoid;
+}

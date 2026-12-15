@@ -1,0 +1,142 @@
+/* ---- A person ---- */
+
+/* Their selfie, or their initials on a colour of their own (--hue). As tall as 1.7 of the
+   text it is in. */
+.face {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  background: hsl(var(--hue, 0) 45% 38%);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+.face > span {
+  font-size: 0.7em;
+}
+
+/* The chip. The name never wraps: where it doesn't fit it is cut with "…", and it is never
+   cut to fewer than four letters (--letters is four, or fewer for a shorter name). */
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  /* The face, the gap, the letters and the end: narrower than this it does not go. */
+  min-width: calc(2.8em + var(--letters, 4) * 1ch);
+  max-width: 100%;
+  padding-right: 0.7em;
+  border-radius: 99em;
+  background: var(--chip);
+  vertical-align: middle;
+  text-align: left;
+}
+.person .face + .face {
+  margin-left: -0.9em; /* A pair: the second face overlaps the first. */
+}
+.person .name {
+  flex: 0 1 auto;
+  min-width: calc(var(--letters, 4) * 1ch);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+/* The phone's own chip is ringed in gold. */
+.person.mine {
+  box-shadow: 0 0 0 0.12em var(--gold);
+}
+/* Someone whose phone has no page open. */
+.person.away {
+  opacity: 0.55;
+}
+/* A few quiet words after the name. */
+.person .aside {
+  flex: none;
+  color: var(--quiet);
+  font-size: 0.85em;
+}
+
+/* Everyone at the table, each with their name, on as many lines as they take. */
+.everyone {
+  margin: 0.6em 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+/* A selfie at the size it is shown to its owner. */
+.portrait {
+  font-size: 2.1em;
+  line-height: 1;
+}
+
+/* Several people on one line. Each chip gives way until its name is four letters, which
+   makes a chip a little under 6em with the gap. Where that many would not fit the line, the chips become
+   faces alone. A rule for each number of people: CSS can't count and divide. */
+.people {
+  container-type: inline-size;
+}
+.people > div {
+  display: flex;
+  gap: 0.4em;
+}
+@container (max-width: 12em) {
+  .people > div:has(> :nth-child(2)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(2)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(2)) .name { display: none; }
+}
+@container (max-width: 18em) {
+  .people > div:has(> :nth-child(3)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(3)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(3)) .name { display: none; }
+}
+@container (max-width: 24em) {
+  .people > div:has(> :nth-child(4)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(4)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(4)) .name { display: none; }
+}
+@container (max-width: 30em) {
+  .people > div:has(> :nth-child(5)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(5)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(5)) .name { display: none; }
+}
+@container (max-width: 36em) {
+  .people > div:has(> :nth-child(6)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(6)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(6)) .name { display: none; }
+}
+@container (max-width: 42em) {
+  .people > div:has(> :nth-child(7)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(7)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(7)) .name { display: none; }
+}
+@container (max-width: 48em) {
+  .people > div:has(> :nth-child(8)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(8)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(8)) .name { display: none; }
+}
+@container (max-width: 54em) {
+  .people > div:has(> :nth-child(9)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(9)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(9)) .name { display: none; }
+}
+@container (max-width: 60em) {
+  .people > div:has(> :nth-child(10)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(10)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(10)) .name { display: none; }
+}
+@container (max-width: 66em) {
+  .people > div:has(> :nth-child(11)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(11)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(11)) .name { display: none; }
+}
+@container (max-width: 72em) {
+  .people > div:has(> :nth-child(12)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(12)) .person { min-width: 0; padding-right: 0; }
+  .people > div:has(> :nth-child(12)) .name { display: none; }
+}

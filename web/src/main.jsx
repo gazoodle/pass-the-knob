@@ -39,7 +39,7 @@ const notes = ({ table, ages = [], away = [] }) => table.map((_, seat) => [ages[
 const Evening = ({ state }) =>
   state.leaderboard.evening.length > 0 && (
     <section className="card">
-      <h2 className="headline">This evening</h2>
+      <h2 className="headline">Today</h2>
       <Leaderboard rows={state.leaderboard.evening} you={state.display ? -1 : state.you} />
     </section>
   );

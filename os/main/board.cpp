@@ -42,7 +42,7 @@ const char *const fresh = ".new";  // On the end of a file's name while Board::w
 // The first eight only say "look": at the knob, the finger, a timer, the network. One of each
 // waiting is enough, however many times it happened. The next three each carry a phone, then
 // a file's path on the card, as its message, and last a controller, by its number in `phone`.
-enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, rotate, network, joined, said, gone, card, pad };
+enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, beat, rotate, network, joined, said, gone, card, pad };
 constexpr int looks = static_cast<int>(Kind::network) + 1;
 struct Event {
   Kind kind;
@@ -58,6 +58,7 @@ constexpr uint64_t release_ms = 80;
 // With nothing done at the knob or by a phone for this long, the screen is dimmed to save the
 // battery. Anything done brings it back.
 constexpr uint64_t idle_ms = 2 * 60 * 1000;
+constexpr uint64_t beat_ms = 5000;  // Between the heartbeats every page is sent (beat(), below).
 
 QueueHandle_t queue = nullptr;
 
@@ -280,6 +281,20 @@ class Knob : public engine::Board {
     release_timer_.start();
     idle_timer_.start();
     idle_timer_.set(now() + idle_ms, now());
+    beat_timer_.start();
+    beat_timer_.set(now() + beat_ms, now());
+  }
+
+  // The heartbeat: every page hears from the knob every few seconds, and one that hears
+  // nothing for longer knows it has lost the knob and connects again (web/table.js). A knob
+  // that restarts closes no connection, and on 2026-12-15 pages sat on a game that was gone
+  // until they were loaded again by hand. The beat carries a number that is new at each start
+  // and each time a pack arrives, and a page that hears a number other than its first loads
+  // itself again, for the knob's new pages.
+  std::string beat() const { return "{\"beat\":\"" + std::to_string(start_) + "-" + std::to_string(packs_) + "\"}"; }
+  void beat_all() {
+    for (const int phone : phones_) phones::send(phone, beat());
+    beat_timer_.set(now() + beat_ms, now());
   }
 
   void handle(const Event &event) {
@@ -294,7 +309,7 @@ class Knob : public engine::Board {
       ESP_LOGI(tag, "Nothing has happened for %llu minutes: the screen is dimmed", idle_ms / 60000);
       return;
     }
-    if (event.kind != Kind::finger_check && event.kind != Kind::hold && event.kind != Kind::wake) {
+    if (event.kind != Kind::finger_check && event.kind != Kind::hold && event.kind != Kind::wake && event.kind != Kind::beat) {
       if (dimmed_) {
         dimmed_ = false;
         screen::idle(false);
@@ -316,6 +331,7 @@ class Knob : public engine::Board {
         break;
       case Kind::hold:
         if (const auto touch = gestures_.held(now())) events_->touched(*touch);
+        hold_timer_.set(gestures_.hold_at(), now());  // A finger that stays on holds long next.
         break;
       case Kind::wake:
         // A wake that was replaced or cancelled after its timer fired is not delivered.
@@ -326,6 +342,9 @@ class Knob : public engine::Board {
         break;
       case Kind::idle:
         break;  // Dealt with above.
+      case Kind::beat:
+        beat_all();
+        break;
       case Kind::rotate:
         // The panel turns only what it is sent from now on, and the engine draws only on a
         // change, so the frame it last showed is sent again. Done here, not on the web server's
@@ -338,6 +357,7 @@ class Knob : public engine::Board {
         break;
       case Kind::joined:
         phones_.insert(event.phone);
+        phones::send(event.phone, beat());  // Its first, which it keeps to tell a later one by.
         events_->joined(event.phone);
         break;
       case Kind::said:
@@ -374,6 +394,8 @@ class Knob : public engine::Board {
       }
     }
     events_->card_changed(path);
+    // A pack's pages may be new, and the pages showing the old ones load themselves again.
+    if (path.size() > 5 && path.compare(path.size() - 5, 5, ".pack") == 0) ++packs_, beat_all();
   }
 
   std::unique_ptr<FILE, int (*)(FILE *)> kept_{nullptr, fclose};  // The file read() last read from.
@@ -424,7 +446,9 @@ class Knob : public engine::Board {
   const engine::Frame *shown_ = nullptr;  // The engine's one frame, which lasts as long as it does.
   std::set<int> phones_;  // The connections the engine knows and hasn't dropped.
   uint64_t wake_ = never;
-  Timer wake_timer_{Kind::wake}, hold_timer_{Kind::hold}, release_timer_{Kind::finger_check}, idle_timer_{Kind::idle};
+  Timer wake_timer_{Kind::wake}, hold_timer_{Kind::hold}, release_timer_{Kind::finger_check}, idle_timer_{Kind::idle}, beat_timer_{Kind::beat};
+  const uint32_t start_ = esp_random();  // This run of the knob, in the heartbeat.
+  int packs_ = 0;                        // And how many packs have arrived in it.
   bool dimmed_ = false;
   engine::Gestures gestures_;
   bool finger_ = false;

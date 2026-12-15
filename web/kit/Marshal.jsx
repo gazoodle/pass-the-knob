@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useContext, useEffect, useRef, useState } from 'react';
 import { snap } from '../table.js';
+import { role } from '../table/role.js';
 import { Sure } from './GoAhead.jsx';
 import { Face, Table } from './Person.jsx';
 
@@ -78,7 +79,7 @@ export function Marshal() {
   const { you, marshal, asking, table: names, page, act } = told;
   const [heir, setHeir] = useState('');
 
-  // This phone asked and the knob said no, which the page says until the table next changes.
+  // This phone asked and was not made the marshal, which the page says until the table next changes.
   // `told` is new each time the knob says anything.
   const asked = useRef(false);
   const [refused, setRefused] = useState(false);
@@ -88,20 +89,14 @@ export function Marshal() {
   }, [told]);
 
   if (!(you >= 0)) return null;
-  const status =
-    asking === you ? 'You have asked to be the marshal. The knob asks whoever holds it to agree, at the next pause if a game is in play.'
-    : asking >= 0 ? `${names[asking]} has asked to be the marshal. The knob will ask whoever holds it, at the next pause if a game is in play.`
-    : marshal === you ? 'You are the marshal: you keep the table in order.'
-    : refused ? 'The knob refused. You can ask again in a little while.'
-    : marshal >= 0 ? `${names[marshal]} is the marshal, who keeps the table in order.`
-    : 'Nobody is the marshal yet. The marshal keeps the table in order: seats people with no phone, puts names right and picks the game.';
+  const said = role(told, refused);
 
   return (
     <section className="card marshal">
-      <p className="instruction">{status}</p>
-      {marshal !== you && !(asking >= 0) && !refused && (
-        <button type="button" className="button second" onClick={() => act.tell('marshal')}>
-          {marshal >= 0 ? 'Ask to be the marshal instead' : 'Be the marshal'}
+      <p className="instruction">{said.words}</p>
+      {said.button && (
+        <button type="button" className="button second" onClick={() => act.tell(said.button.say)}>
+          {said.button.words}
         </button>
       )}
       {marshal === you && (
@@ -126,7 +121,7 @@ export function Marshal() {
               Hand the role on
             </button>
           </div>
-          <p className="note">Whoever holds the knob taps it to agree. They need their page open.</p>
+          <p className="note">It is theirs at once. They need their page open.</p>
         </details>
       )}
     </section>

@@ -1,0 +1,115 @@
+/* ---- What happens the same way in every game's play ---- */
+
+/* Where a game has got to: the round, whose go it is, the phone's own points. */
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 1.2em;
+  margin: 0 0 0.8em;
+  color: var(--quiet);
+}
+.context > span {
+  white-space: nowrap;
+}
+
+/* A countdown: what the time is for, a bar that empties, and the time left. On a phone it
+   stays in sight while the page moves under it. */
+.countdown {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin: 0 -1.1em 1em;
+  padding: 0.5em 1.1em;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+}
+.big .countdown {
+  position: static;
+  margin: 0 0 1em;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.countdown .bar {
+  flex: 1;
+  height: 0.8em;
+  border-radius: 1em;
+  background: var(--card);
+  overflow: hidden;
+}
+.countdown .bar i {
+  display: block;
+  height: 100%;
+  border-radius: 1em;
+  background: var(--gold);
+}
+.countdown .time {
+  min-width: 2.6em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.countdown.urgent .bar i {
+  background: var(--bad);
+}
+.countdown.urgent .time {
+  color: var(--bad);
+}
+.sound {
+  position: fixed;
+  right: 1em;
+  bottom: 1em;
+}
+
+/* Something the table must decide. */
+.dispute {
+  border-color: var(--gold);
+}
+.dispute .headline {
+  margin: 0;
+}
+
+/* Something a player put in, shown back: who, what, and what became of it. They go onto
+   more lines where they don't fit one, and what can be said about it goes under. */
+.saying {
+  padding: 0.4em 0;
+}
+.saying > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.5em;
+}
+.saying .person {
+  flex: 0 1 auto;
+}
+.saying .became {
+  color: var(--quiet);
+}
+.saying .became.good {
+  color: var(--good);
+}
+.saying .became.bad {
+  color: var(--bad);
+}
+.saying .row {
+  margin: 0.4em 0 0;
+}
+
+/* A box to type in, with the game's words above and a hint under. */
+.asked {
+  margin: 0 0 0.9em;
+}
+.asked label {
+  display: block;
+  margin: 0 0 0.25em;
+}
+.asked .hint {
+  margin: 0.2em 0 0;
+  font-size: 0.9em;
+  color: var(--gold);
+}

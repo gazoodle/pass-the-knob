@@ -30,12 +30,15 @@
 #include <memory>
 #include <utility>
 #include "board.h"
+#include "card.h"
+#include "countdown.h"
 #include "game.h"
 #include "marshal.h"
 #include "pack.h"
 #include "pads.h"
 #include "passing.h"
 #include "picture.h"
+#include "stopping.h"
 #include "table.h"
 #include "wasm_game.h"
 
@@ -49,19 +52,21 @@ class Engine : public Events, private Console {
   Engine(Board &board, Game &navigator, bool show_hidden = false)
       : board_(board), navigator_(navigator), show_hidden_(show_hidden), table_(board) {
     board_.listen(*this);
-    // ponytail: the table is only in memory, so after a restart nobody's selfie is anyone's.
-    // Keep them once a knob that lost its power offers to carry on (BACKLOG.md).
-    faces::clear(board_);
-    look_for_games();
-    board_.serve(own_pages);
+    // The table comes back from the card (table.h), with its selfies. With nobody at it, the
+    // selfies are nobody's.
+    if (table_.seats() == 0) faces::clear(board_);
+    games_ = card_.games(show_hidden_);
+    board_.serve(Card::own_pages);
     navigator_.start(*this);
     stale_ = true;
     settle();
+    count_down();  // A table that came back and that nobody returns to empties in its ten minutes.
   }
 
   // Events.
   void turned(int detents) override {
-    if (asked()) answer(false);
+    if (stopping_) stop_ = detents > 0, stale_ = true, board_.click(Click::tick);
+    else if (asked()) answer(false);
     else if (codes_ != Codes::none) codes_ = detents > 0 && board_.network().own ? Codes::second : Codes::first, stale_ = true;
     else if (nudged_) nudged_ = false, stale_ = true;
     else if (waiting_) wait_on();
@@ -70,6 +75,20 @@ class Engine : public Events, private Console {
   }
   void touched(const Touch &touch) override {
     const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
+    // Stopping the game comes before everything (stopping.h): a long hold asks, on any screen
+    // of a game from the card, and then only a tap on "Stop the game" stops it. No game is
+    // told a long hold.
+    if (stopping_ || touch.gesture == Gesture::long_hold) {
+      if (touch.gesture == Gesture::moving) return;
+      const bool asks = !stopping_ && loaded_ != nullptr;
+      if (stopping_ && tap && stop_) {
+        board_.log(playing_.title + " was stopped from the knob");
+        quit("");
+      }
+      stopping_ = asks, stop_ = false, stale_ = true;
+      board_.click(tap ? Click::tap : Click::tick);
+      return settle();
+    }
     // The engine's own screens come first. A drag's movements are not an answer: the swipe
     // that ends it is.
     if (asked() || codes_ != Codes::none || waiting_ || nudged_) {
@@ -113,7 +132,10 @@ class Engine : public Events, private Console {
     }
     as_knob_.changed(controller, now, *this);
   }
-  void joined(int phone) override { table_.joined(phone); }
+  void joined(int phone) override {
+    table_.joined(phone);
+    if (countdown_.running()) board_.send(phone, countdown_.json(board_.now()));
+  }
   void said(int phone, std::string_view message) override {
     const int marshal = table_.marshal(), asking = table_.asking();
     table_.said(phone, message, game());
@@ -138,6 +160,9 @@ class Engine : public Events, private Console {
       empty_at_ = Board::never;
       empty_table();
     }
+    if (tick_at_ <= now) tick();
+    // By the time it was set for, not by due(), which has moved on once that time has come.
+    if (role_due_ <= now) table_.time_passed(), stale_ = true;
     if (game_wake_ <= now) {
       game_wake_ = Board::never;
       game().woke();
@@ -147,29 +172,17 @@ class Engine : public Events, private Console {
   }
   void card_changed(std::string_view path) override {
     board_.log("The card has a new " + std::string(path));
-    look_for_games();
+    games_ = card_.games(show_hidden_);
     // A game that is running is started again from its new pack, which is what whoever sent
     // it wants to see. The table keeps its seats.
-    if (loaded_ && path == pack_path(playing_.name)) next_ = playing_, leaving_ = true;
+    if (loaded_ && path == Card::pack_path(playing_.name)) next_ = playing_, leaving_ = true;
     navigator_.games_changed();
-    if (path == own_pages && !loaded_) board_.serve(own_pages);  // The board looks at it afresh.
+    if (path == Card::own_pages && !loaded_) board_.serve(Card::own_pages);  // The board looks at it afresh.
     settle();
   }
 
  private:
-  static constexpr char own_pages[] = "console.pack";
-
-  // A file on the card that is one whole screen. False, with nothing, if it is anything else.
-  bool screen_at(const std::string &path, std::vector<uint8_t> &into) {
-    // One byte more than a picture, to see whether there is more. An empty file is how a
-    // picture is taken away again.
-    if (board_.read(path, 0, picture_bytes + 1, into) && into.size() == picture_bytes) return true;
-    if (!into.empty()) board_.log("The picture in " + path + " is not a whole screen, and is left out");
-    into.clear();
-    return false;
-  }
   static constexpr uint64_t empty_after_ms = 10 * 60 * 1000;
-  static std::string pack_path(const std::string &name) { return "games/" + name + ".pack"; }
   // Where the game that is running keeps a file. A game arrives over the air, so the name it
   // gives is checked, and so is how much it asks to keep.
   static constexpr size_t most_kept = 256 * 1024;
@@ -188,7 +201,7 @@ class Engine : public Events, private Console {
   // go-aheads it waits for the next of them, so that it never comes up in the middle of a race
   // or a turn: on 2026-12-14 a playtest's seven-year-old was asked mid-race and tapped it
   // away. A game that asks for none, such as Yule, has no such pauses, and is asked at once.
-  bool asked() const { return table_.asking() != Table::nobody && (!loaded_ || !gated_ || table_.awaited()); }
+  bool asked() const { return table_.knob_decides() && (!loaded_ || !gated_ || table_.awaited()); }
 
   // The knob's answer to whoever waits to be made the marshal.
   void answer(bool agreed) {
@@ -282,6 +295,15 @@ class Engine : public Events, private Console {
   }
   void tell(int seat, std::string_view state) override { table_.tell(seat, state); }
   void nudge(int seat) override { table_.nudge(seat); }
+  void countdown(uint64_t begins, uint64_t ends) override {
+    if (countdown_.set(begins, ends)) tick();
+  }
+  // Every page is told the game's time, and the next second of it is waited for.
+  void tick() {
+    table_.everyone(countdown_.json(board_.now()));
+    tick_at_ = countdown_.next(board_.now());
+    arm();
+  }
   std::string knob_name() override { return table_.knob_name(); }
   void score(int who, std::string_view name, int points) override {
     // A game arrives over the air, so what it reports is checked. A name that isn't UTF-8
@@ -305,7 +327,7 @@ class Engine : public Events, private Console {
     into.clear();
     const Pack::File *file = loaded_ ? pack_.find(name) : nullptr;
     if (!file || offset > file->size) return false;
-    return board_.read(pack_path(playing_.name), file->offset + offset, std::min<uint64_t>(size, file->size - offset), into);
+    return board_.read(Card::pack_path(playing_.name), file->offset + offset, std::min<uint64_t>(size, file->size - offset), into);
   }
   bool save(std::string_view name, std::string_view bytes) override {
     return loaded_ && plain(name) && bytes.size() <= most_kept && board_.write(kept_path(name), bytes);
@@ -319,49 +341,18 @@ class Engine : public Events, private Console {
     fault_ = fault;
   }
   Network network() override { return board_.network(); }
+  bool picture(std::string_view game, std::vector<uint8_t> &into) override { return card_.picture(game, into); }
+  std::string welcome_words() override { return card_.welcome_words(); }
+  bool accepted() override { return card_.accepted(); }
+  bool accept() override { return card_.accept(); }
+  bool welcome_bare() override { return card_.welcome_bare(); }
+  std::vector<std::string> dev_pictures() override { return card_.dev_pictures(); }
   std::string config_link() override { return board_.config_link(); }
   About about() override { return board_.about(); }
   void factory_reset() override { board_.factory_reset(); }
   const std::vector<Choice> &games() override { return games_; }
-  bool picture(std::string_view game, std::vector<uint8_t> &into) override {
-    into.clear();
-    const std::string path = game.empty() ? own_pages : pack_path(std::string(game));
-    Pack pack;
-    const Pack::File *art = open(path, pack) ? pack.find("art") : nullptr;
-    if (!art) return false;
-    if (art->size == picture_bytes && board_.read(path, art->offset, art->size, into) && into.size() == picture_bytes) return true;
-
-    board_.log("The picture in " + path + " is not a whole screen, and is left out");
-    into.clear();
-    return false;
-  }
-  std::string welcome_words() override {
-    std::vector<uint8_t> bytes;
-    if (!board_.read(welcome_words_path, 0, longest_welcome, bytes)) return "";
-    std::string words = trimmed(std::string(bytes.begin(), bytes.end()));
-    std::replace(words.begin(), words.end(), '\n', ' ');
-    return words;
-  }
-  bool accepted() override {
-    std::vector<uint8_t> bytes;
-    return board_.read(accepted_path, 0, 1, bytes) && !bytes.empty();
-  }
-  bool accept() override { return board_.write(accepted_path, "1"); }
-  bool welcome_bare() override {
-    std::vector<uint8_t> bytes;
-    return board_.read(welcome_bare_path, 0, 1, bytes) && !bytes.empty();
-  }
-  bool welcome_picture(std::vector<uint8_t> &into) override { return screen_at(welcome_art_path, into); }
-  std::vector<std::string> dev_pictures() override {
-    // An empty file is a picture that was taken away, as with the welcome's.
-    // ponytail: the empty files stay on the card. Delete them when a board can delete a file.
-    std::vector<std::string> names;
-    std::vector<uint8_t> first;
-    for (const std::string &name : board_.list(dev_folder))
-      if (board_.read(std::string(dev_folder) + "/" + name, 0, 1, first) && !first.empty()) names.push_back(name);
-    return names;
-  }
-  bool dev_picture(const std::string &name, std::vector<uint8_t> &into) override { return screen_at(std::string(dev_folder) + "/" + name, into); }
+  bool welcome_picture(std::vector<uint8_t> &into) override { return card_.screen_at(welcome_art_path, into); }
+  bool dev_picture(const std::string &name, std::vector<uint8_t> &into) override { return card_.screen_at(std::string(dev_folder) + "/" + name, into); }
   int phones() override { return table_.phones(); }
   int unnamed() override { return table_.unnamed(); }
   int big_screens() override { return table_.big_screens(); }
@@ -381,9 +372,12 @@ class Engine : public Events, private Console {
     // quit() and play() only ask.
     while (leaving_ || !next_.name.empty()) change_game();
     if (scores_.take_changed()) table_.leaderboard(scores_.json());
+    // An asking for the marshal's role has times of its own to be woken at (role.h).
+    if (std::exchange(role_due_, table_.due()) != table_.due()) arm();
     if (!stale_) return;
     stale_ = false;
-    if (asked()) draw_asking(canvas_, table_.name(table_.asking()));
+    if (stopping_) draw_stopping(canvas_, playing_.title, stop_);
+    else if (asked()) draw_asking(canvas_, table_.name(table_.asking()));
     else if (codes_ != Codes::none) {
       const bool second = codes_ == Codes::second || !board_.network().own;
       draw_joining(canvas_, board_.network(), second, second ? "Tap when they are in" : "Twist for the next code");
@@ -400,10 +394,11 @@ class Engine : public Events, private Console {
       loaded_.reset();
       passing_ = Table::nobody;
       codes_ = Codes::none;
-      waiting_ = nudged_ = false;
+      waiting_ = nudged_ = stopping_ = false;
       gated_ = false;
       scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
+      countdown(0, 0);
       arm();
     }
     leaving_ = false;
@@ -413,13 +408,13 @@ class Engine : public Events, private Console {
     if (!game.name.empty() && start(game)) return;
 
     table_.page("");
-    board_.serve(own_pages);
+    board_.serve(Card::own_pages);
     // The table may have changed while the game ran, and the phones were told only the game's.
     count_down();
     navigator_.table_changed();
   }
 
-  void arm() { board_.wake_at(std::min(game_wake_, empty_at_)); }
+  void arm() { board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, table_.due()})); }
 
   // Starts the ten minutes after which the table empties, if nobody has a page open.
   void count_down() {
@@ -455,16 +450,12 @@ class Engine : public Events, private Console {
     return names;
   }
 
-  static std::string trimmed(std::string text) {
-    text.erase(text.find_last_not_of(" \r\n") + 1);
-    return text;
-  }
 
   // Loads a game from its pack and starts it. False, with fault() saying why, if it can't be.
   bool start(const Choice &game) {
-    const std::string path = pack_path(game.name);
+    const std::string path = Card::pack_path(game.name);
     std::vector<uint8_t> module;
-    const Pack::File *file = open(path, pack_) ? pack_.find("game.wasm") : nullptr;
+    const Pack::File *file = card_.open(path, pack_) ? pack_.find("game.wasm") : nullptr;
     if (!file || !board_.read(path, file->offset, file->size, module) || module.size() != file->size) {
       fault_ = "its pack has no game in it";
     } else {
@@ -484,75 +475,13 @@ class Engine : public Events, private Console {
     return true;
   }
 
-  bool open(const std::string &path, Pack &pack) {
-    return pack.open([&](uint64_t offset, size_t size, uint8_t *into) {
-      std::vector<uint8_t> bytes;
-      if (!board_.read(path, offset, size, bytes) || bytes.size() != size) return false;
-      std::copy(bytes.begin(), bytes.end(), into);
-      return true;
-    });
-  }
 
-  // The games on the card: every pack in games/ that has a game and a title in it, in the
-  // order their `order` files give, lowest first. A pack with none comes after those with
-  // one, and packs of the same order keep the card's alphabetical order of their files.
-  void look_for_games() {
-    games_.clear();
-    std::vector<std::pair<int, Choice>> found;
-    for (const std::string &file : board_.list("games")) {
-      static constexpr std::string_view ending = ".pack";
-      if (file.size() <= ending.size() || file.compare(file.size() - ending.size(), ending.size(), ending) != 0) continue;
-      const std::string name = file.substr(0, file.size() - ending.size());
 
-      Pack pack;
-      Choice game;
-      game.name = name;
-      if (open(pack_path(name), pack) && pack.find("game.wasm")) game.title = words(name, pack, "title", 60);
-      game.title.resize(std::min(game.title.find('\n'), game.title.size()));
-      if (game.title.empty()) {
-        board_.log("games/" + file + " is not a game pack, and is left out");
-        continue;
-      }
-      if (pack.find("hidden") && !show_hidden_) {
-        board_.log("games/" + file + " is hidden, and is left out");
-        continue;
-      }
-
-      game.description = words(name, pack, "description", 160);
-      std::replace(game.description.begin(), game.description.end(), '\n', ' ');
-      const std::string players = words(name, pack, "players", 12);
-      const int read = std::sscanf(players.c_str(), "%d-%d", &game.fewest, &game.most);
-      if (read == 1) game.most = game.fewest;
-      if (read < 1 || game.fewest < 0 || game.most < game.fewest) {
-        if (!players.empty()) board_.log("games/" + file + " says who it is for in a way the knob can't read: " + players);
-        game.fewest = 0, game.most = -1;
-      }
-
-      const std::string order = words(name, pack, "order", 12);
-      int place = std::numeric_limits<int>::max();
-      if (!order.empty() && std::sscanf(order.c_str(), "%d", &place) != 1) {
-        board_.log("games/" + file + " gives its place in an order the knob can't read: " + order);
-        place = std::numeric_limits<int>::max();
-      }
-      found.emplace_back(place, std::move(game));
-    }
-
-    std::stable_sort(found.begin(), found.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-    for (auto &[place, game] : found) games_.push_back(std::move(game));
-  }
-
-  // The start of a small text file in a game's pack, without the space at its end. Empty if
-  // the pack has no such file.
-  std::string words(const std::string &game, const Pack &pack, std::string_view name, size_t longest) {
-    std::vector<uint8_t> bytes;
-    const Pack::File *file = pack.find(name);
-    if (!file || !board_.read(pack_path(game), file->offset, std::min(file->size, longest), bytes)) return "";
-    return trimmed(std::string(bytes.begin(), bytes.end()));
-  }
 
   Board &board_;
   Game &navigator_;
   const bool show_hidden_;
+  Card card_{board_};
   Table table_;
   PadsAsKnob as_knob_;
   Scores scores_;
@@ -563,6 +492,8 @@ class Engine : public Events, private Console {
   Pack pack_;                     // Its pack.
   Choice next_;                   // The game asked for with play(), until it is started.
   bool leaving_ = false;          // The running game asked to quit, or failed.
+  bool stopping_ = false;         // Whether to stop the game is asked on the screen (stopping.h).
+  bool stop_ = false;             // And "Stop the game" is the choice a tap would make.
   int passing_ = Table::nobody;   // The seat the knob is being passed to, at the game's asking.
   bool gated_ = false;            // The game that is running has asked for a go-ahead (asked()).
   // The joining codes are showing, at the marshal's asking: the first, or the page's after the
@@ -578,6 +509,9 @@ class Engine : public Events, private Console {
   bool stale_ = false;
 
   uint64_t game_wake_ = Board::never;  // The wake the game asked for.
+  Countdown countdown_;                // The game's time, if it is running one.
+  uint64_t tick_at_ = Board::never;    // When the pages are next told it.
+  uint64_t role_due_ = Board::never;   // The table's time that the wake was last set for.
   uint64_t empty_at_ = Board::never;   // When the table empties, if no phone comes first.
   int phones_ = 0;                     // Table::phones() when it was last looked at.
 };

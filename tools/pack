@@ -45,6 +45,7 @@ else
     # A page with no build step is copied as it is, with table.js beside it.
     cp -R "$game/web/." "$stage/web/"
     cp web/table.js "$stage/web/"
+    cp -R web/table "$stage/web/"  # What table.js is split into.
   fi
 fi
 

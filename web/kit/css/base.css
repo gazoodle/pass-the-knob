@@ -1,0 +1,71 @@
+/* The navigator's colours on the knob: its deep blue, its gold, and white. */
+:root {
+  color-scheme: dark;
+  --ground: #0a163a;
+  --glow: #16296a;
+  --card: #13224f;
+  --line: #2a3a70;
+  --gold: #ffc440;
+  --on-gold: #1b1300;
+  --words: #fff;
+  --quiet: #9aa6cf;
+  --paper: #f6edd6;
+  --ink: #1c1a14;
+  --chip: #24367a;
+  --good: #78e092;
+  --bad: #ff7864;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* A phone's type is the size its owner chose for their browser, a little enlarged. */
+html {
+  font: 106.25%/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* A big screen's type is a share of the screen, whichever of its width and height is the
+   smaller, with no cap: 45 of these to its height, so a page is laid out as so many lines and
+   is the same picture on a 55-inch television. */
+html.big {
+  font-size: min(2.2vh, 1.25vw);
+}
+
+html {
+  background: var(--ground);
+}
+a {
+  color: inherit;
+}
+
+/* A long word breaks only where it would otherwise run out of its box. Not `anywhere`: that
+   lets a name beside something that won't shrink be squeezed to a letter a line. */
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(120% 80% at 50% 0%, var(--glow), var(--ground) 70%) no-repeat;
+  background-size: 100% 100vh; /* The glow is at the top, and the rest of a long page is the ground. */
+  color: var(--words);
+  overflow-wrap: break-word;
+}
+
+/* The column a phone's page is, and the whole of a big screen. */
+.page {
+  max-width: 30em;
+  margin: 0 auto;
+  padding: max(1.5em, env(safe-area-inset-top)) 1.1em 2em;
+}
+.big .page {
+  max-width: none;
+  padding: 2em 3em;
+}
+
+.card {
+  margin: 0 0 1em;
+  padding: 1.1em;
+  border: 1px solid var(--line);
+  border-radius: 1em;
+  background: var(--card);
+}

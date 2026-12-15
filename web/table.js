@@ -8,17 +8,34 @@
 // as `leaderboard`. `marshal` in it is the marshal's seat, which a page compares with `you`.
 //
 // The knob pushes every change, so nothing here asks for anything on a timer. If the
-// connection drops, the page keeps showing what it had and this connects again.
+// connection drops, or the knob goes quiet, the page keeps showing what it had, says it has
+// lost the knob, and this connects again.
+
+import { role } from './table/role.js';
+
+// What a phone keeps is kept by the browser, which every tab and window of it shares, so two
+// tabs are one player. `?player=<anything>` in the address makes a tab a phone of its own,
+// with its own seat, selfie and choice of being a big screen: for trying a table of several
+// on one computer, or two children sharing a tablet. The tab remembers it, through a reload
+// and from one game's page to the next.
+const asked = new URLSearchParams(location.search);
+if (asked.has('player')) sessionStorage.knobPlayer = asked.get('player');
+const mine = name => (sessionStorage.knobPlayer ? `${name}:${sessionStorage.knobPlayer}` : name);
+const kept = {
+  get: name => localStorage[mine(name)] || '',
+  set: (name, value) => (localStorage[mine(name)] = value),
+  forget: name => delete localStorage[mine(name)],
+};
 
 // The seat's token. One for the whole table, so it is the same phone in every game.
-const stored = { get: () => localStorage.knobSeat || '', set: token => (localStorage.knobSeat = token) };
+const stored = { get: () => kept.get('knobSeat'), set: token => kept.set('knobSeat', token) };
 
 // Whether this is a big screen: a television, a cast tab or an iPad for the room to watch,
 // which takes no seat (engine/table.h). It is chosen on the console's page, or by opening the
 // knob's page at /?big-screen, which suits a bookmark. It is kept, as the seat is, so every
 // game's page is a big screen too until it is turned off.
-if (new URLSearchParams(location.search).has('big-screen')) localStorage.knobDisplay = '1';
-const display = localStorage.knobDisplay === '1';
+if (asked.has('big-screen')) kept.set('knobDisplay', '1');
+const display = kept.get('knobDisplay') === '1';
 
 // Who is at the table and each seat's selfie, as the knob last said (engine/table.h). Kept
 // here so that anything on a page can draw a person from their seat alone.
@@ -189,14 +206,15 @@ function marshalling(page, send, selfie) {
 
   const box = make('section', 'margin:2rem 1rem 0;font:15px/1.5 system-ui,sans-serif;color:inherit;text-align:left');
   const status = make('p', 'margin:0 0 .5em;overflow-wrap:anywhere');
-  const ask = button('', () => send('marshal'));
+  let wanted = 'marshal'; // What the button says to the knob: it asks for the role, or is for whoever asks.
+  const ask = button('', () => send(wanted));
   const controls = make('details', 'margin-top:.6em');
   const seats = make('div', '');
   const note = make('p', 'margin:.5em 0;opacity:.7', 'A seat can be taken away between games, not during one.');
   const heir = make('select', control + 'flex:1 1 12em');
   const hand = make('div', row);
   hand.append(heir, button('Hand the role on', () => heir.value !== '' && send(`marshal ${heir.value}`)));
-  const handing = make('p', 'margin:.5em 0;opacity:.7', 'Whoever holds the knob taps it to agree. They need their page open.');
+  const handing = make('p', 'margin:.5em 0;opacity:.7', 'It is theirs at once. They need their page open.');
   controls.append(
     make('summary', 'cursor:pointer;font-weight:700', 'Marshal\u2019s controls'),
     seats,
@@ -257,7 +275,7 @@ function marshalling(page, send, selfie) {
 
   let drawn = ''; // The names the rows were made for, so typing in one is not lost to a redraw.
   let asked = false; // This phone was waiting for the knob's answer.
-  let refused = false; // And the knob said no, which the page says until the table next changes.
+  let refused = false; // And was not made the marshal, which the page says until the table next changes.
 
   return table => {
     const { you, marshal, asking, table: names } = table;
@@ -269,15 +287,11 @@ function marshalling(page, send, selfie) {
 
     refused = asked && asking !== you && marshal !== you;
     asked = asking === you;
-    status.textContent =
-      asking === you ? 'You have asked to be the marshal. The knob asks whoever holds it to agree, at the next pause if a game is in play.'
-      : asking >= 0 ? `${names[asking]} has asked to be the marshal. The knob will ask whoever holds it, at the next pause if a game is in play.`
-      : marshal === you ? 'You are the marshal: you keep the table in order.'
-      : refused ? 'The knob refused. You can ask again in a little while.'
-      : marshal >= 0 ? `${names[marshal]} is the marshal, who keeps the table in order.`
-      : 'Nobody is the marshal yet. The marshal keeps the table in order: seats people with no phone, puts names right and picks the game.';
-    ask.textContent = marshal >= 0 ? 'Ask to be the marshal instead' : 'Be the marshal';
-    ask.hidden = marshal === you || asking >= 0 || refused;
+    const said = role(table, refused);
+    status.textContent = said.words;
+    ask.textContent = said.button?.words ?? '';
+    ask.hidden = !said.button;
+    wanted = said.button?.say;
     controls.hidden = marshal !== you;
     note.hidden = page === '';
     const pads = table.pads ?? names.map(() => -1), controllers = table.controllers ?? [];
@@ -377,6 +391,7 @@ export function connect(page, show, kit = false) {
   let socket = null;
   let table = null; // The phone's place at the table. Nothing until the knob has said.
   let game = {}; // What the game last told this seat.
+  let countdown = null; // The game's time, if it is running one: `starts`, `left` and `total` in milliseconds.
   let scores = { board: [], final: false, evening: [] }; // The leaderboards (engine/scores.h).
   let joining = null; // Settles the join() under way.
   let seating = null; // Settles the seat() under way, and how many were at the table before it.
@@ -389,7 +404,8 @@ export function connect(page, show, kit = false) {
   const publish = () => {
     if (!table) return;
     marshal?.(table);
-    show({ ...game, ...table, display, leaderboard: scores });
+    show({ ...game, ...table, display, leaderboard: scores, countdown, lost });
+    if (banner) banner.hidden = !lost;
   };
   repaint = publish;
 
@@ -409,7 +425,7 @@ export function connect(page, show, kit = false) {
   // Resolves to whether the knob kept it.
   const selfie = (picture, seat = table.you) => {
     if (!picture) {
-      if (seat === table.you) delete localStorage.knobFace;
+      if (seat === table.you) kept.forget('knobFace');
       return Promise.resolve(send(`selfie ${seat}`));
     }
     return new Promise(resolve => {
@@ -427,9 +443,9 @@ export function connect(page, show, kit = false) {
   // it away, and the phone forgets it too.
   const keep = () => {
     if (table.you < 0) return;
-    if (localStorage.knobFace && !sending && !table.faces?.[table.you]) {
-      if (fresh) selfie(localStorage.knobFace);
-      else delete localStorage.knobFace;
+    if (kept.get('knobFace') && !sending && !table.faces?.[table.you]) {
+      if (fresh) selfie(kept.get('knobFace'));
+      else kept.forget('knobFace');
     }
     fresh = false;
   };
@@ -439,14 +455,56 @@ export function connect(page, show, kit = false) {
     credit();
   }
 
+  // The knob says something every five seconds at least (its heartbeat, os/main/board.cpp).
+  // A page that hears nothing for twelve has lost the knob: it says so and connects again. A
+  // knob that restarts closes no connection, so without this a page waited on one that was
+  // dead (2026-12-15). `lost` in what a page is shown says the knob is not being heard.
+  let lost = false;
+  let quiet = null; // The wait for the knob's next word.
+  let first = ''; // The number in the first beat heard: this run of the knob, and its packs.
+  // ponytail: the pages not yet on the kit get this line, with its own style. It goes in step 5.
+  const banner = kit ? null : document.body.appendChild(Object.assign(document.createElement('p'), {
+    hidden: true, textContent: 'Lost touch with the knob. Trying again\u2026',
+    style: 'position:fixed;top:0;left:0;right:0;margin:0;padding:.5em;text-align:center;background:#ff7864;color:#1b1300;z-index:9',
+  }));
+  const wait = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(() => {
+      socket.onclose = null;
+      socket.close();
+      closed();
+    }, 12000);
+  };
+  const closed = () => {
+    clearTimeout(quiet);
+    lost = true;
+    publish();
+    joining?.(false);
+    joining = null;
+    sending?.settle(false);
+    sending = null;
+    // Out of range, or the knob is restarting. Try again, a little later each time.
+    setTimeout(open, retry);
+    retry = Math.min(retry * 2, 4000);
+  };
+
   const open = () => {
     socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     socket.onopen = () => {
       retry = 500;
       socket.send(display ? 'display' : `hello ${stored.get()}`);
+      wait();
     };
     socket.onmessage = event => {
       const message = JSON.parse(event.data);
+      wait();
+      if (lost) lost = false, publish();
+      if (message.beat) {
+        // A number other than the first is a knob that has restarted, or has new pages.
+        if (first && message.beat !== first) location.reload();
+        first = message.beat;
+        return;
+      }
       if (message.table) {
         if (message.table.page !== page) return follow();
         table = message.table;
@@ -460,13 +518,17 @@ export function connect(page, show, kit = false) {
       } else if (message.game) {
         game = message.game;
         publish();
+      } else if ('countdown' in message) {
+        // The game's time, as the knob says it each second (engine/countdown.h).
+        countdown = message.countdown;
+        publish();
       } else if (message.leaderboard) {
         scores = message.leaderboard;
         publish();
       } else if ('selfie' in message) {
         // The knob's answer to the selfie on its way: kept, or not.
-        if (sending?.mine && message.selfie) localStorage.knobFace = sending.picture;
-        else if (sending?.mine) delete localStorage.knobFace;
+        if (sending?.mine && message.selfie) kept.set('knobFace', sending.picture);
+        else if (sending?.mine) kept.forget('knobFace');
         sending?.settle(message.selfie);
         sending = null;
       } else if (message.token) {
@@ -481,15 +543,7 @@ export function connect(page, show, kit = false) {
         seating = null;
       }
     };
-    socket.onclose = () => {
-      joining?.(false);
-      joining = null;
-      sending?.settle(false);
-      sending = null;
-      // Out of range, or the knob is restarting. Try again, a little later each time.
-      setTimeout(open, retry);
-      retry = Math.min(retry * 2, 4000);
-    };
+    socket.onclose = closed;
   };
   open();
 
@@ -519,7 +573,7 @@ export function connect(page, show, kit = false) {
     age: (seat, years) => send(`age ${seat} ${years}`),
     // Makes this a big screen, or a phone again, and starts the page afresh as that.
     display: on => {
-      localStorage.knobDisplay = on ? '1' : '';
+      kept.set('knobDisplay', on ? '1' : '');
       location.replace('/');
     },
   };

@@ -87,6 +87,10 @@ void a_still_finger_holds() {
   assert(!gestures.held(1000 + Gestures::hold_ms - 1));
   gestures.moved({180 + near, 180});  // Sliding a little doesn't spoil it.
   assert(is(gestures.held(1000 + Gestures::hold_ms), Gesture::hold, middle, middle));
+
+  // Still there, it has held long, which is told once too. That is how a game is stopped.
+  assert(gestures.hold_at() == 1000 + Gestures::long_hold_ms && !gestures.held(1000 + Gestures::long_hold_ms - 1));
+  assert(is(gestures.held(1000 + Gestures::long_hold_ms), Gesture::long_hold, middle, middle));
   assert(gestures.hold_at() == Board::never);
 
   // Letting go where it held is no more news, and is not a tap.

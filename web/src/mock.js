@@ -32,6 +32,12 @@ export const mocks = {
   picked: { ...seated, you: 1, name: worst.table[1], picked },
   // Seated, having asked to be the marshal.
   asking: { ...seated, marshal: -1, asking: worst.you, leaderboard: none },
+  // The knob has gone quiet.
+  lost: { ...seated, lost: true, leaderboard: none },
+  // Someone asks while there is a marshal: as the marshal sees it, as the table does, and as whoever asked does.
+  handover: { ...seated, you: worst.marshal, asking: 7, ask: { by: 'marshal', short: 6, backed: false }, leaderboard: none },
+  backing: { ...seated, asking: 7, ask: { by: 'marshal', short: 6, backed: false }, leaderboard: none },
+  backed: { ...seated, asking: worst.you, ask: { by: 'wait', short: 1, backed: false }, leaderboard: none },
   // The marshal, with the games to pick from, a controller connected and the knob's holder named.
   marshal: { ...seated, marshal: worst.you, games, picked, knob: 'Great-aunt Maud', pads: worst.table.map((_, seat) => (seat === 0 ? 1 : -1)), controllers: [true, false, false, false] },
   // A go-ahead waited for (engine/table.h), which the console's page never has but every
