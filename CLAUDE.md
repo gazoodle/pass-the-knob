@@ -13,13 +13,13 @@ Pass the Knob is a games console built on the Waveshare ESP32-S3-Knob-Touch-LCD-
 of people join the knob from their phones, and the knob runs the game. It grew out of a single
 game, "Would I Lie to Yule".
 
-## State on 2026-12-14
+## What is here
 
 `HANDOVER.md` says what has been tried on the knob, what is open, and what comes next.
 
 What is here:
 
-- `os/`: Knob OS, version 0.29.0 (`HANDOVER.md` says what is on the knob). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.29.1 (`HANDOVER.md` says what is on the knob). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -540,47 +540,7 @@ with `esptool.py write_flash 0 <that file>`.
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
   `/config` and kept in `welcome/` on the card, so a factory reset keeps them. Why: knobs given
   to friends as presents.
-- **Track the Colossal Cave artwork, including its full-resolution masters and previews**
-  (owner, 2026-12-13). Start knob integration from the
-  [artwork handover](games/colossal-cave/README.md).
-- **The horse race** (owner, 2026-12-13): a game a six-year-old can play with the adults.
-  - Whoever holds the knob always has a horse, needs no phone, and scores as everyone else does.
-  - A stride counts only on the other side from the last. A phone has a left and a right
-    button, and the knob is twisted left, then right, then left. Why: plain tapping rewards
-    four fingers on the glass, and a child would spin the knob one way like crazy.
-  - Everyone is named on the landing page as usual. The knob's rider is whoever the first at
-    the table says is holding the knob, on the console's page (scores, below).
-  - A race has at least three horses. The knob makes up the number with horses of its own,
-    which run at a random pace, so one person can play on the knob alone.
-  - The knob's stride is longer than a phone's, as a handicap, and that and the other numbers
-    at the top of `games/horserace/game.h` are to be tuned with the real child.
-  - **Hurdles** (owner, 2026-12-13 and 2026-12-14, built 2026-12-14): a horse that reaches one stops
-    there until its rider jumps, by pressing both buttons at once on a phone, both triggers on
-    a controller, or tapping the knob. None in the first race of a cup. Why: a six-year-old
-    can see what went wrong and what to do.
-  - A controller rides a horse of its own (owner, 2026-12-14): LT and RT are its left and right.
-- **Ravenous Raptors** (owner, 2026-12-13): the game is played on the big screen, and the
-  phones and the knob are only what it is played with. A pen takes six raptors to start with,
-  and more may be tried later. A lean over the fence is a step the player takes, not a chance.
-  Why: six will work better at first, and a child needs to see what a press did.
-- **Colossal Cave** (owner, 2026-12-13, after two rounds of its dial with Codex):
-  - The room has two lists, Move and Interact, and a swipe left or right changes between
-    them. Why: as tabs to tap they were 3 mm high, and a tap beside them walked into a room.
-  - A way out is called by its compass direction where it has one, with the room's name under
-    it once the player has been there.
-  - A thing is chosen first, in the room or in the inventory, and then what to do with it.
-    The same verbs are offered for every thing, so the list gives no puzzle away.
-  - A thing lying in a room keeps its place while the player stays there.
-  - The room shows the start of the game's words at 14 pixels, cut at a word, and the full
-    text keeps the game's paragraphs. A swipe up or down reads on by a page.
-  - A magic word the game has said, or the player has typed, is offered as an action from
-    then on. A phone at the table can type a command, and so can the dial, a letter at a time.
-  - The adventure is kept on the card after every command, and starting the game again
-    offers Continue or a new one. What is kept is the seed and the commands, played again
-    (`games/colossal-cave/journal.h`). Why: nothing of the game's insides is saved, so a new
-    build can read an old save, and it is exact even in the middle of a question.
-  - The card was cleared of everything on 2026-12-13, the demo files it shipped with
-    included, to make room. Its backup is where the paragraph above on `/card` says.
+- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
   the evening across games. The engine draws a standard one on the dial and `web/table.js`
@@ -596,178 +556,12 @@ with `esptool.py write_flash 0 <that file>`.
   - A finished game is a horse race cup, Yule's final scores or a round of Ravenous Raptors.
     Tic-tac-toe gives no medals.
   - A game may keep its own look, as Yule does.
-- **Colossal Cave is hidden** (owner, 2026-12-14): its pack has a `hidden` file, so a knob
-  leaves it out of its games, and `tools/sim` shows it all the same. Why: it is too hard to
-  play as it is, there is no time to mend it before Christmas 2026, and it can only be mended
-  where it can be played.
 - **The games come in the order their packs give** (owner, 2026-12-14): an `order` file in each
   pack, lowest first. Yule, then the horse race and Ravenous Raptors, then Round the Houses,
   Starts With… and tic-tac-toe. Why: Yule was enjoyed by eight people on 2026-12-11, and the
   horse race and Raptors by four adults and a six-year-old, so a new knob should open with the
   games that are known to work at a table. Before this, the order was the packs' file names,
   which put Round the Houses first and Yule last.
-- **The describing game** (owner, 2026-12-14; built the same day as `games/describe/`. The
-  owner named it Round the Houses on 2026-12-14, the phrase for talking about a thing without
-  getting to it, after a search found only a children's board game of 1984 under that name;
-  its folder and pack stay `describe`. "What's on the Knob" was turned down as too like the
-  describing games "Who's in the Bag?" and "It's in the Bag!". The owner approved its lists on
-  2026-12-14):
-  - The words come at random, and one that has been out doesn't come again until all have,
-    from one game and one evening to the next (owner, 2026-12-14). Every word shown counts as
-    out: guessed, skipped, lost to a foul, or showing when the time ran out. A knob switched
-    off in the middle of a turn may deal that turn's words again, and that is accepted. Why:
-    picking at random alone repeats three or four words in a game of 80 from 868.
-  - Teams of two, played on the knob alone. The describer holds the knob, which shows a
-    famous person, a place or a thing, and describes it to their partner without saying it.
-  - A turn is 60 seconds and as many things as fit. A correct guess is a point, and the
-    describer may bail on one thing a turn.
-  - After a turn the knob goes to the partner for theirs, and then to the next team. A round
-    is one go each. The rounds go on until the table has had enough and ends the game.
-  - Nobody is ever in a team of three. The game is in pairs only when everyone playing has a
-    partner, and it then needs two pairs. Otherwise it is each for themselves (below).
-  - **Each for themselves, with a quizmaster** (owner, 2026-12-14, built the same day): an odd
-    table always plays this way, and an even one of four or more may, by not all pairing up.
-    One person is quizmaster for a round: they keep the knob and describe to each of the
-    others in turn, 60 seconds apiece. Then the next person is quizmaster. A guesser scores
-    what they get, and the quizmaster scores the average of their round's turns. Three is the
-    fewest. Medals go to people. Why: three couldn't play at all, and at five or seven one
-    person sat out the whole game. The quizmaster rotates and is paid the average so that
-    nobody is left with no score and describing well is rewarded.
-  - The average is rounded to the nearest point, because the engine's scores are whole
-    numbers (`BACKLOG.md`).
-  - Anyone may sit a game out, and the first at the table may sit anyone out. Why: once
-    everyone at the table plays, someone seated by mistake or gone home would be handed the
-    knob as quizmaster.
-  - Pairs are chosen by the people themselves, as they sit together, or by the first at the
-    table.
-  - The describer judges. Optionally a random person from another team adjudicates: they
-    confirm each correct answer and call a foul when the word is said.
-  - Teams are ranked, and both of a pair get the same medal.
-  - The lists are 250 to 500 each of people, places and things, with an easier set for
-    children, so a seat has an optional age (`age` in `engine/table.h`). A pair with anyone
-    under 12 in it has the easier words. Words keep their accents (Pelé), as the dial's fonts
-    have them (2026-12-15).
-  - The big screen shows the leaderboard, the team, the describer, the countdown and whether
-    the bail is still there, and never the word while a turn is played. Once the turn is over
-    it may show the last word (owner, 2026-12-14), as the phones do; `tools/monkey` checks both.
-  - Engine support, because other games may want it (engine 0.6.0): the first at the table
-    adds people who have no phone, by name; and a game may ask for the knob to be passed to
-    someone (`knob::pass()`), which is confirmed with a tap when they have it. The first at
-    the table is someone the engine treats a little differently: `knob::host` to a game.
-  - A seat is never given up, so someone seated by mistake stays until the table empties
-    (`BACKLOG.md`).
-- **Starts With…** (owner, 2026-12-14; built the same day as `games/startswith/`, and the
-  owner approved its questions):
-  - A short game unless the marshal chooses the long one (owner, 2026-12-15). Why: twelve
-    rounds of eighteen is a long evening.
-  - Up to 12 rounds. The knob is spun for a random letter, never the same one twice in a game
-    and never Q, U, V, X, Y or Z, and every answer in the round must start with it.
-  - A round has 18 questions, each under six words. There are 216 in twelve fixed sets, so a
-    boy's name and a girl's name are never in the same round. Some letters have no answer to
-    some questions, and that is accepted.
-  - The table may choose a short game instead: up to 8 rounds of 12 questions, the first 12
-    of each set.
-  - Everyone has a phone and their own sheet, the same for all, written in 3 minutes (owner, 2026-12-14; it was 2½, and is still to
-    be tuned in play). A box takes anything, and hints to everyone when an answer does not
-    start with the letter. When the time is up the boxes can no longer be changed.
-  - A point is for an answer the table judges valid and that nobody else gave.
-  - Sides are only a way of scoring: any arrangement of any sizes, each person scoring for
-    themselves as well. A side's score is the average of its members', so it is fractional.
-    Why: with a sum the bigger side would win however badly it played.
-  - Marking is a question at a time, with everyone's answers to it on the phones and the big
-    screen at once (owner, 2026-12-15; built the same day). An answer stands unless a phone
-    challenges it, and exact matches are paired at once, by name. A phone may say its answer
-    is the same as another's. Only a challenge or such a claim comes to the knob, where the
-    table's decision is a twist and a tap, and a tap alone goes on to the next question. A
-    decision is put right by raising it again. Why: it was each person reading in turn with
-    every answer entered on the knob, 162 taps a round for four people, and a first playtest
-    got through 7 questions in 20 minutes and nobody would play again. The owner chose this
-    over one tap an answer: anyone can still read theirs out, there is no ambiguity, and it
-    plays as paper can't, so it uses the technology. Nothing is struck out silently, as
-    before.
-  - The dial shows the letter as large as it can, with a ring that starts full and empties
-    with the time. The big screen shows the questions in two columns, with the names of those
-    who have typed anything against each and never an answer, a bar that shortens with the
-    time, and a tick for the last seconds (to be tried on a television).
-  - During the game a player sees their own total and nobody else's. The leaderboard is shown
-    at the end only. Why: so nobody gives up part way. The evening's medals go to people, not
-    sides, and the sides' table is shown beside them.
-  - A hold on the dial during a game opens a menu (carry on, end the round, end the game,
-    leave), the game's own until the engine has one for every game (below).
-  - It needed nothing new from the engine: the sides are the game's own, and the leaderboard
-    is held back by not reporting scores until the end. The letter is drawn at 96 pixels,
-    the largest font there is; a 128-pixel one is in `BACKLOG.md`.
-- **Trivia** (owner, 2026-12-15; built the same day as `games/trivia/`, engine 0.15.0, without
-  teams, which are in `BACKLOG.md`): a multiple-choice quiz for the
-  Christmas 2026 knobs, two or more players, each for themselves or in teams, the big screen
-  optional. The owner chose its name, who picks the category, famous quotes, no go-aheads
-  between questions and a pause. The rest was proposed by the builder in the same discussion
-  and not objected to, so it is the owner's to overrule.
-  - Everyone is asked the same question at once, on the phones, the big screen and the dial,
-    and has 20 seconds (to be tuned), which ends early when everyone has answered. The big
-    screen shows who has answered and never what.
-  - Four answers, one right. Why: a controller's A, B, X and Y are the four, a phone has them
-    in a 2 by 2 grid, and the dial shows one at a time to twist through. Five wrong answers to
-    a question would mostly be filler that gives the right one away. True or false is a
-    question with two.
-  - A right answer is a point, with no bonus for speed. Why: it would punish the child on the
-    knob and anyone who reads slowly. Teams are scored as Starts With…'s sides are, by the
-    average of their members, and medals go to people.
-  - The category is picked by each person in turn round the table, on their phone, or on the
-    knob when they have no phone, from every category that has had no round in the game, in
-    a random order (owner, 2026-12-15; it was six of them at random, and the owner asked
-    where the rest were). The order is random so that the first shown is not the one
-    always picked. Why: everyone
-    knows when their turn comes, and a child gets theirs.
-  - A game is 10, 20 or 40 questions, chosen by the marshal.
-  - No go-ahead between questions. Anyone may pause the game for a break, and it waits until
-    everyone is ready again, so it waits for whoever went. A pause takes effect after the
-    current question, so a question can't be looked up during one. The pause belongs to the
-    engine, beside its countdown (`engine/countdown.h`), so every timed game has it.
-  - A child plays on the knob or on a controller the marshal gives their seat. Their choice
-    can be seen as they twist, and that is accepted.
-  - Quotes are famous ones, asked as categories of the same format ("Who said it?", "Finish
-    the line"), not a game of their own.
-  - The questions are files on the card, a category each: the question, its right answer and
-    three wrong ones, which are shuffled when asked, with a tag for questions that suit
-    children. A table with anyone under 12 gets more of those. A question doesn't come again
-    until all have been asked, across evenings, as Round the Houses' words don't. A test keeps
-    an answer short enough for the dial. Every question is checked for fact and approved by
-    the owner. Why: a quiz with a wrong answer in it is argued about all evening.
-  - It is one game, not a platform for other quiz formats. A money-ladder quiz or a survey
-    game would be a game of its own reading the same files. Its name, look and questions are
-    our own, after no television quiz.
-  - **As built, the builder's choices, which are the owner's to overrule:** a pick is for a
-    round of 5 questions, so a game of 20 has four pickers. The right answer shows for 6
-    seconds. A game is 20 questions unless the marshal chooses. A phone's answer is one press
-    and can't be changed. Whoever holds the knob plays on the dial with no phone, is in the
-    game from their first answer, and a question waits for the dial only if it answered the
-    last one. Anyone may make the pick on the dial. A hold on the dial during a game asks for
-    a break, and before and after one it leaves. The answers
-    are one to a line on a phone and two by two on a big screen. It comes after Starts With…
-    in the games. The marshal has no step back in it.
-  - **A child's question is for a child** (owner, 2026-12-15; built the same day). A
-    question of level 1 is one a seven-year-old can answer, and every general category has
-    12 to 16. A table with nobody under 12 is asked none, while the category has others
-    left. A table with anyone under 12 gets three in a round of five, and the phone of
-    anyone who is not a child says "An easy one, for the younger players." The child's phone,
-    the big screen and the dial don't say it: that was the builder's choice. Why: the owner
-    met "What colour is the sky on a clear day?" and took it for a silly question, as any
-    adult would who isn't told who it is for.
-  - **The first 820 questions are not yet approved by the owner.** The owner added 150 more
-    on 2026-12-15, in three sets on one thing each: Harry Potter, Friends, and Gavin &
-    Stacey. Each of the three then got a "Fiendish" category of its own (owner, the same
-    day), for a family that knows them inside out: 203 questions, all level 3, from inside
-    the story only, and Harry Potter's from the books, not the films. Why a category of
-    their own: mixed in, they would ambush a table that picked Friends having seen a little
-    of it, and apart the table chooses its difficulty. The builder wrote them, and each
-    `check` says where the fact was found. A question is known by its line in its file (HP3,
-    F9, GS17), which is how the owner sends one back for more research: so a question is
-    never deleted or moved, only replaced where it lies. Of the 820, GPT and Qwen drafted 325 to the
-    brief and the builder checked each; the builder wrote the other 495, and the five
-    categories the brief called later ones (books, Britain, space, stories, inventions).
-    `make-questions` keeps an answer to 24 characters, a question to 120, every character to
-    what the dial's fonts have, and no question asked twice. `tools/test` runs it.
 - **A break is the engine's** (owner, 2026-12-15, with Trivia; engine 0.15.0,
   `engine/table.h`). A phone says `pause`, or a game says it for whoever holds the knob
   (`knob::pause()`). The game looks (`knob::paused()`) when it reaches a fair place to stop
@@ -804,28 +598,6 @@ with `esptool.py write_flash 0 <that file>`.
   - The maker's name is not a link. Why: on the knob's own Wi-Fi it led nowhere and took a
     player out of the game.
   - Tic-tac-toe is called "Noughts and crosses", as every adult called it.
-- **What the Yule playtests changed** (owner, 2026-12-14, who had each finding of two more runs
-  recommended on and said to build them; built the same day, engine 0.11.2, Knob OS 0.22.1):
-  - On Yule's last speaker a tap opens the vote, and the twist still works. Why: "Last one.
-    Turn to vote" stalled every round for a minute or two, with five holders tapping. A
-    second tap on an "Open the vote" screen was tried in between and was taken, twice in one
-    run, for a first tap that had failed.
-  - The phone's part says "Don't tell it yet. The knob calls each of you in turn" in the
-    briefing. Why: stories were told twice in two rounds of three.
-  - The briefing's countdown is words, and "I've got nothing for this one" comes with "I'm
-    ready" when it ends. Why: a greyed button read as one that would not press.
-  - Yule's big screen names who is playing the round. Why: someone with no phone saw "story
-    4 of 4" at a table of five and thought she was skipped. No seat played on the knob alone:
-    too much before Christmas 2026.
-  - The pass-on page leads to the games, not the Wi-Fi code, when a big screen is showing the
-    codes and no phone is still to give a name. With no big screen it leads to the code as
-    before, because the next person scans the knob.
-  - Left as it is: the pass-on page itself.
-  - Yule's big screen names who guessed right and who was fooled at the reveal: "Rowan
-    guessed right. Hazel fooled Ash and Fern." (owner, 2026-12-15, who chose it from four
-    wordings: "glory and shame in the same breath"). Why: "Nobody fell for it" was taken by a
-    whole table, three rounds running, for a fault in the scores. The names are told to big
-    screens only, and only once the bluffer is revealed. A phone's own words are unchanged.
 - **Where a go-ahead is the marshal's, the knob says who it waits for, and who is not ready**
   (owner, 2026-12-15, who called both faults; engine 0.11.3, Knob OS 0.22.2). A game's
   screen says "Waiting for Priya" where it said "Ask the marshal" (`go_words()` in

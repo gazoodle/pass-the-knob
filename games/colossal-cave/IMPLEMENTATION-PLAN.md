@@ -1,6 +1,6 @@
 # Colossal Cave on the knob
 
-This is Codex's plan as it stood before the third round of the dial on 2026-12-13, and it is not kept up. The dial, saving and the build have changed since: see the top of [main.cpp](main.cpp), [journal.h](journal.h) and the repository's `CLAUDE.md` and `HANDOVER.md`. What it says of the artwork still to be placed, and of a display presence query, still stands.
+This is Codex's plan as it stood before the third round of the dial on 2026-12-13, and it is not kept up. The dial, saving and the build have changed since: see the top of [main.cpp](main.cpp), [journal.h](journal.h) and [DECISIONS.md](DECISIONS.md). What it says of the artwork still to be placed, and of a display presence query, still stands.
 
 Review draft updated on 2026-12-13 after Claude's review. The current build is a playable simulator slice. The dial design and any authored placements in the slice are provisional.
 

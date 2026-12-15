@@ -1,0 +1,45 @@
+# Starts With…: decisions
+
+The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 2026-12-15. What every game shares is still there.
+
+- **Starts With…** (owner, 2026-12-14; built the same day as `games/startswith/`, and the
+  owner approved its questions):
+  - A short game unless the marshal chooses the long one (owner, 2026-12-15). Why: twelve
+    rounds of eighteen is a long evening.
+  - Up to 12 rounds. The knob is spun for a random letter, never the same one twice in a game
+    and never Q, U, V, X, Y or Z, and every answer in the round must start with it.
+  - A round has 18 questions, each under six words. There are 216 in twelve fixed sets, so a
+    boy's name and a girl's name are never in the same round. Some letters have no answer to
+    some questions, and that is accepted.
+  - The table may choose a short game instead: up to 8 rounds of 12 questions, the first 12
+    of each set.
+  - Everyone has a phone and their own sheet, the same for all, written in 3 minutes (owner, 2026-12-14; it was 2½, and is still to
+    be tuned in play). A box takes anything, and hints to everyone when an answer does not
+    start with the letter. When the time is up the boxes can no longer be changed.
+  - A point is for an answer the table judges valid and that nobody else gave.
+  - Sides are only a way of scoring: any arrangement of any sizes, each person scoring for
+    themselves as well. A side's score is the average of its members', so it is fractional.
+    Why: with a sum the bigger side would win however badly it played.
+  - Marking is a question at a time, with everyone's answers to it on the phones and the big
+    screen at once (owner, 2026-12-15; built the same day). An answer stands unless a phone
+    challenges it, and exact matches are paired at once, by name. A phone may say its answer
+    is the same as another's. Only a challenge or such a claim comes to the knob, where the
+    table's decision is a twist and a tap, and a tap alone goes on to the next question. A
+    decision is put right by raising it again. Why: it was each person reading in turn with
+    every answer entered on the knob, 162 taps a round for four people, and a first playtest
+    got through 7 questions in 20 minutes and nobody would play again. The owner chose this
+    over one tap an answer: anyone can still read theirs out, there is no ambiguity, and it
+    plays as paper can't, so it uses the technology. Nothing is struck out silently, as
+    before.
+  - The dial shows the letter as large as it can, with a ring that starts full and empties
+    with the time. The big screen shows the questions in two columns, with the names of those
+    who have typed anything against each and never an answer, a bar that shortens with the
+    time, and a tick for the last seconds (to be tried on a television).
+  - During the game a player sees their own total and nobody else's. The leaderboard is shown
+    at the end only. Why: so nobody gives up part way. The evening's medals go to people, not
+    sides, and the sides' table is shown beside them.
+  - A hold on the dial during a game opens a menu (carry on, end the round, end the game,
+    leave), the game's own until the engine has one for every game (below).
+  - It needed nothing new from the engine: the sides are the game's own, and the leaderboard
+    is held back by not reporting scores until the end. The letter is drawn at 96 pixels,
+    the largest font there is; a 128-pixel one is in `BACKLOG.md`.
