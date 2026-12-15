@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.29.1 (`HANDOVER.md` says what is on the knob). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.29.2 (`HANDOVER.md` says what is on the knob). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -744,8 +744,20 @@ with `esptool.py write_flash 0 <that file>`.
   at all, so promising one for every game would give a hollow first evening. Not before
   Christmas 2026. It is not the tool for the owner to feel a full table's game on the knob:
   that wants scripted phones, which work for every game.
-- **Releases** (owner, 2026-12-13; the design is still being settled, so nothing is built):
-  - The repository goes public, and a knob looks for updates in its GitHub releases.
+- **Releases** (owner, 2026-12-13, and 2026-12-15 where it says; nothing is built):
+  - The repository goes public, and a knob looks for updates in its GitHub releases. This
+    repository, not a second one that holds only builds (owner, 2026-12-15).
+  - **A knob never updates by itself** (owner, 2026-12-15: "I hate auto-update"). The About
+    page says when an update is available, and a tap and a second tap to confirm install it.
+    The builder had proposed installing at power-up and was overruled.
+  - **The owner's own knob takes its builds from a stand-in for GitHub on the owner's
+    computer** (owner, 2026-12-15), not from prereleases, which the builder had proposed.
+    The release address is therefore something a knob can be told.
+  - **The second chip's firmware is part of a release, and reaches it through the S3**
+    (owner, 2026-12-15), over the link between the chips, which was made fast for that.
+  - **A pack has a version** (owner, 2026-12-15).
+  - **Knob OS, the second chip's firmware, the engine and every game each have a version in
+    the dated style below** (owner, 2026-12-15), in place of numbers such as 0.29.1.
   - A game pack updates without a new firmware. The OS and the engine are one firmware build.
   - Nothing is signed, neither firmware nor packs. Why: there is nobody to protect against
     that HTTPS to GitHub and the WebAssembly sandbox don't already cover.

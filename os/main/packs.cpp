@@ -37,19 +37,31 @@ std::string name_in(const std::string &url) {
 
 // Downloads the address into a file. False, with why, if it didn't all arrive.
 bool download(const std::string &url, const char *into, std::string &why) {
-  esp_http_client_config_t config{};
-  config.url = url.c_str();
-  config.timeout_ms = 10000;
-  config.crt_bundle_attach = esp_crt_bundle_attach;
+  const esp_http_client_config_t config = request(url.c_str());
   const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> client(esp_http_client_init(&config), esp_http_client_cleanup);
   if (!client) return why = "the address isn't one the knob can fetch", false;
-
-  esp_err_t err = esp_http_client_open(client.get(), 0);
-  if (err != ESP_OK) return why = std::string("it couldn't be reached (") + esp_err_to_name(err) + ")", false;
-  // Closed on every way out of here. The client is cleaned up after it, being declared first.
+  // Closed on every way out of here, which does no harm to one that never opened. The client
+  // is cleaned up after it, being declared first.
   const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> open(client.get(), esp_http_client_close);
-  if (esp_http_client_fetch_headers(client.get()) < 0) return why = "its server didn't answer properly", false;
-  const int status = esp_http_client_get_status_code(client.get());
+
+  // A server may say the file is somewhere else, as a GitHub release does twice. Opened this
+  // way the client doesn't go there by itself, as it does for the firmware.
+  constexpr int most_hops = 5;
+  int status = 0;
+  for (int hop = 0;; ++hop) {
+    const esp_err_t err = esp_http_client_open(client.get(), 0);
+    if (err != ESP_OK) return why = std::string("it couldn't be reached (") + esp_err_to_name(err) + ")", false;
+    if (esp_http_client_fetch_headers(client.get()) < 0) return why = "its server didn't answer properly", false;
+    status = esp_http_client_get_status_code(client.get());
+    if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308) break;
+    if (hop == most_hops) return why = "its address led on to another too many times", false;
+
+    char rest[256];  // What the server said besides, which is in the way of the next request.
+    while (esp_http_client_read(client.get(), rest, sizeof rest) > 0) {}
+    if (esp_http_client_set_redirection(client.get()) != ESP_OK) return why = "its address led on to one the knob won't follow", false;
+    // Closed early, to open again at the new address. The guard above closes the last.
+    esp_http_client_close(client.get());
+  }
   if (status != 200) return why = "its server answered " + std::to_string(status), false;
 
   const File file(fopen(into, "wb"), fclose);
@@ -90,6 +102,16 @@ bool download(const std::string &url, const char *into, std::string &why) {
 }
 
 }  // namespace
+
+esp_http_client_config_t request(const char *url) {
+  esp_http_client_config_t config{};
+  config.url = url;
+  config.timeout_ms = 10000;
+  config.crt_bundle_attach = esp_crt_bundle_attach;
+  config.buffer_size = 4096;
+  config.buffer_size_tx = 4096;
+  return config;
+}
 
 bool fetch(const std::string &url, std::string &news) {
   const std::string name = name_in(url);

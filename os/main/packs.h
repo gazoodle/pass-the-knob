@@ -5,8 +5,15 @@
 // fetches its firmware.
 #pragma once
 #include <string>
+#include "esp_http_client.h"
 
 namespace packs {
+
+// How the knob asks for anything it fetches, a pack or its firmware. The buffers are far
+// larger than ESP-IDF's 512 bytes because a GitHub release answers with an address of about
+// 900 characters to go to instead (907 measured, 2026-12-15), and at 512 the fetch failed
+// with "Out of buffer". The address must outlive what is returned.
+esp_http_client_config_t request(const char *url);
 
 // Fetches the pack at this address and hands it to the board to put on the card. The file's
 // name in the address is the pack's: console.pack is the console's pages, and any other is a

@@ -14,7 +14,6 @@
 #include "cJSON.h"
 #include "diag.h"
 #include "esp_app_desc.h"
-#include "esp_crt_bundle.h"
 #include "esp_https_ota.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
@@ -102,10 +101,7 @@ void attempt(void *) {
       say(news, !fetched);
     } else {
       say("Fetching " + from + "...");
-      esp_http_client_config_t http{};
-      http.url = from.c_str();
-      http.timeout_ms = 10000;
-      http.crt_bundle_attach = esp_crt_bundle_attach;
+      esp_http_client_config_t http = packs::request(from.c_str());
       http.keep_alive_enable = true;
       esp_https_ota_config_t ota{};
       ota.http_config = &http;

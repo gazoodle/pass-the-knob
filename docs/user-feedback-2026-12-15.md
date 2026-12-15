@@ -175,8 +175,9 @@ knobs go out set to update themselves on the friend's home Wi-Fi, so that has to
 
 **Found.**
 - Fetching from a GitHub release was tried on 2026-12-13 and failed on GitHub's redirect,
-  whose address is longer than the HTTP client's 512-byte buffer (`BACKLOG.md`). The fix is
-  known and small.
+  whose address is longer than the HTTP client's 512-byte buffer. Mended on 2026-12-15 in
+  Knob OS 0.29.2, with the pack fetch made to follow redirects too (`BACKLOG.md` says how it
+  was tried).
 - Casa Mia's `tools/fake_git_host.py` (and `~/Documents/Source/fake-git-host`) is a
   `git daemon` for Home Assistant to clone from. It does not serve GitHub's release API or
   its downloads, so it doesn't fit the knob, which fetches a file over HTTP(S).
@@ -184,10 +185,10 @@ knobs go out set to update themselves on the friend's home Wi-Fi, so that has to
 
 **Recommended.** Do this before everything but the hurdle fix: it is what lets the rest be
 mended after the knobs are given.
-- At power-up on a home network the knob asks for the latest release and installs it
-  before anyone sits down. This bends the ruling of 2026-12-12 that an update needs
-  someone holding the knob; that ruling's reason was that a phone on the open Wi-Fi must
-  not be able to start one, and a release address fixed in the firmware keeps that true.
+- Overruled by the owner on 2026-12-15: the builder proposed installing at power-up. A knob
+  never updates by itself; the About page says an update is there, and two taps install it.
+- Also ruled that day (`CLAUDE.md`, Releases): the second chip's firmware comes through the
+  S3, packs have versions, and every part has a dated version such as `2026.12.1`.
 - Packs update with the firmware, firmware first, and a pack says the engine it needs.
 - To test: a fake release server of about 30 lines of Python that answers as the API does
   and redirects downloads to a long address, as GitHub does. It proves the logic, not TLS;
@@ -229,13 +230,13 @@ the second chip's own `/about` and `/update`. `CLAUDE.md` is 994 lines and `HAND
 
 1. Do the Christmas knobs have batteries? With them, recovery (1b) can follow updates;
    on USB alone, it comes sooner.
-2. Updates at power-up by themselves, or after a tap on the knob?
+2. Answered on 2026-12-15: never by themselves. The About page says an update is there, and
+   a tap and a second tap install it (`CLAUDE.md`, Releases).
 3. Starts With… challenges decided by a vote on the phones, or kept on the knob with a
    clearer screen?
 4. Round the Houses for two as one pair with a shared score, without the adjudicator and the
    asking for partners?
-5. The repository public before Christmas, or releases from a separate public repository
-   that holds only the builds?
+5. Answered on 2026-12-15: this repository goes public.
 6. The oval track: `BACKLOG.md`, or now?
 
 ## Suggested order

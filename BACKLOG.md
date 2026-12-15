@@ -9,12 +9,19 @@ sections. Remove an item when it is done.
 - **The firmware is a development build** (`CONFIG_KNOB_DEV=y` in `os/sdkconfig.defaults`): its
   settings, its update and its pack fetch need no key. Turn it off before the knob leaves the
   house.
-- **Firmware may be fetched over plain HTTP**, which suits a throw-away server on the bench. A
-  release build should fetch over HTTPS only.
-- **The knob can't fetch from a GitHub release yet** (feedback, section 8). Tried on 2026-12-13
-  with 0.11.6 and a `releases/latest/download/` address: TLS worked, then `HTTP_CLIENT: Out of
-  buffer` on the redirect, whose address is longer than the client's 512 bytes. Raise
-  `buffer_size` and `buffer_size_tx` in `config.cpp` and `packs.cpp`, and try it again.
+- **Firmware and packs may be fetched over plain HTTP.** A development build keeps that
+  (owner, 2026-12-15): the owner's knob takes its builds from a stand-in for GitHub on the
+  owner's computer, which is plain HTTP. A release build should fetch over HTTPS only.
+- **Updates from a release are not built** (feedback, section 8; the rulings are in
+  `CLAUDE.md`, Releases). The knob can reach a GitHub release since Knob OS 0.29.2
+  (2026-12-15): a firmware address there gets through TLS and both of GitHub's redirects,
+  and a pack is fetched through two redirects to a 900-character address. Tried with another
+  project's file, which the knob rightly refused as not its firmware, and with a pack behind
+  a redirecting server on the bench, over plain HTTP: a pack has not come from GitHub itself.
+  Still to build: versions in the dated style for every part, a version in a pack, a release
+  with a list of what is in it, the About page saying an update is there with two taps to
+  install it, the second chip's firmware through the S3, a stand-in for GitHub's releases on
+  the owner's computer, and the tool that makes a release.
 - **Updating a knob that has been reset means typing the firmware's address again** on a
   phone, because a reset forgets it and there is no release address yet.
 - **The About page says whether an update is available** (owner). It needs somewhere to look:

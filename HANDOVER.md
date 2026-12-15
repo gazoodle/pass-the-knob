@@ -18,7 +18,7 @@ step 6, is the owner's to say.
 
 ## Where things stand
 
-- The knob runs Knob OS 0.29.1 with engine 0.17.1, a development build, on the home network,
+- The knob runs Knob OS 0.29.2 with engine 0.17.1, a development build, on the home network,
   so `tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own
   Wi-Fi only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`.
   Its second chip runs 0.4.6. Its card has `console.pack` and the eight games.
