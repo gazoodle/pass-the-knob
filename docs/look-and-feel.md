@@ -1,0 +1,175 @@
+# One look and feel
+
+**This is settled. Build it as written.** The owner ruled on every part of it on 2026-12-15,
+over four rounds of discussion, and the rulings are in `CLAUDE.md` under Decisions ("Every
+page and every dial screen has one look and feel, from one kit"). Do not reopen, revise or
+argue any of it: not React, not the shared copy of React and the kit, not what is shared and
+what is a game's own, not the plain pages, not the order. Ask the owner only about something
+this does not cover. Where a step turns out not to work as written, stop and tell the owner
+what was found, and change nothing here without their word.
+
+Nothing here is built yet. When a step is done, take it out of the order at the end and
+describe the result where the kit lives.
+
+## What was found (2026-12-15)
+
+- There is no shared stylesheet. The console's page and five games' pages each carry their
+  own reset, palette, card, button and row. Four build their own leaderboard rows.
+- `web/table.js` styles its helpers with inline `cssText` so that they work on pages styled
+  differently.
+- Every page sets `overflow-wrap: anywhere` on `body`, and `person()` gives a name
+  `min-width: 0` with the same wrap. In a flex row beside something that won't shrink, a
+  name is squeezed to one letter a line. Starts With…'s marking showed it. The fix of
+  2026-12-15 mended one row in one game.
+- Only Yule's page is React. It has its own 919-line stylesheet and no faces.
+- The horse race and Ravenous Raptors cap a big screen's type at 56 pixels, and Starts With…
+  caps its width at `70rem`.
+- There are three countdowns (Starts With…, Round the Houses, Yule's `Meter.jsx`) and two
+  ways to dispute (Starts With…'s challenge and "the same as", Round the Houses' foul).
+- On the dial each game declares its own palette and places text by coordinates: 42 `text()`
+  calls in Starts With…, 32 in Round the Houses, 23 in the horse race. `knob::fit()` cuts
+  text with no mark that it was cut, and nothing knows that a line near the top or bottom of
+  a round screen is narrower.
+- A name may be 32 characters, and nothing is laid out for that.
+
+## The kit for phones and big screens
+
+It lives in `web/kit/`: one stylesheet, `kit.css`, and React components that use it. Every
+page is a small React app built by Vite, as Yule's is now. The repository becomes one npm
+workspace (`web` and `games/*/web`), with one lockfile and one shared Vite configuration, so
+`tools/pack` builds every page the same way.
+
+React and the kit are the system's (owner, 2026-12-15). There is one copy of each on the
+card, in the system's pack, and the knob serves it to every page. A game's page is built
+without them and asks the knob for them, so a phone fetches them once for the evening. What
+the kit offers a game's page is therefore a contract between two things that arrive
+separately, as the engine's natives are for a game's module: it may grow, and nothing in it
+changes meaning or goes.
+
+### What is shared and what is the game's
+
+The kit holds what exists with no game at all, and what happens the same way in every game:
+joining, selfies, the marshal, options, the big screen's lobby, people, scores and
+leaderboards, go-aheads, turns and hand-offs, disputes and countdowns. A game's page takes
+those from the kit and never makes its own.
+
+What a game shows while it is played is its own, with its own styles: the horse race's track,
+the raptors' pen. Two games should not look alike in play. A game's own styles apply only
+inside the part of its page that is its play, so they cannot change anything of the kit's.
+
+Noughts and crosses is played on the knob alone and stays as it is.
+
+`web/table.js` keeps the connection, the seat's token, the selfies' fetching and `snap()`. It
+loses everything that makes elements. A hook, `useTable(page)`, gives a page the table and
+the game's state, made from Yule's `src/api.js`, with its `?mock=<name>` for showing any
+state with made-up data.
+
+### Three kinds of text
+
+A player should be able to tell at a glance who said a thing, what they said, and what the
+game is saying.
+
+- **A person** is a chip: face and name on one line. The name never wraps. If it doesn't fit
+  it is cut with "…", and the chip is never narrower than the face and four letters. Where
+  many people share a line, the chips become faces alone.
+- **What a player put in** has one look, for an answer, a choice, a vote and a box to type in.
+  A score is in the same family, in numerals of equal width so that columns line up.
+- **The game's own words** are a headline, an instruction or a quiet note, and nothing else.
+
+### Components
+
+Each replaces something two or more pages do today.
+
+| Component | Replaces |
+| --- | --- |
+| `Page` | Every page's shell: phone or big screen, the game's title, the maker's line |
+| `Person`, `Face` | `person()` and `face()` in `table.js` |
+| `Leaderboard` | `leaderboard()` in `table.js` and four pages' own rows |
+| `GoAhead` | The bar `table.js` builds for go-aheads and "I'm ready" |
+| `Marshal` | The marshal's controls in `table.js` |
+| `Context` | Each game's own strip: the round, whose go it is, your score |
+| `Countdown` | Three countdowns |
+| `Turn` | "Pass the knob to …", "It's your go", who is waited for, who is away |
+| `Dispute` | Challenges, "the same as", fouls, and the table's decision |
+| `Said`, `Choice`, `Field` | Answers, votes, buttons to choose with, boxes to type in |
+| `Sure` | A button that asks twice, as "Back a step" and the horse race's "End the cup" do |
+| `Join` | Giving a name and taking a selfie, on the console's page and Yule's |
+
+Nothing is added to the kit for one game.
+
+### Big screens
+
+The root type size is a share of the screen's width and height, whichever is smaller, with
+no cap. Everything else is in `em`. No width is given in pixels. A big screen's page is laid
+out as a number of lines to the screen's height, so it is the same picture at any size.
+
+### Names
+
+- At most 16 characters, checked by the engine (`longest_name`) and the pages' inputs.
+- Cut with "…" in a chip, with the face or the coloured initials to tell people apart.
+- On the dial, the name someone is passed the knob by tries the largest font, then two
+  lines, then "…".
+
+Jackbox and Kahoot both limit a name where it is typed. That is from memory and was not
+checked.
+
+## The system's pages
+
+Settings, About, Help and the landing page each have a plain page in the firmware, which
+stays, and a React page on the kit in `console.pack`, with React and the kit beside it
+(owner, 2026-12-15). The two are under one contract: whatever one can do or show, the other
+can. For settings that contract is `os/main/settings.h`, which both already read.
+
+The knob serves the card's page. It serves the firmware's where the card hasn't that page,
+or its page can't do what is needed, and at `?plain` always. A pack and a firmware of
+different versions are no reason by themselves. The firmware fetches `console.pack` with its
+own update, so the two arrive together.
+
+A knob whose card can't be read is then still set up and recovered from the plain pages.
+Nothing more is built for that before Christmas 2026.
+
+## The kit for the dial
+
+Small, because a game's dial screens are its own (owner, 2026-12-15). It is in
+`games/sdk/knob.h` and the engine's own screens.
+
+- What is truly the same between games: the hand-over (`engine/passing.h`), the leaderboard
+  (`engine/scores.h`), who is waited for (`engine/marshal.h`), and the instruction for a
+  twist and a tap or a swipe and a tap, drawn one way.
+- The engine's way out of any game (`BACKLOG.md`), which replaces Starts With…'s menu.
+- Two tools that carry no look, for a game to use in its own layout: `room_at(baseline)`,
+  how wide a line may be at that height on the round screen, and a `fit()` that marks a cut
+  with "…".
+
+## How it is kept
+
+- A specimen page in the console's pack shows every component from the live kit, at phone
+  and big-screen sizes. It is where the owner judges the look, on a phone, an iPad and a
+  television.
+- A worst table: twelve seats, with names from one letter to sixteen, some with selfies.
+  `tools/look` photographs each state of each game's page with it, from the pages' mocks, at
+  a phone's width, at 1920 by 1080 and at 3840 by 2160. It fails if any text is narrower than
+  its floor or runs outside its box.
+- `tools/screens` draws the dial's screens with the same table.
+- `tools/test` fails if a game's stylesheet has a rule that reaches outside its play.
+
+## The order
+
+Each step ends with something the owner can look at.
+
+1. The kit's stylesheet, `Person`, `Face`, the three kinds of text, `Leaderboard` and the
+   specimen page, with React and the kit served once by the system, in `tools/sim` and on
+   the knob. **The owner judges the look here**, before any page is moved.
+2. `useTable`, `Page`, `GoAhead`, `Marshal`, `Join`, and the console's page moved to them.
+3. Starts With… moved, which brings `Context`, `Countdown`, `Dispute`, `Said` and `Field`.
+4. Round the Houses, then the horse race and Ravenous Raptors, whose play keeps its own
+   look. Noughts and crosses is not touched.
+5. Yule moved onto the kit, keeping its play.
+6. The dial's kit: the shared screens and the two tools, used where a game's text is
+   crushed or cut today.
+7. React pages for settings, About and Help in `console.pack`, under the plain pages'
+   contract. The plain pages stay as they are.
+8. The worst table in `tools/look`, and the check in `tools/test`. The worst table's mock
+   data is written in step 1 and used from then on, so each step is looked at with it.
+
+The Christmas 2026 knobs need all of it.

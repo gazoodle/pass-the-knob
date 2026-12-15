@@ -261,6 +261,15 @@ Existing approved health checks stay. Time-based work (a date coming due) is not
 - Reuse the app's shared chrome, pills/chips and confirm components. Never use the
   browser's `alert`, `confirm` or `prompt`.
 - Phone layouts must stay usable, and error text must wrap.
+- **One look, from one kit, built before the second page (owner, 2026-12-15).** Colours,
+  type, buttons, the chip for a person, rows, tables and every interaction that two pages
+  share come from one stylesheet and one set of components, with a specimen page that uses
+  the live files. A page that declares its own palette or styles its own button is a
+  defect. So is a shared helper that carries inline styles so that it works on pages
+  styled differently. Check each page with the longest and the shortest values it can be
+  given, at every width it is shown at, before calling it done. Why: the owner has ruled
+  this in project after project. In pass-the-knob in 2026-12 six pages each had their own
+  stylesheet, and a shared helper squeezed names to one letter a line.
 
 ## Reporting
 

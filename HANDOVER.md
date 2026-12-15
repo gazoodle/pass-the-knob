@@ -3,6 +3,18 @@
 Last brought up to date on 2026-12-14, when Starts With… was committed. Read `CLAUDE.md` for the decisions and
 the commands. This file is what the next session needs to know that those don't say.
 
+## What comes next (owner, 2026-12-15)
+
+One look and feel for every page and dial screen, from one kit, with every page in React.
+The findings, the kit and the order are in `docs/look-and-feel.md`, and the rulings in
+`CLAUDE.md`. Nothing of it is built. Start at step 1 there, which ends with the owner judging
+the look on the specimen page before any game is moved. The Christmas 2026 knobs need all
+eight steps.
+
+It is settled. The owner ruled on every part of it over four rounds on 2026-12-15, so build
+it as written and do not reopen or revise any of it. If a step can't be built as written,
+stop and tell the owner what was found.
+
 ## Where things stand
 
 The knob runs Knob OS 0.16.0, a development build, flashed over USB on 2026-12-14. It was

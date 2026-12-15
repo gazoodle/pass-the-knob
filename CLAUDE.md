@@ -311,11 +311,48 @@ with `esptool.py write_flash 0 <that file>`.
     marshal takes away is forgotten by the phone too, so it doesn't come back.
   - The marshal sends one for someone with no phone, from their row in the marshal's
     controls or as they are seated on the console's page.
-- **Yule on the console looks and feels as the prototype did** (owner, 2026-12-13), on the phone
-  and on the dial: the buttons, the hidden reveal panels, the turns, the nudges, the gameplay,
-  the artwork and the CSS. Anything less is a regression, and the owner will not ask twice.
-  The prototype's `firmware/yule.h` (the dial) and `web/src/` (the phone) are the reference.
-  Why: the prototype's feel is what made the evening of 2026-12-11 work.
+- **Every page and every dial screen has one look and feel, from one kit** (owner, 2026-12-15;
+  not built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
+  people, what players put in, the game's own words, leaderboards, turns, hand-offs,
+  disputes, countdowns and go-aheads the same way in every game, from shared components and
+  one stylesheet. Every interaction that two games have belongs to the kit, not to a game.
+  Game play comes first: a game may draw what its play needs, such as a selfie on a horse's
+  rider. Leaderboards are the engine's and never differ. Why: each game had grown its own
+  stylesheet, palette and dial layout, a shared helper squeezed names to a letter a line in
+  Starts With…'s marking, and people given a knob for Christmas 2026 will have nobody there
+  to explain a new layout for each game.
+  - **Every page is React** (owner, 2026-12-15), as the prototype's was. Why: the owner ruled
+    it for the prototype and only Yule's page came over that way.
+  - **Yule is restyled with the rest** (owner, 2026-12-15). The rule of 2026-12-13 that it
+    look as the prototype did is withdrawn: it was made to stop styles drifting while the OS
+    and engine were written. Its game play, turns, nudges and hidden reveal panels stay, and
+    the prototype's `firmware/yule.h` and `web/src/` are still the reference for those.
+  - **A name is at most 16 characters** (owner, 2026-12-15; it was 32), and where it still
+    doesn't fit it is cut with "…" beside the person's face.
+  - **A big screen is never held to a size**: its type follows the screen, with no cap, so
+    it is the same picture on a 55-inch television.
+  - **The kit is the system's, and what is shared is what exists with no game** (owner,
+    2026-12-15): joining, selfies, the marshal, options, the big screen's lobby, scores and
+    leaderboards, go-aheads and hand-offs. A game's pages take those from it and never make
+    their own.
+  - **Play is the game's own** (owner, 2026-12-15). What a game shows while it is played has
+    the game's personality, on its pages and on the dial: the horse race and Ravenous Raptors
+    must not look alike in play, though their scores pages are the same. Noughts and crosses
+    is a throwaway that ships as an exemplar, is played on the knob alone, and stays as it
+    is. The dial's kit holds only what is truly the same between games, such as a hand-over
+    and the instructions for a twist and a tap or a swipe and a tap.
+  - **One copy of React and the kit, served by the system, not carried in each pack** (owner,
+    2026-12-15). Why: every knob has the system, which is where they belong.
+  - **Each of the system's pages has a plain one in the firmware and a React one on the
+    card, under one contract** (owner, 2026-12-15, who first ruled them card-only and
+    revised it the same day): settings, About, Help and the landing page. Whatever one can
+    do or show, the other can, so a plain page that takes a network's name and password is
+    matched by a React page that does the same more pleasantly. The knob serves the card's
+    page, and the firmware's where the card hasn't that page or its page can't do what is
+    needed. A difference of versions alone is no reason. The React pages, React and the kit
+    are in `console.pack`. Why: a knob whose card can't be read can still be set up and
+    recovered. This sharpens the ruling of 2026-12-13 below, where the card's page was
+    called a skin.
 - **A game pack is fetched from an address, as the firmware is** (owner, 2026-12-13), and while
   the console is in development a build may accept changes without the key, so a new pack or
   firmware can be sent from the computer with nobody scanning a code. Why: getting a game onto
