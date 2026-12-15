@@ -5,7 +5,7 @@
 // in game.h. Whoever holds the knob rides its horse by rocking it left and right, and the dial
 // shows only that horse: which way to go next, and its place, and a tap jumps a hurdle. A
 // controller the marshal gave to a seat rides that seat's horse with its triggers, LT left and
-// RT right, and both together jump. The table's go-ahead starts each race. Every
+// RT right, and its A jumps. The table's go-ahead starts each race. Every
 // phone and every big screen is told the same thing, the whole field, and the page (web/)
 // picks out its own horse. The knob's rider goes by the name the table has for whoever holds
 // the knob, and the cup's points are the engine's leaderboard. A hold leaves for the knob's menu, except during a race, when a
@@ -159,25 +159,27 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   else if (gesture == static_cast<int>(Gesture::tap) && game.jump(knob_rider)) click(Click::tap), redraw();
 }
 
-// A controller of a seat's: a trigger pressed is a stride on its side, and one pressed while
-// the other is held a jump as well. While a race is on or counting down the game takes all it
-// does, so that its A can't jump the knob's horse; otherwise it works the knob.
-KNOB_EXPORT(pad) int pad(int seat, int, int, int, int, int, int, int lt, int rt) {
-  struct Triggers {
-    bool left = false, right = false;
+// A controller of a seat's: a trigger pressed is a stride on its side, and its A jumps, as a
+// tap on the knob does. Both triggers together were the jump until 2026-12-15: fingers that
+// gallop overlap, so every horse jumped each hurdle as it arrived and nobody saw one stop.
+// While a race is on or counting down the game takes all the controller does, so that its A
+// can't jump the knob's horse; otherwise it works the knob.
+KNOB_EXPORT(pad) int pad(int seat, int buttons, int, int, int, int, int, int lt, int rt) {
+  struct Held {
+    bool left = false, right = false, a = false;
   };
-  static Triggers held[12];  // The table seats twelve.
+  static Held held[12];  // The table seats twelve.
   if (seat < 0 || seat >= 12) return 0;
 
-  Triggers &was = held[seat];
+  Held &was = held[seat];
   const auto down = [](bool before, int value) { return before ? value > trigger_released : value >= trigger_pressed; };
-  const Triggers is{down(was.left, lt), down(was.right, rt)};
-  const bool left = is.left && !was.left, right = is.right && !was.right;
+  const Held is{down(was.left, lt), down(was.right, rt), (buttons & 1) != 0};
+  const bool left = is.left && !was.left, right = is.right && !was.right, jumps = is.a && !was.a;
   was = is;
 
   if (left) game.stride(seat + 1, Side::left, now());
   if (right) game.stride(seat + 1, Side::right, now());
-  if ((left && is.right) || (right && is.left)) game.jump(seat + 1);
+  if (jumps) game.jump(seat + 1);
   return timed();
 }
 
@@ -201,7 +203,7 @@ KNOB_EXPORT(back) int back() {
 }
 
 // What a phone's page sends: "go" and its strides in order, as "go lrlr", a few times a second
-// while its buttons are being pressed, with a "j" where both were pressed together. And "end"
+// while its buttons are being pressed, with a "j" where its Jump button was. And "end"
 // from the marshal between races, which leaves the cup as a hold on the knob does: in a
 // playtest on 2026-12-14 the phones had only "I'm ready" after a race, and nobody could say no.
 KNOB_EXPORT(said) void said(int seat, int size) {

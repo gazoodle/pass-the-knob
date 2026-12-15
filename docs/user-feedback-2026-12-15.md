@@ -156,8 +156,10 @@ clears a hurdle the moment it arrives. A deliberate L and R together then had no
 to jump.
 
 **Recommended.**
-- At a hurdle the phone's two buttons give way to one big "Jump!" button, and a press of
-  both no longer jumps while galloping. That also tells a new rider what to do.
+- **Done on 2026-12-15** (`games/horserace/DECISIONS.md`): a race with hurdles has a Jump
+  button above Left and Right, lit while the horse waits, and a press of both no longer
+  jumps. A controller jumps with A. Played through in `tools/sim` and on the knob as a pack;
+  not yet ridden by people.
 - 7a: lanes grow to fill the screen when the field is small; three horses on a television
   have room for far bigger faces.
 - 7b: `BACKLOG.md`. It redraws the whole track for looks and makes the faces smaller.
@@ -238,6 +240,6 @@ the second chip's own `/about` and `/update`. `CLAUDE.md` is 994 lines and `HAND
 
 ## Suggested order
 
-The hurdle fix; updates and the release build (8, with 9a); the Trivia reveal's mock-up
+The hurdle fix (done); updates and the release build (8, with 9a); the Trivia reveal's mock-up
 (3); Round the Houses (6); Starts With… (5a to 5c); the pass lock (1a); the battery (5e)
 once the connectors arrive.

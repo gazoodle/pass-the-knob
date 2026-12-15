@@ -95,7 +95,8 @@
 }
 
 /* The two buttons a horse is ridden with, which stay in reach at the foot of the phone. The
-   one to press next is lit. */
+   one to press next is lit. In a race with hurdles the Jump button lies across the top of
+   them, where a thumb has to go to it, and is lit while the horse waits at one. */
 .horserace .hooves {
   position: sticky;
   bottom: 0;
@@ -128,14 +129,21 @@
   background: var(--gold);
   color: var(--on-gold);
 }
+.horserace .hooves.jumps {
+  grid-template-rows: 1fr 2fr;
+  height: 44dvh;
+}
+.horserace .hooves .jump {
+  grid-column: 1 / -1;
+}
 
 /* A phone or tablet on its side that rides (Page.jsx: panes, with the race alone on the page):
    Left down the left edge and Right down the right, under the thumbs of hands holding it, and
-   the race between them, its lanes scrolling where they don't all fit. */
+   the race between them, its lanes scrolling where they don't all fit, and Jump under it. */
 .panes .horserace.riding {
   display: grid;
   grid-template-columns: minmax(5em, 1fr) minmax(0, 4fr) minmax(5em, 1fr);
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   column-gap: 0.8em;
   height: 100%;
 }
@@ -159,11 +167,17 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.panes .horserace .hooves button:first-child {
+.panes .horserace .hooves .left {
   grid-column: 1;
 }
-.panes .horserace .hooves button:last-child {
+.panes .horserace .hooves .right {
   grid-column: 3;
+}
+.panes .horserace .hooves .jump {
+  grid-column: 2;
+  grid-row: 5;
+  min-height: 3em;
+  margin-top: 0.6em;
 }
 
 /* A big screen can't be scrolled, so its lanes shrink until every horse is on it: what is

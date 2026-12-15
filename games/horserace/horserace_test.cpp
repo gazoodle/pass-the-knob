@@ -339,6 +339,33 @@ void a_hurdle_waits_for_a_jump() {
   assert(!knob.told(knob.rowan, R"("waiting":true)") && !knob.told(knob.rowan, R"("name":"The Knob","at":250,)"));
 }
 
+// Triggers that overlap as they gallop are not a jump: until 2026-12-15 they were, and every
+// horse cleared each hurdle as it reached it. A is.
+void a_controllers_horse_waits_at_a_hurdle_for_its_a() {
+  Knob knob;
+  knob.board.say(knob.rowan, "pad 1 0");  // The marshal gives Hazel controller 1.
+  knob.race(knob.rowan);
+  knob.go();
+  knob.board.advance(5000);
+
+  const auto gallop = [&] {
+    // Each trigger goes down while the other is still held, and then the other comes up.
+    for (int stride = 0; stride < 200; ++stride) {
+      knob.board.pad(0, triggers(255, 255));
+      knob.board.pad(0, stride % 2 ? triggers(0, 255) : triggers(255, 0));
+      knob.board.advance(100);
+    }
+  };
+  gallop();
+  assert(knob.told(knob.rowan, R"("name":"Hazel","at":250,)"));
+
+  Pad a = triggers(0, 0);
+  a.buttons = Pad::a;
+  knob.board.pad(0, a);
+  gallop();
+  assert(knob.told(knob.rowan, R"("name":"Hazel","at":500,)"));
+}
+
 void one_person_plays_alone_against_the_knobs_horses() {
   FakeBoard board;
   Navigator navigator;
@@ -384,4 +411,5 @@ int main(int count, char **arguments) {
   one_person_plays_alone_against_the_knobs_horses();
   a_controller_rides_its_seats_horse();
   a_hurdle_waits_for_a_jump();
+  a_controllers_horse_waits_at_a_hurdle_for_its_a();
 }

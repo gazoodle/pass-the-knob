@@ -6,8 +6,7 @@
 // on the other side from the one before: a phone has a left and a right button, and the knob
 // is rocked one way and then the other. A cup is a few short races, with points for places.
 // From the second race there are hurdles, and a horse that reaches one stops there until its
-// rider jumps: both buttons together on a phone, both triggers on a controller, or a tap on
-// the knob.
+// rider jumps: the Jump button on a phone, A on a controller, or a tap on the knob.
 // Portable C++ with nothing of the knob in it, so game_test.cpp tests it on a computer.
 // main.cpp is the module that puts it on the dial and tells the phones.
 #pragma once
@@ -191,8 +190,7 @@ class Game {
     return stride(knob_rider, swing_ > 0 ? Side::right : Side::left, now);
   }
 
-  // The rider jumps the hurdle their horse waits at. False if it isn't waiting at one, which a
-  // rider pressing both buttons as they ride often isn't.
+  // The rider jumps the hurdle their horse waits at. False if it isn't waiting at one.
   bool jump(int rider) {
     if (rider < 0 || rider >= count() || !waiting(rider)) return false;
     ++riders_[rider].cleared;

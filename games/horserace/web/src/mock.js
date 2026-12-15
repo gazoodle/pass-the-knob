@@ -30,9 +30,10 @@ export const mocks = {
   seatless: { ...game, phase: 'lineup', race: 1, riders: start, hurdles: [], you: -1, name: '' },
   // The seconds to the off.
   countdown: { ...game, phase: 'countdown', riders: start, countdown: { starts: 2400, left: 92400, total: 90000 } },
-  // A race: just off, with nothing pressed yet, and part way, with this phone's horse at a hurdle.
+  // A race: just off, with nothing pressed yet, part way, and with this phone's horse at a hurdle.
   off: { ...game, phase: 'racing', riders: start },
   racing: { ...game, phase: 'racing', riders: running },
+  hurdle: { ...game, phase: 'racing', riders: running.map((rider, index) => (index === worst.you + 1 ? { ...rider, at: 300, waiting: true } : rider)) },
   few: { ...few, phase: 'racing', riders: three },
   // Between races, as a player and as the marshal, and the end of the cup.
   result: { ...game, phase: 'result', riders: after, leaderboard: { ...none, board: cup }, gate: gate('Next race') },

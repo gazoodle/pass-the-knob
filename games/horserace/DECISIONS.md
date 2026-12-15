@@ -17,4 +17,10 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
     there until its rider jumps, by pressing both buttons at once on a phone, both triggers on
     a controller, or tapping the knob. None in the first race of a cup. Why: a six-year-old
     can see what went wrong and what to do.
+    - **A jump is its own button** (2026-12-15, after the owner's play that day; the builder's
+      choice, taken when the owner said to fix it): a Jump button above Left and Right on a
+      phone, in a race with hurdles, and A on a controller. Both buttons, and both triggers,
+      no longer jump. Why: fingers that gallop overlap, so every press sent a jump, each horse
+      cleared a hurdle as it arrived, and two adults saw hurdles do nothing. A for the
+      controller, not both triggers, is the owner's to overrule.
   - A controller rides a horse of its own (owner, 2026-12-14): LT and RT are its left and right.

@@ -3,7 +3,7 @@
 //
 // The horse race on a phone and on a big screen (../../main.cpp says what each is told). Both
 // show the whole field, a lane for each horse. A phone also has the two buttons its horse is
-// ridden with, pressed left and right in turn, and both together to jump a hurdle, where the
+// ridden with, pressed left and right in turn, and a Jump button for a hurdle, where the
 // horse waits until it jumps. Who is riding the knob is said on the console's page, before
 // the game. The knob runs the race: this page sends its presses a few at a time and draws
 // what it is told. Between races it shows the cup's scores, as every game shows scores.
@@ -49,15 +49,16 @@ function Track({ now, me }) {
 }
 
 // The two buttons a horse is ridden with. A press counts only on the other side from the
-// last, as the knob counts it, and the one to press next is lit: both while the horse waits
-// to jump. Presses are sent a few at a time, 150 ms after the first of them, because a
-// message for every press from a dozen phones is more than the knob should have to take.
-// Both buttons together are a jump, which the knob takes only where the horse waits at a
-// hurdle, so a rider whose fingers overlap as they gallop loses nothing. `onStride` is told
-// each press that counts.
-function Hooves({ racing, waiting, act, onStride }) {
+// last, as the knob counts it, and the one to press next is lit. Presses are sent a few at a
+// time, 150 ms after the first of them, because a message for every press from a dozen phones
+// is more than the knob should have to take. In a race with hurdles there is a Jump button
+// above them, lit while the horse waits at one, away from the thumbs that gallop. Both
+// buttons together were the jump until 2026-12-15: thumbs that gallop overlap, so every
+// horse jumped each hurdle as it arrived and nobody saw one stop. `onStride` is told each
+// press that counts.
+function Hooves({ racing, waiting, jumps, act, onStride }) {
   const [last, setLast] = useState(''); // The side pressed last in this race: 'l' or 'r'.
-  const said = useRef({ last: '', pressed: '', timer: 0, held: new Set() });
+  const said = useRef({ last: '', pressed: '', timer: 0 });
   const send = what => {
     const now = said.current;
     now.pressed += what;
@@ -89,27 +90,16 @@ function Hooves({ racing, waiting, act, onStride }) {
     return () => removeEventListener('keydown', key);
   }, []);
 
-  const button = (side, words) => (
-    <button
-      type="button"
-      className={racing && (waiting || last !== side) ? 'next' : ''}
-      onPointerDown={event => {
-        event.preventDefault();
-        press(side);
-        if (said.current.held.has(side === 'l' ? 'r' : 'l')) jump();
-        said.current.held.add(side);
-      }}
-      onPointerUp={() => said.current.held.delete(side)}
-      onPointerCancel={() => said.current.held.delete(side)}
-      onPointerLeave={() => said.current.held.delete(side)}
-    >
+  const button = (name, words, lit, pressed) => (
+    <button type="button" className={racing && lit ? `${name} next` : name} onPointerDown={event => (event.preventDefault(), pressed())}>
       {words}
     </button>
   );
   return (
-    <div className={racing ? 'hooves racing' : 'hooves'}>
-      {button('l', 'Left')}
-      {button('r', 'Right')}
+    <div className={['hooves', racing && 'racing', jumps && 'jumps'].filter(Boolean).join(' ')}>
+      {jumps && button('jump', 'Jump!', waiting, jump)}
+      {button('left', 'Left', !waiting && last !== 'l', () => press('l'))}
+      {button('right', 'Right', !waiting && last !== 'r', () => press('r'))}
     </div>
   );
 }
@@ -136,7 +126,7 @@ function Play({ now, act }) {
   const cup = riders.reduce((best, rider) => (rider.points > best.points ? rider : best)).name;
   const place =
     me < 0 ? 'They’re off!'
-    : riders[me].waiting ? 'Jump! Press both buttons together'
+    : riders[me].waiting ? 'A hurdle! Press Jump'
     : strides === 0 ? `Go! ${how}`
     : `You are ${ordinal(riders[me].place)} of ${riders.length} · ${strides} ${strides === 1 ? 'stride' : 'strides'}`;
   const [head, note] = {
@@ -168,7 +158,7 @@ function Play({ now, act }) {
       )}
       {!big && !(now.you >= 0) && <Join />}
       {/* The buttons are made afresh for each race, so that neither side is the last pressed. */}
-      {rides && <Hooves key={now.race} racing={phase === 'racing'} waiting={riders[me].waiting} act={act} onStride={() => setCounted({ stage, strides: strides + 1 })} />}
+      {rides && <Hooves key={now.race} racing={phase === 'racing'} waiting={riders[me].waiting} jumps={(now.hurdles ?? []).length > 0} act={act} onStride={() => setCounted({ stage, strides: strides + 1 })} />}
     </div>
   );
 }

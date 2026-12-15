@@ -254,8 +254,7 @@ sections. Remove an item when it is done.
 
 ## The games
 
-- **The horse race** (`games/horserace/`). Hurdles let every horse through (feedback,
-  section 7).
+- **The horse race** (`games/horserace/`; feedback, section 7, for the faces and the oval).
   - Power-ups and hazards (owner, 2026-12-13): a power-up makes each left-and-right pair a
     double or a treble stride, and a dog may run across the track. None in the first race of
     a cup.
