@@ -1,13 +1,12 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The engine's version, which the knob's About page shows beside the firmware's. It goes up
-// when the engine changes, and its middle number when what a game may call changes
-// (wasm_game.cpp, games/sdk/knob.h).
+// The engine's version, which the knob's About page shows beside the firmware's. It is the
+// release the engine last changed in, or the build it is at now, and tools/version changes it.
 #pragma once
 
 namespace engine {
 
-inline constexpr char version[] = "0.17.1";
+inline constexpr char version[] = "2026.12.1-b1";
 
 }  // namespace engine

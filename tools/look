@@ -33,25 +33,25 @@ pages = {"about": "/about", "settings": "/config", "help": "/help"}
 steps = [{"heading": heading, "words": words}
          for heading, words in re.findall(r'\{"([^"]+)", "([^"]+)"\},', (root / "engine/guide.h").read_text())]
 usual = {
-    "version": "0.11.5", "engine": "0.1.2", "dev": False, "games": 2, "power": "Battery 80%",
+    "version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 2, "power": "Battery 80%",
     "card": "84% free of 499 MB", "card_bytes": 499000000, "card_free": 419000000,
-    "address": "http://192.168.4.1", "second": "0.3.3", "second_address": "http://192.168.4.1 on its own Wi-Fi",
+    "address": "http://192.168.4.1", "second": "2026.12.1", "second_address": "http://192.168.4.1 on its own Wi-Fi",
     "where": "On its own Wi-Fi, Pass the Knob.", "own_wifi": True, "allowed": True, "key": "abcd2345", "ssid": "", "has_password": False,
     "home": False, "brightness": 80, "url": "", "status": "", "welcome": "", "longest_welcome": 100, "welcome_bare": False,
 }
 cases = {
     "usual": usual,
     # The longest of everything, and a development build on a home network.
-    "long": {**usual, "version": "10.11.12", "dev": True, "games": 112, "power": "USB power", "home": True, "own_wifi": False,
+    "long": {**usual, "version": "2026.12.10-b100", "engine": "2026.12.10-b100", "dev": True, "games": 112, "power": "USB power", "home": True, "own_wifi": False,
              "card": "100% free of 127.9 GB", "card_bytes": 127900000000, "card_free": 127900000000,
-             "address": "http://192.168.100.200", "second": "10.11.12",
+             "address": "http://192.168.100.200", "second": "2026.12.10-b100",
              "where": "On the home network, at http://pass-the-knob.local/ and http://192.168.100.200/.",
              "ssid": "A network with a name of 32 bytes", "has_password": True,
              "url": "http://a-computer-with-a-long-name.local:8000/builds/2026-12-13/knob-os.bin",
              "status": "Not updated: http://a-computer-with-a-long-name.local:8000/builds/2026-12-13/knob-os.bin couldn't be fetched or isn't firmware for this knob (ESP_FAIL)",
              "welcome": "Happy Christmas to Ann and Bob, with love from all of us at number twelve. Pass it round, and enjoy!", "welcome_bare": True},
     # No card, a battery that can't be read, and someone who came without the key.
-    "bare": {"version": "0.11.5", "engine": "0.1.2", "dev": False, "games": 0, "power": "Not known", "card": "No card",
+    "bare": {"version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 0, "power": "Not known", "card": "No card",
              "address": "http://192.168.4.1", "second": "Not answering", "second_address": "",
              "where": "On its own Wi-Fi, Pass the Knob.", "allowed": False},
 }

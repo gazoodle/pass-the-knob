@@ -186,7 +186,7 @@ knobs go out set to update themselves on the friend's home Wi-Fi, so that has to
 **Recommended.** Do this before everything but the hurdle fix: it is what lets the rest be
 mended after the knobs are given.
 - Overruled by the owner on 2026-12-15: the builder proposed installing at power-up. A knob
-  never updates by itself; the About page says an update is there, and two taps install it.
+  never updates by itself; an update is a page in the knob's round (`CLAUDE.md`, Releases).
 - Also ruled that day (`CLAUDE.md`, Releases): the second chip's firmware comes through the
   S3, packs have versions, and every part has a dated version such as `2026.12.1`.
 - Packs update with the firmware, firmware first, and a pack says the engine it needs.
@@ -230,8 +230,8 @@ the second chip's own `/about` and `/update`. `CLAUDE.md` is 994 lines and `HAND
 
 1. Do the Christmas knobs have batteries? With them, recovery (1b) can follow updates;
    on USB alone, it comes sooner.
-2. Answered on 2026-12-15: never by themselves. The About page says an update is there, and
-   a tap and a second tap install it (`CLAUDE.md`, Releases).
+2. Answered on 2026-12-15: never by themselves. An update is a page in the knob's round,
+   installed by two taps, a twist left and a twist right (`CLAUDE.md`, Releases).
 3. Starts With… challenges decided by a vote on the phones, or kept on the knob with a
    clearer screen?
 4. Round the Houses for two as one pair with a shared score, without the adjudicator and the

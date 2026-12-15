@@ -26,11 +26,12 @@ if [ "$name" = console ]; then
   game=web
   # The kit, which the knob serves to every page from this pack, and the pages built on it.
   built web
+  cp web/version "$stage/version"
 else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }
   cp "$game/title" "$stage/title"
-  for about in description players hidden order; do
+  for about in description players hidden order version; do
     [ ! -f "$game/$about" ] || cp "$game/$about" "$stage/$about"
   done
   if [ -f "$game/prepare-pack" ]; then

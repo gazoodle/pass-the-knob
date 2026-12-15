@@ -7,6 +7,9 @@ set -e
 cd "$(dirname "$0")/.."
 . tools/host.sh
 
+# The sums that make the next version, and every part having one.
+python3 tools/version check
+
 # What the engine's tests share is built once.
 engine=$(engine_objects)
 

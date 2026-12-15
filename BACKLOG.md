@@ -18,9 +18,9 @@ sections. Remove an item when it is done.
   and a pack is fetched through two redirects to a 900-character address. Tried with another
   project's file, which the knob rightly refused as not its firmware, and with a pack behind
   a redirecting server on the bench, over plain HTTP: a pack has not come from GitHub itself.
-  Still to build: versions in the dated style for every part, a version in a pack, a release
-  with a list of what is in it, the About page saying an update is there with two taps to
-  install it, the second chip's firmware through the S3, a stand-in for GitHub's releases on
+  Still to build: the knob reading a pack's version, a pack saying the engine it needs, a release
+  with a list of what is in it, the knob's page for an update and the look at power-up
+  (`CLAUDE.md`, Releases), the second chip's firmware through the S3, a stand-in for GitHub's releases on
   the owner's computer, and the tool that makes a release.
 - **Updating a knob that has been reset means typing the firmware's address again** on a
   phone, because a reset forgets it and there is no release address yet.

@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Every part's version: Knob OS, the second chip's firmware, the engine, the console's pages
+and each game. A release is YYYY.M.R (the month unpadded, R the release within the month) and
+a build on the way to one is YYYY.M.R-bN, as Casa Mia's versions are. A part's version is the
+release it last changed in, or the build it is at now.
+
+  tools/version                  every part and its version
+  tools/version bump <part>...   the next build of each part named: 2026.12.1-b3 -> 2026.12.1-b4,
+                                 or after a release the first build towards the next one
+  tools/version release          gives the release's version to every part built since the last
+                                 release, and prints it
+  tools/version check            checks the sums below (tools/test runs it)
+
+The parts are os, esp32, engine, console and each game by its folder's name. Each keeps its
+version where its own build reads it, so this is the only thing that knows all the places.
+"""
+import datetime
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = re.compile(r'^(\d+)\.(\d+)\.(\d+)(?:-b(\d+))?$')
+# Where a part's version is written inside a file that holds other things too. A part not
+# here keeps it as the one line of a file called `version`.
+WITHIN = {
+    'os': ('os/CMakeLists.txt', r'(set\(PROJECT_VER ")([^"]+)(")'),
+    'esp32': ('os/esp32/CMakeLists.txt', r'(set\(PROJECT_VER ")([^"]+)(")'),
+    'engine': ('engine/version.h', r'(char version\[\] = ")([^"]+)(")'),
+}
+
+
+def parse(version):
+    match = VERSION.match(version)
+    if not match:
+        raise ValueError(f'not a version: {version!r}')
+    year, month, release, build = match.groups()
+    return int(year), int(month), int(release), int(build) if build else None
+
+
+def next_release(released, today):
+    """The release after the latest of these releases: the next in its month, or the first of today's."""
+    year, month, release = max((parse(version)[:3] for version in released), default=(0, 0, 0))
+    return (year, month, release + 1) if (year, month) == (today.year, today.month) else (today.year, today.month, 1)
+
+
+def bumped(version, others, today):
+    """The next build of a part at `version`, where `others` are every part's versions."""
+    year, month, release, build = parse(version)
+    if build is not None:
+        return f'{year}.{month}.{release}-b{build + 1}'
+    # A part at a release joins the builds already on their way to the next one, if any are.
+    building = [parse(other)[:3] for other in others if parse(other)[3] is not None]
+    year, month, release = max(building) if building else next_release(others, today)
+    return f'{year}.{month}.{release}-b1'
+
+
+def released(versions, today):
+    """The release's version, and each part's version once it is made."""
+    building = [parse(version)[:3] for version in versions.values() if parse(version)[3] is not None]
+    if not building:
+        raise ValueError('nothing has been built since the last release')
+    year, month, release = max(building)
+    if (year, month) != (today.year, today.month):  # The month has moved on since the first build.
+        year, month, release = next_release([v for v in versions.values() if parse(v)[3] is None], today)
+    version = f'{year}.{month}.{release}'
+    return version, {part: version if parse(was)[3] is not None else was for part, was in versions.items()}
+
+
+def parts():
+    """Each part and the file its version is in."""
+    found = {part: ROOT / path for part, (path, _) in WITHIN.items()}
+    found['console'] = ROOT / 'web/version'
+    found.update({title.parent.name: title.parent / 'version' for title in sorted(ROOT.glob('games/*/title'))})
+    return found
+
+
+def read(part, file):
+    text = file.read_text()
+    if part not in WITHIN:
+        return text.strip()
+    match = re.search(WITHIN[part][1], text)
+    if not match:
+        raise ValueError(f'{file} has no version where one is expected')
+    return match.group(2)
+
+
+def write(part, file, version):
+    if part not in WITHIN:
+        file.write_text(version + '\n')
+        return
+    text, count = re.subn(WITHIN[part][1], lambda match: match.group(1) + version + match.group(3), file.read_text())
+    assert count == 1, f'{file} should have its version once'
+    file.write_text(text)
+
+
+def check():
+    december = datetime.date(2026, 12, 15)
+    january = datetime.date(2027, 1, 3)
+    assert bumped('2026.12.1-b3', ['2026.12.1-b3'], december) == '2026.12.1-b4'
+    assert bumped('0.29.2', ['0.29.2', '0.4.6'], december) == '2026.12.1-b1'  # The old numbers.
+    assert bumped('2026.12.1', ['2026.12.1'], december) == '2026.12.2-b1'
+    assert bumped('2026.12.1', ['2026.12.1'], january) == '2027.1.1-b1'
+    assert bumped('2026.12.1', ['2026.12.1', '2026.12.2-b5'], december) == '2026.12.2-b1'  # Joins the others.
+    assert released({'os': '2026.12.2-b5', 'yule': '2026.12.1'}, december) == ('2026.12.2', {'os': '2026.12.2', 'yule': '2026.12.1'})
+    assert released({'os': '2026.12.2-b5', 'yule': '2026.12.1'}, january)[0] == '2027.1.1'
+    for wrong in ('1.2', '2026.12.1-b', 'v2026.12.1'):
+        try:
+            parse(wrong)
+        except ValueError:
+            continue
+        raise AssertionError(f'{wrong} was taken for a version')
+    for part, file in parts().items():  # Every part has a version that reads as one.
+        parse(read(part, file))
+
+
+def main(arguments):
+    files = parts()
+    versions = {part: read(part, file) for part, file in files.items()}
+    today = datetime.date.today()
+
+    if not arguments:
+        for part, version in versions.items():
+            print(f'{part:14} {version}')
+    elif arguments[0] == 'check':
+        check()
+    elif arguments[0] == 'bump' and len(arguments) > 1:
+        for part in arguments[1:]:
+            if part not in files:
+                sys.exit(f'tools/version: no such part as {part}. The parts are {", ".join(files)}.')
+            versions[part] = bumped(versions[part], versions.values(), today)
+            write(part, files[part], versions[part])
+            print(f'{part:14} {versions[part]}')
+    elif arguments[0] == 'release':
+        version, after = released(versions, today)
+        for part in files:
+            if after[part] != versions[part]:
+                write(part, files[part], after[part])
+        print(version)
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

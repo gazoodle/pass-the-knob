@@ -49,6 +49,9 @@ so the knob doesn't read every file's header to find one. A pack without it stil
     order          a number: the game's place among the games, lowest first. A game with none
                    comes after those that have one, and games of the same number go by the
                    names of their packs. The games here are spaced by ten
+    version        one line: the pack's version, such as `2026.12.1`, or `2026.12.1-b4` for
+                   a build on the way to a release. It is the game's `version` file, which
+                   `tools/version` changes. The knob does not read it yet
     art            the picture behind the game's page: the whole screen, 360 by 360, two bytes
                    a pixel of RGB565, low byte first. `tools/art` makes one from a painting
     game.wasm      the game, a WebAssembly module (`games/sdk/knob.h`)
@@ -62,7 +65,7 @@ Only `title` and `game.wasm` must be there. A game with no `players` is for any 
 table is not the size a game says, the knob objects before it starts, and plays it all the
 same if asked again. A game with no `art` is given a picture the engine paints from its name.
 
-`console.pack` has `web/`, and may have an `art` for the knob's page that opens the games. Its
+`console.pack` has `web/` and a `version`, and may have an `art` for the knob's page that opens the games. Its
 `web/kit/` is React and the kit, which the knob serves at `/kit/` to every game's page
 (`docs/look-and-feel.md`). It
 may also have a skin for the settings page in `web/config/`, with `index.html` at its top,

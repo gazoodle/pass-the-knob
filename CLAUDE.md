@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.29.2 (`HANDOVER.md` says what is on the knob). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS (`tools/version` says its version, and `HANDOVER.md` what is on the knob). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -50,7 +50,7 @@ What is here:
   page for each game on the card), the settings code and the factory reset. `picture.h` is the
   picture behind a page, and the one the engine paints where a pack has none. `guide.h` is
   the words of "What next".
-- `os/esp32/`: the second chip's firmware, version 0.4.6. It keeps its log and takes a new
+- `os/esp32/`: the second chip's firmware. It keeps its log and takes a new
   firmware, over its own Wi-Fi or through the S3 (below), and pairs with up to four Xbox
   controllers over Bluetooth, whose buttons it sends the S3 (`main/pads.cpp`, and
   `os/main/pads.cpp` on the S3). The two chips are joined by a serial
@@ -122,7 +122,13 @@ fetches into `os/managed_components/`:
 
     tools/test
 
-`tools/pre-commit` runs it before every commit, on what is staged, once linked into a clone
+`tools/version` lists the version of every part: Knob OS (`os`), the second chip's firmware
+(`esp32`), the engine, the console's pages and each game. `tools/version bump <part>...` makes
+the next build of the parts a change touches, `2026.12.1-b3` to `2026.12.1-b4`: do it with
+every change, in place of the bump of a build number. `tools/version release` gives the
+release's version to every part built since the last release (its header says the rest).
+
+`tools/pre-commit` runs `tools/test` before every commit, on what is staged, once linked into a clone
 (its header says how; this one has it since 2026-12-15). It adds about 20 seconds to a commit.
 
 `tools/screens <folder>` draws each of the navigator's pages and each of the games' dial screens
@@ -747,9 +753,21 @@ with `esptool.py write_flash 0 <that file>`.
 - **Releases** (owner, 2026-12-13, and 2026-12-15 where it says; nothing is built):
   - The repository goes public, and a knob looks for updates in its GitHub releases. This
     repository, not a second one that holds only builds (owner, 2026-12-15).
-  - **A knob never updates by itself** (owner, 2026-12-15: "I hate auto-update"). The About
-    page says when an update is available, and a tap and a second tap to confirm install it.
-    The builder had proposed installing at power-up and was overruled.
+  - **A knob never updates by itself** (owner, 2026-12-15: "I hate auto-update"). The
+    builder had proposed installing at power-up and was overruled.
+  - **An update is a page in the knob's round** (owner, 2026-12-15, in place of a notice on
+    the About page ruled earlier that day): it is there only while there is an update for
+    any part of the system, and two taps, a twist left and a twist right install it, as the
+    factory reset is worked.
+    - The knob looks for an update once each time it is switched on, when it has joined a
+      home network, and at no other time by itself (owner: "only under those
+      circumstances"). Why: push, never poll.
+    - A hold on the knob's About page looks again. It is not shown on the knob, and the help
+      says it.
+    - The builder proposed these and the owner did not object: the page is there only with
+      nobody at the table, as the settings code and the reset are; it comes straight after
+      the welcome; it says what is new, in words the browser's About page shows too; and
+      while installing it says to keep the knob plugged in, and won't start on a low battery.
   - **The owner's own knob takes its builds from a stand-in for GitHub on the owner's
     computer** (owner, 2026-12-15), not from prereleases, which the builder had proposed.
     The release address is therefore something a knob can be told.
@@ -757,7 +775,9 @@ with `esptool.py write_flash 0 <that file>`.
     (owner, 2026-12-15), over the link between the chips, which was made fast for that.
   - **A pack has a version** (owner, 2026-12-15).
   - **Knob OS, the second chip's firmware, the engine and every game each have a version in
-    the dated style below** (owner, 2026-12-15), in place of numbers such as 0.29.1.
+    the dated style below** (owner, 2026-12-15; built the same day as `tools/version`), in
+    place of numbers such as 0.29.1. A part's version is the release it last changed in.
+    Versions written before then, here and in the other files, are the old numbers.
   - A game pack updates without a new firmware. The OS and the engine are one firmware build.
   - Nothing is signed, neither firmware nor packs. Why: there is nobody to protect against
     that HTTPS to GitHub and the WebAssembly sandbox don't already cover.

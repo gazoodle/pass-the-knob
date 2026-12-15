@@ -18,10 +18,13 @@ step 6, is the owner's to say.
 
 ## Where things stand
 
-- The knob runs Knob OS 0.29.2 with engine 0.17.1, a development build, on the home network,
+- The knob runs Knob OS 2026.12.1-b1 with the engine of the same version (`tools/version`
+  made every part's version dated on 2026-12-15), a development build, on the home network,
   so `tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own
   Wi-Fi only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`.
-  Its second chip runs 0.4.6. Its card has `console.pack` and the eight games.
+  Its second chip still runs 0.4.6: the source says 2026.12.1-b1, and nothing in it has
+  changed, so it has not been flashed. Its card has `console.pack` and the eight games, built
+  before packs had a `version` file.
 - Colossal Cave's pack on the knob is from before the kit (`BACKLOG.md`).
 - Everything is committed. Nothing has been pushed to the remote. `.vscode/` is left out of git.
 

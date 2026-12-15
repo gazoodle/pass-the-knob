@@ -52,7 +52,7 @@ struct Touch {
 // How the knob is reached.
 // What a board says of itself on the About page, already in words.
 struct About {
-  std::string version;  // Its firmware's: "0.11.5", or "0.11.5 (development)".
+  std::string version;  // Its firmware's: "2026.12.1", or "2026.12.1-b4 (development)".
   std::string card;     // How much of the card is free: "84% free of 499 MB", "No card".
   std::string power;    // "USB power", "Battery 80%".
   // A board with a second chip says its firmware's version, or "Not answering", and where its
