@@ -144,8 +144,24 @@ The usage modes, recorded on 2026-12-13.
 
 The big screen, recorded on 2026-12-13.
 
-- **The joining codes on the big screen** (owner: not in the first version). It would speed
-  joining up, and works against passing the knob round.
+- **The knob's round leaves out the joining codes while a big screen shows them** (owner,
+  2026-12-15, not built). The big screen has shown both codes since 2026-12-14, so the room
+  can join from it at once instead of one at a time from the knob, and the knob is then only
+  for choosing the game. Why: it gets a table seated faster. Notes from the builder:
+  - The round in `engine/navigator.h` becomes the games (and "Today") while a big screen has
+    its page open. The page the knob falls back to when its page leaves the round is then the
+    games, not the page's code.
+  - The move to the instruction the moment a phone joins the Wi-Fi must not happen then, or it
+    pulls the knob off the games for a page that isn't in the round.
+  - A big screen is a lease, as everything is (core: Safe by construction). A television that
+    sleeps or a cast tab that drops must bring the codes back on the knob by itself, or nobody
+    else can join. The pass-on page already asks the same question (a big screen showing the
+    codes) and should share one answer with this.
+  - The marshal can already put the codes back on the knob's screen, which covers a big screen
+    the newcomer can't see.
+  - It gives up the passing of the knob as the way in, which the owner first held against
+    the codes on the big screen. The playtests of 2026-12-14 found that only whoever held the
+    knob could scan it, which is the stronger reason.
 - **A game can't ask whether a big screen is there.** Colossal Cave will want to, to choose
   where its picture goes. Add the call and the event to the games' contract with that game.
 - **The second chip serving phones** (owner, 2026-12-14, not built). The link between the chips
