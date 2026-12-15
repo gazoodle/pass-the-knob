@@ -12,3 +12,4 @@ os/esp32/sdkconfig
 os/esp32/sdkconfig.old
 os/esp32/sdkconfig.secrets
 build/
+.vscode/settings.json
