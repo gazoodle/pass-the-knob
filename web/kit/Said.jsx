@@ -22,6 +22,18 @@ export function Said({ who, words, nothing = 'nothing', note = '', tone = '', mi
   );
 }
 
+// A button to choose with: one of several, such as who to vote for, or something that is on
+// or off. `chosen` marks it as the one chosen, and `onChoose` is called when it is pressed.
+// `children` are what is chosen: words, or a <Person>. Everything else given goes to the
+// button itself.
+export function Choice({ chosen = false, onChoose, children, ...button }) {
+  return (
+    <button type="button" className="choice" aria-pressed={chosen} onClick={onChoose} {...button}>
+      {children}
+    </button>
+  );
+}
+
 // A box to type in, with the game's words for it above and a hint under it, such as what is
 // wrong with what was typed. Everything else given goes to the box itself.
 export function Field({ label, hint = '', ...box }) {

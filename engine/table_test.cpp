@@ -275,7 +275,7 @@ void a_big_screen_watches_and_is_nobody() {
   // It is told the table, with no seat, and what the phones with no seat are told.
   const int screen = room.board.connect();
   room.board.say(screen, "display");
-  assert(room.board.sent.at(screen)[0] == R"({"table":{"page":"","count":1,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":["Rowan"]}})");
+  assert(room.board.sent.at(screen)[0] == R"({"table":{"page":"","count":1,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":["Rowan"],"screens":1}})");
   assert(room.last(screen) == R"({"game":{"for":"watchers"}})");
   room.table.tell(Table::nobody, R"({"for":"watchers still"})");
   assert(room.last(screen) == R"({"game":{"for":"watchers still"}})");
@@ -304,7 +304,7 @@ void a_big_screen_watches_and_is_nobody() {
   room.board.say(second, "display");
   assert(room.last(second) == R"({"game":{"for":"screens"}})");
   room.player("Hazel");
-  assert(room.sent(second, R"({"table":{"page":"","count":2,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":["Rowan","Hazel"]}})"));
+  assert(room.sent(second, R"({"table":{"page":"","count":2,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":["Rowan","Hazel"],"screens":2}})"));
 
   // A new page starts the big screens afresh, with the watchers'.
   room.table.page("yule");
@@ -610,6 +610,62 @@ void the_marshal_gives_a_seat_a_controller() {
 // The smallest thing the table takes for a JPEG, as base64, and the name its file is given.
 const char jpeg[] = "/9j/4AAQ", other_jpeg[] = "/9j/2wBD";
 
+// A phone may send the same picture larger, for a big screen's lobby. It is kept beside the
+// selfie, under its name, and goes when the selfie goes.
+void a_selfie_may_come_with_a_larger_one() {
+  Room room;
+  const int ash = room.player("Ash");
+  room.board.say(ash, std::string("selfie 0 ") + jpeg + " " + other_jpeg);
+  std::vector<std::string> kept = room.board.list(faces_folder);
+  if (kept.size() == 2 && kept[0].size() > kept[1].size()) std::swap(kept[0], kept[1]);  // The list is alphabetical.
+  assert(kept.size() == 2 && kept[1] == "big-" + kept[0]);
+  assert(room.last(ash).find("\"faces\":[\"" + kept[0] + "\"]") != std::string::npos);
+  assert(room.board.files.at(std::string(faces_folder) + "/" + kept[1]) == (std::vector<uint8_t>{0xFF, 0xD8, 0xFF, 0xDB, 0x00, 0x43}));
+
+  // A larger one that can't be kept is done without, and the selfie stands.
+  room.board.say(ash, std::string("selfie 0 ") + other_jpeg + " aGVsbG8h");
+  kept = room.board.list(faces_folder);
+  assert(kept.size() == 1 && kept[0].size() == 12);
+  assert(room.board.sent.at(ash)[room.count(ash) - 2] == R"({"selfie":true})");
+
+  room.board.say(ash, std::string("selfie 0 ") + jpeg + " " + other_jpeg);
+  room.board.say(ash, "selfie 0");
+  assert(room.board.list(faces_folder).empty());
+}
+
+// A shout or a thought goes to the big screens as it comes, and to nobody else. Pages are
+// told a big screen is there, so that they can offer it.
+void a_shout_reaches_the_big_screens_and_then_rests() {
+  Room room;
+  const int ash = room.player("Ash"), bryn = room.player("Bryn");
+  assert(room.last(ash).find("\"screens\"") == std::string::npos);
+  const int screen = room.board.connect();
+  room.board.say(screen, "display");
+  assert(room.last(ash).find("\"screens\":1") != std::string::npos);
+
+  const size_t before = room.count(ash);
+  room.board.say(bryn, "shout  Whose turn is it? ");
+  assert(room.last(screen) == R"({"said":{"seat":1,"think":false,"words":"Whose turn is it?"}})");
+  assert(room.count(ash) == before);
+
+  // One in two seconds from a seat, and never more than 40 characters, counted as people count.
+  room.board.say(bryn, "think again");
+  assert(room.last(screen).find("Whose") != std::string::npos);
+  room.board.advance(Table::nudge_rest_ms);
+  room.board.say(bryn, "think " + std::string(39, 'a') + "\xC3\xA9" + "bc");
+  assert(room.last(screen) == R"({"said":{"seat":1,"think":true,"words":")" + std::string(39, 'a') + "\xC3\xA9" + R"("}})");
+
+  // Someone with no seat says nothing, and a nudge is shown to the room as its giver's.
+  const int nobody = room.phone();
+  room.board.say(nobody, "shout Hello");
+  assert(room.last(screen).find("\"think\":true") != std::string::npos);
+  room.board.say(ash, "nudge 1 5");
+  assert(room.last(screen) == R"({"said":{"seat":0,"nudged":1,"line":5}})");
+
+  room.board.disconnect(screen);
+  assert(room.last(ash).find("\"screens\"") == std::string::npos);
+}
+
 void a_seat_may_have_a_selfie() {
   Room room;
   const int ash = room.marshal("Ash"), bryn = room.player("Bryn"), cass = room.player("Cass");
@@ -687,6 +743,8 @@ int main() {
   the_table_says_whose_page_is_closed();
   a_seat_may_have_an_age();
   a_seat_may_have_a_selfie();
+  a_selfie_may_come_with_a_larger_one();
+  a_shout_reaches_the_big_screens_and_then_rests();
   every_phone_is_told_the_scores();
   a_phone_with_no_seat_is_told_who_is_at_the_table();
   joining_takes_a_seat_and_tells_everyone();

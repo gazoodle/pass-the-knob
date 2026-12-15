@@ -28,14 +28,10 @@ export function useTable(page, mocks = {}) {
       knob = pretend;
       if (!state) console.warn(`This page has no made-up state called ${mock}. It has: ${Object.keys(mocks).join(', ')}`);
     } else {
-      knob = connect(
-        page,
-        next => {
-          state = next;
-          watchers.forEach(watcher => watcher());
-        },
-        true,
-      );
+      knob = connect(page, next => {
+        state = next;
+        watchers.forEach(watcher => watcher());
+      });
     }
   }
   return [useSyncExternalStore(watch, () => state), knob];

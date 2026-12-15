@@ -85,13 +85,15 @@ void an_evening_from_the_lobby_to_the_final_scores() {
   assert(evening.told(rowan, R"("role":"truthful")") && evening.told(rowan, R"("story":"")"));
   assert(evening.told(hazel, R"("role":"bluffer")") && evening.told(hazel, std::string("\"story\":\"") + question.lies[2] + "\""));
   assert(evening.told(ash, std::string("\"title\":\"") + question.title + "\",\"prompt\":\"" + question.prompt + "\""));
-  assert(evening.told(ash, R"({"phase":"briefing","waiting":[{"seat":0,"name":"Rowan"},{"seat":1,"name":"Hazel"},{"seat":2,"name":"Ash"}])"));
+  assert(evening.told(ash, R"({"phase":"briefing","waiting":[0,1,2])"));
   assert(evening.told(ash, R"("players":3,"ready":false,"readies":0})"));
+  // Everyone has eight seconds to read their part, which the engine counts for every page.
+  assert(evening.last(ash, "countdown").find(R"("total":8000)") != std::string::npos);
 
   // Rowan is ready. Everyone sees the count, and only Rowan's own page says he is.
   board.say(rowan, "game ready");
   assert(evening.told(rowan, R"("ready":true,"readies":1})") && evening.told(ash, R"("ready":false,"readies":1})"));
-  assert(evening.told(ash, R"("waiting":[{"seat":1,"name":"Hazel"},{"seat":2,"name":"Ash"}])"));
+  assert(evening.told(ash, R"("waiting":[1,2])"));
 
   // The quizmaster taps before everyone is ready: the two who aren't are nudged, and nothing starts.
   evening.tap();
@@ -109,6 +111,7 @@ void an_evening_from_the_lobby_to_the_final_scores() {
   // A second tap starts the stories anyway. One player is speaking, and knows it.
   evening.tap();
   assert(evening.told(rowan, R"("phase":"stories")") && evening.told(rowan, R"("turn":0)"));
+  assert(evening.last(rowan, "countdown") == R"({"countdown":null})");
   const auto speaking = [&] {
     return evening.told(rowan, R"("speaking":true)") + evening.told(hazel_again, R"("speaking":true)") + evening.told(ash, R"("speaking":true)");
   };
@@ -123,8 +126,8 @@ void an_evening_from_the_lobby_to_the_final_scores() {
   evening.tap();
   assert(evening.told(rowan, R"("turn":2)") && speaking() == 1 && evening.told(rowan, R"("phase":"stories")"));
   evening.tap();
-  assert(evening.told(rowan, R"({"phase":"voting","waiting":[{"seat":0,"name":"Rowan"},{"seat":1,"name":"Hazel"},{"seat":2,"name":"Ash"}])"));
-  assert(evening.told(rowan, R"("votes":0,"voted":false,"suspects":[{"seat":1,"name":"Hazel"},{"seat":2,"name":"Ash"}]})"));
+  assert(evening.told(rowan, R"({"phase":"voting","waiting":[0,1,2])"));
+  assert(evening.told(rowan, R"("votes":0,"voted":false,"suspects":[1,2]})"));
 
   // Rowan is right and Ash is wrong. A vote for yourself, or a second vote, is not taken.
   board.say(rowan, "game vote 0");
@@ -139,25 +142,26 @@ void an_evening_from_the_lobby_to_the_final_scores() {
   assert(evening.told(rowan, R"("phase":"voting")"));
   board.turn(1);
   evening.tap();
-  assert(evening.told(rowan, R"({"phase":"reveal","culprit":"Hazel","verdict":"right","fooled":1,"players":3,)"));
+  assert(evening.told(rowan, R"({"phase":"reveal","culprit":1,"verdict":"right","fooled":1,"players":3})"));
   assert(evening.told(ash, R"("verdict":"wrong")") && evening.told(hazel_again, R"("verdict":"bluffer")") && evening.told(fern, R"("verdict":"none")"));
-  // A big screen is told who caught the bluffer and who was fooled, by name. A phone is not.
+  // A big screen is told who caught the bluffer and who was fooled, by seat. A phone is not.
   const int screen = board.connect();
   board.say(screen, "display");
-  assert(evening.told(screen, R"("caught":["Rowan"],"taken_in":["Ash"])") && !evening.told(rowan, "caught"));
-  assert(evening.told(fern, R"("scores":[{"name":"Rowan","score":1},{"name":"Hazel","score":1},{"name":"Ash","score":0},{"name":"Fern","score":0}]})"));
+  assert(evening.told(screen, R"("caught":[0],"taken_in":[2])") && !evening.told(rowan, "caught"));
+  // The scores are the engine's leaderboard, which every page is told.
+  assert(evening.last(fern, "leaderboard").find(R"("board":[{"who":0,"name":"Rowan","points":1},{"who":1,"name":"Hazel","points":1},{"who":2,"name":"Ash","points":0},{"who":3,"name":"Fern","points":0}],"final":false)") != std::string::npos);
 
   // The leaderboard, then the chooser, which has stepped past the question already played.
   // One back from there is "Final scores", and a tap ends the game.
   evening.tap();
   board.turn(-1);
   evening.tap();
-  assert(evening.told(rowan, R"({"phase":"finished","scores":[)"));
+  assert(evening.told(rowan, R"({"phase":"finished"})") && evening.last(rowan, "leaderboard").find(R"("final":true)") != std::string::npos);
 
   // The game is over, so it takes nobody new, and a phone with no seat sees the final scores.
   const int late = evening.player("Late");
   assert(board.sent.at(late).back() == R"({"refused":true})");
-  assert(evening.told(late, R"({"phase":"finished","scores":[{"name":"Rowan","score":1})"));
+  assert(evening.told(late, R"({"phase":"finished"})") && evening.last(late, "leaderboard").find(R"({"who":0,"name":"Rowan","points":1})") != std::string::npos);
 
   // A turn and a tap start a new game for the same table, and from its lobby a turn and a tap
   // leave for the knob's menu, where the phones follow.

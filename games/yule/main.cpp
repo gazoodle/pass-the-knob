@@ -37,6 +37,12 @@ bool board = false;
 // The quizmaster has been told who isn't ready, and may now start without them.
 bool warned = false;
 
+// When the question in play was dealt, and how long everyone is given to read their part
+// before anyone can say they are ready, so that the bluffer isn't the one still reading. The
+// engine tells every page the time left (knob::countdown()).
+int64_t dealt_at = 0;
+constexpr int64_t reading_ms = 8000;
+
 // The knob's choice wherever it has one. In the question chooser it is a question, or one past the
 // last for the extra entry: "Back", or "Final scores" after a reveal.
 int pick = 0;
@@ -73,6 +79,7 @@ void skip_dealt(int direction) {
 void deal() {
   if (!game.start(pick, knob::random() % game.count(), knob::random() % yule::lies_per_question)) return;
   dealt[pick] = true;
+  dealt_at = knob::now();
   if (std::all_of(dealt.begin(), dealt.end(), [](bool done) { return done; })) dealt.fill(false);
   next_question = (pick + 1) % question_count;
   choosing = false;
@@ -141,7 +148,8 @@ const char *phase_name(yule::Phase phase) {
 }
 
 // What one phone may know. The rules' accessors decide what is private in each phase. A phone
-// with no seat is seat -1.
+// with no seat is seat -1. People are told by their seats, which are the table's, so a page
+// draws each with the name and the face the table has for them.
 std::string state(int seat) {
   const yule::Phase phase = game.phase();
   Json root;
@@ -150,8 +158,7 @@ std::string state(int seat) {
   if (phase == yule::Phase::briefing || phase == yule::Phase::voting) {
     root.key("waiting").open('[');
     for (int other = 0; other < game.participants(); ++other) {
-      if (phase == yule::Phase::briefing ? game.is_ready(other) : game.has_voted(other)) continue;
-      root.open('{').key("seat").value(other).key("name").value(game.name(other)).close('}');
+      if (!(phase == yule::Phase::briefing ? game.is_ready(other) : game.has_voted(other))) root.value(other);
     }
     root.close(']');
   }
@@ -167,11 +174,11 @@ std::string state(int seat) {
   // stories number one fewer than the table.
   if (seat < 0 && (phase == yule::Phase::briefing || phase == yule::Phase::stories)) {
     root.key("playing").open('[');
-    for (int other = 0; other < game.participants(); ++other) root.value(game.name(other));
+    for (int other = 0; other < game.participants(); ++other) root.value(other);
     root.close(']');
   }
   if (phase == yule::Phase::stories) {
-    root.key("speaker").value(game.name(game.speaker()));
+    root.key("speaker").value(game.speaker());
     root.key("speaking").value(game.speaker() == seat);
     root.key("turn").value(game.turn());
   }
@@ -184,14 +191,14 @@ std::string state(int seat) {
     root.key("voted").value(game.has_voted(seat));
     root.key("suspects").open('[');
     for (int other = 0; other < game.count(); ++other) {
-      if (other == seat || game.role(other) == yule::Role::spectator) continue;
-      root.open('{').key("seat").value(other).key("name").value(game.name(other)).close('}');
+      if (other != seat && game.role(other) != yule::Role::spectator) root.value(other);
     }
     root.close(']');
   }
   if (phase == yule::Phase::reveal) {
     static const char *const verdicts[] = {"none", "right", "wrong", "bluffer"};
-    root.key("culprit").value(game.culprit());
+    for (int other = 0; other < game.participants(); ++other)
+      if (game.verdict(other) == yule::Verdict::bluffer) root.key("culprit").value(other);
     root.key("verdict").value(verdicts[static_cast<int>(game.verdict(seat))]);
     root.key("fooled").value(game.fooled());
     root.key("players").value(game.participants());
@@ -201,16 +208,10 @@ std::string state(int seat) {
       for (const yule::Verdict which : {yule::Verdict::right, yule::Verdict::wrong}) {
         root.key(which == yule::Verdict::right ? "caught" : "taken_in").open('[');
         for (int other = 0; other < game.participants(); ++other)
-          if (game.verdict(other) == which) root.value(game.name(other));
+          if (game.verdict(other) == which) root.value(other);
         root.close(']');
       }
     }
-  }
-  if (phase == yule::Phase::reveal || phase == yule::Phase::finished) {
-    root.key("scores").open('[');
-    for (int other = 0; other < game.count(); ++other)
-      root.open('{').key("name").value(game.name(other)).key("score").value(game.score(other)).close('}');
-    root.close(']');
   }
   return root.close('}').text;
 }
@@ -243,8 +244,8 @@ void update(int turned) {
     if (choosing || game.phase() == yule::Phase::reveal) skip_dealt(turned < 0 ? -1 : 1);
   }
 
-  // The engine keeps the scores too, for the evening's medals. The leaderboards on the dial
-  // and the phones stay Yule's own.
+  // The engine keeps the scores, for its leaderboard on every page and the evening's medals.
+  // The leaderboard on the dial stays Yule's own.
   static yule::Phase scored = yule::Phase::lobby;
   const yule::Phase phase = game.phase();
   if (std::exchange(scored, phase) != phase && (phase == yule::Phase::reveal || phase == yule::Phase::finished)) {
@@ -263,6 +264,8 @@ void update(int turned) {
   // The game is the quizmaster's to move on, from the dial, as it was in the prototype, so it
   // waits for no go-ahead. A marshal may step it back where the quizmaster may (knob.h).
   knob::go_ahead("", false, phase == yule::Phase::stories || phase == yule::Phase::voting);
+  const bool reading = phase == yule::Phase::briefing;
+  knob::countdown(reading ? dealt_at : 0, reading ? dealt_at + reading_ms : 0);
 }
 
 // The prototype placed a line by its top, and the engine's text is placed by its baseline.

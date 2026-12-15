@@ -58,11 +58,14 @@ async function treePicture(svg, width, height) {
   return image;
 }
 
+// The scores are the engine's leaderboard, which has a row for each seat.
+const points = game => game.leaderboard.board.find(row => row.who === game.you)?.points;
+
 async function draw(svg, game) {
-  const scores = game.scores;
-  const mine = scores[game.you].score;
-  const place = 1 + scores.filter(other => other.score > mine).length;
-  const last = scores.every(other => other.score >= mine) && scores.some(other => other.score > mine);
+  const scores = game.leaderboard.board.map(row => row.points);
+  const mine = points(game);
+  const place = 1 + scores.filter(other => other > mine).length;
+  const last = scores.every(other => other >= mine) && scores.some(other => other > mine);
   const tally = read();
   const serif = '"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif';
 
@@ -120,11 +123,11 @@ async function draw(svg, game) {
   return canvas.toDataURL('image/png');
 }
 
-export default function Keepsake({ game }) {
+export default function Keepsake({ now: game }) {
   const tree = useRef(null);
   const [picture, setPicture] = useState(null);
   const [failed, setFailed] = useState(false);
-  if (game.you < 0 || !game.scores?.[game.you]) return null;
+  if (game.you < 0 || points(game) === undefined) return null;
   const make = async () => {
     try {
       setPicture(await draw(tree.current.querySelector('svg'), game));
@@ -140,15 +143,15 @@ export default function Keepsake({ game }) {
       {picture ? (
         <>
           <img src={picture} alt={`A keepsake picture for ${game.name}`} />
-          <p className="quiet">Press and hold the picture to save it to your photos.</p>
-          <a className="button" href={picture} download="would-i-lie-to-yule.png">
+          <p className="note">Press and hold the picture to save it to your photos.</p>
+          <a className="button second" href={picture} download="would-i-lie-to-yule.png">
             Or download it
           </a>
         </>
       ) : failed ? (
-        <p className="quiet">This phone couldn&rsquo;t draw the picture. A screenshot of the scores will have to do.</p>
+        <p className="note">This phone couldn&rsquo;t draw the picture. A screenshot of the scores will have to do.</p>
       ) : (
-        <button className="primary" onClick={make}>
+        <button type="button" className="button" onClick={make}>
           Make my keepsake picture
         </button>
       )}

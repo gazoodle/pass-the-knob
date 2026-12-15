@@ -19,7 +19,7 @@ struct Step {
 inline constexpr Step what_next[] = {
     {"Pass the Knob", "The knob holds a collection of family games. You play them on your phones and on the knob, in teams or against each other."},
     {"Its own Wi-Fi", "The knob has its own Wi-Fi for everyone to join. Later, in its settings, you can join it to your home Wi-Fi instead."},
-    {"A big screen", "A TV, computer or tablet can join too. Some games are played on it, and others use it as a leaderboard."},
+    {"A big screen", "A TV, computer or tablet can join too, and is best joined first: it shows everyone the codes. Every game plays without one."},
     {"Twist and tap", "Twist the knob to move between pages. Tap the screen to choose, and hold it to go back."},
     {"Two codes", "Scan the first to join the knob's Wi-Fi. Then twist on and scan the second for the knob's page, which has Help."},
 };

@@ -120,14 +120,28 @@ void someone_sitting_down_moves_the_knob_on() {
   own.board->turn(1);
   assert(own.navigator.page() == Page::wifi);
 
-  // With a big screen showing the codes and nobody still to give a name, the games instead.
+  // A big screen that opens while the knob is being passed on takes the codes, so the next
+  // tap goes to the games.
+  Knob passing(clean);
+  passing.board->turn(1);
+  passing.player("Rowan");
+  passing.board->say(passing.board->connect(), "display");
+  assert(passing.navigator.page() == Page::passed);
+  passing.board->tap(180, 180);
+  assert(passing.navigator.page() == Page::directory);
+
+  // With a big screen showing the codes there is no passing on: the knob stays on the games,
+  // and from its welcome goes to them.
   Knob room(clean);
   room.board->say(room.board->connect(), "display");
   room.board->turn(1);
-  room.player("Rowan");
-  assert(room.navigator.page() == Page::passed);
-  room.board->tap(180, 180);
   assert(room.navigator.page() == Page::directory);
+  room.player("Rowan");
+  assert(room.navigator.page() == Page::directory);
+  Knob welcome(at_home);
+  welcome.board->say(welcome.board->connect(), "display");
+  welcome.player("Rowan");
+  assert(welcome.navigator.page() == Page::directory && welcome.logged("Showing the games, because Rowan took a seat"));
 }
 
 void the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes() {
@@ -160,13 +174,15 @@ void the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes() {
 std::string told(Knob &knob, int phone);
 
 void a_big_screen_counts_for_nothing() {
-  // The settings code is showing when a big screen opens: it stays, and the round is whole.
+  // The settings code is showing when a big screen opens: it stays, and the settings and the
+  // reset stay in the round, because the big screen is nobody. The page's code goes, because
+  // the big screen shows it.
   Knob knob(at_home);
   for (int twist = 0; twist < 3; ++twist) knob.board->turn(1);
   const int screen = knob.board->connect();
   knob.board->say(screen, "display");
   assert(knob.navigator.page() == Page::settings);
-  assert((round_of(knob) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
+  assert((round_of(knob) == Round{Page::welcome, Page::directory, Page::settings, Page::reset, Page::about}));
   // It is told the code for the knob's page as well, to draw where the whole room can scan it:
   // a square of modules. A home network is not named.
   const std::string &shown = knob.board->sent.at(screen).back();
@@ -190,7 +206,7 @@ void a_big_screen_counts_for_nothing() {
   knob.board->advance(ten_minutes);
   assert(knob.logged("The table is emptied: nobody has had a page open for ten minutes"));
   const std::vector<std::string> &sent = knob.board->sent.at(screen);
-  assert(sent[sent.size() - 2] == R"({"table":{"page":"","count":0,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":[]}})");
+  assert(sent[sent.size() - 2] == R"({"table":{"page":"","count":0,"you":-1,"name":"","knob":"The Knob","marshal":-1,"asking":-1,"table":[],"screens":1}})");
 }
 
 // The last thing the game told this phone.
@@ -199,6 +215,38 @@ std::string told(Knob &knob, int phone) {
   for (auto message = sent.rbegin(); message != sent.rend(); ++message)
     if (message->rfind("{\"game\":", 0) == 0) return *message;
   return "";
+}
+
+void a_big_screen_takes_the_joining_codes_off_the_knob() {
+  // The Wi-Fi code is showing when a big screen opens: the codes and the instruction leave
+  // the round, and the knob shows the games.
+  Knob knob(clean);
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::wifi);
+  const int screen = knob.board->connect();
+  knob.board->say(screen, "display");
+  assert(knob.navigator.page() == Page::directory);
+  assert((round_of(knob) == Round{Page::welcome, Page::directory, Page::settings, Page::reset, Page::about}));
+
+  // A phone joining the Wi-Fi doesn't pull the knob to the instruction, which isn't there.
+  for (int twist = 0; twist < 5; ++twist) knob.board->turn(-1);
+  knob.board->change(with_joined(clean, 1));
+  assert(knob.navigator.page() == Page::welcome);
+
+  // When the big screen's connection goes, the codes are back, and the page showing stays.
+  knob.board->turn(1);
+  knob.board->disconnect(screen);
+  assert(knob.navigator.page() == Page::directory);
+  assert((round_of(knob) == Round{Page::welcome, Page::wifi, Page::joined, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
+
+  // A second big screen keeps them off until the last one goes.
+  const int one = knob.board->connect(), two = knob.board->connect();
+  knob.board->say(one, "display");
+  knob.board->say(two, "display");
+  knob.board->disconnect(one);
+  assert((round_of(knob) == Round{Page::welcome, Page::directory, Page::settings, Page::reset, Page::about}));
+  knob.board->disconnect(two);
+  assert(round_of(knob)[1] == Page::wifi);
 }
 
 void the_marshal_picks_the_game() {
@@ -411,6 +459,7 @@ int main() {
   someone_sitting_down_moves_the_knob_on();
   the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes();
   a_big_screen_counts_for_nothing();
+  a_big_screen_takes_the_joining_codes_off_the_knob();
   the_marshal_picks_the_game();
   the_welcome_is_the_one_the_knob_was_given();
   a_clean_knob_shows_what_next_until_it_is_accepted();

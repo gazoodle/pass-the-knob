@@ -17,7 +17,7 @@
 
   It is in parts, in css/: the palette, type and page (base), people, what a player put in
   and the game's own words (said), the leaderboard, buttons and rows (controls), the page's
-  shell (the go-ahead's bar, the marshal's part, the maker's line), and what happens the same
+  shell (the go-ahead's bar, the marshal's part, the maker's line), the big screen's lobby, and what happens the same
   way in every game's play (play).
 */
 @import './css/base.css';
@@ -26,4 +26,5 @@
 @import './css/leaderboard.css';
 @import './css/controls.css';
 @import './css/shell.css';
+@import './css/lobby.css';
 @import './css/play.css';

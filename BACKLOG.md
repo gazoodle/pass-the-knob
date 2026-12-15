@@ -56,9 +56,6 @@ The console and Yule, recorded on 2026-12-13.
 - **The firmware is a development build** (`CONFIG_KNOB_DEV=y` in `os/sdkconfig.defaults`): its
   settings, its update and its pack fetch need no key. Turn it off before the knob leaves the
   house.
-- **The joining form, the meter and the laggards' nudges are still Yule's** (`games/yule/web/`),
-  kept so that Yule looks as it did. The table's logic moved to the engine and `web/table.js`.
-  Share the visuals when a second game needs them.
 - **A phone's page shows its last state while it is disconnected**, as the prototype's did. It
   reconnects by itself, but nothing on the page says the state is old.
 - **A fetched pack is not checked beyond its shape**: it must be a whole tar with a title and
@@ -144,24 +141,18 @@ The usage modes, recorded on 2026-12-13.
 
 The big screen, recorded on 2026-12-13.
 
-- **The knob's round leaves out the joining codes while a big screen shows them** (owner,
-  2026-12-15, not built). The big screen has shown both codes since 2026-12-14, so the room
-  can join from it at once instead of one at a time from the knob, and the knob is then only
-  for choosing the game. Why: it gets a table seated faster. Notes from the builder:
-  - The round in `engine/navigator.h` becomes the games (and "Today") while a big screen has
-    its page open. The page the knob falls back to when its page leaves the round is then the
-    games, not the page's code.
-  - The move to the instruction the moment a phone joins the Wi-Fi must not happen then, or it
-    pulls the knob off the games for a page that isn't in the round.
-  - A big screen is a lease, as everything is (core: Safe by construction). A television that
-    sleeps or a cast tab that drops must bring the codes back on the knob by itself, or nobody
-    else can join. The pass-on page already asks the same question (a big screen showing the
-    codes) and should share one answer with this.
-  - The marshal can already put the codes back on the knob's screen, which covers a big screen
-    the newcomer can't see.
-  - It gives up the passing of the knob as the way in, which the owner first held against
-    the codes on the big screen. The playtests of 2026-12-14 found that only whoever held the
-    knob could scan it, which is the stronger reason.
+- **What the big screen's lobby still lacks** (2026-12-15; the lobby itself is built,
+  `CLAUDE.md`):
+  - The marshal can't silence someone who shouts what they shouldn't. They can take the seat
+    away between games, which is when the lobby is shown. The builder left it out as not
+    needed yet.
+  - The box to shout from is on the console's page only. A game's page before it starts
+    (Yule's lobby) shows the wanderers on its big screen and has no box: it is one line,
+    `<Shout />` from the kit.
+  - Twelve people cross each other as they walk, and their names cross too. Each walk heads
+    for the emptiest place, which keeps them apart when they stand.
+  - Not tried: a real television, a real phone's camera for the larger picture, and twelve
+    phones sending selfies at once now that each is up to 110 KB.
 - **A game can't ask whether a big screen is there.** Colossal Cave will want to, to choose
   where its picture goes. Add the call and the event to the games' contract with that game.
 - **The second chip serving phones** (owner, 2026-12-14, not built). The link between the chips
@@ -187,8 +178,7 @@ The big screen, recorded on 2026-12-13.
     a photo taken sideways comes out.
   - The words on the landing page ("Take a selfie", "Change your selfie", "Remove it", "Their
     selfie") are drafts the owner has not read.
-  - Faces are not yet in: Yule's page, which keeps the prototype's look and is the owner's to
-    change; the horse race's lanes, whose riders are told to the page by name and not by
+  - Faces are not yet in: the horse race's lanes, whose riders are told to the page by name and not by
     seat; Ravenous Raptors, which is drawn on a canvas; the go-ahead bar's "Not ready" names;
     and nudges, which only Yule's page shows.
   - On the dial, later: the phone would send a second small copy in the knob's pixel format
@@ -205,6 +195,12 @@ The big screen, recorded on 2026-12-13.
 - **Sound through a Bluetooth speaker** (owner, 2026-12-13): the second chip is the only one
   with classic Bluetooth. A big screen can already make a game's sounds from its page, so
   this is for a table with no big screen.
+- **The knob drives the house's sound or video, through Home Assistant or Casa Mia** (owner,
+  2026-12-15, an idea only): a game could then have music, clips or pictures in it, played on
+  the room's speakers or television. The decision of 2026-12-12 has the knob outside Home
+  Assistant's ecosystem and says it could offer a REST API later, and a knob plays without
+  ever joining a home network, so a game must still work with none of this there. Games for
+  Home Assistant itself came up in the same breath, and the owner stopped the thought.
 - **No settings skin exists.** The firmware serves one from `web/config/` in the console's pack
   if it is there, and nothing has been written for it or tried on the knob.
 

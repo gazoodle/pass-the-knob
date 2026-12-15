@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The marshal's role in words, once, for the kit's Marshal and for table.js's own controls on
-// the pages not yet moved to the kit. It was in table.js until that grew too long (2026-12-15).
+// The marshal's role in words, for the kit's Marshal (web/kit/Marshal.jsx).
 
 // What a phone says of the marshal's role, and the button it offers, if any: `say` is what
 // the button tells the knob. `turned_down` is that this phone asked and was not made the

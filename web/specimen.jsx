@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, Dispute, Face, Field, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn } from 'kit';
+import { Choice, Context, Countdown, Dispute, Face, Field, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn } from 'kit';
 import { worst } from './kit/worst.js';
 import './specimen.css';
 
@@ -99,12 +99,11 @@ createRoot(document.getElementById('root')).render(
           <div>
             <span className="said">Supercalifragilisticexpialidocious-and-then-some-more-letters-to-be-sure</span>
           </div>
-          <button type="button" className="choice" aria-pressed="false">
-            Hazel is telling the truth
-          </button>
-          <button type="button" className="choice" aria-pressed="true">
-            Rowan made it up, and this choice is long enough to need a second line on a phone
-          </button>
+          <Choice>Hazel is telling the truth</Choice>
+          <Choice chosen>Rowan made it up, and this choice is long enough to need a second line on a phone</Choice>
+          <Choice>
+            <Person seat={8} />
+          </Choice>
           <input className="field" placeholder="A thing in a kitchen" aria-label="An empty box" />
           <input className="field" defaultValue="Wok" aria-label="A filled box" />
         </Part>

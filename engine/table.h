@@ -46,7 +46,11 @@
 //   age <seat> <years>   From the seat itself or the marshal: how old whoever is in it is,
 //                        for a game that goes easier on a child. 0 takes it back.
 //   selfie <seat> <JPEG> From the seat itself or the marshal: a picture of whoever is in it,
-//                        as base64 (faces.h). No picture takes it away.
+//                        as base64 (faces.h). No picture takes it away. A second JPEG
+//                        after it is the same picture larger, for a big screen's lobby.
+//   shout <words>        From a seat: something said for the room, which the big screens
+//   think <words>        draw as a bubble from whoever said it. It is passed on and never
+//                        kept, cut to 40 characters, and one in two seconds from a seat.
 //   rename <seat> <name> From the marshal: puts a name right.
 //   unseat <seat>        From the marshal: takes a seat away, if the game will give it up
 //                        (Game::unseated()). The seats after it move down by one.
@@ -63,6 +67,8 @@
 //   {"token": "..."}     Its seat's token, after a join that worked.
 //   {"refused": true}    After a join that didn't.
 //   {"selfie": true}     After a selfie it sent, whether it was kept.
+//   {"said": {...}}      To a big screen only: a seat's shout or thought (`seat`, `think`,
+//                        `words`), or a nudge it gave (`seat`, `nudged`, `line`).
 //   {"game": {...}}      What the game last said its seat should show.
 //   {"leaderboard": {...}}  The scores, whenever they change (scores.h).
 // web/table.js is the other end of this.
@@ -96,6 +102,8 @@ class Table : public Role {
   static constexpr char unnamed_knob[] = "The Knob";  // Whoever holds the knob, until they are named.
   // One nudge in this long for each victim, or twelve phones could make it constant.
   static constexpr uint64_t nudge_rest_ms = 2000;
+  // What a shout is cut to, in characters: what fits a bubble beside a portrait.
+  static constexpr size_t longest_shout = 40;
 
   // The table is kept on the card and put back at a start (owner, 2026-12-15), so a phone
   // that connects again after the power went, or after new firmware, is in its seat with
@@ -268,8 +276,9 @@ class Table : public Role {
     phones_.erase(found);
     if (seat == marshal_ && !present(seat)) marshal_left();
     overrule();  // Fewer are at the table for an asking to need.
-    // Who is away has changed, or who a go-ahead waits for, or who gives it.
-    if (has(seat) || awaited()) tell_tables();
+    // Who is away has changed, or who a go-ahead waits for, or who gives it, or whether there
+    // is a big screen.
+    if (has(seat) || awaited() || seat == display) tell_tables();
   }
 
   void said(int phone, std::string_view message, Game &game) {
@@ -280,8 +289,9 @@ class Table : public Role {
 
     if (word == "hello" || word == "display") {
       found->second = word == "display" ? display : seat_with(rest);
-      // Who is away has changed, or who a go-ahead waits for, or who gives it.
-      if (has(found->second) || awaited()) tell_tables();
+      // Who is away has changed, or who a go-ahead waits for, or who gives it, or whether
+      // there is a big screen.
+      if (has(found->second) || awaited() || found->second == display) tell_tables();
       else tell_table(phone);
       tell_game(phone);
       tell_leaderboard(phone);
@@ -301,6 +311,8 @@ class Table : public Role {
       set_age(found->second, rest);
     } else if (word == "selfie") {
       selfie(phone, found->second, rest);
+    } else if (word == "shout" || word == "think") {
+      shout(found->second, word == "think", rest);
     } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "go" || word == "back" || word == "pad") {
       // What only the marshal may say.
       if (!has(found->second) || found->second != marshal_) return board_.log("Only the marshal may say \"" + std::string(word) + "\"");
@@ -463,14 +475,37 @@ class Table : public Role {
     const int seat = words::number(said, nobody);
     if (!has(seat) || !has(from) || (from != seat && from != marshal_)) return board_.log("A selfie was not taken: it is the seat's own to send, or the marshal's");
 
-    const std::string_view picture = words::trimmed(said.substr(std::min(said.find(' '), said.size())));
+    const std::string_view pictures = words::trimmed(said.substr(std::min(said.find(' '), said.size())));
+    const std::string_view picture = pictures.substr(0, pictures.find(' '));
+    const std::string_view larger = words::trimmed(pictures.substr(picture.size()));
     const std::string face = picture.empty() ? "" : faces::keep(board_, picture);
     if (!picture.empty()) board_.send(phone, face.empty() ? "{\"selfie\":false}" : "{\"selfie\":true}");
     if (face.empty() && !picture.empty()) return;
+    // Before anyone is told the selfie's name, so a big screen that asks for the larger finds it.
+    if (!larger.empty()) faces::keep_large(board_, face, larger);
 
     board_.log(seats_[seat].name + (face.empty() ? "'s selfie was taken away" : " has a selfie") + (from == seat ? "" : ", by " + seats_[from].name));
     forget_face(std::exchange(seats_[seat].face, face));
     tell_tables();
+  }
+
+  // Someone says or thinks something for the room. It goes to the big screens as it comes and
+  // is never kept, so a big screen that loads later doesn't show an old one.
+  void shout(int seat, bool thought, std::string_view said) {
+    std::string_view words = words::trimmed(said);
+    if (!has(seat) || words.empty() || !words::utf8(words) || board_.now() < seats_[seat].shout_rested_at) return;
+    // Cut at the start of the character after the last that fits.
+    size_t letters = 0, fits = 0;
+    while (fits < words.size() && (letters += (words[fits] & 0xC0) != 0x80) <= longest_shout) ++fits;
+    words = words.substr(0, fits);
+
+    seats_[seat].shout_rested_at = board_.now() + nudge_rest_ms;
+    tell_screens("{\"said\":{\"seat\":" + std::to_string(seat) + ",\"think\":" + (thought ? "true" : "false") + ",\"words\":" + quoted(words) + "}}");
+  }
+
+  void tell_screens(const std::string &json) {
+    for (const auto &[phone, its] : phones_)
+      if (its == display) board_.send(phone, json);
   }
 
   // Takes a picture off the card once no seat has it. Two seats may have the very same one.
@@ -511,6 +546,9 @@ class Table : public Role {
     victim.rested_at = board_.now() + nudge_rest_ms;
     for (const auto &[phone, its] : phones_)
       if (its == seat) tell_table(phone);
+    // The room sees it too: a big screen's lobby draws it as the nudger's shout, in the
+    // words of the line (web/kit/Floor.jsx).
+    if (has(from)) tell_screens("{\"said\":{\"seat\":" + std::to_string(from) + ",\"nudged\":" + std::to_string(seat) + ",\"line\":" + std::to_string(line) + "}}");
   }
 
   // A phone's place at the table. The names are these because the Yule page was written to them.
@@ -521,6 +559,7 @@ class Table : public Role {
   //   marshal the marshal's seat, and `asking` the seat waiting for the knob to agree. -1 if nobody.
   //   ages, faces, pads   a list for each seat (seats.h), each only if any seat has one.
   //   away    the seats whose phone has no page open now, if there are any.
+  //   screens how many big screens there are, if there are any.
   //   controllers  whether each controller is connected, once one has been.
   //   gate    the go-ahead the game waits for, if it waits for one or can go back: what it is
   //           for, whether everyone is asked to be ready, the seats still waited for, whether
@@ -546,6 +585,7 @@ class Table : public Role {
     for (int other = 0; other < seats(); ++other)
       if (away(other)) gone += (gone.empty() ? "" : ",") + std::to_string(other);
     if (!gone.empty()) json += ",\"away\":[" + gone + "]";
+    if (big_screens() > 0) json += ",\"screens\":" + std::to_string(big_screens());
     if (std::count(pads_.begin(), pads_.end(), true)) {
       json += ",\"controllers\":[";
       for (int pad = 0; pad < pads; ++pad) json += std::string(pad ? "," : "") + (pads_[pad] ? "true" : "false");

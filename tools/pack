@@ -39,14 +39,7 @@ else
     tools/wasm "$game/main.cpp" "$stage/game.wasm"
   fi
   # The game's page, if it has one, is built by its own package.
-  if [ -f "$game/web/package.json" ]; then
-    built "$game/web"
-  elif [ -f "$game/web/index.html" ]; then
-    # A page with no build step is copied as it is, with table.js beside it.
-    cp -R "$game/web/." "$stage/web/"
-    cp web/table.js "$stage/web/"
-    cp -R web/table "$stage/web/"  # What table.js is split into.
-  fi
+  [ ! -f "$game/web/package.json" ] || built "$game/web"
 fi
 
 # The picture behind the pack's page on the knob: the games' page for the console's pack.

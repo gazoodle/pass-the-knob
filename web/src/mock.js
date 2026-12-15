@@ -19,7 +19,7 @@ const codes = [
   { step: 'Open the page', wifi: 'Pass the Knob', rows },
 ];
 const ages = worst.table.map((_, seat) => (seat === 2 ? 7 : 0));
-const seated = { ...worst, name: worst.table[worst.you], knob: 'The Knob', ages, picked: null };
+const seated = { ...worst, name: worst.table[worst.you], knob: 'The Knob', ages, picked: null, screens: 1, shouts: { 5: { seat: 5, think: false, words: 'Put the kettle on!' } } };
 
 export const mocks = {
   // Nobody at the table, and this phone has no seat.
@@ -39,7 +39,9 @@ export const mocks = {
   backing: { ...seated, asking: 7, ask: { by: 'marshal', short: 6, backed: false }, leaderboard: none },
   backed: { ...seated, asking: worst.you, ask: { by: 'wait', short: 1, backed: false }, leaderboard: none },
   // The marshal, with the games to pick from, a controller connected and the knob's holder named.
-  marshal: { ...seated, marshal: worst.you, games, picked, knob: 'Great-aunt Maud', pads: worst.table.map((_, seat) => (seat === 0 ? 1 : -1)), controllers: [true, false, false, false] },
+  marshal: { ...seated, marshal: worst.you, screens: 1, games, picked, knob: 'Great-aunt Maud', pads: worst.table.map((_, seat) => (seat === 0 ? 1 : -1)), controllers: [true, false, false, false] },
+  // The marshal with no big screen, who is shown how to add one.
+  noscreen: { ...seated, marshal: worst.you, screens: 0, games, leaderboard: none },
   // A go-ahead waited for (engine/table.h), which the console's page never has but every
   // game's does: as someone not ready, as someone ready, and as the marshal warned.
   unready: { ...seated, gate: { what: 'Start the next race', everyone: true, knob: false, waiting: [8, 9, 7], warned: false, back: false }, leaderboard: none },
@@ -49,4 +51,11 @@ export const mocks = {
   big: { ...worst, you: -1, name: '', display: true, marshal: -1, count: 0, table: [], faces: [], away: [], knob: 'The Knob', codes, picked: null, leaderboard: none },
   // A big screen with a full table, one code, a game picked and the evening's medals.
   bigfull: { ...seated, you: -1, name: '', display: true, codes: codes.slice(1), picked },
+  // A big screen with a few there: a shout as long as one may be, a thought and a nudge.
+  bigfew: {
+    ...seated, you: -1, name: '', display: true, marshal: -1, count: 4, table: worst.table.slice(7, 11), faces: worst.faces.slice(7, 11), away: [], codes, leaderboard: none,
+    shouts: { 0: { seat: 0, think: false, words: 'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW' }, 1: { seat: 1, think: true, words: 'Is it my go?' }, 3: { seat: 3, nudged: 2, line: 2 } },
+  },
+  // And with one person, whose portrait is as large as it gets.
+  bigone: { ...seated, you: -1, name: '', display: true, marshal: -1, count: 1, table: ['Élodie'], faces: [worst.faces[1]], away: [], codes: [], leaderboard: none },
 };

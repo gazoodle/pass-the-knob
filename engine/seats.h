@@ -44,6 +44,7 @@ class Seats {
     int line = 0;          // The number that came with the last.
     uint64_t rested_at = 0;  // When it may be nudged by a phone again.
     uint64_t ask_rested_at = 0;  // When it may ask to be the marshal again.
+    uint64_t shout_rested_at = 0;  // When it may shout or think for the room again.
     bool ready = false;    // It has said it is ready for the go-ahead that is awaited.
     int pad = nobody;      // The controller it was given, if any.
     std::string face;      // Its selfie's file (faces.h), or nothing.

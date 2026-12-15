@@ -12,7 +12,32 @@ The findings, the kit and the order are in `docs/look-and-feel.md`, and the ruli
 specimen at `/specimen.html` (`?big` for a big screen), and the console's own page moved onto
 the kit. The owner judged the look on 2026-12-15 ("that's lovely") and may tweak it later in
 `kit.css`. Step 3, Starts With…'s page on the kit, is built and on the knob too. All of it is
-committed (`4e3441e`, 2026-12-15) and nothing is pushed to the remote. **Step 4 is built and on the knob (2026-12-15, not committed): Round the Houses, the horse race and Ravenous Raptors are on the kit. Step 5, Yule, is next.**
+committed (`4e3441e`, 2026-12-15) and nothing is pushed to the remote. Step 4 (Round the Houses, the horse race and Ravenous Raptors) is committed too (`bb2fa37`). **Step 5 is built and on the knob (2026-12-15, not committed): Yule's page is on the kit, and so are noughts and crosses' and Colossal Cave's. Step 6, the dial's kit, is next.**
+
+How step 5 was checked: `tools/test` and `tools/monkey`; twenty-five made-up states of Yule's
+page (`games/yule/web/src/mock.js`) photographed from `npm run dev` at 320 and 390 wide, 1024
+by 768 and 1920 by 1080; and in `tools/sim` by a headless browser as three phones and a big
+screen, a round of Yule from the lobby to the keepsake picture, with the reading time, a
+nudge and a big screen loaded again part way, then noughts and crosses' page and a command
+typed into the cave's. On the knob only the packs' arrival and the console's page were
+checked: nobody has played Yule there on this page. `colossal-cave.pack` (55 MB) was built
+and not pushed, so the knob's cave still has its old page, which carries its own copy of the
+old `table.js` and still works. Not looked at: 3840 by 2160, a real phone, the sounds.
+
+After step 5 the owner had the nudge moved to the kit (`CLAUDE.md`, `docs/look-and-feel.md`).
+Checked in `tools/sim` by a headless browser: a nudge from the console's page and one in
+Yule's briefing, each read on the victim's phone. Not checked: the Nudge buttons in the
+go-ahead's bar, which need a game that waits for everyone, the noise, and anything on the
+knob but the packs' arrival. The eight plain taunts are the builder's.
+
+Changed without the owner's say in step 5, all in Yule's page: the Bakelite meter went, as
+the plan lists it among what the kit replaces; the scores are the standard leaderboard, so
+the crown and the wooden spoon went (the keepsake's "Keeper of the Wooden Spoon" stays); the
+bar of how far the stories have got is the words "Story 2 of 5"; a big screen has "Stop being
+the big screen" only in its lobby, as in every other game; and the cave's page lost its own
+button for becoming a big screen, which the console's page has. Trivia's page has two
+buttons written as `className="choice"` that should be the kit's `Choice`: it was another
+session's uncommitted work, so they were left.
 
 How the horse race and Ravenous Raptors were checked: every made-up state of each
 (`src/mock.js` in each page's folder) photographed from `npm run dev` at 320 and 390 wide,
@@ -38,6 +63,21 @@ A big screen now ticks for a turn's last ten seconds, once touched, as Starts Wi
 the owner has not been asked about that or about "Finish the game" asking twice. The kit
 gained `Turn` and the class `beside`, and Starts With…'s spin and sides use them: its four
 changed states were photographed at 320 wide, and nothing else of it was looked at again.
+
+**The big screen's lobby is built and on the knob (2026-12-15, not committed; Knob OS 0.28.0,
+engine 0.16.0 and `console.pack`).** `CLAUDE.md` has the decision and `BACKLOG.md` what it
+lacks. Everyone wanders the lobby as a portrait, phones shout or think onto it, a phone sends
+a larger selfie with the small one, pages are told how many big screens there are, and the
+marshal is shown how to add one. How it was checked: `tools/test` and `tools/monkey`; the
+console's made-up states `big`, `bigone`, `bigfew`, `bigfull` and `noscreen` photographed at
+1920 by 1080, 1280 by 720, 390 and 320 wide, and Yule's `biglobby`; in `tools/sim` a script
+as a phone and a big screen, for a selfie with its larger picture, both served, and a shout;
+and on the knob its own big-screen page with its own table of five. Not checked: a shout, a
+nudge or a new selfie on the knob itself, anyone asleep there, a real television, and the
+new words of "What next", Help and the marshal's card, which the owner has yet to approve.
+The firmware must go on before `console.pack`: an older engine refuses a selfie that comes
+with its larger picture. The kit already had a class `portrait` (your own selfie on the
+joining card), so the lobby's is `wanderer`.
 
 **Trivia is built and on the knob (2026-12-15, committed; Knob OS 0.27.0, engine 0.15.0,
 `console.pack` and `trivia.pack`).** `CLAUDE.md` has the decision and what the builder chose,

@@ -8,29 +8,15 @@
 // that one (engine/navigator.h). They also say who is holding the knob, who plays with no
 // phone, and give a seat to anyone else who has none. Anyone may say how old they are, for
 // the games that go easier on a child. Once a game has given medals the evening's
-// leaderboard is here too. When the knob starts a game, table.js loads that game's page in
+// leaderboard is here too. While there is a big screen anyone seated may shout or think
+// something onto it, and while there is none the marshal is shown how to add one. When the
+// knob starts a game, table.js loads that game's page in
 // this one's place.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Join, Leaderboard, Marshal, Page, People, snap, useTable } from 'kit';
+import { Choice, Join, Leaderboard, Lobby, Marshal, Nudges, Page, People, Shout, snap, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './console.css';
-
-// A joining code, for a big screen, as the knob tells it (engine/navigator.h): a square of
-// modules, drawn with the four modules of white round it that a camera wants.
-function Code({ code: { step, wifi, rows }, place, of }) {
-  const dark = rows.flatMap((row, y) => [...row].map((module, x) => (module === '1' ? `M${x + 4} ${y + 4}h1v1h-1z` : ''))).join('');
-  const side = rows.length + 8;
-  return (
-    <figure>
-      <figcaption className="instruction">{of > 1 ? `${place + 1}. ${step}` : step}</figcaption>
-      <svg viewBox={`0 0 ${side} ${side}`} shapeRendering="crispEdges">
-        <path d={dark} />
-      </svg>
-      <p className="note">{!wifi ? 'On your home Wi-Fi' : place === 0 && of > 1 ? `“${wifi}”` : `on the Wi-Fi “${wifi}”`}</p>
-    </figure>
-  );
-}
 
 // What a seat's chip says after its name: an age, if one was said, and whether their phone's
 // page is closed, so the table can see who a game would wait for.
@@ -45,29 +31,48 @@ const Evening = ({ state }) =>
   );
 
 // The big screen shows the room how to join, who is at the table and what was picked, and
-// nothing to press but the way back.
-function BigScreen({ state, act }) {
-  const codes = state.codes ?? [];
-  const scan = codes.length > 1 ? 'To join, scan the first code with your phone’s camera, and then the second.' : 'To join, scan the code with your phone’s camera.';
-  const everyone = state.table.map((_, seat) => seat);
+// nothing to press but the way back (the kit's Lobby). The evening's medals go under the
+// codes, which leaves the floor to the people.
+function BigScreen({ state }) {
+  const scan = state.codes?.length > 1 ? 'To join, scan the first code with your phone’s camera, and then the second.' : 'To join, scan the code with your phone’s camera.';
   return (
-    <div className="lobby">
-      <div id="codes">
-        {codes.map((code, place) => (
-          <Code key={place} code={code} place={place} of={codes.length} />
-        ))}
-      </div>
-      <People all seats={everyone} notes={notes(state)} />
+    <Lobby under={<Evening state={state} />}>
       <p className="instruction">
         {state.picked
           ? `The marshal picked ${state.picked.title}. Whoever holds the knob starts it with a tap.`
           : state.count ? `Waiting for a game to be chosen on the knob. ${scan}` : `Nobody is at the table yet. ${scan}`}
       </p>
-      <Evening state={state} />
-      <button type="button" className="button plain" onClick={() => act.display(false)}>
-        Stop being the big screen
-      </button>
-    </div>
+    </Lobby>
+  );
+}
+
+// The marshal is told how to add a big screen while there is none. It is an offer: every game
+// plays without one, and "Not now" puts it away until this page is next opened afresh. Help
+// has the rest, with how to show a phone's or a computer's screen on a television.
+function NoBigScreen() {
+  const [put, setPut] = useState(sessionStorage.knobNoBigScreen === '1');
+  if (put) return null;
+  const away = () => {
+    sessionStorage.knobNoBigScreen = '1';
+    setPut(true);
+  };
+  return (
+    <section className="card">
+      <h2 className="headline">Add a big screen?</h2>
+      <p className="note">A television, computer or tablet can show the room the joining codes, who is here and the scores. Every game plays without one, and some are better with one.</p>
+      <p className="instruction">
+        Join it to the same Wi-Fi as this phone, and open <b className="address">{location.host}/?big-screen</b> on it.
+      </p>
+      <p className="note">A television with no browser can show the screen of a tablet or a computer instead, and Help says how.</p>
+      <div className="row">
+        <a className="button second" href="/help#big-screen">
+          Onto a television
+        </a>
+        <button type="button" className="button plain" onClick={away}>
+          Not now
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -81,10 +86,10 @@ const Pick = ({ state, act }) => (
       {state.games.map(game => {
         const picked = game.name === state.picked?.name;
         return (
-          <button key={game.name} type="button" className="choice" aria-pressed={picked} onClick={() => act.say(picked ? 'pick' : `pick ${game.name}`)}>
+          <Choice key={game.name} chosen={picked} onChoose={() => act.say(picked ? 'pick' : `pick ${game.name}`)}>
             {game.title}
             {game.description && <small>{game.description}</small>}
-          </button>
+          </Choice>
         );
       })}
     </div>
@@ -195,6 +200,9 @@ function Phone({ state, act }) {
         </p>
       </Join>
       <Marshal />
+      <Nudges />
+      <Shout />
+      {marshal && !state.screens && <NoBigScreen />}
       <Evening state={state} />
       {marshal && state.games?.length > 0 && <Pick state={state} act={act} />}
       {marshal && <Holder key={state.knob} state={state} act={act} />}

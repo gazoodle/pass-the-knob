@@ -18,6 +18,8 @@ the engine are, and they run with a blank card.
                         (`engine/seats.h`), so a knob that restarts has the same table
     tmp/faces/<name>.jpg  this evening's selfies, each a small JPEG named by a hash of what is
                         in it (`engine/faces.h`), served to the pages at `/face/<name>.jpg`
+    tmp/faces/big-<name>.jpg  the same picture larger, for a big screen's lobby, where the
+                        phone sent one
 
 The welcome is set on the settings page, which makes the picture from a photo on the phone. A
 factory reset keeps it, as it keeps the games. A file that is arriving is written beside its

@@ -46,6 +46,40 @@
   text-align: center;
 }
 
+/* A nudge from someone, over the page for a few seconds. */
+.nudged {
+  position: fixed;
+  left: 50%;
+  bottom: max(1.4em, env(safe-area-inset-bottom));
+  z-index: 60;
+  width: max-content;
+  max-width: 90vw;
+  padding: 0.8em 1.2em;
+  border-radius: 1.3em;
+  background: var(--bad);
+  color: var(--on-gold);
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 0.5em 1.8em rgb(0 0 0 / 50%);
+  transform: translateX(-50%);
+  animation: nudged 0.5s;
+}
+@keyframes nudged {
+  20%,
+  60% {
+    transform: translateX(-50%) rotate(-3deg);
+  }
+  40%,
+  80% {
+    transform: translateX(-50%) rotate(3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nudged {
+    animation: none;
+  }
+}
+
 [hidden] {
   display: none !important;
 }

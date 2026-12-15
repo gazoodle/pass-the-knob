@@ -9,7 +9,7 @@
 // the last ten seconds, once someone has touched it.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, Dispute, Field, giver, Leaderboard, Page, People, Person, Raise, Said, Sound, Turn, useTable } from 'kit';
+import { Choice, Context, Countdown, Dispute, Field, giver, Leaderboard, Page, People, Person, Raise, Said, Sound, Turn, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -57,9 +57,9 @@ function Sides({ now, me, act }) {
           [1, 'A short game: up to 8 rounds of 12 questions'],
           [0, 'A long game: up to 12 rounds of 18 questions'],
         ].map(([short, words]) => (
-          <button key={short} type="button" className="choice" aria-pressed={(now.boxes === 18 ? 0 : 1) === short} onClick={() => act.say(`length ${short}`)}>
+          <Choice key={short} chosen={(now.boxes === 18 ? 0 : 1) === short} onChoose={() => act.say(`length ${short}`)}>
             {words}
-          </button>
+          </Choice>
         ))}
     </section>
   );

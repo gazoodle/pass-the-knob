@@ -223,18 +223,20 @@ esp_err_t file_handler(httpd_req_t *req) {
 }
 
 // A seat's picture, which the engine put on the card (engine/faces.h). Its name is a hash of
-// what is in it, so a phone is told to keep it for good and asks for each picture once.
+// what is in it, so a phone is told to keep it for good and asks for each picture once. A
+// selfie's larger picture, for a big screen, has "big-" before the selfie's name.
 esp_err_t face_handler(httpd_req_t *req) {
   std::string name(req->uri + std::strlen("/face/"));
   name.resize(std::min(name.find('?'), name.size()));
   // Nothing is looked for on the card but a name the engine gives its pictures.
-  const bool named = name.size() == 12 && name.compare(8, 4, ".jpg") == 0 &&
-                     std::all_of(name.begin(), name.begin() + 8, [](unsigned char letter) { return std::isxdigit(letter) != 0; });
+  const size_t hash = name.compare(0, 4, "big-") == 0 ? 4 : 0;
+  const bool named = name.size() == hash + 12 && name.compare(hash + 8, 4, ".jpg") == 0 &&
+                     std::all_of(name.begin() + hash, name.begin() + hash + 8, [](unsigned char letter) { return std::isxdigit(letter) != 0; });
   const File file(named ? fopen((std::string(board::card_root) + "/" + engine::faces::path(name)).c_str(), "rb") : nullptr, fclose);
 
   httpd_resp_set_hdr(req, "Connection", "close");  // As for a page: there are only so many.
   if (!file) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "No such picture");
-  std::string bytes(engine::faces::longest, '\0');
+  std::string bytes(hash ? engine::faces::longest_large : engine::faces::longest, '\0');
   bytes.resize(fread(bytes.data(), 1, bytes.size(), file.get()));
   httpd_resp_set_type(req, "image/jpeg");
   httpd_resp_set_hdr(req, "Cache-Control", "max-age=31536000, immutable");

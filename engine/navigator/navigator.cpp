@@ -48,8 +48,13 @@ bool Navigator::arrange() {
 
   pages_.clear();
   if (!gathering_) pages_.push_back(Page::welcome);
-  if (network_.own) pages_.insert(pages_.end(), {Page::wifi, Page::joined});
-  pages_.push_back(Page::page);
+  // While a big screen shows the joining codes to the whole room, the knob doesn't: it is
+  // then only for choosing the game (owner, 2026-12-15). The screen's connection is the lease,
+  // so a television that sleeps brings them back once the knob has seen it go.
+  if (console_->big_screens() == 0) {
+    if (network_.own) pages_.insert(pages_.end(), {Page::wifi, Page::joined});
+    pages_.push_back(Page::page);
+  }
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
   if (!console_->scores().evening().empty()) pages_.push_back(Page::evening);
   if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset, Page::about});
@@ -62,20 +67,19 @@ bool Navigator::arrange() {
   // The games level opens at whatever was picked, and the picked page shows it.
   if (!picked_.empty() && !browsing_) game_ = index_of(picked_);
   if (at_ >= 0) return true;
-  at_ = first(Page::page);
+  at_ = first(Page::page) >= 0 ? first(Page::page) : first(games);
   return false;
 }
 
-// Where the first page of this kind is, or -1.
-// Where the pass-on page leads: the first joining code, for the next person to scan. But a
-// big screen shows the codes to the whole room, so once nobody there is still to give a name
-// the knob goes to the games (the playtests of 2026-12-14 spent a minute twisting to them).
+// Where the pass-on page leads: the first joining code, for the next person to scan, or the
+// games when a big screen has taken the codes out of the round (the playtests of 2026-12-14
+// spent a minute twisting to them).
 int Navigator::onward() const {
-  const int games = std::max(first(Page::picked), first(Page::directory));
-  if (console_->big_screens() > 0 && console_->unnamed() == 0 && games >= 0) return games;
-  return network_.own ? first(Page::wifi) : first(Page::page);
+  const int code = network_.own ? first(Page::wifi) : first(Page::page);
+  return code >= 0 ? code : std::max(first(Page::picked), first(Page::directory));
 }
 
+// Where the first page of this kind is, or -1.
 int Navigator::first(Page page) const {
   const auto found = std::find(pages_.begin(), pages_.end(), page);
   return found == pages_.end() ? -1 : static_cast<int>(found - pages_.begin());

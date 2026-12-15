@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
+import { Table } from 'kit';
 import Train from './Train.jsx';
 import room from './christmas-room.webp?inline';
 import santa from './christmas-sleigh.webp?inline';
@@ -123,6 +124,8 @@ const sleigh = (
 );
 export default function Tree({ names, still = false }) {
   // Tap to look closer: the scene more than doubles and scrolls, centred on where it was tapped.
+  // A big screen has no "look closer", which wants a finger.
+  const big = useContext(Table).display;
   const frame = useRef(null);
   const [zoom, setZoom] = useState(null);
   useEffect(() => {
@@ -151,7 +154,7 @@ export default function Tree({ names, still = false }) {
   return (
     <>
     <div className={`scene ${zoom ? 'zoomed' : ''}`} ref={frame}>
-      <svg className="tree" viewBox="0 0 360 540" onClick={tap} role="img" aria-label={`A Christmas tree with ${names.length} named baubles and a toy train`}>
+      <svg className="tree" viewBox="0 0 360 540" onClick={big ? undefined : tap} role="img" aria-label={`A Christmas tree with ${names.length} named baubles and a toy train`}>
         <defs>
           <radialGradient id="shade" cx=".35" cy=".3" r=".8">
             <stop offset=".5" stopColor="#000" stopOpacity="0" />
@@ -310,10 +313,12 @@ export default function Tree({ names, still = false }) {
         {flyers(false)}
       </svg>
     </div>
-    <button className="scene-control" type="button"
-      onClick={() => setZoom(zoom ? null : { x: .5, y: .48 })}>
-      {zoom ? 'Step back' : 'Look closer'}
-    </button>
+    {!big && (
+      <button className="button plain closer" type="button"
+        onClick={() => setZoom(zoom ? null : { x: .5, y: .48 })}>
+        {zoom ? 'Step back' : 'Look closer'}
+      </button>
+    )}
     </>
   );
 }

@@ -151,14 +151,15 @@ inline constexpr char accepted_path[] = "state/console/accepted";
 // as it does state_folder, and the engine clears what it keeps there when the table empties.
 inline constexpr char evening_folder[] = "tmp";
 // The pictures people took for their seats (faces.h), each a JPEG whose name is eight hex
-// digits and ".jpg". The engine writes them and never reads them: the board serves each to the
-// phones' pages at /face/<name>, as one that never changes.
+// digits and ".jpg", and for some a larger one with "big-" before that name. The engine writes
+// them and never reads them: the board serves each to the pages at /face/<name>, as one that
+// never changes.
 inline constexpr char faces_folder[] = "tmp/faces";
 
 // The longest message a board need carry from a phone to said(). A seat's picture is by far
-// the longest thing a phone says (faces.h), and this has room for one. A board may end the
-// connection of a phone that says more.
-inline constexpr size_t longest_said = 36 * 1024;
+// the longest thing a phone says, with its larger one (faces.h), and this has room for both. A
+// board may end the connection of a phone that says more.
+inline constexpr size_t longest_said = 120 * 1024;
 
 class Board {
  public:

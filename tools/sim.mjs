@@ -233,7 +233,7 @@ const server = createServer((request, response) => {
 
   // A seat's picture, from where the engine wrote it on the card, as Knob OS serves it
   // (os/main/phones.cpp).
-  if (/^\/face\/[0-9a-f]{8}\.jpg$/.test(path)) {
+  if (/^\/face\/(big-)?[0-9a-f]{8}\.jpg$/.test(path)) {
     const file = join(folder, 'tmp/faces', path.slice(6));
     if (!existsSync(file)) return response.writeHead(404).end('No such picture');
     return send('image/jpeg', readFileSync(file), { 'Cache-Control': 'max-age=31536000, immutable' });

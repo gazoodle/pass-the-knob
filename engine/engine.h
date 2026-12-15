@@ -436,13 +436,18 @@ class Engine : public Events, private Console {
 
   // The phones with a page open may have changed in number (table.h says which count). The
   // table's ten minutes stop while there is one and start when the last goes. Only the
-  // navigator hears of phones: a game from the card is told of seats.
+  // navigator hears of phones: a game from the card is told of seats. It hears of big screens
+  // too, because its round leaves out the joining codes while one shows them.
   void phones_changed() {
-    const int phones = table_.phones();
-    if (std::exchange(phones_, phones) == phones) return;
-    empty_at_ = Board::never;
-    count_down();
-    arm();
+    const int phones = table_.phones(), big_screens = table_.big_screens();
+    const bool screens = std::exchange(big_screens_, big_screens) != big_screens;
+    if (std::exchange(phones_, phones) != phones) {
+      empty_at_ = Board::never;
+      count_down();
+      arm();
+    } else if (!screens) {
+      return;
+    }
     if (!loaded_) navigator_.table_changed();
   }
 
@@ -517,6 +522,7 @@ class Engine : public Events, private Console {
   uint64_t role_due_ = Board::never;   // The table's time that the wake was last set for.
   uint64_t empty_at_ = Board::never;   // When the table empties, if no phone comes first.
   int phones_ = 0;                     // Table::phones() when it was last looked at.
+  int big_screens_ = 0;                // And Table::big_screens(), which the navigator's round follows.
 };
 
 }  // namespace engine

@@ -3,10 +3,8 @@
   Copyright (c) 2026 Gazoodle
   SPDX-License-Identifier: GPL-3.0-or-later
 
-  What a phone shows while tic-tac-toe is played on the knob: that it is, and nothing else,
-  because the game is all on the knob. It joins the table through table.js, which loads the
-  console's page again when the game is left. One file with no build step. tools/pack puts
-  table.js beside it.
+  What a phone shows while noughts and crosses is played on the knob (src/main.jsx), built on
+  the kit (web/kit).
 -->
 <html lang="en">
   <head>
@@ -14,35 +12,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0a163a" />
     <title>Noughts and crosses</title>
-    <style>
-      body {
-        margin: 0;
-        min-height: 100dvh;
-        display: grid;
-        place-content: center;
-        padding: 1.5rem;
-        background: #0a163a;
-        color: #fff;
-        font: 17px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        text-align: center;
-        overflow-wrap: anywhere;
-      }
-      h1 {
-        margin: 0 0 0.6rem;
-        color: #ffc440;
-      }
-      p {
-        margin: 0;
-        color: #9aa6cf;
-      }
-    </style>
   </head>
   <body>
-    <h1>Noughts and crosses</h1>
-    <p>Someone is playing the knob at noughts and crosses. This page changes when they have finished.</p>
-    <script type="module">
-      import { connect } from './table.js';
-      connect('tictactoe', () => {});
-    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { useContext, useState } from 'react';
 import { giver } from '../table.js';
+import { Nudge } from './Nudge.jsx';
 import { Table } from './Person.jsx';
 
 // A button that asks twice: pressed once it says `sure`, and pressed again it does it.
@@ -69,6 +70,8 @@ export function GoAhead() {
     <div className="goahead">
       {words && <p>{words}</p>}
       {press}
+      {/* Anyone may nudge those a go-ahead for everyone is waiting for. */}
+      {gate.what && gate.everyone && late.filter(seat => seat !== you).map(seat => <Nudge key={seat} seat={seat} named />)}
       {back}
     </div>
   );

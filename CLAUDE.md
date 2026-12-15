@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.27.0 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.28.0 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -61,10 +61,12 @@ What is here:
   only on a change).
 - `games/yule/`: Would I Lie to Yule. `game.h` is the rules, a header-only C++17 state machine,
   and `questions.h` its content. `main.cpp` is the module: the dial's screens, ported from the
-  prototype's `firmware/yule.h`, and what each phone is told. `web/` is its phone page (React
-  and Vite), the prototype's with only `src/api.js` changed, to use the table's WebSocket.
+  prototype's `firmware/yule.h`, and what each phone is told. `web/` is the page for phones and big
+  screens, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`), where the
+  tree, the snow, the nudges and the keepsake picture are its own look.
 - `games/tictactoe/`: noughts and crosses against the knob (its title; the folder and pack stay `tictactoe`), the second game, there to give the games
-  level something to choose between. `game.h` is the rules and `main.cpp` the module.
+  level something to choose between. `game.h` is the rules, `main.cpp` the module, and `web/`
+  a page on the kit that says the game is on the knob.
 - `games/horserace/`: the horse race, the third game, for the whole table and a big screen.
   `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
   `web/` the page for phones and big screens, on the kit, where the track is its own look.
@@ -147,12 +149,10 @@ has a table of invented people, each played by Claude, meet a game on phones and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
 
 Every page's package is in one npm workspace: `npm ci` at the top of the repository, once.
-A page on the kit, from its folder (`web/` and every game's `web/` but Yule's): `npm run dev`, with `?mock=<name>` for one
-of its made-up states (`src/mock.js`), which a built page takes too. Yule's page, from
-`games/yule/web/`: `npm run build`, or `npm run dev` with
-`?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
-host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in git, so a pack
-built without that file has no greeting.
+Every page is on the kit. From its folder (`web/` and every game's `web/`): `npm run dev`, with `?mock=<name>` for one
+of its made-up states (`src/mock.js`), which a built page takes too. Yule's page reads the
+host's greeting from `VITE_GREETING` in `games/yule/web/.env.local`, which is not in git, so a
+pack built without that file has no greeting.
 
 The OS, from `os/`, after `. ~/esp/esp-idf/export.sh`: `idf.py build`, then
 `idf.py -p /dev/cu.usbmodem<n> flash monitor`. The flash checks the chip is an ESP32-S3.
@@ -330,8 +330,28 @@ with `esptool.py write_flash 0 <that file>`.
     marshal takes away is forgotten by the phone too, so it doesn't come back.
   - The marshal sends one for someone with no phone, from their row in the marshal's
     controls or as they are seated on the console's page.
+- **The big screen's lobby is a place to have some fun** (owner, 2026-12-15; built the same
+  day, engine 0.16.0, Knob OS 0.28.0, `web/kit/Lobby.jsx`). Everyone at the table is a
+  portrait with their name as a caption, and they wander about while they wait. A phone can
+  shout or think something, which is a speech or a thought bubble that goes about with its
+  portrait for 20 seconds. Someone whose page is closed is asleep, with "Zzz". "Stop being
+  the big screen" is at the foot of the screen. `BACKLOG.md` says what it still lacks.
+  - "Portrait" means the person: the selfie stays square. The phone makes two squares, of
+    256 and 512 pixels, and sends both in one message. Why (owner): phones have the power to
+    and the knob hasn't, and the pictures take no memory on the knob, which serves them from
+    the card. The larger is `big-<name>` beside the selfie (`engine/faces.h`), a big screen
+    asks for it once, and shows the selfie where there is none.
+  - A shout goes from the phone to the knob to the big screens, is cut to 40 characters, is
+    one in two seconds from a seat, and is never kept (`shout` in `engine/table.h`). A nudge
+    is shown to the room too, as its giver's words. These were the builder's choices.
+  - The joining codes stay still at the left and nobody wanders over them. The evening's
+    medals go under them.
+  - A big screen is suggested and never needed (owner). "What next" and Help say it is best
+    joined first, and that every game plays without one. The marshal's page says how to add
+    one while there is none, with "Not now" to put that away, and Help says how to get it
+    onto a television. Pages are told how many big screens there are (`screens`).
 - **Every page and every dial screen has one look and feel, from one kit** (owner, 2026-12-15;
-  steps 1 to 4 of 8 built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
+  steps 1 to 5 of 8 built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
   people, what players put in, the game's own words, leaderboards, turns, hand-offs,
   disputes, countdowns and go-aheads the same way in every game, from shared components and
   one stylesheet. Every interaction that two games have belongs to the kit, not to a game.
@@ -340,6 +360,10 @@ with `esptool.py write_flash 0 <that file>`.
   stylesheet, palette and dial layout, a shared helper squeezed names to a letter a line in
   Starts With…'s marking, and people given a knob for Christmas 2026 will have nobody there
   to explain a new layout for each game.
+  - **A nudge is the kit's, in every game and in the lobby** (owner, 2026-12-15; built the
+    same day, `web/kit/Nudge.jsx`). The kit has plain taunts, which the builder made up and
+    the owner has not read, and a game adds its own, as Yule does. Why: the owner asked for
+    it when Yule's page moved to the kit with the nudge still its own.
   - **Every page is React** (owner, 2026-12-15), as the prototype's was. Why: the owner ruled
     it for the prototype and only Yule's page came over that way.
   - **Yule is restyled with the rest** (owner, 2026-12-15). The rule of 2026-12-13 that it
@@ -435,6 +459,11 @@ with `esptool.py write_flash 0 <that file>`.
   `display`, because "screen" there is the knob's own. Why: a leaderboard, a picture or a shared
   board on a television matters to how usable the knob is, and a game for people with no phones
   needs nothing else.
+  - **While a big screen is open, the knob's round has no joining codes** (owner, 2026-12-15;
+    built the same day, engine 0.15.1, `engine/navigator.h`): the big screen shows them, and
+    the knob is only for choosing the game. They come back when the last big screen's
+    connection goes, and the marshal can still put them on the knob. Why: the whole room joins
+    at once, and only whoever held the knob could scan it in the playtests of 2026-12-14.
 - **The firmware's own pages are plain but good-looking, and the card may skin them** (owner,
   2026-12-13). The settings page is built in (`os/main/settings.html`), and a skin in the
   console's pack, `web/config/`, replaces it; `/config?plain` is always the firmware's, so a

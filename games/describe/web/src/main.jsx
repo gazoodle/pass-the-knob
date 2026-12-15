@@ -11,7 +11,7 @@
 // two buttons for it.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, giver, Leaderboard, Page, People, Person, Sound, Sure, Turn, useTable } from 'kit';
+import { Choice, Context, Countdown, giver, Leaderboard, Page, People, Person, Sound, Sure, Turn, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -38,9 +38,9 @@ function Choose({ now, me, act }) {
             </div>
           );
         })}
-      <button type="button" className="choice" aria-pressed={!now.in[me]} onClick={() => act.say(`out ${me} ${now.in[me] ? 1 : 0}`)}>
+      <Choice chosen={!now.in[me]} onChoose={() => act.say(`out ${me} ${now.in[me] ? 1 : 0}`)}>
         {now.in[me] ? 'Sit this game out' : 'You are sitting this game out. Press to join in'}
-      </button>
+      </Choice>
     </section>
   );
 }
@@ -102,9 +102,9 @@ function Marshalling({ now, act }) {
           Pair them
         </button>
       </div>
-      <button type="button" className="choice" aria-pressed={now.adjudicated} onClick={() => act.say(`adjudicate ${now.adjudicated ? 0 : 1}`)}>
+      <Choice chosen={now.adjudicated} onChoose={() => act.say(`adjudicate ${now.adjudicated ? 0 : 1}`)}>
         Someone who isn&rsquo;t in the turn adjudicates it, on their phone. Otherwise whoever describes says when a guess is right.
-      </button>
+      </Choice>
 
       <h2 className="headline">Who is playing</h2>
       <p className="note">Sit out anyone who was seated by mistake or has gone home.</p>

@@ -1,0 +1,141 @@
+/* ---- The big screen's lobby ---- */
+
+/* The big screen's lobby is one screenful, read from across the room: the joining codes at
+   the left, each a white square to scan, and beside them who is at the table and what is
+   waited for. It is at least a screen tall, so that the way back to being a phone is at the
+   foot of the screen, or below whatever is longer than one. */
+.lobby {
+  display: flex;
+  gap: 3em;
+  min-height: 82vh;
+  font-size: 1.3em;
+}
+.lobby .room {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lobby .leave {
+  margin-top: auto;
+  align-self: center;
+}
+/* The codes' side is never more than half the screen, whatever is under them, so the floor
+   has the rest. */
+.lobby .aside {
+  flex: none;
+  max-width: 48%;
+}
+.lobby .codes {
+  display: flex;
+  gap: 2em;
+}
+.lobby .codes figure {
+  margin: 0;
+}
+.lobby .codes svg {
+  display: block;
+  width: 13em;
+  margin: 0.4em auto;
+  background: #fff;
+}
+
+/* The floor, where everyone at the table wanders while they wait. A portrait's side is
+   worked out from the floor's own size and how many across and down they would stand
+   (Lobby.jsx), so twelve have room and one is large. A screen that can't measure the floor
+   has them at one size. */
+.floor {
+  position: relative;
+  container-type: size;
+  /* It takes the room the page's words leave it, and never less than this. */
+  flex: 1 0 max(11em, 38vh);
+}
+.wanderer {
+  --side: 6em;
+  /* Room above for a bubble, and at each side for one wider than the portrait. */
+  --bubble: calc(var(--side) * 0.75);
+  position: absolute;
+  left: calc(var(--side) * 0.7 + var(--x) * (100% - var(--side) * 2.4));
+  top: calc(var(--bubble) + var(--y) * (100% - var(--bubble) - var(--side) * 1.3));
+  width: var(--side);
+  display: grid;
+  justify-items: center;
+  transition: left var(--secs) ease-in-out, top var(--secs) ease-in-out;
+}
+@supports (width: 1cqw) {
+  .wanderer {
+    --side: min(100cqw / (var(--across) + 3), 100cqh / (var(--down) + 2));
+  }
+}
+/* A picture in a frame, not the round face of a chip. */
+.wanderer .face {
+  font-size: calc(var(--side) / 1.7);
+  border: 0.035em solid var(--paper);
+  border-radius: 12%;
+  box-shadow: 0 0.06em 0.18em #0008;
+}
+/* The caption. A long name is cut with "…", as it is in a chip. */
+.wanderer .name {
+  max-width: max(140%, 6em);
+  margin-top: 0.3em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: max(0.8em, var(--side) * 0.15); /* Never too small to read across a room. */
+  font-weight: 600;
+}
+.wanderer.asleep .face,
+.wanderer.asleep .name {
+  opacity: 0.5;
+}
+
+/* What someone shouts is what a player put in, so it is ink on paper. A shout's bubble has a
+   tail to its portrait, and a thought's has two small bubbles. */
+.bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--side) * 0.1);
+  translate: -50%;
+  width: max-content;
+  max-width: max(var(--side) * 2.4, 9em);
+  margin: 0;
+  padding: 0.35em 0.7em;
+  border-radius: 0.9em;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: max(0.7em, var(--side) * 0.13);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  z-index: 1; /* In front of every portrait, not only its own. */
+  animation: bubble 0.3s;
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50%;
+  border: 0.45em solid transparent;
+  border-top-color: var(--paper);
+  border-bottom: 0;
+}
+.bubble.think {
+  border-radius: 1.4em;
+}
+.bubble.think::after {
+  top: calc(100% + 0.12em);
+  width: 0.4em;
+  height: 0.4em;
+  border: 0;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0.25em 0.42em 0 -0.08em var(--paper);
+}
+@keyframes bubble {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}

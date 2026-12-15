@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react';
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { useContext, useEffect, useState } from 'react';
+import { Nudge, People, Person, Table } from 'kit';
 
-// Said to whoever is keeping the table waiting. Everyone sees the same line at the same time,
-// because it is chosen from the clock and not at random.
+// The game's own lines for whoever is keeping the table waiting, which go after the kit's
+// (<Page taunts>).
 export const taunts = [
   name => `Come on ${name}, what’re you playing at?`,
   name => `Any time this year, ${name}.`,
@@ -17,46 +20,39 @@ export const taunts = [
   name => `${name} is consulting their lawyer.`,
 ];
 
-// How far the table has got, who it is waiting for, and a button to nudge each of them.
-export default function Laggards({ game, done, doing, act }) {
-  const waiting = game.waiting || [];
+// How far the table has got and who it is waiting for: `done` of them `have`, such as "are
+// ready". It says who has yet to vote, never how anyone voted. With `act`, which a phone
+// that has done its own part gives, each of the others can be nudged, with a taunt.
+export default function Laggards({ now, done, have, act }) {
+  const waiting = now.waiting || [];
   const [beat, setBeat] = useState(() => Math.floor(Date.now() / 4000));
-  const [sent, setSent] = useState({});
+  const lines = useContext(Table).taunts; // The kit's and then the game's.
   useEffect(() => {
     const timer = setInterval(() => setBeat(Math.floor(Date.now() / 4000)), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const percent = game.players ? (done / game.players) * 100 : 0;
-  const target = waiting.length ? waiting[beat % waiting.length] : null;
-  const nudge = seat => {
-    // The line on screen goes with it, so the victim reads what was said about them.
-    act('/nudge', { s: seat, p: beat % taunts.length });
-    // The knob takes one nudge every two seconds for each victim, so the button rests that long.
-    setSent(now => ({ ...now, [seat]: true }));
-    setTimeout(() => setSent(now => ({ ...now, [seat]: false })), 2200);
-  };
+  const target = waiting.length ? waiting[beat % waiting.length] : -1;
+  // Everyone sees the same line at the same time, because it is chosen from the clock. A
+  // nudge takes the line on screen, so the victim reads what was said about them.
+  const line = beat % lines.length;
 
   return (
-    <section className="card laggards">
-      <div className="bar">
-        <div style={{ width: `${percent}%` }} />
-      </div>
-      {target ? (
-        <>
-          <p className="taunt">{target.seat === game.you ? `Everyone is waiting for you, ${target.name}.` : taunts[beat % taunts.length](target.name)}</p>
-          <div className="nudges">
-            {waiting
-              .filter(slow => slow.seat !== game.you)
-              .map(slow => (
-                <button key={slow.seat} disabled={sent[slow.seat]} onClick={() => nudge(slow.seat)}>
-                  {sent[slow.seat] ? 'Nudged!' : `Nudge ${slow.name}`}
-                </button>
-              ))}
+    <section className="card">
+      <p className="instruction">
+        <span className="score">{done}</span> of <span className="score">{now.players}</span> {have}
+      </p>
+      {act && target >= 0 && <p className="taunt">{target === now.you ? `Everyone is waiting for you, ${now.table[target]}.` : lines[line](now.table[target])}</p>}
+      {waiting.length > 0 && <p className="note">Waiting for</p>}
+      {act ? (
+        waiting.map(seat => (
+          <div className="beside" key={seat}>
+            <Person seat={seat} mine={seat === now.you} />
+            {seat !== now.you && <Nudge seat={seat} line={line} />}
           </div>
-        </>
+        ))
       ) : (
-        <p className="taunt">Everyone has finished {doing}.</p>
+        <People seats={waiting} all />
       )}
     </section>
   );

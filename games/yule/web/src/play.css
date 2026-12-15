@@ -1,0 +1,175 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Would I Lie to Yule's own play. Every rule is inside .yule, so nothing here reaches the kit.
+  Its tree is in tree.css.
+*/
+
+/* Snow falls behind the game's cards (Snow.jsx). */
+.yule .snow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.yule .play {
+  position: relative;
+  z-index: 1;
+}
+.yule .card {
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+}
+
+/* The tree with what goes with it under it, and a choice on each line. */
+.yule .scene {
+  margin-bottom: 1em;
+}
+.yule .closer {
+  display: block;
+  margin: -0.8em auto 0.6em;
+}
+.yule .suspects,
+.yule .actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* Or a long name's button runs out of its card. */
+  gap: 0.6em;
+}
+
+/* The player's secret part: red for the bluffer, green for the truth. Nobody else should see
+   it, so after the briefing it is folded away until asked for. */
+.yule .part {
+  border-left-width: 0.3em;
+}
+.yule .part.truthful {
+  border-left-color: var(--good);
+}
+.yule .part.bluffer {
+  border-left-color: #d2473a;
+  background: color-mix(in srgb, #d2473a 16%, var(--card));
+}
+.yule .part summary {
+  color: var(--quiet);
+  cursor: pointer;
+}
+.yule .part[open] summary {
+  margin-bottom: 0.6em;
+}
+
+/* It is this phone's turn to tell its story. */
+.yule .yourturn {
+  padding: 0.6em 0.7em;
+  border: 0.1em solid var(--gold);
+  border-radius: 0.5em;
+  animation: yule-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes yule-glow {
+  from {
+    box-shadow: 0 0 0 0 rgb(255 196 64 / 0%);
+  }
+  to {
+    box-shadow: 0 0 1.5em 0.1em rgb(255 196 64 / 45%);
+  }
+}
+
+/* What is said to whoever keeps the table waiting. */
+.yule .taunt {
+  margin: 0.6em 0;
+  font-size: 1.15em;
+  font-style: italic;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* How the reveal went for this phone. */
+.yule .verdict.good {
+  border-color: var(--good);
+}
+.yule .verdict.bad {
+  border-color: var(--bad);
+}
+/* Who it was is the headline of the round, at a headline's size though it is in a card. */
+.yule .verdict .turn {
+  font-size: 1.8em;
+}
+.yule .verdict .instruction {
+  font-size: 1.3em;
+  font-weight: 700;
+}
+.yule .verdict .good {
+  color: var(--good);
+}
+.yule .verdict .bad {
+  color: var(--bad);
+}
+
+/* Gold and red paper falling once, for a reveal that went well. */
+.yule .confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+.yule .confetti i {
+  position: absolute;
+  top: -1.2em;
+  width: 0.5em;
+  height: 0.85em;
+  border-radius: 0.1em;
+  animation: yule-flutter 3s linear forwards;
+}
+@keyframes yule-flutter {
+  to {
+    transform: translateY(110vh) rotate(720deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yule .yourturn {
+    animation: none;
+  }
+  .yule .confetti {
+    display: none;
+  }
+}
+
+/* The keepsake picture (Keepsake.jsx). */
+.yule .keepsake img {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.6em;
+  border-radius: 0.7em;
+  -webkit-touch-callout: default; /* The press-and-hold menu that saves it. */
+}
+
+/* A television can't be scrolled, so the lobby is one screen: the tree at the left, as tall
+   as the screen has room for, and who is at the table beside it. */
+.big .yule .play {
+  font-size: 1.5em; /* Read from across the room. */
+}
+.big .yule .hall {
+  font-size: calc(1em / 1.5); /* The lobby has its own size, the kit's. */
+  display: flex;
+  align-items: start;
+  gap: 3em;
+}
+.big .yule .hall .scene {
+  flex: none;
+  width: 50vh;
+  margin: 0;
+}
+.big .yule .hall .lobby {
+  flex: 1;
+  min-width: 0;
+}
+/* The scores in two columns, so that a full table's fit. */
+.big .yule .leaderboard {
+  columns: 2;
+  column-gap: 2em;
+}
+.big .yule .leaderboard li {
+  break-inside: avoid;
+}

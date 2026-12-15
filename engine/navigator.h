@@ -27,7 +27,11 @@
 //               place, and a tap there plays it.
 //                 [Wi-Fi code, instruction], page code, the picked game
 // The pages in brackets are only on the knob's own Wi-Fi. Both its codes stay in the round, so
-// that someone already on the knob's Wi-Fi can twist past the first. The settings code and the
+// that someone already on the knob's Wi-Fi can twist past the first. While a big screen has its
+// page open, the joining pages (the codes and the instruction) are not in the round at all: the
+// big screen shows the codes to the whole room, and the knob is only for choosing the game
+// (owner, 2026-12-15). They come back when the last big screen's connection goes, and the
+// marshal can still put the codes on the knob's screen (engine.h). The settings code and the
 // factory reset need nobody at the table as well as no page open, because a phone's page
 // closes when its screen locks, mid-game. A pick is used up when a game is played.
 //
@@ -54,8 +58,8 @@
 //   so it can't be done by a knob knocked about in a bag. Until the first tap a twist moves
 //   between the pages as it does everywhere else.
 //
-// When the page that is showing leaves the round, the knob shows the code for its page; when
-// the table empties, the welcome. A factory reset under way when its page goes is cancelled.
+// When the page that is showing leaves the round, the knob shows the code for its page, or the
+// games while a big screen has taken the codes; when the table empties, the welcome. A factory reset under way when its page goes is cancelled.
 //
 // The games are a level of their own, so the round above stays short however many there are.
 // Each game on the card has a page there, with its picture, its name and what it is, and how
@@ -74,7 +78,8 @@
 //
 // The moment someone takes a seat while one of the joining pages is showing, the screen says
 // they are in and asks for the knob to be passed on, as the Yule prototype did. A tap or a
-// twist there shows the first joining page to the next player.
+// twist there shows the first joining page to the next player, or the games if a big screen
+// has opened since.
 //
 // The phones are told, as the game's state (web/index.html shows it):
 //   {"picked": {"name": "...", "title": "..."} or null}

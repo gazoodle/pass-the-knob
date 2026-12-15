@@ -8,7 +8,7 @@ what is a game's own, not the plain pages, not the order. Ask the owner only abo
 this does not cover. Where a step turns out not to work as written, stop and tell the owner
 what was found, and change nothing here without their word.
 
-Steps 1 to 4 are built (2026-12-15, Knob OS 0.26.0, engine 0.14.0). The owner judged the
+Steps 1 to 5 are built (2026-12-15, Knob OS 0.27.0, engine 0.15.0). The owner judged the
 look the same day and approved it, at `/specimen.html` on a phone and `/specimen.html?big` on
 a television, while no game is running. When a step is done, take it out of the order at the
 end and describe the result where the kit lives.
@@ -40,16 +40,18 @@ What step 1 settled in the building, which the rest must keep to:
 - `?mock=<name>` shows one of a page's made-up states, in a built page as well, which is how
   each state is photographed. The console's are `web/src/mock.js`. `npm run dev` in a page's
   folder serves it with the kit's source (`vite.page.js`).
-- `web/table.js` still has the helpers that make elements, and `connect()` still makes the
-  marshal's part and the maker's line for a page that is not on the kit. They go when the
-  last game is moved, in step 5: until then each unmoved game copies that file into its pack.
+- `web/table.js` makes no part of a page (step 5): it keeps the connection, the seat's token,
+  the selfies' fetching and `snap()`. No pack carries a copy of it.
 - A name is at most 16 characters in the engine (`Table::longest_name`, counted by
   `words::letters`) and in every box a name is typed in.
-- The big screen's lobby (the joining codes and who is at the table) is the console's page's
-  own, since no game has one yet. Yule's is the second, in step 5.
+- The big screen's lobby (the joining codes, where the knob tells them, and who is at the
+  table) is the kit's `Lobby` (step 5), which the console's page and Yule's use.
+  Since 2026-12-15 everyone at the table wanders about it as a portrait with their name
+  under it, and a shout or a thought from a phone (the kit's `Shout`) is a bubble that goes
+  with them (`web/kit/Lobby.jsx`, `css/lobby.css`). `under` is what goes under the codes.
 - The three kinds of text are classes in the stylesheet (`person`, `said`, `choice`, `field`,
   `score`, `headline`, `instruction`, `note`). `Said` and `Field` wrap theirs. A choice is
-  still a `<button className="choice" aria-pressed>`: `Choice` comes with Yule's votes.
+  `Choice` (step 5), which a vote in Yule is, with a person in it.
 - `kit.css` is a list of its parts, in `web/kit/css/`, a file for each.
 - A game's page is `games/startswith/web/` (step 3): a `package.json`, a `vite.config.js` of
   two lines, `src/main.jsx`, its made-up states in `src/mock.js`, and `src/play.css`, where
@@ -76,6 +78,19 @@ What step 1 settled in the building, which the rest must keep to:
   rider's face. After a race or a round both show the kit's `Leaderboard` and nothing of
   their own, where the horse race had its lanes in order of points and Raptors its pen with
   crowns. Their seconds to the off and Raptors' round are the engine's countdown.
+- What Yule added (step 5, 2026-12-15): `Choice` and `Lobby`. Its page is `games/yule/web/`.
+  Its play is the tree with a bauble for each seat, the snow, the part that folds away, its
+  own taunts for a nudge, the confetti and the keepsake picture (`play.css`,
+  `tree.css`). The meter went: who is waited for is people, as in every game. Its scores are
+  the kit's `Leaderboard`, so the crown and the wooden spoon went from the page. Its module
+  tells pages people by their seats, and its eight seconds to read a part are the engine's
+  countdown. Noughts and crosses' page and Colossal Cave's moved onto the kit with it, because
+  they were the last to use what `web/table.js` lost.
+- A nudge is the kit's (owner, 2026-12-15, `web/kit/Nudge.jsx`): `Page` shows one that comes,
+  with its noise, on every player's page. `Nudge` is the button, which the go-ahead's bar has
+  beside "I'm ready" for each person not ready, and `Nudges` is a button for each of the
+  others, which the console's page and Yule's lobby have. The kit has eight plain taunts and a
+  game adds its own after them (`<Page taunts>`), as Yule does.
 - A chip is never narrower than its face and four letters because it has that least width
   itself. In a row beside something that must stay whole, the other thing is `flex: none`.
 
@@ -225,7 +240,6 @@ Small, because a game's dial screens are its own (owner, 2026-12-15). It is in
 
 Each step ends with something the owner can look at.
 
-5. Yule moved onto the kit, keeping its play.
 6. The dial's kit: the shared screens and the two tools, used where a game's text is
    crushed or cut today.
 7. React pages for settings, About and Help in `console.pack`, under the plain pages'
