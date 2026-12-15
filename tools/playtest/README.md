@@ -27,17 +27,19 @@ on first use, and uses the headless Chromium that Playwright keeps, as `tools/lo
 ## What a run is
 
 - The players are Claude Sonnet 5.5, one request per person per round. A person sees only
-  what they would see at the table: the knob's screen if they are holding it, their own phone
+  what they would see at the table: the knob's screen if they are holding it, or if whoever
+  holds it has held it up in this round or the last, their own phone
   as a picture with a numbered list of what can be pressed or typed in, and the television
   when it changes. They hear what others say aloud. Their memory is a line for each thing they
   did and noticed, sent with every request. They are not Claude Code agents, so they can't
   read the repository.
-- Their tools are what a person has: press, type, choose and scroll on the phone, reload it,
-  scan the knob's screen with its camera, twist, tap, hold and swipe the knob while holding it,
-  hand it on, speak, think (notes only they see, which are what the playtest is for), wait,
+- Their tools are what a person has: press, type, choose and scroll on the phone, reload it, go back,
+  scan the knob's screen with its camera (only one they can see), or a code on the television from where they sit, twist, tap, hold and swipe
+  the knob while holding it, hold it up for the table to see, hand it on, speak, think (notes only they see, which are what the playtest is for), wait,
   and stop. Someone marked `unplugs` may also pull the cable out.
 - Joining works as it does on a knob out of the box. The knob is its own Wi-Fi, scanning the
-  Wi-Fi code joins it, and the page's code opens only on a phone that has joined.
+  Wi-Fi code joins it, as does picking "Pass the Knob" in the phone's settings, and the page's
+  code opens only on a phone that has joined.
 - Everyone decides at once from the same moment. Then their actions are carried out in turn,
   whoever holds the knob first, and the engine's clock moves on by as long as the slowest of
   them takes a person (`takes` in `players.mjs`). While they think, the engine's time stands
@@ -72,7 +74,8 @@ run cut short by a cap says so.
 - Timing that the pages keep on their own clocks. The engine's time stands still between
   rounds, but a page's own timers run on the computer's, so a countdown drawn by a page may
   look wrong.
-- Codes shown during a game. A scan only finds the navigator's Wi-Fi, page and settings codes.
+- Codes shown during a game. A scan only finds the navigator's Wi-Fi, page and settings codes,
+  and the two the console's page draws on a big screen.
 - Knob OS's own pages other than `/help`. `/about` and `/config` aren't in the simulator.
 - A real knob. The driver works the engine through `tools/sim.mjs` and sets its clock, so it
   can't be pointed at a knob's `/ws`.

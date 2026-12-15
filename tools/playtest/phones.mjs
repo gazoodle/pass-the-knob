@@ -31,13 +31,18 @@ const phoneSize = { viewport: { width: 390, height: 844 }, isMobile: true, hasTo
 // Marks what can be pressed or typed in on the page with data-pt numbers, and describes each.
 // Runs in the page.
 function markControls() {
-  const shown = element => element.offsetParent !== null || element.getClientRects().length > 0;
+  // checkVisibility, because what is inside a closed <details> still has a box, and was listed
+  // as something to press: nobody could open the marshal's controls, and taps on what was in
+  // them timed out (the runs of 2026-12-14).
+  const shown = element => element.checkVisibility();
   const label = element =>
     (element.labels?.[0]?.innerText || element.getAttribute('aria-label') || element.innerText || element.value || element.placeholder || element.title || '')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 80);
-  const controls = [...document.querySelectorAll('button, a[href], input, select, textarea, [role=button], [onclick]')].filter(
+  // A control marked last time and hidden since keeps its old number unless it is cleared.
+  document.querySelectorAll('[data-pt]').forEach(element => delete element.dataset.pt);
+  const controls = [...document.querySelectorAll('button, a[href], input, select, textarea, summary, [role=button], [onclick]')].filter(
     element => shown(element) && !element.disabled && element.type !== 'hidden',
   );
   return controls.map((element, index) => {
@@ -50,6 +55,7 @@ function markControls() {
       what = `a box to type in${element.placeholder ? ` saying "${element.placeholder}"` : ''}${element.labels?.[0] ? ` labelled "${element.labels[0].innerText.trim()}"` : ''}, holding "${element.value}"`;
     else if (element.type === 'checkbox' || element.type === 'radio') what = `a ${element.type === 'radio' ? 'choice' : 'tick box'} "${label(element)}", ${element.checked ? 'on' : 'off'}`;
     else if (tag === 'a') what = `a link "${label(element)}"`;
+    else if (tag === 'summary') what = `a heading that ${element.parentElement.open ? 'closes' : 'opens'} when pressed, "${label(element)}"`;
     else what = `a button "${label(element)}"`;
     return `[${index + 1}] ${what}${below}`;
   });
@@ -81,6 +87,7 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
   for (const person of people.filter(person => person.phone)) {
     const page = await (await context(phoneSize)).newPage();
     watch(page, person.name);
+    await page.clock.install();
     phones.set(person.name, { page, open: false, seen: '' });
   }
 
@@ -88,6 +95,7 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
   if (bigScreen) {
     big = await (await context({ viewport: { width: 960, height: 540 } })).newPage();
     watch(big, 'The big screen');
+    await big.clock.install();
     await big.goto(`${base}/?big-screen`);
   }
 
@@ -95,6 +103,13 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
   await dial.goto(`${base}/dial`);
 
   return {
+    // The evening moves on faster than this computer's clock, and the pages' clocks go with
+    // it, as the engine's does. Without this a page's countdown of 8 seconds outlasted a
+    // minute of the evening, and Yule's table was never ready (the run of 2026-12-14 23:24).
+    async advance(ms) {
+      await Promise.all([...[...phones.values()].map(phone => phone.page), ...(big ? [big] : [])].map(page => page.clock.runFor(ms)));
+    },
+
     // The knob's screen as it is now, as a PNG.
     async knob() {
       await dial.evaluate(
@@ -115,6 +130,13 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
       return { picture, mark, changed: mark !== seen };
     },
 
+    // What a camera makes of each code the big screen shows, from the left: the console's page
+    // draws the knob's joining codes (web/index.html), the Wi-Fi's first if there are two.
+    async bigScreenCodes() {
+      const count = big ? await big.locator('#codes svg').count().catch(() => 0) : 0;
+      return count === 2 ? ['wifi', 'page'] : count === 1 ? ['page'] : [];
+    },
+
     // What a player sees on their phone: a picture, the words and the controls.
     async phone(name, reads) {
       const phone = phones.get(name);
@@ -122,6 +144,7 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
       const page = phone.page;
       await page.waitForLoadState('domcontentloaded').catch(() => {});
       const controls = await page.evaluate(markControls).catch(() => []);
+      phone.controls = controls;
       const words = (await page.innerText('body').catch(() => '')).replace(/\s+/g, ' ').trim().split(' ');
       const text = words.length > reads ? `${words.slice(0, reads).join(' ')} … (you didn't read the rest)` : words.join(' ');
       const picture = await page.screenshot({ type: 'jpeg', quality: 60 });
@@ -140,19 +163,33 @@ export async function openBrowsers({ base, people, bigScreen, fault }) {
       const phone = phones.get(name);
       if (!phone?.open) return "Your phone isn't showing the knob's page.";
       const page = phone.page;
-      const control = page.locator(`[data-pt="${action.item}"]`);
-      const exists = action.item === undefined || (await control.count()) > 0;
-      if (!exists) return `There is no [${action.item}] on your phone now: the page has changed.`;
+      // A page redraws as the knob tells it things, so the control the player saw is found again
+      // by what it is, as a finger finds "I'm ready" wherever it has moved to.
+      let item = action.item;
+      if (item !== undefined) {
+        const what = control => control?.replace(/^\[\d+\] /, '').replace(/ \((further down|further up)\)$/, '');
+        const seen = what(phone.controls?.[item - 1]);
+        const now = (await page.evaluate(markControls).catch(() => [])).map(what);
+        item = now.indexOf(seen) + 1;
+        if (!item) return `What you meant to use${seen ? `, ${seen},` : ''} isn't on your phone now: the page has changed.`;
+      }
+      const control = page.locator(`[data-pt="${item}"]`);
       try {
         if (action.tool === 'press_phone') await control.tap({ timeout: 3000 });
-        else if (action.tool === 'type_on_phone') await control.fill(action.text, { timeout: 3000 });
+        else if (action.tool === 'type_on_phone') {
+          // A phone shows only the number keys for such a box, so words can't be typed in it.
+          if ((await control.getAttribute('type')) === 'number' && !/^\d+$/.test(action.text.trim())) return 'That box only takes a number: the keyboard had no letters.';
+          await control.fill(action.text, { timeout: 3000 });
+        }
         else if (action.tool === 'choose_on_phone') await control.selectOption({ label: action.option }, { timeout: 3000 });
         else if (action.tool === 'scroll_phone') await page.mouse.wheel(0, action.direction === 'down' ? 600 : -600);
         else if (action.tool === 'reload_phone') await page.reload();
+        else if (action.tool === 'back_phone') await page.goBack();
         await page.waitForTimeout(300); // The page's own answer, and the knob's, to arrive.
         return 'Done.';
       } catch (error) {
-        return `That didn't work on the phone: ${error.message.split('\n')[0]}`;
+        fault(`${name}'s ${action.tool} on [${action.item}] failed in the playtest's browser: ${error.message.split('\n')[0]}${error.message.match(/\n.*intercepts pointer events/)?.[0].trim().replace(/^/, ', because ') ?? ''}`);
+        return 'Nothing happened.';
       }
     },
 

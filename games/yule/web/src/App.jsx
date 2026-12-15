@@ -193,6 +193,7 @@ function Part({ game, folded }) {
           ? `Invent your own story, or borrow this one: ${game.story}`
           : 'Get your real story straight: where it was, who was there, what went wrong and how it ended.'}
       </p>
+      {!folded && <p className="quiet">Don&rsquo;t tell it yet. The knob calls each of you in turn.</p>}
     </>
   );
   if (!folded) return <section className={`card part ${game.role}`}>{body}</section>;
@@ -238,11 +239,17 @@ function Briefing({ game, act }) {
           <p className="quiet">The quizmaster starts the round on the knob.</p>
         </>
       ) : (
+        // The countdown is words and not a button: as a greyed button it was taken for one that
+        // would not press, and the one under it was pressed instead (playtest, 2026-12-14).
         <section className="actions">
-          <button className="primary" disabled={left > 0} onClick={() => act('/ready')}>
-            {left > 0 ? `Read it first (${left})` : 'I’m ready'}
-          </button>
-          {stuck ? (
+          {left > 0 ? (
+            <p className="quiet">Read it first ({left})</p>
+          ) : (
+            <button className="primary" onClick={() => act('/ready')}>
+              I&rsquo;m ready
+            </button>
+          )}
+          {left > 0 ? null : stuck ? (
             <p className="quiet">The quizmaster knows. Hang on for another question.</p>
           ) : (
             <button

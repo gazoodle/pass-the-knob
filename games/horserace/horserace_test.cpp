@@ -169,6 +169,50 @@ void a_hold_between_races_leaves_the_cup() {
   assert(logged.size() == said);
 }
 
+void the_marshal_ends_the_cup_between_races() {
+  Knob knob;
+  // Only the marshal, and not while a race is on.
+  knob.board.say(knob.hazel, "game end");
+  knob.go();
+  knob.board.advance(3000);
+  knob.board.say(knob.rowan, "game end");
+  assert(knob.board.serving == "games/horserace.pack");
+
+  knob.race(knob.hazel);
+  knob.board.say(knob.rowan, "game end");
+  const std::vector<std::string> &logged = knob.board.logged;
+  assert(std::find(logged.begin(), logged.end(), "Leaving, because the marshal ended the cup") != logged.end());
+  assert(knob.board.serving == "console.pack");
+}
+
+// The engine keeps the question of who is to be the marshal off the screen while a race is on
+// (engine.h), which takes a game that asks for go-aheads to show.
+void the_marshals_question_waits_for_the_race_to_end() {
+  constexpr Colour question = rgb(10, 22, 58);
+  Knob knob;
+  const auto corner = [&] { return (*knob.board.frame)[0]; };
+  knob.go();
+  knob.board.advance(3000);
+  assert(knob.said("Race 1 is off"));
+
+  // Hazel asks mid-race. The dial stays the race's, and a twist is a stride, not a refusal.
+  knob.board.say(knob.hazel, "marshal");
+  assert(knob.said("Hazel asks to be the marshal") && corner() != question);
+  knob.board.turn(1);
+  const std::vector<std::string> &logged = knob.board.logged;
+  const auto refused = [&] { return std::find(logged.begin(), logged.end(), "Hazel was not made the marshal: whoever holds the knob refused") != logged.end(); };
+  assert(!refused());
+
+  // The race over, the game waits for a go-ahead, and the question is asked.
+  for (int batch = 0; batch < 200 && logged.back().find(" went to ") == std::string::npos; ++batch) {
+    knob.board.say(knob.rowan, "game go lrj");
+    knob.board.advance(200);
+  }
+  assert(corner() == question);
+  knob.board.tap(180, 180);
+  assert(knob.said("Hazel is the marshal now") && corner() != question);
+}
+
 void someone_who_sits_down_late_gets_a_horse() {
   Knob knob;
   knob.go();
@@ -297,6 +341,8 @@ int main(int count, char **arguments) {
   a_race_is_counted_down_run_and_won();
   a_cup_is_three_races_and_then_another();
   a_hold_between_races_leaves_the_cup();
+  the_marshal_ends_the_cup_between_races();
+  the_marshals_question_waits_for_the_race_to_end();
   someone_who_sits_down_late_gets_a_horse();
   the_marshal_calls_a_race_back();
   one_person_plays_alone_against_the_knobs_horses();

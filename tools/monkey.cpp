@@ -74,7 +74,7 @@ std::map<std::string, std::vector<uint8_t>, std::less<>> packs;
 const std::map<std::string, std::vector<std::string>> said = {
     {"", {"pick", "pick %g"}},
     {"yule", {"ready", "stuck", "vote %n"}},
-    {"horserace", {"go %s"}},
+    {"horserace", {"go %s", "go %s", "go %s", "end"}},
     {"raptors", {"m", "l", "r"}},
     // Two pairs that will do with four at the table, which random seats seldom make.
     {"describe", {"ask %n", "pair %n %n", "pair 0 1", "pair 2 3", "split %n", "out %n %b", "adjudicate %b", "start", "right %n", "foul %n", "finish"}},

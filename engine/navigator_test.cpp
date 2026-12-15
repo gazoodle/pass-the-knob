@@ -214,11 +214,16 @@ void a_wrong_action_cancels_the_factory_reset() {
 
 void the_factory_reset_page_is_left_alone_until_it_is_tapped() {
   AtReset knob;
-  // A swipe, a hold or a drag before the first tap is nothing, and a twist is still a twist.
+  // A swipe up, a hold or a drag before the first tap is nothing, and a twist is still a twist.
   knob.board->touch(Gesture::moving, {300, 180}, {200, 180});
-  knob.board->touch(Gesture::west, {300, 180}, {60, 180});
+  knob.board->touch(Gesture::north, {180, 300}, {180, 60});
   knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
   assert(knob.board->shown == 5);
+  // So is a swipe across: to the left goes on, as a twist to the right does, and to the right back.
+  knob.board->touch(Gesture::west, {300, 180}, {60, 180});
+  assert(knob.navigator.page() == Page::about);
+  knob.board->touch(Gesture::east, {60, 180}, {300, 180});
+  assert(knob.navigator.page() == Page::reset && knob.board->resets == 0);
   knob.board->turn(-1);
   assert(knob.navigator.page() == Page::settings);
 
@@ -228,6 +233,13 @@ void the_factory_reset_page_is_left_alone_until_it_is_tapped() {
   knob.board->turn(1);
   knob.board->turn(-1);
   assert(knob.navigator.page() == Page::settings && knob.board->resets == 0);
+
+  // Once the reset is under way a swipe across is the wrong thing, as any other is, and cancels it.
+  knob.board->turn(1);
+  knob.tap();
+  knob.board->touch(Gesture::west, {300, 180}, {60, 180});
+  assert(knob.cancelled() && knob.navigator.page() == Page::reset);
+  knob.board->turn(-1);
 
   // A drag's movements, while the reset is under way, are not actions of their own.
   knob.board->turn(1);

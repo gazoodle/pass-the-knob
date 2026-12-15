@@ -119,6 +119,15 @@ void someone_sitting_down_moves_the_knob_on() {
   assert(own.navigator.page() == Page::passed);
   own.board->turn(1);
   assert(own.navigator.page() == Page::wifi);
+
+  // With a big screen showing the codes and nobody still to give a name, the games instead.
+  Knob room(clean);
+  room.board->say(room.board->connect(), "display");
+  room.board->turn(1);
+  room.player("Rowan");
+  assert(room.navigator.page() == Page::passed);
+  room.board->tap(180, 180);
+  assert(room.navigator.page() == Page::directory);
 }
 
 void the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes() {
@@ -148,6 +157,8 @@ void the_table_empties_when_nobody_has_had_a_page_open_for_ten_minutes() {
   assert(!idle.logged("The table is emptied: nobody has had a page open for ten minutes"));
 }
 
+std::string told(Knob &knob, int phone);
+
 void a_big_screen_counts_for_nothing() {
   // The settings code is showing when a big screen opens: it stays, and the round is whole.
   Knob knob(at_home);
@@ -156,7 +167,22 @@ void a_big_screen_counts_for_nothing() {
   knob.board->say(screen, "display");
   assert(knob.navigator.page() == Page::settings);
   assert((round_of(knob) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
-  assert(knob.board->sent.at(screen).back() == R"({"game":{"picked":null}})");
+  // It is told the code for the knob's page as well, to draw where the whole room can scan it:
+  // a square of modules. A home network is not named.
+  const std::string &shown = knob.board->sent.at(screen).back();
+  const std::string start = R"({"game":{"picked":null,"codes":[{"step":"Open the page","wifi":"","rows":[")";
+  const size_t side = shown.find('"', start.size()) - start.size();
+  assert(shown.rfind(start, 0) == 0 && side >= 21 && std::count(shown.begin(), shown.end(), ',') == static_cast<long>(side) + 2);
+
+  // On the knob's own Wi-Fi it is told both codes, and the Wi-Fi's name with each.
+  Knob own(clean);
+  const int other = own.board->connect();
+  own.board->say(other, "display");
+  const std::string &both = own.board->sent.at(other).back();
+  assert(both.rfind(R"({"game":{"picked":null,"codes":[{"step":"Join the Wi-Fi","wifi":"Fake Knob","rows":[")", 0) == 0);
+  assert(both.find(R"(]},{"step":"Open the page","wifi":"Fake Knob","rows":[")") != std::string::npos);
+  // A phone is not told them: it is on the page already.
+  assert(told(own, watcher(own)) == R"({"game":{"picked":null}})");
 
   // It is told who sits down, but the table still empties with only it left, and it is told so.
   const int rowan = knob.player("Rowan");
@@ -205,6 +231,31 @@ void the_marshal_picks_the_game() {
   knob.board->say(rowan, "game pick");
   assert(knob.logged("Rowan took back the pick") && knob.navigator.page() == Page::directory);
   assert(told(knob, hazel) == R"({"game":{"picked":null}})");
+
+  // A pick made while whoever holds the knob is looking through the games closes them, so
+  // the next tap plays what was picked. In a playtest on 2026-12-14 the games stayed open,
+  // and a tap started the game being looked at instead.
+  knob.board->tap(180, 180);
+  assert(knob.navigator.page() == Page::game);
+  knob.board->say(rowan, "game pick beta");
+  assert(knob.navigator.page() == Page::picked && knob.logged("Showing the picked game, because the pick changed"));
+  knob.board->tap(180, 180);
+  assert(knob.logged("Starting Beta, because its page was tapped") && !knob.logged("Starting Alpha, because its page was tapped"));
+  assert(knob.navigator.page() == Page::directory);  // Beta has no game in its pack, so the knob is back.
+  // Taking a pick back leaves someone looking through the games where they are.
+  knob.board->say(rowan, "game pick");
+  knob.board->tap(180, 180);
+  knob.board->say(rowan, "game pick beta");
+  knob.board->say(rowan, "game pick");
+  assert(knob.navigator.page() == Page::directory);
+  // And a pick brings the knob to the picked game from a joining page: in the same playtests
+  // one sat three twists away for nine minutes.
+  knob.board->turn(-1);
+  assert(knob.navigator.page() == Page::page);
+  knob.board->say(rowan, "game pick beta");
+  assert(knob.navigator.page() == Page::picked);
+  knob.board->say(rowan, "game pick");
+  assert(knob.navigator.page() == Page::directory);
 
   // Picked, its page objects as a game's page does, and a twist or a hold goes back to it.
   knob.board->say(rowan, "game pick alpha");

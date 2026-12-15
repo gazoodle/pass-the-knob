@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tic-tac-toe played as the knob plays it: the real module (main.cpp) in a pack, started from
+// Noughts and crosses played as the knob plays it: the real module (main.cpp) in a pack, started from
 // the navigator on the fake board. The rules have their own test (game_test.cpp). This one is
 // about the taps, the knob's go, and leaving. Prints nothing and exits 0 when it passes.
 // tools/test runs it with the folder the module was built into.
@@ -26,7 +26,7 @@ struct Knob {
 
   Knob() {
     board.net = {false, "", "http://10.0.0.7", 0, true};
-    board.files["games/tictactoe.pack"] = make_pack({{"title", bytes_of("Tic-tac-toe\n")}, {"players", bytes_of("0\n")}, {"game.wasm", module}});
+    board.files["games/tictactoe.pack"] = make_pack({{"title", bytes_of("Noughts and crosses\n")}, {"players", bytes_of("0\n")}, {"game.wasm", module}});
     engine = std::make_unique<Engine>(board, navigator);
     board.turn(1), board.turn(1);  // From the welcome, past the page's code, to the games.
     board.tap(180, 180);

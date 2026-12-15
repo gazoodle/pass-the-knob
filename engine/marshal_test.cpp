@@ -35,7 +35,7 @@ void a_tap_on_the_knob_makes_the_marshal() {
   assert(knob.logged("Hazel asks to be the marshal") && knob.pixel(0, 0) == question);
   knob.fits_the_round_screen();
   knob.board->turn(1);
-  assert(knob.logged("Hazel was not made the marshal: the knob refused") && knob.navigator.page() == before);
+  assert(knob.logged("Hazel was not made the marshal: whoever holds the knob refused") && knob.navigator.page() == before);
 
   // Rowan asks, and a tap agrees. The marshal is told what may be picked, and nobody else.
   knob.board->say(rowan, "marshal");

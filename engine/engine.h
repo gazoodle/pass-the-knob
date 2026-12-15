@@ -61,7 +61,7 @@ class Engine : public Events, private Console {
 
   // Events.
   void turned(int detents) override {
-    if (table_.asking() != Table::nobody) answer(false);
+    if (asked()) answer(false);
     else if (codes_ != Codes::none) codes_ = detents > 0 && board_.network().own ? Codes::second : Codes::first, stale_ = true;
     else if (waiting_) wait_on();
     else if (passing_ == Table::nobody) game().turned(detents);
@@ -71,9 +71,9 @@ class Engine : public Events, private Console {
     const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
     // The engine's own screens come first. A drag's movements are not an answer: the swipe
     // that ends it is.
-    if (table_.asking() != Table::nobody || codes_ != Codes::none || waiting_) {
+    if (asked() || codes_ != Codes::none || waiting_) {
       if (touch.gesture == Gesture::moving) return;
-      if (table_.asking() != Table::nobody) answer(tap);
+      if (asked()) answer(tap);
       else if (codes_ != Codes::none && tap) codes_ = Codes::none, stale_ = true, board_.click(Click::tap);
       else if (waiting_ && tap) give_go(true);
       else if (waiting_) wait_on();
@@ -104,7 +104,7 @@ class Engine : public Events, private Console {
   void pad(int controller, const Pad &now) override {
     table_.pad_seen(controller, now.connected);
     const int seat = table_.seat_with_pad(controller);
-    const bool engine_screen = table_.asking() != Table::nobody || codes_ != Codes::none || waiting_ || passing_ != Table::nobody;
+    const bool engine_screen = asked() || codes_ != Codes::none || waiting_ || passing_ != Table::nobody;
     if (seat != Table::nobody && !engine_screen && game().pad(seat, now)) {
       as_knob_.remember(controller, now);
       return settle();
@@ -181,6 +181,12 @@ class Engine : public Events, private Console {
   }
 
   Game &game() { return loaded_ ? *loaded_ : navigator_; }
+
+  // Whether the question of who is to be the marshal is on the screen. In a game that asks for
+  // go-aheads it waits for the next of them, so that it never comes up in the middle of a race
+  // or a turn: on 2026-12-14 a playtest's seven-year-old was asked mid-race and tapped it
+  // away. A game that asks for none, such as Yule, has no such pauses, and is asked at once.
+  bool asked() const { return table_.asking() != Table::nobody && (!loaded_ || !gated_ || table_.awaited()); }
 
   // The knob's answer to whoever waits to be made the marshal.
   void answer(bool agreed) {
@@ -259,7 +265,10 @@ class Engine : public Events, private Console {
     // A game arrives over the air, so what it asks the phones to show is checked.
     if (what.size() > 40 || !words::utf8(what)) return board_.log("A go-ahead was not asked for: the knob can't show what it is for");
     if (what != table_.awaited_for()) waiting_ = false;
+    if (!what.empty()) gated_ = true;
+    const bool was = asked();
     table_.go_ahead(what, everyone, back);
+    if (asked() != was) stale_ = true;  // The marshal's question comes up at a go-ahead (asked()).
   }
   void pass(int seat) override {
     if (seat >= table_.seats()) return board_.log("The knob was not passed: the game named a seat nobody is in");
@@ -350,6 +359,14 @@ class Engine : public Events, private Console {
   }
   bool dev_picture(const std::string &name, std::vector<uint8_t> &into) override { return screen_at(std::string(dev_folder) + "/" + name, into); }
   int phones() override { return table_.phones(); }
+  int unnamed() override { return table_.unnamed(); }
+  int big_screens() override { return table_.big_screens(); }
+  std::vector<std::string> away() override {
+    std::vector<std::string> names;
+    for (int seat = 0; seat < table_.seats(); ++seat)
+      if (table_.away(seat)) names.push_back(table_.name(seat));
+    return names;
+  }
   void play(const Choice &game) override { next_ = game; }
   const std::string &fault() override { return fault_; }
 
@@ -362,8 +379,11 @@ class Engine : public Events, private Console {
     if (scores_.take_changed()) table_.leaderboard(scores_.json());
     if (!stale_) return;
     stale_ = false;
-    if (table_.asking() != Table::nobody) draw_asking(canvas_, table_.name(table_.asking()));
-    else if (codes_ != Codes::none) draw_codes(canvas_, board_.network(), codes_ == Codes::second);
+    if (asked()) draw_asking(canvas_, table_.name(table_.asking()));
+    else if (codes_ != Codes::none) {
+      const bool second = codes_ == Codes::second || !board_.network().own;
+      draw_joining(canvas_, board_.network(), second, second ? "Tap when they are in" : "Twist for the next code");
+    }
     else if (waiting_) draw_waiting(canvas_, waited_for());
     else if (passing_ == Table::nobody) game().draw(canvas_);
     else draw_passing(canvas_, table_.name(passing_));
@@ -377,6 +397,7 @@ class Engine : public Events, private Console {
       passing_ = Table::nobody;
       codes_ = Codes::none;
       waiting_ = false;
+      gated_ = false;
       scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
       arm();
@@ -539,6 +560,7 @@ class Engine : public Events, private Console {
   Choice next_;                   // The game asked for with play(), until it is started.
   bool leaving_ = false;          // The running game asked to quit, or failed.
   int passing_ = Table::nobody;   // The seat the knob is being passed to, at the game's asking.
+  bool gated_ = false;            // The game that is running has asked for a go-ahead (asked()).
   // The joining codes are showing, at the marshal's asking: the first, or the page's after the
   // Wi-Fi's on the knob's own Wi-Fi.
   enum class Codes { none, first, second };

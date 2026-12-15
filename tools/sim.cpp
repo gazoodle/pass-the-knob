@@ -22,10 +22,13 @@
 // the box is. Then `wifi <n>` says how many phones have joined it, as the scan of its Wi-Fi code
 // does, and the knob shows its joining pages as it would.
 //
+// Hidden games are shown, as this is where they are mended, unless `--hidden no` leaves them out
+// as a knob does.
+//
 // `sync` is answered with `synced` once everything before it is done, for a driver that has to
 // keep in step with the engine through tools/sim.mjs.
 //
-// usage: sim [--seed <n>] [--card <folder>] [--wifi <name>] <picture to save frames as, or -> <path on the card>=<file> ...
+// usage: sim [--seed <n>] [--card <folder>] [--wifi <name>] [--hidden no] <picture to save frames as, or -> <path on the card>=<file> ...
 // The engine's headers come first: <filesystem> brings std::quoted, which argument-dependent
 // lookup would otherwise choose over engine::quoted() inside them.
 #include "../engine/engine.h"
@@ -128,15 +131,17 @@ int main(int count, char **arguments) {
   SimBoard board;
   uint32_t seed = std::random_device()();
   std::string wifi;  // The knob's own Wi-Fi, or nothing for a home network.
+  bool hidden = true;
   int argument = 1;
   for (; argument + 1 < count && arguments[argument][0] == '-' && arguments[argument][1] == '-'; argument += 2) {
     const std::string option = arguments[argument];
     if (option == "--seed") seed = static_cast<uint32_t>(std::stoul(arguments[argument + 1]));
     else if (option == "--card") board.card = arguments[argument + 1];
     else if (option == "--wifi") wifi = arguments[argument + 1];
+    else if (option == "--hidden") hidden = std::string(arguments[argument + 1]) != "no";
     else return std::fprintf(stderr, "sim: no such option as %s\n", option.c_str()), 2;
   }
-  if (count - argument < 2) return std::fprintf(stderr, "usage: sim [--seed <n>] [--card <folder>] [--wifi <name>] <picture to save frames as, or -> <path on the card>=<file> ...\n"), 2;
+  if (count - argument < 2) return std::fprintf(stderr, "usage: sim [--seed <n>] [--card <folder>] [--wifi <name>] [--hidden no] <picture to save frames as, or -> <path on the card>=<file> ...\n"), 2;
 
   board.dice.seed(seed);
   std::cout << "seed " << seed << '\n';
@@ -155,7 +160,7 @@ int main(int count, char **arguments) {
   board.load_card();
 
   Navigator navigator;
-  Engine engine(board, navigator, true);  // Hidden games too: this is where they are mended.
+  Engine engine(board, navigator, hidden);
   std::cout << std::flush;
 
   for (std::string line; std::getline(std::cin, line); std::cout << std::flush) {

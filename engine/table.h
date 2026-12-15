@@ -101,6 +101,15 @@ class Table : public Seats {
   int phones() const {
     return static_cast<int>(std::count_if(phones_.begin(), phones_.end(), [](const auto &phone) { return phone.second != display && phone.second != unknown; }));
   }
+  // And those of them with no seat: the page is open, and nobody has given a name on it.
+  int unnamed() const {
+    return static_cast<int>(std::count_if(phones_.begin(), phones_.end(), [](const auto &phone) { return phone.second == nobody; }));
+  }
+  int big_screens() const { return static_cast<int>(std::count_if(phones_.begin(), phones_.end(), [](const auto &phone) { return phone.second == display; })); }
+  // Whether the seat's phone has no page open now: it has locked, or gone home. Not someone
+  // the marshal seated, who never had one. The marshal may want to take the seat away before
+  // a game is started that would wait for it.
+  bool away(int seat) const { return has(seat) && seats_[seat].token != 0 && !present(seat); }
   // Gives up every seat. Only for when no phone is counted, so none is left in a seat.
   void empty() {
     seats_.clear();
@@ -136,7 +145,7 @@ class Table : public Seats {
     const int seat = std::exchange(asking_, nobody);
     if (agreed) marshal_ = seat;
     else seats_[seat].ask_rested_at = board_.now() + ask_rest_ms;
-    board_.log(agreed ? seats_[seat].name + " is the marshal now" : seats_[seat].name + " was not made the marshal: the knob refused");
+    board_.log(agreed ? seats_[seat].name + " is the marshal now" : seats_[seat].name + " was not made the marshal: whoever holds the knob refused");
     tell_tables();
   }
   // Whether the marshal is there to give a go-ahead: there is one, with their page open.
@@ -229,8 +238,12 @@ class Table : public Seats {
   void joined(int phone) { phones_[phone] = unknown; }
 
   void gone(int phone) {
-    phones_.erase(phone);
-    if (awaited()) tell_tables();  // Who a go-ahead waits for, or who gives it, may have changed.
+    const auto found = phones_.find(phone);
+    if (found == phones_.end()) return;
+    const int seat = found->second;
+    phones_.erase(found);
+    // Who is away has changed, or who a go-ahead waits for, or who gives it.
+    if (has(seat) || awaited()) tell_tables();
   }
 
   void said(int phone, std::string_view message, Game &game) {
@@ -241,7 +254,8 @@ class Table : public Seats {
 
     if (word == "hello" || word == "display") {
       found->second = word == "display" ? display : seat_with(rest);
-      if (awaited()) tell_tables();  // Who a go-ahead waits for, or who gives it, may have changed.
+      // Who is away has changed, or who a go-ahead waits for, or who gives it.
+      if (has(found->second) || awaited()) tell_tables();
       else tell_table(phone);
       tell_game(phone);
       tell_leaderboard(phone);
@@ -485,6 +499,7 @@ class Table : public Seats {
   //   knob    the name of whoever holds the knob
   //   marshal the marshal's seat, and `asking` the seat waiting for the knob to agree. -1 if nobody.
   //   ages, faces, pads   a list for each seat (seats.h), each only if any seat has one.
+  //   away    the seats whose phone has no page open now, if there are any.
   //   controllers  whether each controller is connected, once one has been.
   //   gate    the go-ahead the game waits for, if it waits for one or can go back: what it is
   //           for, whether everyone is asked to be ready, the seats still waited for, whether
@@ -500,6 +515,10 @@ class Table : public Seats {
     for (int other = 0; other < seats(); ++other) json += (other ? "," : "") + quoted(seats_[other].name);
     json += "]";
     json += lists();
+    std::string gone;
+    for (int other = 0; other < seats(); ++other)
+      if (away(other)) gone += (gone.empty() ? "" : ",") + std::to_string(other);
+    if (!gone.empty()) json += ",\"away\":[" + gone + "]";
     if (std::count(pads_.begin(), pads_.end(), true)) {
       json += ",\"controllers\":[";
       for (int pad = 0; pad < pads; ++pad) json += std::string(pad ? "," : "") + (pads_[pad] ? "true" : "false");

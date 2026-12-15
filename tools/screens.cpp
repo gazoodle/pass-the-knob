@@ -446,11 +446,14 @@ void modes(const std::string &folder) {
                                                    {"description", file_bytes("games/tictactoe/description")},
                                                    {"players", file_bytes("games/tictactoe/players")},
                                                    {"game.wasm", bytes_of("x")}});
+  board.files["games/yule.pack"] = make_pack({{"title", file_bytes("games/yule/title")}, {"players", file_bytes("games/yule/players")}, {"game.wasm", bytes_of("x")}});
   Navigator navigator;
   Engine engine(board, navigator);
   const int rowan = board.connect();
   board.say(rowan, "hello");
   board.say(rowan, "join Rowan");
+  // Two phones with the page open and no name given yet, which the page after the Wi-Fi code counts.
+  for (int looking = 0; looking < 2; ++looking) board.say(board.connect(), "hello");
   for (int twist = 0; twist < 6; ++twist) board.turn(-1);
   for (int page = 1, shown = 0; board.shown != shown; ++page) {
     shown = board.shown;
@@ -473,7 +476,9 @@ void modes(const std::string &folder) {
   board.turn(1);
   save(*board.frame, folder + "/marshal-codes-2.bmp");
   board.tap(180, 180);
-  board.say(rowan, "game pick tictactoe");
+  // A game too big for the two at the table, picked, with the page of one of them closed.
+  board.disconnect(longest);
+  board.say(rowan, "game pick yule");
   save(*board.frame, folder + "/gathering-picked.bmp");
   board.tap(180, 180);
   save(*board.frame, folder + "/gathering-picked-objection.bmp");

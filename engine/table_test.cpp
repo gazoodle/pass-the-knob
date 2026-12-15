@@ -358,6 +358,29 @@ void the_marshal_seats_people_with_no_phone() {
   assert(room.sent(pip, R"({"game":{"hello":2}})"));
 }
 
+void the_table_says_whose_page_is_closed() {
+  Room room;
+  const int rowan = room.marshal("Rowan"), hazel = room.player("Hazel");
+  room.board.say(rowan, "seat Pip");
+  assert(!room.table.away(0) && !room.table.away(1) && !room.table.away(2) && room.table.unnamed() == 0);
+  assert(room.last(rowan).find("\"away\"") == std::string::npos);
+
+  // A page open with no name given is counted, and is nobody's seat.
+  const int looking = room.board.connect();
+  room.board.say(looking, "hello");
+  assert(room.table.unnamed() == 1);
+
+  // Hazel's phone locks: everyone is told her page is closed. Pip never had a phone, so is
+  // not away.
+  room.board.disconnect(hazel);
+  assert(room.table.away(1) && !room.table.away(2) && !room.table.away(9));
+  assert(room.last(rowan).find(R"("away":[1])") != std::string::npos);
+
+  // She comes back, and everyone is told that too.
+  room.player("Hazel");
+  assert(!room.table.away(1) && room.last(rowan).find("\"away\"") == std::string::npos);
+}
+
 void a_seat_may_have_an_age() {
   Room room;
   const int rowan = room.marshal("Rowan"), hazel = room.player("Hazel");
@@ -578,6 +601,7 @@ int main() {
   the_knob_decides_who_is_the_marshal();
   the_marshal_puts_the_table_right();
   the_marshal_gives_a_seat_a_controller();
+  the_table_says_whose_page_is_closed();
   a_seat_may_have_an_age();
   a_seat_may_have_a_selfie();
   every_phone_is_told_the_scores();

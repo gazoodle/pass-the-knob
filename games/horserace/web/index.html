@@ -125,7 +125,7 @@
         }
       }
       .points {
-        flex: 0 0 1.8em;
+        flex: 0 0 3.4em;
         text-align: right;
         font-variant-numeric: tabular-nums;
         color: #ffc440;
@@ -179,6 +179,20 @@
         user-select: none;
         -webkit-user-select: none;
       }
+      /* The marshal's way to stop between races, where the phones otherwise have only "I'm ready". */
+      #end {
+        display: block;
+        margin: 1.2rem auto 0;
+        padding: 0.5rem 1rem;
+        border: 1px solid currentColor;
+        border-radius: 0.5rem;
+        background: none;
+        color: inherit;
+        font: inherit;
+      }
+      #end[hidden] {
+        display: none;
+      }
       #hooves button {
         border: 0;
         border-radius: 1rem;
@@ -202,6 +216,7 @@
       <h1 id="head">Horse Race</h1>
       <p id="note"></p>
       <div id="track"></div>
+      <button id="end" type="button" hidden>End the cup</button>
 
       <form id="join" hidden>
         <label for="who">Your name, for a horse of your own</label>
@@ -225,6 +240,7 @@
 
       let state = null; // What the knob last said.
       let last = ''; // The side pressed last in this race: 'l' or 'r'.
+      let strides = 0; // How many presses have counted in this race, to show that they do.
       let pressed = ''; // Presses not yet sent, in order.
       let sending = 0; // The timer that will send them.
       const held = new Set(); // The buttons a finger is on now.
@@ -240,7 +256,9 @@
       function press(side) {
         if (state?.phase !== 'racing' || side === last) return;
         last = side;
+        strides += 1;
         send(side);
+        if (state) show(state); // The count of strides, at once: the horse moves only when the knob next says.
       }
       // Both buttons together. The knob takes it as a jump only where the horse waits at a
       // hurdle, so a rider whose fingers overlap as they gallop loses nothing.
@@ -266,7 +284,7 @@
 
       function show(now) {
         if (!now.riders) return; // The table has been heard from, and the game not yet.
-        if (now.phase !== state?.phase) last = '';
+        if (now.phase !== state?.phase) last = '', strides = 0, $('end').textContent = 'End the cup';
         state = now;
         const { phase, riders } = now;
         const me = mine();
@@ -275,12 +293,19 @@
         const race = `Race ${now.race} of ${now.races}`;
         const won = riders.find(rider => rider.place === 1)?.name;
         const cup = riders.reduce((best, rider) => (rider.points > best.points ? rider : best)).name;
-        const place = me < 0 ? '' : riders[me].waiting ? 'Jump! Press both buttons together' : `You are ${ordinal(riders[me].place)} of ${riders.length}`;
+        // How a horse is ridden, said before the off and until the first stride, and then the
+        // strides counted as they are pressed: in a playtest on 2026-12-14 four people pressed
+        // and could not tell whether it did anything.
+        const how = 'Press Left, then Right, then Left, to gallop.';
+        const place = me < 0 ? 'They\u2019re off!' : riders[me].waiting ? 'Jump! Press both buttons together'
+          : strides === 0 ? `Go! ${how}`
+          : `You are ${ordinal(riders[me].place)} of ${riders.length} \u00B7 ${strides} ${strides === 1 ? 'stride' : 'strides'}`;
+        const marshal = !now.display && now.you >= 0 && now.you === now.marshal;
         const [head, note] = {
           lineup: ['Horse Race', `${giver(now)} starts the race.`],
-          countdown: [now.go_in, race],
+          countdown: [now.go_in, me < 0 ? race : `${race}. ${how}`],
           racing: [race, place],
-          result: [`${won} won race ${now.race}`, `${giver(now)} starts the next race, and a hold on the knob ends the cup.`],
+          result: [`${won} won race ${now.race}`, `${giver(now)} starts the next race, and ${marshal ? 'you can end the cup below' : 'a hold on the knob ends the cup'}.`],
           finished: [`${cup} wins the cup!`, `${giver(now)} starts a new cup.`],
         }[phase];
         $('head').textContent = head;
@@ -320,8 +345,11 @@
           lane.style.order = ranked ? rider.place - rider.points * 100 : index === me ? -1 : 0;
           lane.querySelector('.name').textContent = rider.name;
           lane.querySelector('.horse').style.left = `${rider.at / 10}%`;
-          lane.querySelector('.points').textContent = rider.points;
+          // In a race the number is the horse's place, once it has left the start, and between races its points in the cup,
+          // said as points: on a big screen the cup's noughts looked like a race nobody was in.
+          lane.querySelector('.points').textContent = phase === 'racing' ? (rider.at ? ordinal(rider.place) : '') : phase === 'countdown' || (phase === 'lineup' && !rider.points) ? '' : `${rider.points} pts`;
         });
+        $('end').hidden = !marshal || phase === 'countdown' || phase === 'racing';
 
         $('join').hidden = now.display || now.you >= 0;
         $('hooves').hidden = me < 0 || (phase !== 'countdown' && phase !== 'racing');
@@ -337,6 +365,12 @@
         });
         for (const up of ['pointerup', 'pointercancel', 'pointerleave']) $(id).addEventListener(up, () => held.delete(side));
       }
+      // Asks twice, as the marshal's other controls do (web/table.js).
+      $('end').onclick = () => {
+        if ($('end').textContent !== 'End the cup') return table.say('end');
+        $('end').textContent = 'Sure? End the cup';
+      };
+
       // The arrow keys ride too, for a page open on a computer, and the space bar jumps.
       addEventListener('keydown', event => {
         if (event.key === 'ArrowLeft') press('l');

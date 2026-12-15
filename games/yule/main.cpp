@@ -110,14 +110,13 @@ void tap() {
           game.begin(knob::random());
         }
         break;
-      // The steps that can't be taken by a stray tap as the knob goes round the table: opening
-      // the vote and the reveal each need a turn of the knob first.
-      case yule::Phase::stories: {
-        const bool last_speaker = game.turn() + 1 == game.participants();
-        if (pick == choices() - 1) game.back();
-        else if (pick == 1 || !last_speaker) game.next();
+      // The reveal can't be taken by a stray tap as the knob goes round the table: it needs a
+      // turn of the knob first. The vote did too, until every holder in the playtests of
+      // 2026-12-14 tapped at "Turn to vote" for a minute or two; and with a second tap asked
+      // for, the first was taken for one that had failed. So a tap opens it (owner, 2026-12-14).
+      case yule::Phase::stories:
+        if (pick == choices() - 1) game.back(); else game.next();
         break;
-      }
       case yule::Phase::voting:
         if (pick == 1) game.reveal();
         else if (pick == 2) game.back();
@@ -163,6 +162,13 @@ std::string state(int seat) {
     root.key("prompt").value(game.question().prompt);
     root.key("story").value(game.backstory(seat));  // Empty for everyone but the bluffer.
     root.key("players").value(game.participants());
+  }
+  // Who was dealt in, for the big screen to name, so someone with no phone knows why the
+  // stories number one fewer than the table.
+  if (seat < 0 && (phase == yule::Phase::briefing || phase == yule::Phase::stories)) {
+    root.key("playing").open('[');
+    for (int other = 0; other < game.participants(); ++other) root.value(game.name(other));
+    root.close(']');
   }
   if (phase == yule::Phase::stories) {
     root.key("speaker").value(game.name(game.speaker()));
@@ -407,7 +413,7 @@ KNOB_EXPORT(draw) void draw() {
       } else {
         wrapped(120, big, game.name(game.speaker()), 18, 38);
         wrapped(210, small, game.question().prompt, 28, 24);
-        hint(game.turn() + 1 < game.participants() ? "Tap: next. Turn: back" : "Last one. Turn to vote");
+        hint(game.turn() + 1 < game.participants() ? "Tap: next. Turn: back" : "Last one. Tap to vote");
       }
       break;
     case yule::Phase::voting:

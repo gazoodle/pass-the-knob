@@ -38,7 +38,8 @@ so the knob doesn't read every file's header to find one. A pack without it stil
     title          one line: what the knob's menu calls the game
     description    a sentence for the game's page on the knob: about 70 characters fit
     players        who it is for: the fewest and most seats at the table, as `3-12`, or one
-                   number for both. A game played on the knob alone says `0`
+                   number for both. A game played on the knob alone says `0`, and suits
+                   any table
     hidden         there if the game is not to be offered: the knob leaves it out of its games
                    and `tools/sim` shows it all the same. What it says is for whoever reads it
     order          a number: the game's place among the games, lowest first. A game with none

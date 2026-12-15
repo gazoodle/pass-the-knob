@@ -78,26 +78,37 @@ void Canvas::text(const Font &font, std::string_view text, int centre, int basel
   }
 }
 
-bool Canvas::qr(std::string_view text, Point centre, int side) {
-  // Version 10 holds over 200 characters, far more than an address needs. The standard asks
-  // for four modules of white round a code; two is enough for phones, and the round screen has
-  // no room to spare. Modules under three pixels are too fine to scan off this screen.
-  constexpr int largest_version = 10, quiet = 2, smallest_module = 3;
-
+// Version 10 holds over 200 characters, far more than an address needs.
+std::vector<std::string> qr_rows(std::string_view text) {
+  constexpr int largest_version = 10;
   uint8_t code[qrcodegen_BUFFER_LEN_FOR_VERSION(largest_version)], scratch[qrcodegen_BUFFER_LEN_FOR_VERSION(largest_version)];
   const std::string terminated(text);
   if (!qrcodegen_encodeText(terminated.c_str(), scratch, code, qrcodegen_Ecc_MEDIUM, qrcodegen_VERSION_MIN, largest_version,
                             qrcodegen_Mask_AUTO, true))
-    return false;
-  const int modules = qrcodegen_getSize(code);
+    return {};
+
+  std::vector<std::string> rows(qrcodegen_getSize(code));
+  for (size_t y = 0; y < rows.size(); ++y)
+    for (size_t x = 0; x < rows.size(); ++x) rows[y] += qrcodegen_getModule(code, static_cast<int>(x), static_cast<int>(y)) ? '1' : '0';
+  return rows;
+}
+
+bool Canvas::qr(std::string_view text, Point centre, int side) {
+  // The standard asks for four modules of white round a code; two is enough for phones, and
+  // the round screen has no room to spare. Modules under three pixels are too fine to scan off
+  // this screen.
+  constexpr int quiet = 2, smallest_module = 3;
+
+  const std::vector<std::string> rows = qr_rows(text);
+  const int modules = static_cast<int>(rows.size());
   const int module = side / (modules + 2 * quiet);
-  if (module < smallest_module) return false;
+  if (modules == 0 || module < smallest_module) return false;
 
   rect(centre.x - side / 2, centre.y - side / 2, side, side, white);
   const int left = centre.x - modules * module / 2, top = centre.y - modules * module / 2;
   for (int y = 0; y < modules; ++y)
     for (int x = 0; x < modules; ++x)
-      if (qrcodegen_getModule(code, x, y)) rect(left + x * module, top + y * module, module, module, black);
+      if (rows[y][x] == '1') rect(left + x * module, top + y * module, module, module, black);
   return true;
 }
 

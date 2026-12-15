@@ -64,7 +64,6 @@ void marker(Canvas &canvas, int count, int at) {
 // Who a game says it is for, as the objection puts it.
 std::string Navigator::made_for(const Choice &game) {
   const auto players = [](int count) { return std::to_string(count) + (count == 1 ? " player" : " players"); };
-  if (game.most == 0) return "Played on the knob alone";
   if (game.most < 0) return "For " + std::to_string(game.fewest) + " or more players";
   if (game.fewest == 0) return "For up to " + players(game.most);
   if (game.fewest == game.most) return "For " + players(game.most);
@@ -116,6 +115,10 @@ void Navigator::game_page(Canvas &canvas, const std::string &top) {
   backdrop(canvas, chosen().name);
   canvas.text(plain_font, top, middle, 44, soft);
   canvas.text(small_font, at_the_table(console_->seats(), "Nobody at the table yet"), middle, 70, white);
+  // Whose phone has no page open, because a game that waits for phones will wait for theirs.
+  const std::vector<std::string> away = console_->away();
+  if (!away.empty())
+    canvas.text(reading_font, away.size() == 1 ? leaderboard::fitted(reading_font, away[0], 150) + "'s page is closed" : std::to_string(away.size()) + " pages are closed", middle, 90, accent);
 
   // The name's last line sits just below the middle, so the picture shows above it.
   const std::string title = wrapped(chosen().title, 12);
@@ -139,20 +142,13 @@ std::string Navigator::code() const {
 void Navigator::draw(Canvas &canvas) {
   canvas.fill(background);
 
-  // A page with a code has a line above it and a line below.
-  const auto coded = [&](const std::string &above, const std::string &below) {
-    canvas.text(small_font, above, middle, 56, white);
-    if (!canvas.qr(code(), {middle, 176}, 196)) {
-      canvas.text(body_font, "This code is too\nlong to show", middle, 170, accent);
-      console_->log("The code is too long to show: " + code());
-    }
-    canvas.text(small_font, below, middle, 303, accent);
+  // A page that is a code (marshal.h draws it). On the knob's own Wi-Fi the two joining codes
+  // are numbered, as steps, and the Wi-Fi is named. A home network is not named, and no code
+  // joins a phone to it: whoever is in the room can see the screen, and joining the home
+  // network is not the knob's to offer.
+  const auto coded = [&](bool fits) {
+    if (!fits) console_->log("The code is too long to show: " + code());
   };
-  // On the knob's own Wi-Fi the two codes are numbered, as steps.
-  const std::string step = network_.own ? "2. " : "";
-  // A home network is not named, and no code joins a phone to it: whoever is in the room can
-  // see the screen, and joining the home network is not the knob's to offer.
-  const char *where = network_.own ? "Scan with your camera" : "On your home Wi-Fi";
 
   switch (page()) {
     case Page::welcome: {
@@ -189,21 +185,24 @@ void Navigator::draw(Canvas &canvas) {
       return;  // No marker: it is the only page there is to twist to.
     }
     case Page::wifi:
-      coded("1. Join the Wi-Fi", "Scan with your camera");
+      coded(draw_joining(canvas, network_, false, "Already on it? Twist on"));
       break;
     case Page::joined:
       if (network_.joined == 0) {
         canvas.text(title_font, "Nobody yet", middle, 128, white);
         canvas.text(body_font, "Twist back and scan\nthe Wi-Fi code first", middle, 190, accent);
       } else {
-        canvas.text(title_font, "On the Wi-Fi", middle, 118, white);
-        canvas.text(body_font, std::to_string(network_.joined) + (network_.joined == 1 ? " phone has joined" : " phones have joined"),
-                    middle, 166, white);
-        canvas.text(body_font, "Twist the knob\nfor the next code", middle, 218, accent);
+        // Who is at the table, not how many phones are on the Wi-Fi: "4 phones have joined"
+        // was read as everyone being in when one was (the playtests of 2026-12-14).
+        const int unnamed = console_->unnamed();
+        canvas.text(title_font, "On the Wi-Fi", middle, 104, white);
+        canvas.text(body_font, at_the_table(console_->seats(), "Nobody at the table yet"), middle, 148, white);
+        if (unnamed > 0) canvas.text(note_font, unnamed == 1 ? "1 phone hasn't given a name yet" : std::to_string(unnamed) + " phones haven't given a name yet", middle, 176, soft);
+        canvas.text(body_font, "Twist the knob\nfor the next code", middle, 226, accent);
       }
       break;
     case Page::page:
-      coded(step + "Open the page", where);
+      coded(draw_joining(canvas, network_, true, network_.own ? "Won't open? Twist back" : ""));
       break;
     case Page::passed:
       // The Yule prototype's page, line for line and place for place. Its places are the tops
@@ -226,7 +225,7 @@ void Navigator::draw(Canvas &canvas) {
       game_page(canvas, "Hold to go back");
       return marker(canvas, static_cast<int>(console_->games().size()), game_);
     case Page::picked:
-      game_page(canvas, "Picked by " + console_->seat_name(0));
+      game_page(canvas, "Picked by " + (console_->marshal() < 0 ? "the marshal" : leaderboard::fitted(plain_font, console_->seat_name(console_->marshal()), 130)));
       break;
     case Page::objection:
       canvas.text(body_font, wrapped(chosen().title, 18), middle, 88, accent);
@@ -235,7 +234,7 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(small_font, "Twist to go back", middle, 298, faint);
       return;  // It is not one of the games' pages, so it has no marker.
     case Page::settings:
-      coded("Settings", where);
+      coded(draw_code(canvas, code(), "Settings", on_the_wifi(network_), "Scan with your camera", ""));
       break;
     case Page::reset: {
       static constexpr const char *next[] = {"Tap twice to begin", "Tap once more", "Now twist left", "Now twist right", "Restarting"};

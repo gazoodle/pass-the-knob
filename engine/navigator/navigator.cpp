@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <iterator>
 #include "../guide.h"
+#include "../marshal.h"
 
 namespace engine {
 namespace {
@@ -66,6 +67,15 @@ bool Navigator::arrange() {
 }
 
 // Where the first page of this kind is, or -1.
+// Where the pass-on page leads: the first joining code, for the next person to scan. But a
+// big screen shows the codes to the whole room, so once nobody there is still to give a name
+// the knob goes to the games (the playtests of 2026-12-14 spent a minute twisting to them).
+int Navigator::onward() const {
+  const int games = std::max(first(Page::picked), first(Page::directory));
+  if (console_->big_screens() > 0 && console_->unnamed() == 0 && games >= 0) return games;
+  return network_.own ? first(Page::wifi) : first(Page::page);
+}
+
 int Navigator::first(Page page) const {
   const auto found = std::find(pages_.begin(), pages_.end(), page);
   return found == pages_.end() ? -1 : static_cast<int>(found - pages_.begin());
@@ -134,6 +144,17 @@ void Navigator::tell_phones() {
     games += (games.back() == '[' ? "{\"name\":" : ",{\"name\":") + quoted(game.name) + ",\"title\":" + quoted(game.title) +
              ",\"description\":" + quoted(game.description) + "}";
 
+  // A big screen shows the joining codes as well, where the whole room can scan them: on the
+  // knob only whoever holds it can. It is told first, or it would be told the phones' too.
+  std::string codes = ",\"codes\":[";
+  const auto code = [&](const char *step, const std::string &wifi, const std::string &text) {
+    codes += std::string(codes.back() == '[' ? "" : ",") + "{\"step\":" + quoted(step) + ",\"wifi\":" + quoted(wifi) + ",\"rows\":[";
+    for (const std::string &row : qr_rows(text)) codes += (codes.back() == '[' ? "" : ",") + quoted(row);
+    codes += "]}";
+  };
+  if (network_.own) code("Join the Wi-Fi", network_.wifi_name, wifi_code(network_.wifi_name));
+  code("Open the page", network_.own ? network_.wifi_name : "", network_.address + "/");
+  console_->tell(-2, state + codes + "]}");
   console_->tell(-1, state + "}");
   for (int seat = 0; seat < console_->seats(); ++seat) console_->tell(seat, seat == console_->marshal() ? state + games + "]}" : state + "}");
 }
@@ -182,11 +203,16 @@ void Navigator::touched(const Touch &touch) {
   if (touch.gesture == Gesture::moving) return;
   // The second of two quick taps is told as a double tap.
   const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
+  // A swipe across the glass is a twist: to the left is on, as a page is turned. It is what
+  // people try first on a screen (three of them, in the playtests of 2026-12-14). Not once a
+  // factory reset is under way, where anything but what is asked for must cancel it.
+  const bool across = touch.gesture == Gesture::west || touch.gesture == Gesture::east;
+  if (across && (reset_ == Reset::idle || reset_ == Reset::done)) return turned(touch.gesture == Gesture::west ? 1 : -1);
 
   if (passed_) {
     if (!tap) return;
     console_->click(Click::tap);
-    return show(network_.own ? first(Page::wifi) : first(Page::page), "the knob was passed on");
+    return show(onward(), "the knob was passed on");
   }
   // A hold goes back: from the objection to the game's page, and from there up to the round.
   if (touch.gesture == Gesture::hold && (objecting_ || browsing_)) {
@@ -232,7 +258,7 @@ void Navigator::touched(const Touch &touch) {
 void Navigator::turned(int detents) {
   if (passed_) {
     console_->click(Click::tick);
-    return show(network_.own ? first(Page::wifi) : first(Page::page), "the knob was passed on");
+    return show(onward(), "the knob was passed on");
   }
   if (objecting_ && !browsing_) {
     console_->click(Click::tick);
@@ -291,8 +317,15 @@ void Navigator::said(int seat, std::string_view message) {
 
   picked_ = name;
   console_->log(name.empty() ? who + " took back the pick" : who + " picked " + console_->games()[index_of(name)].title);
+  // A pick brings the knob to the picked game, from the joining pages as well and out of the
+  // games if they are open, so that the next tap plays it. In the playtests of 2026-12-14 one
+  // pick sat three twists away for nine minutes, and another was lost to a tap on the game
+  // that was being looked at. The pass-on page stays, because someone is being handed the knob.
+  const bool brought = !name.empty() && !passed_;
+  if (brought) browsing_ = false;  // So that arrange() opens the picked page at the pick.
   arrange();
   tell_phones();
+  if (brought) return show(first(Page::picked), "the pick changed");
   if (objecting_ && !browsing_) return show(at_, "the pick changed");  // The objection was to the last pick.
   console_->redraw();
 }
@@ -302,6 +335,7 @@ void Navigator::network_changed() {
   network_ = console_->network();
 
   const Page was = pages_[at_];
+  tell_phones();  // The big screens' codes are for the network as it is now.
   if (!arrange()) return show(at_, "the network changed");
   if (passed_) return console_->redraw();
   if (before.joined == 0 && network_.joined > 0 && (was == Page::welcome || was == Page::wifi) && first(Page::joined) >= 0)

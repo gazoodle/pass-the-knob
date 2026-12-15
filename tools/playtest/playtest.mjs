@@ -45,6 +45,8 @@ const pack = join(root, 'build/packs', `${options.game}.pack`);
 const fromPack = name => execFileSync('tar', ['-xOf', pack, `./${name}`]).toString().trim();
 const title = fromPack('title');
 const description = fromPack('description');
+// Hidden games are left out, as a knob leaves them, unless this is one.
+const hidden = execFileSync('tar', ['-tf', pack]).toString().split('\n').includes('./hidden');
 
 const table = JSON.parse(readFileSync(options.table, 'utf8'));
 const cap = { calls: Number(options.calls), ms: Number(options.minutes) * 60_000 };
@@ -82,6 +84,7 @@ const knob = await startKnob({
   seed: Number(options.seed),
   card: mkdtempSync(join(tmpdir(), 'pass-the-knob-playtest-card-')),
   wifi: options['home-network'] ? '' : 'Pass the Knob',
+  hidden,
   log: join(folder, 'knob.log'),
 });
 // A page's fault is kept with when it came. One around a power cut is expected, and says so.
@@ -97,6 +100,9 @@ const players = makePlayers({ people: table.people, setting, dry: options.dry, e
 for (const player of players) if (before[player.name]) player.memory.push(`Last time you played, afterwards you said: ${JSON.stringify(before[player.name])}`);
 
 let holder = holder0.name;
+// The round the holder last held the knob up: the table can see its screen then and in the round after.
+let heldUp = -Infinity;
+const canSee = player => player.name === holder || round - heldUp <= 1;
 let plugOutAt = null;
 const started = Date.now();
 const tellAll = (line, except) => players.forEach(player => player.name !== except && player.memory.push(line));
@@ -127,14 +133,37 @@ async function perform(player, action) {
     await knob.tell(onKnob[action.tool](action));
     return 'Done.';
   }
+  const joinWifi = async joined => {
+    if (player.onWifi) return "Your phone is already on the knob's Wi-Fi.";
+    player.onWifi = true;
+    await knob.join();
+    return joined;
+  };
+  // What a phone does with a code its camera has found.
+  const scanned = async code => {
+    if (code === 'settings') return "It offers to open the knob's settings, which this playtest leaves out. You decide not to.";
+    if (code === 'wifi') return joinWifi('Your phone asks to join the Wi-Fi network "Pass the Knob", you say yes, and it joins.');
+    if (!options['home-network'] && !player.onWifi) return "Your phone offers to open a web page, but it won't load: the page is on the knob's Wi-Fi, and your phone isn't.";
+    await browsers.open(player.name, '/');
+    return "Your phone opened the knob's page.";
+  };
   const act = {
     pass_knob: async () => {
       if (player.name !== holder) return `You aren't holding the knob: ${holder} is.`;
       const to = by(action.to);
       if (!to || to === player) return `There is nobody called ${action.to} to pass it to.`;
+      // Yule's run of 2026-12-14 ended waiting for someone who had left and been handed the knob.
+      if (to.finished) return `${to.name} has stopped playing and won't take it.`;
       holder = to.name;
+      heldUp = -Infinity;
       tellAll(`${clock()} ${player.name} handed the knob to ${to.name}.`, player.name);
       return `You handed the knob to ${to.name}.`;
+    },
+    show_knob: async () => {
+      if (player.name !== holder) return `You aren't holding the knob: ${holder} is.`;
+      heldUp = round;
+      tellAll(`${clock()} ${player.name} held the knob up so everyone could see its screen.`, player.name);
+      return 'You held the knob up so everyone can see it.';
     },
     unplug_knob: async () => {
       if (player.name !== holder) return `You can't reach the cable: ${holder} has the knob.`;
@@ -143,18 +172,23 @@ async function perform(player, action) {
     },
     scan_code: async () => {
       if (!player.phone) return 'You have no phone.';
+      if (!canSee(player)) return `You can't see the knob's screen well enough to scan it: ${holder} has it.`;
       const code = knob.code();
       if (!code) return knob.powered ? "Your camera finds no code on the knob's screen." : "The knob's screen is dark.";
-      if (code === 'settings') return "It offers to open the knob's settings, which this playtest leaves out. You decide not to.";
-      if (code === 'wifi') {
-        if (player.onWifi) return "Your phone is already on the knob's Wi-Fi.";
-        player.onWifi = true;
-        await knob.join();
-        return 'Your phone asks to join the Wi-Fi network "Pass the Knob", you say yes, and it joins.';
-      }
-      if (!options['home-network'] && !player.onWifi) return "Your phone offers to open a web page, but it won't load: the page is on the knob's Wi-Fi, and your phone isn't.";
-      await browsers.open(player.name, '/');
-      return "Your phone opened the knob's page.";
+      return scanned(code);
+    },
+    // The big screen shows the joining codes too, and anyone can scan those from their chair.
+    scan_television: async () => {
+      if (!player.phone) return 'You have no phone.';
+      if (!table.bigScreen) return 'There is no television.';
+      const codes = await browsers.bigScreenCodes();
+      if (!codes.length) return 'Your camera finds no code on the television.';
+      return scanned(codes[action.code - 1] ?? codes[0]);
+    },
+    join_wifi: async () => {
+      if (!player.phone) return 'You have no phone.';
+      if (options['home-network'] || action.name.trim().toLowerCase() !== 'pass the knob') return `Your phone finds no network called "${action.name}". Its list has ${options['home-network'] ? 'only the home network, which it is on' : '"Pass the Knob" and the home network'}.`;
+      return joinWifi('Your phone joins the Wi-Fi network "Pass the Knob".');
     },
     say: async () => {
       tellAll(`${clock()} ${player.name} said: "${action.words}"`, player.name);
@@ -165,7 +199,14 @@ async function perform(player, action) {
     done: async () => {
       player.finished = action.why;
       tellAll(`${clock()} ${player.name} has stopped playing.`, player.name);
-      return '';
+      // Nobody who has given up keeps the knob: it goes down in front of someone still playing.
+      const at = players.indexOf(player);
+      const next = [...players.slice(at + 1), ...players.slice(0, at)].find(other => !other.finished);
+      if (player.name !== holder || !next) return '';
+      holder = next.name;
+      heldUp = -Infinity;
+      tellAll(`${clock()} ${player.name} put the knob down in front of ${next.name}.`, player.name);
+      return `You put the knob down in front of ${next.name}.`;
     },
   }[action.tool];
   if (act) return act();
@@ -181,10 +222,11 @@ const image = (picture, type) => ({ type: 'image', source: { type: 'base64', med
 
 // What a player sees now.
 async function view(player, round, dial, big) {
-  const content = [{ type: 'text', text: `It is ${clock()} into the evening (round ${round}).` }];
+  const content = [{ type: 'text', text: `It is ${clock()} into the evening.` }];
   const holding = player.name === holder;
   if (!knob.powered) content.push({ type: 'text', text: holding ? "You are holding the knob. Its screen is dark." : `${holder} is holding the knob.` });
   else if (holding) content.push({ type: 'text', text: 'You are holding the knob. Its screen now:' }, image(dial, 'image/png'));
+  else if (canSee(player)) content.push({ type: 'text', text: `${holder} is holding the knob up so everyone can see it. Its screen now:` }, image(dial, 'image/png'));
   else content.push({ type: 'text', text: `${holder} is holding the knob, so you can't see its screen well.` });
 
   let phone = { open: false, controls: [] };
@@ -250,6 +292,7 @@ try {
 
     // The clock moves on, and the power comes and goes.
     await knob.advance(longest);
+    await browsers.advance(longest);
     evening += longest;
     if (evening >= cutAt) {
       cutAt = Infinity;

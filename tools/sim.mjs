@@ -23,6 +23,7 @@
 //   CARD=<folder>   Where what the engine writes is kept. Otherwise a new folder each run.
 //   WIFI=<name>     The knob is its own Wi-Fi, as one out of the box is, and shows its Wi-Fi
 //                   code. A driver says `wifi <n>` when n phones have joined it.
+//   HIDDEN=no       Leaves hidden games out, as a knob does.
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, watch } from 'node:fs';
@@ -131,7 +132,7 @@ const told = {
 function powerOn() {
   if (engine) return;
   const life = ++boots;
-  const options = ['--card', folder, ...(seed === undefined ? [] : ['--seed', String(Number(seed) + life - 1)]), ...(process.env.WIFI ? ['--wifi', process.env.WIFI] : [])];
+  const options = ['--card', folder, ...(seed === undefined ? [] : ['--seed', String(Number(seed) + life - 1)]), ...(process.env.WIFI ? ['--wifi', process.env.WIFI] : []), ...(process.env.HIDDEN ? ['--hidden', process.env.HIDDEN] : [])];
   started = Date.now();
   const program_ = spawn(program, [...options, picture, ...Object.entries(card).map(([path, file]) => `${path}=${file}`)], { stdio: ['pipe', 'pipe', 'inherit'] });
   engine = program_;
@@ -231,7 +232,10 @@ const server = createServer((request, response) => {
   const type = types[path.split('.').pop()] || 'application/octet-stream';
   if (serving[`${name}.gz`]) return send(type, serving[`${name}.gz`], { 'Content-Encoding': 'gzip' });
   if (serving[name]) return send(type, serving[name]);
-  response.writeHead(404).end('Not in the pack');
+  // Knob OS serves /about and /config itself, and there is no such knob here. The answer has
+  // a way back, as those pages have: in a playtest on 2026-12-14 someone opened About and was
+  // out of the game for the rest of the evening.
+  response.writeHead(404, { 'Content-Type': 'text/html' }).end('<p>Not in the pack. Only a real knob has this page.</p><p><a href="/">Back to the table</a></p>');
 });
 
 const power = { 'power cut': () => tell('cut'), 'power cut saving': () => tell('cut saving'), 'power on': powerOn };

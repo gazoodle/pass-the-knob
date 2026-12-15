@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.21.2 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.22.1 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -63,7 +63,7 @@ What is here:
   and `questions.h` its content. `main.cpp` is the module: the dial's screens, ported from the
   prototype's `firmware/yule.h`, and what each phone is told. `web/` is its phone page (React
   and Vite), the prototype's with only `src/api.js` changed, to use the table's WebSocket.
-- `games/tictactoe/`: tic-tac-toe against the knob, the second game, there to give the games
+- `games/tictactoe/`: noughts and crosses against the knob (its title; the folder and pack stay `tictactoe`), the second game, there to give the games
   level something to choose between. `game.h` is the rules and `main.cpp` the module.
 - `games/horserace/`: the horse race, the third game, for the whole table and a big screen.
   `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
@@ -572,6 +572,53 @@ with `esptool.py write_flash 0 <that file>`.
   - It needed nothing new from the engine: the sides are the game's own, and the leaderboard
     is held back by not reporting scores until the end. The letter is drawn at 96 pixels,
     the largest font there is; a 128-pixel one is in `BACKLOG.md`.
+- **What the first playtests changed** (owner, 2026-12-14, who chose all nine from what four
+  runs of `tools/playtest` found; built the same day, engine 0.11.1, Knob OS 0.22.0):
+  - A big screen shows both joining codes, with the knob's Wi-Fi named, and both of the
+    knob's code pages name it in words. The Wi-Fi code says "Already on it? Twist on" and
+    the page's "Won't open? Twist back". The page after the Wi-Fi code counts who is at the
+    table and the phones with no name given yet, not phones on the Wi-Fi. Why: only whoever
+    held the knob could scan it, people scanned the page's code first, and "4 phones have
+    joined" was read as everyone being in when one was. The move to that page the moment a
+    phone joins stays, because it comes from the real evening of 2026-12-11.
+  - A pick brings the knob to the picked game from wherever it is, but for the pass-on page.
+    Why: one pick sat three twists away for nine minutes, and one was lost to a tap on the
+    game being looked at.
+  - A game played on the knob alone suits any table, so it never objects. Why: a table
+    watching one person play is not the wrong size.
+  - A swipe across the knob's pages is a twist, to the left for on. The pages still don't
+    wrap. Why: three people swiped before they twisted.
+  - The knob's question says what a marshal is, and in a game that asks for go-aheads it
+    waits for the next of them. Why: nobody knew the word, and a seven-year-old was asked
+    mid-race and tapped to agree.
+  - The horse race counts a phone's strides as they are pressed and says how to gallop; the
+    number by a horse is its place in a race and its points between races; and the marshal
+    can end the cup from their phone between races. Why: four people pressed and could not
+    tell that it worked, the cup's noughts looked like the race, and after a race the phones
+    had only "I'm ready".
+  - Every page is told whose phone has no page open (`away` in `engine/table.h`), and the
+    marshal's controls, the console's page and a game's page on the knob say so. The marshal
+    takes such a seat away between games, as before. Why: Yule dealt in someone who had left.
+  - The maker's name is not a link. Why: on the knob's own Wi-Fi it led nowhere and took a
+    player out of the game.
+  - Tic-tac-toe is called "Noughts and crosses", as every adult called it.
+- **What the Yule playtests changed** (owner, 2026-12-14, who had each finding of two more runs
+  recommended on and said to build them; built the same day, engine 0.11.2, Knob OS 0.22.1):
+  - On Yule's last speaker a tap opens the vote, and the twist still works. Why: "Last one.
+    Turn to vote" stalled every round for a minute or two, with five holders tapping. A
+    second tap on an "Open the vote" screen was tried in between and was taken, twice in one
+    run, for a first tap that had failed.
+  - The phone's part says "Don't tell it yet. The knob calls each of you in turn" in the
+    briefing. Why: stories were told twice in two rounds of three.
+  - The briefing's countdown is words, and "I've got nothing for this one" comes with "I'm
+    ready" when it ends. Why: a greyed button read as one that would not press.
+  - Yule's big screen names who is playing the round. Why: someone with no phone saw "story
+    4 of 4" at a table of five and thought she was skipped. No seat played on the knob alone:
+    too much before Christmas 2026.
+  - The pass-on page leads to the games, not the Wi-Fi code, when a big screen is showing the
+    codes and no phone is still to give a name. With no big screen it leads to the code as
+    before, because the next person scans the knob.
+  - Left as they are: the pass-on page itself, and "fell for it" on the reveal.
 - **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14,
   not built, `BACKLOG.md`): a long hold, a prompt, a twist and a tap. Why: the owner has had
   to turn the knob off and on to get out of a game.

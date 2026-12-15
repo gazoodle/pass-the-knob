@@ -89,11 +89,11 @@ void the_knob_objects_when_the_table_is_the_wrong_size() {
   knob.board->tap(180, 180);
   assert(started("Beta"));
 
-  // A game for the knob alone objects to a table with anyone at it. One that says nothing the
-  // knob can read is for any table.
+  // A game for the knob alone suits any table: the rest watch, or take turns. So does one
+  // that says nothing the knob can read.
   knob.board->turn(-1);
   knob.board->tap(180, 180);
-  assert(knob.logged("Objecting to Alone: Played on the knob alone, and 4 are at the table"));
+  assert(started("Alone") && knob.navigator.page() != Page::objection);
   knob.board->turn(1), knob.board->turn(1), knob.board->turn(1);
   knob.board->tap(180, 180);
   assert(started("Vague"));

@@ -266,13 +266,90 @@ four newcomers.
   It leaves out hidden games unless given `--hidden`; the Cave more than doubled its time.
   Its phones know each game's messages (`said` in `tools/monkey.cpp`): a new game wants a line
   there, or it is only twisted and tapped.
-- `tools/playtest`, the personas, was built on 2026-12-14 (`tools/playtest/README.md`).
-  **No run with Claude has been made yet**: there are no credentials on this computer (no
-  `ANTHROPIC_API_KEY`, and no `ant`). The calls to Claude, the debriefs and the report have
-  never run. With `--dry` (random players, no model) it has played tic-tac-toe, Round the
-  Houses and Yule from start to finish, including joining the knob's Wi-Fi, scanning the page's
-  code, taking seats, a marshal, starting games, and power cuts with and without a save lost.
-  The first real run is the order's next step: tic-tac-toe, then Yule with four newcomers.
+- `tools/playtest`, the personas, was built on 2026-12-14 (`tools/playtest/README.md`) and run
+  with Claude four times that evening, the family table each time: tic-tac-toe three times,
+  then Yule (`build/playtest/2026-12-14-*-first/`). Each run was 230 to 410 calls and $3 to $4,
+  and none reached its game's end: the table gave up or the cap came first. Each showed a fault
+  of the harness, mended before the next: the table could not see a held knob (`show_knob`),
+  stale control numbers, hidden games shown (`sim --hidden no`), no joining from the phone's
+  settings (`join_wifi`), controls lost when a page redrew (now found again by what they are),
+  no Back on a phone, and a player who gave up keeping the knob. The last three have had only
+  dry runs. Reading the four reports afterwards found four more, mended the same evening with
+  only a dry run since: what is inside a closed `<details>` was listed as pressable and its
+  `<summary>` was not, so nobody could open the marshal's controls and taps on what was in
+  them timed out; the knob could be handed to someone who had stopped, which is what ended
+  the Yule run, more than Yule did; and words typed into a number box failed. The reports
+  blame the page or the game for all of these, so read them with that in mind. The owner then
+  chose nine changes from what the runs found (`CLAUDE.md`, "What the first playtests
+  changed"), built the same evening as engine 0.11.1 and Knob OS 0.22.0. They are host-tested,
+  looked at in `tools/screens` and in `tools/sim` with real pages, and pushed to the knob with
+  every pack, where nobody has tried them yet. The players can now scan the big screen's codes
+  (`scan_television`). A dry run needs `--minutes 1`: random players never all stop, and the
+  cap on calls counts none.
+  A fifth run, Yule again after the nine (`build/playtest/2026-12-14-22-11-yule-first/`, 226
+  calls): all four phones joined off the big screen in 30 seconds, Yule started at 2:41 where
+  it had taken 15:02, and the table told four stories, voted, saw the reveal and began a
+  second round before giving up. Its second half was spoilt by the simulator: someone opened
+  About, which `tools/sim.mjs` answered with a bare 404, and was out for good. That answer now
+  has a way back, and the players are no longer told the harness's round number. Neither has
+  been run since. What that run found that is the knob's own:
+  - Yule's last speaker says "Last one. Turn to vote" after three of "Tap for next", and five
+    taps and a swipe went nowhere for two minutes. It is the prototype's, on purpose.
+  - Yule counts someone whose page has closed in its readies and votes, and names them as
+    waited for. The knob's holder can start anyway and step past them, and nothing says so.
+  - After the pass-on page the knob showed the Wi-Fi code though everyone was seated, and it
+    was three twists and a minute to the games.
+  - Nobody was the marshal until the game was running, so nobody seated the one with no phone.
+    Phones say who is waited for and not what they are to do, and Yule's taunts were taken
+    for instructions.
+  A sixth run, Yule once more (`build/playtest/2026-12-14-23-05-yule-first/`, 361 calls, not
+  cut short): joined in 27 seconds, started at 2:02, and three whole rounds in 23 minutes
+  before the table stopped as "too slow and fiddly". Both harness mends held. It found the
+  first, third and fourth of those again ("Turn to vote" stalled all three rounds, for three
+  holders), and these new:
+  - People told their stories the moment their phone's card came, and again when the knob
+    called each speaker, in two rounds of three.
+  - The one with no phone never told a story, voted or scored, and thought she was skipped.
+  - "Be the marshal" says nothing about the tap on the knob that it waits for; three pressed
+    it and thought it had failed.
+  - "Read it first (8)" looks like a button that can't be pressed, and "I've got nothing for
+    this one" may have been pressed for it (not confirmed: the games log nothing).
+  - "3 of 3 fell for it" on the big screen was read as disagreeing with a phone's "you got it
+    wrong"; the scores were right.
+  The owner had the sixth run's findings built (CLAUDE.md, "What the Yule playtests changed";
+  engine 0.11.2, Knob OS 0.22.1 and Yule's pack are on the knob, untried by hand). The
+  marshal finding was the players' invention: nobody pressed "Be the marshal" before 1:14,
+  and the page already says what the knob then asks.
+  A seventh run with those (`build/playtest/2026-12-14-23-24-yule-first/`, cut short by the
+  cap of 400 calls in its fourth round) found two faults of the building's own, both mended
+  since: a second tap asked for before the vote was taken for a tap that failed, so one tap
+  now opens it; and the harness moved the engine's clock by the evening's time and left the
+  pages' clocks on this computer's, so an 8-second countdown never ended and nobody was ever
+  ready. `phones.mjs` now moves the pages' clocks too. Its other findings, not acted on:
+  only the holder can read the knob, and the table spends the evening asking what it says;
+  nothing says whether the knob is passed to each speaker or kept; a marshal request lands
+  on the holder in the middle of Yule, which asks for no go-ahead so it is never held back;
+  and two bluffers said aloud that they were.
+  An eighth run (`build/playtest/2026-12-14-23-33-yule-first/`) stopped in its third round
+  when the API account ran out of credit, so it has no report; a ninth stopped at once for
+  the same reason.
+  A tenth, with credit (`build/playtest/2026-12-14-23-49-yule-first/`, four whole rounds in
+  27 minutes before the cap of 400 calls): no stall at the vote, everyone ready before each
+  round, no story told twice, and the knob went to the games after the pass-on page. Open
+  from it, for the owner to choose: only the holder can read the knob, and nothing says
+  whether it goes to each speaker (the round where it did went best); "Nobody fell for it"
+  was called a scoring fault by all five, three rounds running, though the scores were
+  right; the one with no phone took "Passed to me, let me in!" for a way to join; a tap the
+  moment a speaker was called skipped a story; nobody is named as quizmaster.
+  What the earlier runs found that was not among the nine:
+  - Joining: after the first phone joins, the knob leaves the Wi-Fi code, and after every
+    hand-on it goes back to it. Both are as decided, and the new hint and the big screen's
+    codes are meant to cover them.
+  - A seated player whose phone has gone is still dealt into Yule. The marshal can now see it
+    and take the seat away first, but nothing on the knob skips them once dealt.
+  - The big screen shows nothing of a game played on the knob alone, and play again keeps the
+    knob with one person.
+  - `/help` doesn't mention the big screen's codes or the swipe. Its words are the owner's.
 
 **Xbox controllers** (2026-12-14). The second chip, `knob-esp32` 0.4.6, pairs with up to four
 over BLE through NimBLE and ESP-IDF's HID host, and sends their buttons to the S3 over the link

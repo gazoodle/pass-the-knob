@@ -25,10 +25,12 @@ struct Choice {
   std::string name, title;
   std::string description;  // Its `description` file, as one line. Empty if it has none.
   // Its `players` file: the fewest and the most seats at the table it is for. A game played
-  // on the knob alone has 0 and 0. `most` is negative where the game sets no limit.
+  // on the knob alone has 0 and 0, and suits any table: the rest watch, or take turns (owner,
+  // 2026-12-14, after it objected to a table that only wanted noughts and crosses). `most` is
+  // negative where the game sets no limit.
   int fewest = 0, most = -1;
 
-  bool suits(int seats) const { return seats >= fewest && (most < 0 || seats <= most); }
+  bool suits(int seats) const { return seats >= fewest && (most <= 0 || seats <= most); }
 };
 
 class Console {
@@ -131,6 +133,11 @@ class Console {
   // Phones with one of the knob's pages open now, whether or not they have a seat. A big
   // screen is not one of them (table.h).
   virtual int phones() = 0;
+  // How many of those have no seat: the page is open and no name has been given.
+  virtual int unnamed() = 0;
+  virtual int big_screens() = 0;
+  // The names of those at the table whose phone has no page open now (table.h).
+  virtual std::vector<std::string> away() = 0;
   // Runs a game from the card, once the navigator has finished with what it is being told now.
   virtual void play(const Choice &game) = 0;
   // Why the last game from the card stopped by itself or couldn't start. Empty if it didn't.

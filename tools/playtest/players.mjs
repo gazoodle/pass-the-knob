@@ -19,12 +19,16 @@ export const takes = {
   choose_on_phone: () => 2500,
   scroll_phone: () => 1000,
   reload_phone: () => 3000,
+  back_phone: () => 1500,
   scan_code: () => 4000,
+  scan_television: () => 5000,
+  join_wifi: () => 20000,
   twist_knob: action => Math.max(800, 400 * Math.abs(action.clicks)),
   tap_knob: () => 1000,
   hold_knob: () => 1500,
   swipe_knob: () => 1000,
   pass_knob: () => 3000,
+  show_knob: () => 3000,
   unplug_knob: () => 1000,
   say: action => 1000 + 400 * action.words.split(/\s+/).length,
   think: () => 0,
@@ -42,12 +46,16 @@ const tools = [
   ['choose_on_phone', 'Choose from a list on your phone.', { item, option: { type: 'string', description: 'The option as written' } }],
   ['scroll_phone', "Scroll your phone's page.", { direction: { type: 'string', enum: ['up', 'down'] } }],
   ['reload_phone', "Reload the page on your phone, as people do when it seems stuck.", {}],
+  ['back_phone', "Go back to the page before, with your phone's back button or swipe.", {}],
+  ['join_wifi', "Go into your phone's settings and join a Wi-Fi network by its name.", { name: { type: 'string', description: 'The network, as you would pick it from the list' } }],
   ['scan_code', "Point your phone's camera at the knob's screen, to scan a code if it shows one.", {}],
+  ['scan_television', "Point your phone's camera at a code on the television, from where you sit.", { code: { type: 'integer', description: 'Which code on it, counting from the left: 1 or 2' } }],
   ['twist_knob', 'Twist the ring of the knob, which you are holding. It moves in clicks.', { clicks: { type: 'integer', description: 'How many clicks: positive is to the right (clockwise), negative to the left' } }],
   ['tap_knob', "Tap the knob's round screen, which you are holding. The centre is 180,180.", point],
   ['hold_knob', "Press and hold the knob's screen for a second, which you are holding.", point],
   ['swipe_knob', "Swipe across the knob's screen, which you are holding.", { direction: { type: 'string', enum: ['left', 'right', 'up', 'down'] } }],
   ['pass_knob', 'Hand the knob to someone at the table.', { to: { type: 'string', description: 'Their name' } }],
+  ['show_knob', 'Hold the knob up so the whole table can see its screen, and scan a code on it, for a little while.', {}],
   ['unplug_knob', 'Pull the USB cable out of the knob, or knock it out.', {}],
   ['say', 'Say something aloud to the table. Everyone hears it.', { words: { type: 'string' } }],
   ['think', 'Note what you are thinking or feeling: what confuses you, surprises you, annoys you or is fun. Nobody else hears it.', { thought: { type: 'string' } }],
@@ -112,12 +120,12 @@ function chooseAtRandom(view, allowed, name) {
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const names = new Set(allowed.map(tool => tool.name));
   const choices = [() => ({ tool: 'wait', seconds: 5 }), () => ({ tool: 'say', words: 'What do we do now?' })];
-  if (!view.phoneOpen) choices.push(() => ({ tool: 'scan_code' }));
+  if (!view.phoneOpen) choices.push(() => ({ tool: 'scan_code' }), () => ({ tool: 'scan_television', code: pick([1, 2]) }), () => ({ tool: 'join_wifi', name: 'Pass the Knob' }));
   if (view.controls.length > 0) choices.push(() => ({ tool: 'press_phone', item: 1 + Math.floor(Math.random() * view.controls.length) }), () => ({ tool: 'press_phone', item: 1 }));
   const box = view.controls.find(control => control.includes('a box to type in') && control.includes('holding ""'));
   if (box) choices.push(() => ({ tool: 'type_on_phone', item: Number(box.match(/\d+/)[0]), text: name }));
   const filled = view.controls.find(control => control.includes('a box to type in') && !control.includes('holding ""'));
   if (filled) choices.push(() => ({ tool: 'press_phone', item: Number(filled.match(/\d+/)[0]) + 1 }));
-  if (view.holding) choices.push(() => ({ tool: 'twist_knob', clicks: pick([-1, 1, 2]) }), () => ({ tool: 'tap_knob', x: 180, y: 180 }), () => ({ tool: 'pass_knob', to: view.next }));
+  if (view.holding) choices.push(() => ({ tool: 'twist_knob', clicks: pick([-1, 1, 2]) }), () => ({ tool: 'tap_knob', x: 180, y: 180 }), () => ({ tool: 'pass_knob', to: view.next }), () => ({ tool: 'show_knob' }));
   return [{ tool: 'think', thought: '(dry run)' }, pick(choices)()].filter(action => names.has(action.tool));
 }

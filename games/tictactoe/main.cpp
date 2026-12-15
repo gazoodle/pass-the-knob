@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Tic-tac-toe as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules in
+// Noughts and crosses as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules in
 // game.h. Whoever holds the knob plays the knob itself. A tap on a free cell takes it, the knob
 // answers a moment later, and a tap when the game is over starts another, in which the other
 // side goes first. A hold leaves for the knob's menu, as a hold goes back there. The phones at

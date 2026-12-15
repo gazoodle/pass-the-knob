@@ -12,8 +12,8 @@ import { createInterface } from 'node:readline';
 // The navigator's pages that carry a code, and what a phone's camera makes of each.
 const codes = { 'the Wi-Fi code': 'wifi', "the page's code": 'page', 'the settings code': 'settings' };
 
-export async function startKnob({ program, packs, port, seed, card, wifi, log }) {
-  const env = { ...process.env, PORT: String(port), SEED: String(seed), CLOCK: 'driver', CARD: card, ...(wifi ? { WIFI: wifi } : {}) };
+export async function startKnob({ program, packs, port, seed, card, wifi, hidden, log }) {
+  const env = { ...process.env, PORT: String(port), SEED: String(seed), CLOCK: 'driver', CARD: card, ...(wifi ? { WIFI: wifi } : {}), ...(hidden ? {} : { HIDDEN: 'no' }) };
   const server = spawn('node', [new URL('../sim.mjs', import.meta.url).pathname, program, packs], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   const write = line => appendFileSync(log, `${line}\n`);
   server.stderr.on('data', chunk => write(`stderr: ${chunk}`));

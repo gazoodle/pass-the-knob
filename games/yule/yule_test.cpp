@@ -118,13 +118,10 @@ void an_evening_from_the_lobby_to_the_final_scores() {
   const int fern = evening.player("Fern");
   assert(evening.told(fern, R"("role":"spectator")") && evening.told(fern, R"("players":3)"));
 
-  // A tap for each speaker. After the last, a tap alone does not open the vote: it takes a turn first.
+  // A tap for each speaker, and after the last a tap opens the vote.
   evening.tap();
   evening.tap();
-  assert(evening.told(rowan, R"("turn":2)") && speaking() == 1);
-  evening.tap();
-  assert(evening.told(rowan, R"("phase":"stories")"));
-  board.turn(1);
+  assert(evening.told(rowan, R"("turn":2)") && speaking() == 1 && evening.told(rowan, R"("phase":"stories")"));
   evening.tap();
   assert(evening.told(rowan, R"({"phase":"voting","waiting":[{"seat":0,"name":"Rowan"},{"seat":1,"name":"Hazel"},{"seat":2,"name":"Ash"}])"));
   assert(evening.told(rowan, R"("votes":0,"voted":false,"suspects":[{"seat":1,"name":"Hazel"},{"seat":2,"name":"Ash"}]})"));

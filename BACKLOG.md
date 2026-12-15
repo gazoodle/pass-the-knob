@@ -265,11 +265,18 @@ The About page, recorded on 2026-12-13.
   told the state at that point. The engine would have to keep the table (seats and tokens) on
   the card as well as the game's own save; whether it keeps any of that today has not been
   checked.
-- **The first runs of `tools/playtest` with Claude** (owner, 2026-12-14; built that day and run
-  only with `--dry`). They need credentials: `ant auth login`, or `ANTHROPIC_API_KEY` in the
-  shell. Start with tic-tac-toe, then Yule with four newcomers, at the default caps of 400
-  model calls and 45 minutes, and measure the calls, tokens and time of one before setting
-  the caps for good.
+- **The next runs of `tools/playtest` with Claude** (owner, 2026-12-14). Five ran on 2026-12-14
+  (`HANDOVER.md`). The fifth, Yule after the owner's nine changes, played a whole round and
+  started a second. Run the other games, and Yule again with `--knowing`. A run is $2 to $4.
+  What the runs found that is the knob's own and not yet decided is in `HANDOVER.md`.
+- **Three files are near the 600-line limit** (2026-12-14): `engine/engine.h` (579),
+  `engine/table.h` (567) and `tools/screens.cpp` (589). Split each before its next change:
+  the marshal's doings out of the table, the Console's answers out of the engine, and a file
+  for each game's screens.
+- **The games say nothing in the knob's log** (2026-12-14). A game can log (`knob::log`), and
+  none does but to say it is leaving, so the log of every playtest stops at "is starting" and
+  could not show why Yule stalled. Each game should log what it does and why: a deal, a round
+  starting, whose turn, a go-ahead, the end.
 - **Leaving any game part way** (owner, 2026-12-14). A long hold, a prompt, a twist and a tap,
   owned by the engine so no game can be without it. Today a game leaves on a hold only where
   it has no other use for one, and the owner has had to turn the knob off and on to get out.

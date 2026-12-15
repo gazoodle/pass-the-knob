@@ -22,7 +22,11 @@ const display = localStorage.knobDisplay === '1';
 
 // Who is at the table and each seat's selfie, as the knob last said (engine/table.h). Kept
 // here so that anything on a page can draw a person from their seat alone.
-let seen = { table: [], faces: [] };
+let seen = { table: [], faces: [], away: [] };
+
+// Whether the seat's phone has no page open now: it has locked, or its owner has gone home
+// (engine/table.h). For a page to say so beside a name, as the marshal's controls do.
+export const closed = seat => seen.away.includes(seat);
 
 // A page fetches the selfies it lacks one at a time, and asks again for one that failed. Why:
 // the knob has few connections to give, and a table of phones each asking for twelve pictures
@@ -131,12 +135,14 @@ export function snap() {
 
 // The line at the foot of every player's page, which a big screen doesn't have. It is here so
 // that every game's page has the same one without doing anything.
-// ponytail: the link goes to the maker's GitHub home until the console's repository is public.
+// The maker's name is not a link: on the knob's own Wi-Fi there is no internet for it to lead
+// to, and in a playtest on 2026-12-14 it took a player out of the game to a page that never
+// loaded. It can be one again when a knob's page can tell it is on a home network.
 function credit() {
   const foot = document.createElement('footer');
   foot.style.cssText = 'margin:2rem 1rem 1.2rem;text-align:center;font:13px/1.6 system-ui,sans-serif;color:inherit;opacity:.7';
   foot.innerHTML =
-    'Made with \u2764\uFE0F by <a href="https://github.com/gazoodle" style="color:inherit">@gazoodle</a> \u00A9 2026 GPLv3' +
+    'Made with \u2764\uFE0F by @gazoodle \u00A9 2026 GPLv3' +
     ' \u00B7 <a href="/about" style="color:inherit">About</a>';
   document.body.append(foot);
 }
@@ -251,8 +257,8 @@ function marshalling(page, send, selfie) {
     refused = asked && asking !== you && marshal !== you;
     asked = asking === you;
     status.textContent =
-      asking === you ? 'You have asked to be the marshal. Whoever holds the knob taps it to agree.'
-      : asking >= 0 ? `${names[asking]} has asked to be the marshal. A tap on the knob agrees, and a twist refuses.`
+      asking === you ? 'You have asked to be the marshal. The knob asks whoever holds it to agree, at the next pause if a game is in play.'
+      : asking >= 0 ? `${names[asking]} has asked to be the marshal. The knob asks whoever holds it: a tap agrees, and a twist refuses.`
       : marshal === you ? 'You are the marshal: you keep the table in order.'
       : refused ? 'The knob refused. You can ask again in a little while.'
       : marshal >= 0 ? `${names[marshal]} is the marshal, who keeps the table in order.`
@@ -262,13 +268,13 @@ function marshalling(page, send, selfie) {
     controls.hidden = marshal !== you;
     note.hidden = page === '';
     const pads = table.pads ?? names.map(() => -1), controllers = table.controllers ?? [];
-    if (marshal !== you || drawn === JSON.stringify([names, page, seen.faces, fetched.size, pads, controllers])) return;
+    if (marshal !== you || drawn === JSON.stringify([names, page, seen.faces, fetched.size, pads, controllers, seen.away])) return;
 
     // A row for each seat: its face and its name, to put right, a selfie for someone with no
     // phone to send their own, or one taken away, and a way to take the seat away, which
     // asks twice. Once a controller has connected, a choice of which plays as the seat
     // (engine/table.h), from those connected and the one it has.
-    drawn = JSON.stringify([names, page, seen.faces, fetched.size, pads, controllers]);
+    drawn = JSON.stringify([names, page, seen.faces, fetched.size, pads, controllers, seen.away]);
     seats.replaceChildren(
       ...names.map((name, seat) => {
         const line = make('div', row);
@@ -295,6 +301,9 @@ function marshalling(page, send, selfie) {
           pad.onchange = () => send(`pad ${seat} ${pad.value}`);
           line.append(pad);
         }
+        // Someone whose page is closed may have gone home, and a game that waits for phones
+        // will wait for theirs: the marshal can take their seat away between games.
+        if (closed(seat)) line.append(make('span', 'flex:1 1 100%;opacity:.7', `${name}\u2019s page is closed.${page === '' ? ' If they have gone, take their seat away.' : ''}`));
         if (page === '')
           line.append(button('Take seat away', pressed => {
             if (pressed.dataset.sure) return send(`unseat ${seat}`);
@@ -426,7 +435,7 @@ export function connect(page, show) {
       if (message.table) {
         if (message.table.page !== page) return follow();
         table = message.table;
-        seen = { table: table.table, faces: table.faces ?? [] };
+        seen = { table: table.table, faces: table.faces ?? [], away: table.away ?? [] };
         if (!display) keep();
         if (seating && table.count > seating.count) {
           seating.settle(true);

@@ -9,7 +9,8 @@
 // phone and every big screen is told the same thing, the whole field, and the page (web/)
 // picks out its own horse. The knob's rider goes by the name the table has for whoever holds
 // the knob, and the cup's points are the engine's leaderboard. A hold leaves for the knob's menu, except during a race, when a
-// small hand gripping the glass must not end it.
+// small hand gripping the glass must not end it. Between races the marshal can end the cup from
+// their phone as well.
 #include <utility>
 #include "game.h"
 #include "knob.h"
@@ -195,9 +196,15 @@ KNOB_EXPORT(back) int back() {
 }
 
 // What a phone's page sends: "go" and its strides in order, as "go lrlr", a few times a second
-// while its buttons are being pressed, with a "j" where both were pressed together.
+// while its buttons are being pressed, with a "j" where both were pressed together. And "end"
+// from the marshal between races, which leaves the cup as a hold on the knob does: in a
+// playtest on 2026-12-14 the phones had only "I'm ready" after a race, and nobody could say no.
 KNOB_EXPORT(said) void said(int seat, int size) {
   const std::string_view words = message(size);
+  if (words == "end" && seat == marshal() && !timed()) {
+    log("Leaving, because the marshal ended the cup");
+    return quit();
+  }
   if (words.substr(0, 3) != "go ") return;
   for (const char side : words.substr(3)) {
     if (side == 'j') game.jump(seat + 1);

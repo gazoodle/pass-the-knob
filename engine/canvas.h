@@ -5,7 +5,9 @@
 // test sees exactly the pixels the knob will. Anything that falls outside the frame is left
 // out and is not an error.
 #pragma once
+#include <string>
 #include <string_view>
+#include <vector>
 #include "board.h"
 #include "font.h"
 
@@ -44,5 +46,10 @@ class Canvas {
 
   Frame &frame_;
 };
+
+// The modules of a QR code for `text`, a row at a time from the top, each a '1' where it is
+// dark and a '0' where it is not. Nothing if the text is too long for a code. For whatever
+// draws a code that is not the knob's screen: a big screen's page is told these (navigator.h).
+std::vector<std::string> qr_rows(std::string_view text);
 
 }  // namespace engine

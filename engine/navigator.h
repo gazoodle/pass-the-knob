@@ -31,13 +31,19 @@
 // factory reset need nobody at the table as well as no page open, because a phone's page
 // closes when its screen locks, mid-game. A pick is used up when a game is played.
 //
+// A swipe across the glass is a twist, to the left for on, everywhere but in a factory reset
+// that is under way. A pick brings the knob to the picked game from wherever it is in the
+// round or the games, unless it is asking to be passed on.
+//
 //   The welcome is the knob's own, or the one it was given (welcome/ on the card): its words,
 //   and a picture behind them. A factory reset keeps it, as it keeps the games.
 //   On the knob's own Wi-Fi: the code that joins a phone to the Wi-Fi, an instruction to twist
 //   on, and the code for the knob's page. The screen moves to the instruction by itself the
 //   moment a phone joins the Wi-Fi, because on 2026-12-11 people scanned the first code and then
-//   didn't look for the second. That is all a knob needs to play: it never has to be given a
-//   home network.
+//   didn't look for the second. That page says who is at the table and how many phones have
+//   the page open with no name given, not how many are on the Wi-Fi. Both codes name the
+//   knob's Wi-Fi in words. That is all a knob needs to play: it never has to be given a home
+//   network.
 //   On a home network: the code for the knob's page. The home network is never named or given
 //   as a code. The Wi-Fi code is only ever for the knob's own.
 //   The games: one page with a picture, which a tap opens (below).
@@ -55,7 +61,9 @@
 // Each game on the card has a page there, with its picture, its name and what it is, and how
 // many are at the table. A twist moves between them, and a hold goes back up to the round. A
 // tap starts the game. If the table is not the size the game says it is for, the knob objects
-// first, and a second tap plays all the same: it is for the table to decide, not the knob. If
+// first, and a second tap plays all the same: it is for the table to decide, not the knob. A
+// game played on the knob alone suits any table. A game's page says whose phone has no page
+// open, for the marshal to take their seat away if they have gone. If
 // the game stopped by itself, its page says why. A page that has no picture in its pack is
 // given one the engine paints (picture.h). A picked game's page objects in the same way.
 //
@@ -73,6 +81,10 @@
 // and the marshal, who may pick, is also told the games:
 //   {"games": [{"name": "...", "title": "...", "description": "..."}, ...]}
 // The marshal says "pick <name>" to pick a game, and "pick" alone to take it back.
+// The big screens are told the joining codes too, for web/index.html to draw where the whole
+// room can scan them: the Wi-Fi's first on the knob's own Wi-Fi, then the page's. `wifi` is
+// the knob's Wi-Fi by name, empty on a home network, and `rows` the code's modules (canvas.h).
+//   {"codes": [{"step": "Join the Wi-Fi", "wifi": "...", "rows": ["1011...", ...]}, ...]}
 #pragma once
 #include <map>
 #include <string>
@@ -104,6 +116,7 @@ class Navigator : public Game {
  private:
   bool arrange();
   int first(Page page) const;
+  int onward() const;
   void show(int at, const std::string &why);
   void browse(int game, const std::string &why);
   void tap_to_play();

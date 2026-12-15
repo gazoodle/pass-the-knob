@@ -34,6 +34,7 @@ function View({ game, question, scores }) {
       return (
         <>
           {question}
+          <Playing game={game} />
           <Meter value={game.readies} max={game.players} label="READY" />
           <Waiting game={game} doing="getting ready" />
         </>
@@ -48,6 +49,7 @@ function View({ game, question, scores }) {
             </p>
             <h2>{game.speaker} is telling their story.</h2>
           </section>
+          <Playing game={game} />
         </>
       );
     case 'voting':
@@ -75,6 +77,9 @@ function View({ game, question, scores }) {
       return null;
   }
 }
+
+// Who was dealt in, so someone with no phone can see they are not in this round.
+const Playing = ({ game }) => (game.playing?.length ? <p className="card quiet">Playing this round: {game.playing.join(', ')}.</p> : null);
 
 // Who the table is waiting for, by name. It says who has yet to vote, never how anyone voted.
 function Waiting({ game, doing }) {
