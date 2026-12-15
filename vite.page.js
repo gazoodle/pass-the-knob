@@ -33,9 +33,20 @@ export const page = (more = {}) =>
             plugins: [
               react(),
               {
-                // The kit's stylesheet, ahead of the page's own so that a page's styles for its play win.
-                name: 'kit-stylesheet',
-                transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'stylesheet', href: '/kit/kit.css' }, injectTo: 'head-prepend' }],
+                // The kit's stylesheet, ahead of the page's own so that a page's styles for its play
+                // win. Then what an iPad or an iPhone reads when the page is added to its Home
+                // Screen, from whatever game it was showing: the knob's icon, and the manifest
+                // (web/kit/public/), which opens the icon as the big screen, on its own with no
+                // Safari round it (Lobby.jsx: HomeScreen).
+                name: 'kit-head',
+                transformIndexHtml: () =>
+                  [
+                    { tag: 'link', attrs: { rel: 'stylesheet', href: '/kit/kit.css' } },
+                    { tag: 'link', attrs: { rel: 'manifest', href: '/kit/manifest.json' } },
+                    { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/kit/icon.png' } },
+                    { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'Pass the Knob' } },
+                    { tag: 'meta', attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' } },
+                  ].map(tag => ({ ...tag, injectTo: 'head-prepend' })),
               },
             ],
             build: {

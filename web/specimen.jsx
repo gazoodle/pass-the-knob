@@ -137,6 +137,17 @@ createRoot(document.getElementById('root')).render(
           <p className="bad">That didn&rsquo;t work. The table is full, or won&rsquo;t have that name or that picture.</p>
         </Part>
 
+        <Part title="A command chip, off and on: small and quiet, over a big screen (its Full)">
+          <div className="row">
+            <button type="button" className="command-chip">
+              Full
+            </button>
+            <button type="button" className="command-chip on" aria-pressed="true">
+              Full
+            </button>
+          </div>
+        </Part>
+
         <Part title="Everyone at the table, with a note, and one whose page is closed">
           <People all seats={everyone} notes={['', '', '7']} />
         </Part>

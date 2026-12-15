@@ -135,10 +135,11 @@ function Trivia() {
   const [state, act] = useTable('trivia', mocks);
   // The table is heard from before the game is: until then there is nothing to show.
   const now = state?.phase ? state : null;
-  // A big screen has no room for the title while a question is on it.
-  const crowded = now?.display && (now.phase === 'asking' || now.phase === 'reveal');
+  // While a question is on, a big screen has no room for the title, and a phone on its side
+  // gives the question the whole screen, so that all four answers are in view.
+  const asked = now?.phase === 'asking' || now?.phase === 'reveal';
   return (
-    <Page state={now} act={act} title={crowded ? '' : 'Trivia'}>
+    <Page state={now} act={act} title={asked && now.display ? '' : 'Trivia'} alone={asked}>
       {now && <Play now={now} act={act} />}
     </Page>
   );

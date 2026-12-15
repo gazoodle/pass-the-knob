@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { picture } from '../table.js';
 import { taunts as plain } from './Nudge.jsx';
+import { iPad, useFilling } from './Page.jsx';
 import { Face, Table } from './Person.jsx';
 
 // A joining code, as the knob tells a big screen (engine/navigator.h): a square of modules,
@@ -129,16 +130,75 @@ export function Shout() {
   );
 }
 
+// How to put the big screen on an iPad's Home Screen, where it opens on its own with no
+// Safari round it, so no bars and no X over its corner (owner, 2026-12-15). Only on an iPad,
+// the one place that X is, and only while the page has the whole screen: whoever pressed
+// Full has shown they want the room, and an iPhone can't have it. "Got it" puts it away until
+// the page is loaded again, so a hint put away in a hurry comes back. Never once the page was
+// opened from its icon. The steps are as Safari showed them on 2026-12-15: Share, the chevron
+// for more, and Add to Home Screen. Share is behind the ⋯ button in some of Safari's layouts.
+const added = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const SHARE = 'M12 2.5l4.2 4.2-1.1 1.1L12.8 5.5V15h-1.6V5.5L8.9 7.8 7.8 6.7zM5 10h4v1.6H6.6v8.8h10.8v-8.8H15V10h4v12H5z';
+const MORE = 'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 1.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8zM7.7 9.8l1.1-1.1 3.2 3.2 3.2-3.2 1.1 1.1-4.3 4.3z';
+const Sign = ({ path, name }) => (
+  <svg className="symbol" viewBox="0 0 24 24" role="img" aria-label={name}>
+    <path d={path} />
+  </svg>
+);
+function HomeScreen() {
+  const full = useFilling();
+  const [away, setAway] = useState(false);
+  if (!iPad || added || !full || away) return null;
+  return (
+    <section className="card home-screen">
+      <h2 className="headline">Get rid of the clutter</h2>
+      <p>Put the big screen on this iPad&rsquo;s Home Screen. It then opens without Safari&rsquo;s bars or its X.</p>
+      <ol>
+        <li>
+          Tap Share <Sign path={SHARE} name="Share" /> (or find it behind &#x22EF;).
+        </li>
+        <li>
+          Tap <Sign path={MORE} name="More" /> to see more.
+        </li>
+        <li>
+          Tap <b>Add to Home Screen</b>, then <b>Add</b>.
+        </li>
+      </ol>
+      <p className="note">From then on, open the big screen from its icon, on the knob&rsquo;s Wi-Fi.</p>
+      <button type="button" className="command-chip" onClick={() => setAway(true)}>
+        Got it
+      </button>
+    </section>
+  );
+}
+
 // The big screen's lobby: what the room is shown while a table gathers, between games and at
 // the start of a game that has one. The joining codes, where the knob tells them, are at the
 // left and stay still to be scanned. Beside them is the floor, where everyone at the table
 // wanders, and then `children`, which are the page's words for what is waited for. `under`
 // goes under the codes, where there is room for something long, such as a leaderboard. The
 // way back to being a phone is at the foot of the screen, and is the only thing on it to press.
+//
+// The lobby is at least as tall as what the screen has left below where it starts, less the
+// page's own foot, so that way back is at the foot. It is measured, because what is above it
+// differs by game and the type follows the screen's width on a squarer one: a share of the
+// screen's height fell short of the foot on an iPad (2026-12-15). A change of size, as when
+// the page takes the whole screen, measures it again.
 export function Lobby({ under, children }) {
   const { codes = [], act } = useContext(Table);
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const lobby = box.current;
+      const foot = getComputedStyle(lobby.closest('.page')).paddingBottom;
+      lobby.style.minHeight = `calc(100dvh - ${lobby.getBoundingClientRect().top + scrollY}px - ${foot})`;
+    };
+    fit();
+    addEventListener('resize', fit);
+    return () => removeEventListener('resize', fit);
+  }, []);
   return (
-    <div className="lobby">
+    <div className="lobby" ref={box}>
       {(codes.length > 0 || under) && (
         <div className="aside">
           {codes.length > 0 && (
@@ -152,6 +212,7 @@ export function Lobby({ under, children }) {
         </div>
       )}
       <div className="room">
+        <HomeScreen />
         <Floor />
         {children}
         <button type="button" className="button plain leave" onClick={() => act.display(false)}>

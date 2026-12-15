@@ -1,0 +1,10 @@
+{
+  "name": "Pass the Knob",
+  "short_name": "Pass the Knob",
+  "start_url": "/?big-screen",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a163a",
+  "theme_color": "#0a163a",
+  "icons": [{ "src": "/kit/icon.png", "sizes": "180x180", "type": "image/png" }]
+}

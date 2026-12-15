@@ -1,0 +1,36 @@
+<!--
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The knob's icon on an iPad's or an iPhone's Home Screen (public/manifest.json): the knob
+  face on, its blue ring round the black screen, with the dial's ring of page marks in gold,
+  on the navigator's blue. Our own drawing, after the look of the board's case (owner,
+  2026-12-15). public/icon.png is this at 180 pixels, the size iOS asks for, drawn by a
+  browser (Chromium's screenshot of this file at 180 by 180); draw it again after a change.
+-->
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="ground" cx="50%" cy="0%" r="120%">
+      <stop offset="0" stop-color="#16296a" />
+      <stop offset="0.7" stop-color="#0a163a" />
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5aa0ff" />
+      <stop offset="0.45" stop-color="#1f62e0" />
+      <stop offset="1" stop-color="#0d3a9c" />
+    </linearGradient>
+    <linearGradient id="lip" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#6fb0ff" />
+      <stop offset="1" stop-color="#123f9e" />
+    </linearGradient>
+    <radialGradient id="glass" cx="38%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#2a2c33" />
+      <stop offset="1" stop-color="#0c0d10" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#ground)" />
+  <circle cx="256" cy="256" r="200" fill="url(#ring)" />
+  <circle cx="256" cy="256" r="164" fill="url(#lip)" />
+  <circle cx="256" cy="256" r="156" fill="url(#glass)" />
+  <circle cx="256" cy="256" r="118" fill="none" stroke="#ffc440" stroke-width="10" stroke-dasharray="40 22" opacity="0.9" />
+</svg>

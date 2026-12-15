@@ -114,13 +114,16 @@ function Hooves({ racing, waiting, act, onStride }) {
   );
 }
 
+// Whether this phone has a horse in the race that is about to start or is running.
+const riding = now => !now.display && now.you >= 0 && (now.phase === 'countdown' || now.phase === 'racing');
+
 function Play({ now, act }) {
   const { phase, riders } = now;
   const big = now.display;
   // This phone's horse: the knob's is the first, and then one for each seat in order.
   const me = big || !(now.you >= 0) ? -1 : now.you + 1;
   const marshal = me >= 0 && now.you === now.marshal;
-  const riding = me >= 0 && (phase === 'countdown' || phase === 'racing');
+  const rides = riding(now);
   const between = phase === 'result' || phase === 'finished';
   // How many presses have counted in this race, to show that they do: the horse moves only
   // when the knob next says. They are counted from nothing at each race.
@@ -145,7 +148,7 @@ function Play({ now, act }) {
   }[phase];
 
   return (
-    <div className="horserace">
+    <div className={rides ? 'horserace riding' : 'horserace'}>
       <Context round={phase === 'lineup' || phase === 'finished' ? '' : race} />
       {phase === 'countdown' && <Countdown />}
       {head && <h2 className="headline">{head}</h2>}
@@ -159,14 +162,14 @@ function Play({ now, act }) {
         <Track now={now} me={me} />
       )}
       {/* The marshal's way to stop between races, where the phones otherwise have only "I'm ready". */}
-      {marshal && !riding && (
+      {marshal && !rides && (
         <Sure key={phase} sure="Sure? End the cup" onSure={() => act.say('end')}>
           End the cup
         </Sure>
       )}
       {!big && !(now.you >= 0) && <Join />}
       {/* The buttons are made afresh for each race, so that neither side is the last pressed. */}
-      {riding && <Hooves key={now.race} racing={phase === 'racing'} waiting={riders[me].waiting} act={act} onStride={() => setCounted({ stage, strides: strides + 1 })} />}
+      {rides && <Hooves key={now.race} racing={phase === 'racing'} waiting={riders[me].waiting} act={act} onStride={() => setCounted({ stage, strides: strides + 1 })} />}
     </div>
   );
 }
@@ -175,8 +178,9 @@ function HorseRace() {
   const [state, act] = useTable('horserace', mocks);
   // The table is heard from before the game is: until then there is nothing to show.
   const now = state?.riders ? state : null;
+  // A phone on its side that rides has the whole screen for the race (play.css).
   return (
-    <Page state={now} act={act} title="Horse Race">
+    <Page state={now} act={act} title="Horse Race" alone={Boolean(now && riding(now))}>
       {now && <Play now={now} act={act} />}
     </Page>
   );

@@ -374,6 +374,23 @@ with `esptool.py write_flash 0 <that file>`.
     doesn't fit it is cut with "…" beside the person's face.
   - **A big screen is never held to a size**: its type follows the screen, with no cap, so
     it is the same picture on a 55-inch television.
+  - **A big screen has a Full chip at its top right** (owner, 2026-12-15, after Casa Mia's
+    Camera Commander): small and quiet, a `.command-chip`, gold while the page has the whole
+    screen. On an iPad the title and the lobby make room for Safari's own X.
+  - **An iPad or iPhone big screen is best on the Home Screen** (owner, 2026-12-15, who
+    tried it): opened from its icon it has no Safari, no X and no need for Full. The lobby
+    shows an iPad how while it is full, when whoever pressed Full has shown they want the
+    room, and "Got it" puts it away until a reload (`HomeScreen` in `web/kit/Lobby.jsx`).
+    Why: a hint put away for good gets one chance, which is rarely taken that second.
+    The icon (`web/kit/icon.svg`) is our own drawing of the knob face on, after Waveshare's
+    blue case, whose photographs are theirs. Every page's head names it and the manifest
+    (`vite.page.js`), which opens the icon at `/?big-screen`.
+  - **A phone or tablet on its side is two panes** (owner, 2026-12-15): the play at the left
+    and the kit's parts at the right, each scrolling on its own, from landscape at 40em wide
+    (`useWide()` in `web/kit/Page.jsx`, which marks the page `panes`). Upright is one column
+    as before. Play that wants the whole screen says `alone`: a race and a Trivia question
+    do. Why: a landscape iPad used a third of its width, and a landscape iPhone showed one
+    Trivia answer of four.
   - **The kit is the system's, and what is shared is what exists with no game** (owner,
     2026-12-15): joining, selfies, the marshal, options, the big screen's lobby, scores and
     leaderboards, go-aheads and hand-offs. A game's pages take those from it and never make

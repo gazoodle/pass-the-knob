@@ -14,7 +14,7 @@
 // this one's place.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Choice, Join, Leaderboard, Lobby, Marshal, Nudges, Page, People, Shout, snap, useTable } from 'kit';
+import { Choice, Join, Leaderboard, Lobby, Nudges, Page, People, Shout, snap, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './console.css';
 
@@ -187,6 +187,8 @@ function Child({ state, act }) {
   );
 }
 
+// A phone's own part: who they are and who is at the table, which is the play pane
+// (Page.jsx). The rest is Side.
 function Phone({ state, act }) {
   const seated = state.you >= 0;
   const marshal = seated && state.you === state.marshal;
@@ -199,15 +201,6 @@ function Phone({ state, act }) {
           {state.picked ? `${marshal ? 'You' : 'The marshal'} picked ${state.picked.title}. Whoever holds the knob starts it.` : 'Waiting for a game to be chosen on the knob.'}
         </p>
       </Join>
-      <Marshal />
-      <Nudges />
-      <Shout />
-      {marshal && !state.screens && <NoBigScreen />}
-      <Evening state={state} />
-      {marshal && state.games?.length > 0 && <Pick state={state} act={act} />}
-      {marshal && <Holder key={state.knob} state={state} act={act} />}
-      {marshal && <Phoneless state={state} act={act} />}
-      {seated && <Child key={state.ages?.[state.you] ?? ''} state={state} act={act} />}
       {/* Someone who hasn't joined yet sees who is already there, and is offered the big
           screen: someone with a seat is a player. */}
       {!seated && state.count > 0 && (
@@ -221,6 +214,24 @@ function Phone({ state, act }) {
           Use this as the big screen
         </button>
       )}
+    </>
+  );
+}
+
+// The rest of a phone's page, beside its own part on its side and under it upright.
+function Side({ state, act }) {
+  const seated = state.you >= 0;
+  const marshal = seated && state.you === state.marshal;
+  return (
+    <>
+      <Nudges />
+      <Shout />
+      {marshal && !state.screens && <NoBigScreen />}
+      <Evening state={state} />
+      {marshal && state.games?.length > 0 && <Pick state={state} act={act} />}
+      {marshal && <Holder key={state.knob} state={state} act={act} />}
+      {marshal && <Phoneless state={state} act={act} />}
+      {seated && <Child key={state.ages?.[state.you] ?? ''} state={state} act={act} />}
       <a className="button second wide" href="/help">
         Help
       </a>
@@ -232,7 +243,7 @@ function Console() {
   const [state, act] = useTable('', mocks);
   const Shown = state?.display ? BigScreen : Phone;
   return (
-    <Page state={state} act={act} title="Pass the Knob" marshal={false}>
+    <Page state={state} act={act} title="Pass the Knob" side={state && <Side state={state} act={act} />}>
       {state && <Shown state={state} act={act} />}
     </Page>
   );

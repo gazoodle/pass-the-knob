@@ -40,6 +40,51 @@
   outline-offset: 0.12em;
 }
 
+/* A command chip: small and quiet, for something seldom pressed that sits over the page, such
+   as a big screen's Full (Page.jsx). A thin ring in the quiet colour, filled with gold while
+   what it turns on is on. Casa Mia's chip (its pills.css: cm-chip), in em. */
+.command-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0;
+  padding: 0.2em 0.7em;
+  border: none;
+  border-radius: 1em;
+  box-shadow: inset 0 0 0 1px var(--quiet);
+  background: var(--ground);
+  color: var(--quiet);
+  font: inherit;
+  font-size: 0.65em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.command-chip.on {
+  box-shadow: none;
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.command-chip:hover,
+.command-chip:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 0 0 1px var(--quiet),
+    0 0 0 0.2em color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.command-chip.on:hover,
+.command-chip.on:focus-visible {
+  box-shadow: 0 0 0 0.2em color-mix(in srgb, var(--gold) 35%, transparent);
+}
+.command-chip svg {
+  width: 1.4em;
+  height: 1.4em;
+  fill: currentColor;
+}
+
 /* Things side by side that go onto more lines where they don't fit: a box to type in takes
    what room there is, and a short one is for a number. */
 .row {

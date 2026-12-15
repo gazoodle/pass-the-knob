@@ -20,15 +20,19 @@
 }
 
 /* The four answers, each with its letter in a controller's colour: one under another on a
-   phone, where an answer of 24 characters has no room beside another, and two by two on a
-   big screen. */
+   phone held upright, where an answer of 24 characters has no room beside another, and two
+   by two on a big screen and on a phone or tablet on its side (Page.jsx: panes), so that a
+   phone's short screen shows them all. */
 .trivia .answers {
   display: grid;
   gap: 0.5em;
   margin: 0.8em 0;
 }
-.big .trivia .answers {
+.big .trivia .answers,
+.panes .trivia .answers {
   grid-template-columns: 1fr 1fr;
+}
+.big .trivia .answers {
   gap: 0.8em 1.2em;
 }
 .trivia .answer {

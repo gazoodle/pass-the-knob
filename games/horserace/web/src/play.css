@@ -129,6 +129,48 @@
   color: var(--on-gold);
 }
 
+/* A phone or tablet on its side that rides (Page.jsx: panes, with the race alone on the page):
+   Left down the left edge and Right down the right, under the thumbs of hands holding it, and
+   the race between them, its lanes scrolling where they don't all fit. */
+.panes .horserace.riding {
+  display: grid;
+  grid-template-columns: minmax(5em, 1fr) minmax(0, 4fr) minmax(5em, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  column-gap: 0.8em;
+  height: 100%;
+}
+.panes .horserace.riding > * {
+  grid-column: 2;
+}
+.panes .horserace.riding .track {
+  grid-row: 4;
+  align-self: start;
+  max-height: 100%;
+  overflow-y: auto;
+  margin: 0;
+}
+/* The seconds to the off stay between the buttons, where the kit's would reach the screen's
+   edges. */
+.panes .horserace.riding .countdown {
+  margin-inline: 0;
+}
+.panes .horserace .hooves {
+  display: contents;
+}
+.panes .horserace .hooves button {
+  grid-row: 1 / -1;
+  margin-bottom: max(0.6em, env(safe-area-inset-bottom));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.panes .horserace .hooves button:first-child {
+  grid-column: 1;
+}
+.panes .horserace .hooves button:last-child {
+  grid-column: 3;
+}
+
 /* A big screen can't be scrolled, so its lanes shrink until every horse is on it: what is
    left of the height under the heading and the seconds to the off, shared between the
    riders, at 2.4em a lane. */

@@ -2,12 +2,11 @@
 
 /* The big screen's lobby is one screenful, read from across the room: the joining codes at
    the left, each a white square to scan, and beside them who is at the table and what is
-   waited for. It is at least a screen tall, so that the way back to being a phone is at the
-   foot of the screen, or below whatever is longer than one. */
+   waited for. It reaches the foot of the screen (Lobby.jsx), so that the way back to being a
+   phone is there, or below whatever is longer than one. */
 .lobby {
   display: flex;
   gap: 3em;
-  min-height: 82vh;
   font-size: 1.3em;
 }
 .lobby .room {
@@ -20,6 +19,30 @@
   margin-top: auto;
   align-self: center;
 }
+/* How to put the big screen on an iPad's Home Screen (Lobby.jsx), at the top right of the
+   room, smaller than the lobby's words because it is for whoever sets the screen up. */
+.lobby .home-screen {
+  align-self: flex-end;
+  max-width: 24em;
+  font-size: 0.7em;
+}
+.lobby .home-screen .headline {
+  font-size: 1.25em;
+}
+.lobby .home-screen p,
+.lobby .home-screen ol {
+  margin: 0 0 0.6em;
+}
+.lobby .home-screen ol {
+  padding-left: 1.3em;
+}
+.lobby .home-screen .symbol {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.3em;
+  fill: var(--gold);
+}
+
 /* The codes' side is never more than half the screen, whatever is under them, so the floor
    has the rest. */
 .lobby .aside {

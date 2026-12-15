@@ -1,45 +1,131 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { GoAhead } from './GoAhead.jsx';
 import { Marshal } from './Marshal.jsx';
 import { Nudged, taunts as plain, useSound } from './Nudge.jsx';
 import { Table } from './Person.jsx';
 
+// The big screen over the whole of its device's screen, with the browser's bars gone: the
+// browser's Fullscreen API, as Casa Mia's Camera Commander has it (its commander/screen.ts),
+// under webkit's names on an iPad before iPadOS 16.4. Safari on an iPhone has none for a page,
+// and there the chip isn't shown. Only a tap may ask for it, and a refusal is said in the
+// console. The browser's own ways out (Esc, Safari's close button) are heard as events.
+const canFill = Boolean(document.fullscreenEnabled ?? document.webkitFullscreenEnabled);
+const filling = () => Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
+const SCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'];
+const toldOfScreen = told => {
+  for (const name of SCREEN_EVENTS) document.addEventListener(name, told);
+  return () => {
+    for (const name of SCREEN_EVENTS) document.removeEventListener(name, told);
+  };
+};
+// Whether the page has the whole screen now, for the Full chip and for what shows only then.
+export const useFilling = () => useSyncExternalStore(toldOfScreen, filling);
+function fill(on) {
+  const page = document.documentElement;
+  // The webkit calls return nothing, and say nothing of a refusal.
+  const asked = on
+    ? page.requestFullscreen ? page.requestFullscreen() : page.webkitRequestFullscreen?.()
+    : document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen?.();
+  Promise.resolve(asked).catch(err => console.warn(`Full screen ${on ? 'refused' : 'not left'}: ${err?.message ?? err}`));
+}
+
+// mdi:fullscreen and mdi:fullscreen-exit, from Material Design Icons (Apache-2.0), the icons
+// Casa Mia's button has: four corners out to take the screen, and four in while it has it.
+const CORNERS = {
+  out: 'M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z',
+  in: 'M14,14H19V16H16V19H14V14M5,14H10V19H8V16H5V14M8,5H10V10H5V8H8V5M19,8V10H14V5H16V8H19Z',
+};
+
+// Safari on an iPad puts a large X of its own over the top left of a page that has the whole
+// screen, which hid the start of "Pass the Knob" (owner, 2026-12-15). The page is marked
+// `x-room` meanwhile, and the stylesheet leaves the X room (shell.css). An iPad says it is a
+// Mac, and only its touch screen tells them apart, as in Casa Mia's screen.ts.
+export const iPad = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+
+// A big screen's Full chip, small and quiet at its top right, filled with gold while it has
+// the screen. A page that stops being the big screen gives the screen back, as it has no
+// chip then to do it.
+function Full() {
+  const on = useFilling();
+  useEffect(() => {
+    document.documentElement.classList.toggle('x-room', on && iPad);
+    return () => document.documentElement.classList.remove('x-room');
+  }, [on]);
+  useEffect(
+    () => () => {
+      if (filling()) fill(false);
+    },
+    [],
+  );
+
+  return (
+    <button type="button" className={on ? 'command-chip on full' : 'command-chip full'} aria-pressed={on} title={on ? 'Back to the window' : 'Over the whole screen'} onClick={() => fill(!on)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d={on ? CORNERS.in : CORNERS.out} />
+      </svg>
+      Full
+    </button>
+  );
+}
+
+// Whether a phone's page is two panes: on a phone or a tablet on its side, with room for two
+// (owner, 2026-12-15). Upright, a page is one column. Said once here, and a game's stylesheet
+// asks `.panes` for its own play's layout on its side.
+const wide = matchMedia('(orientation: landscape) and (min-width: 40em)');
+const heard = told => {
+  wide.addEventListener('change', told);
+  return () => wide.removeEventListener('change', told);
+};
+const useWide = () => useSyncExternalStore(heard, () => wide.matches);
+
 // Every page's shell. `state` and `act` are what useTable() gave the page, and everything
 // inside can then draw people and reach the knob (Table, whose `act` is what the page can do). A player's page has the go-ahead's
 // bar at its top, and at its foot the marshal's part and the maker's line. A big screen has
-// none of them and takes the kit's big-screen sizes. `title` is the game's, and may be left
+// none of them and takes the kit's big-screen sizes, with a Full chip at its top right. `title` is the game's, and may be left
 // out where a big screen needs the room. A page that puts
 // the marshal's part somewhere of its own says `marshal={false}` and uses <Marshal />.
 // A player's page also shows a nudge when one comes. `taunts` are the game's own lines for
 // one, each a function of the victim's name, which go after the kit's.
-export function Page({ state, act, title, marshal = true, taunts = [], children }) {
+//
+// A player's page is two parts: `children`, the play, and the side, which is the marshal's
+// part, then `side`, then the maker's line. Upright the side follows the play. On its side
+// (`panes`) the play is the left pane and the side the right, each scrolling on its own, so
+// the play stays in view. `alone` leaves the side out on its side, for play that wants the
+// whole screen while it lasts, such as a race. Upright the side is under the play as ever.
+export function Page({ state, act, title, marshal = true, side, alone = false, taunts = [], children }) {
   const big = Boolean(state?.display);
+  const panes = useWide() && !big;
   const lines = [...plain, ...taunts];
   useSound();
   useEffect(() => {
     document.documentElement.classList.toggle('big', big);
-  }, [big]);
+    document.documentElement.classList.toggle('panes', panes);
+  }, [big, panes]);
 
   return (
     <Table.Provider value={state ? { ...state, act, taunts: lines } : { table: [], faces: [], act, taunts: lines }}>
       {state?.lost && <p className="lost" role="status">Lost touch with the knob. Trying again&hellip;</p>}
       {!big && <GoAhead />}
-      <main className="page">
+      {big && canFill && <Full />}
+      <main className={panes && alone ? 'page alone' : 'page'}>
         {title && <h1 className="headline">{title}</h1>}
-        {state ? children : <p className="note">Looking for the knob&hellip;</p>}
-        {state && !big && marshal && <Marshal />}
+        <div className="play">{state ? children : <p className="note">Looking for the knob&hellip;</p>}</div>
+        {!big && !(panes && alone) && (
+          <div className="side">
+            {state && marshal && <Marshal />}
+            {state && side}
+            {/* The maker's name is not a link: on the knob's own Wi-Fi there is no internet
+                for it to lead to, and in a playtest on 2026-12-14 it took a player out of the
+                game to a page that never loaded. */}
+            <footer className="credit">
+              Made with &#x2764;&#xFE0F; by @gazoodle &copy; 2026 GPLv3 &middot; <a href="/about">About</a>
+            </footer>
+          </div>
+        )}
       </main>
-      {/* The maker's name is not a link: on the knob's own Wi-Fi there is no internet for it
-          to lead to, and in a playtest on 2026-12-14 it took a player out of the game to a
-          page that never loaded. */}
       {state && !big && <Nudged />}
-      {!big && (
-        <footer className="credit">
-          Made with &#x2764;&#xFE0F; by @gazoodle &copy; 2026 GPLv3 &middot; <a href="/about">About</a>
-        </footer>
-      )}
     </Table.Provider>
   );
 }

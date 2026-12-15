@@ -84,6 +84,24 @@
   display: none !important;
 }
 
+/* A big screen's Full chip (Page.jsx), over everything at its top right. */
+.full {
+  position: fixed;
+  top: max(0.8em, env(safe-area-inset-top));
+  right: max(0.8em, env(safe-area-inset-right));
+  z-index: 50;
+}
+
+/* Room for Safari's own X, which it puts over the top left of a page that has an iPad's whole
+   screen (Page.jsx: x-room): the title starts three letters in, and the lobby a third of a
+   line lower (owner, 2026-12-15). */
+.x-room .page > .headline {
+  padding-left: 2.7em;
+}
+.x-room .lobby {
+  padding-top: 0.55em;
+}
+
 /* The knob is not being heard (web/table.js). Over everything, at the top. */
 .lost {
   position: fixed;
