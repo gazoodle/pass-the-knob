@@ -79,6 +79,9 @@ KNOB_IMPORT(score_pair) void knob_score_pair(int one, int other, int points);
 KNOB_IMPORT(go_ahead) void knob_go_ahead(const char *what, uint32_t size, int everyone, int back);
 // From engine 0.12.0.
 KNOB_IMPORT(countdown) void knob_countdown(int64_t begins, int64_t ends);
+// From engine 0.15.0.
+KNOB_IMPORT(pause) void knob_pause();
+KNOB_IMPORT(paused) int knob_paused();
 }
 
 namespace knob {
@@ -153,6 +156,14 @@ inline bool marshalled() { return marshal() >= 0 && seat_present(marshal()); }
 inline void go_ahead(std::string_view what, bool everyone = false, bool back = false) {
   knob_go_ahead(what.data(), static_cast<uint32_t>(what.size()), everyone, back);
 }
+
+// A break. Anyone may ask for one on their phone (Pause in the kit), and pause() asks for
+// whoever holds the knob. A game with breaks asks paused() wherever stopping gives nothing
+// away, between questions and not during one, and if so waits there for
+// go_ahead("Carry on", true), which waits for everyone and so for whoever went. The asking
+// ends when the go-ahead is given. Engine 0.15.0.
+inline void pause() { knob_pause(); }
+inline bool paused() { return knob_paused() != 0; }
 
 // How old whoever is in a seat is, in years, or 0 if nobody has said. Engine 0.6.0, as the
 // next two are.

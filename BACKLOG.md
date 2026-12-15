@@ -401,16 +401,30 @@ The About page, recorded on 2026-12-13.
 
 Trivia, recorded on 2026-12-15.
 
-- **Trivia is designed and not built** (the decision is in `CLAUDE.md`). For the Christmas
-  2026 knobs.
-  - It waits on the sides being lifted out of Starts With… into the kit and engine, which
-    another agent is building. Its countdown and being stopped part way are the engine's
-    already (`engine/countdown.h`, `engine/stopping.h`).
-  - The pause for a break is new engine support, beside the countdown.
-  - Not asking a question again until all have been, across evenings, is the second game to
-    want what Round the Houses does with its words, so it goes into `games/sdk/` rather than
-    being copied.
-  - The questions are most of the work: about 12 categories of 40 or more, each checked for
-    fact and approved by the owner.
-  - The 20 seconds, the six categories offered and the share of questions for children are to
-    be tuned in play.
+- **Trivia is built without teams** (2026-12-15, `games/trivia/`; the decision and what the
+  builder chose are in `CLAUDE.md`). For the Christmas 2026 knobs.
+  - Teams wait on the sides being lifted out of Starts With… into the kit and engine, which
+    another agent is building. Until then everyone plays for themselves.
+  - The owner has not approved the questions: 820 in eighteen categories
+    (`games/trivia/questions/`). The 495 the builder wrote have been read by nobody else.
+  - Nobody has played it on a knob. The 20 seconds, the 6 for the right answer, rounds of 5,
+    the six categories offered and the share of questions for children are to be tuned in
+    play (`games/trivia/game.h`, `main.cpp`).
+  - Round the Houses still deals its words with its own code. It should move onto
+    `games/sdk/deck.h`, which was written from it, reading the files it has already kept on
+    knobs.
+  - No other timed game offers a break yet (`knob::paused()`, the kit's `Pause`). Starts
+    With… between rounds and the horse race between races are the places for one.
+  - `tools/playtest` has not been run on it.
+  - `tools/screens.cpp` is at 599 lines, so Trivia's screens went into
+    `tools/screens_trivia.h`. The file wants splitting by game.
+  - `games/trivia/main.cpp` is 529 lines, in the band where a file is to be split before it
+    grows: the dial's drawing would go into a file of its own.
+  - Not looked at: the made-up states at 390 wide, and the lobby and picking states after the
+    answers went to one a line on phones. Only the 320-wide phone states and the big screens
+    were viewed since.
+  - The kit's `Pause` is not on the specimen page (`web/specimen.jsx`).
+- **The kit's sound button covers the last row of a big screen's leaderboard** (seen
+  2026-12-15 in Trivia's made-up states, at 1920 by 1080 with twelve at the table). It is
+  the kit's, so every game's big screen has it: the button wants a place that nothing scrolls
+  under, or the page room at its foot.

@@ -1,0 +1,24 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The git hook that runs tools/test before a commit, on what is staged rather than the working
+# tree. Why: several agents work in the same tree, so another's unfinished change must neither
+# block a commit nor let one through. Install it once per clone with
+#   ln -s ../../tools/pre-commit .git/hooks/pre-commit
+# and skip it for one commit with `git commit --no-verify`.
+set -e
+# A worktree shares the main checkout's hooks but not its untracked files.
+main=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
+staged=$(mktemp -d "${TMPDIR:-/tmp}/pass-the-knob-staged.XXXXXX")
+trap 'rm -rf "$staged"' EXIT
+
+# Only what the tests build from, without the pictures, which are 435 MB and never read.
+git ls-files -z -- engine games tools ':!:*.png' ':!:*.jpg' ':!:*.jpeg' ':!:*.webp' |
+  xargs -0 git checkout-index --prefix="$staged/" --
+# WAMR's source is fetched by ESP-IDF and never committed.
+mkdir -p "$staged/os"
+ln -s "$main/os/managed_components" "$staged/os/managed_components"
+
+"$staged/tools/test" || { echo "pre-commit: tools/test failed on what is staged. Nothing was committed." >&2; exit 1; }

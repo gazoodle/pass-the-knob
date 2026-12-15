@@ -55,6 +55,7 @@
 //                        as that seat in a game that takes controllers. -1 takes it back. A
 //                        controller is one seat's at a time, and stays its own while it is off.
 //   ready <0 or 1>       From a seat: it is ready for what the game waits to do, or is not.
+//   pause                From a seat: it wants a break, at the game's next stop (pause()).
 //   go                   From the marshal: the go-ahead the game waits for.
 //   back                 From the marshal: takes the game back a step, if it can go.
 // What a phone is told, as JSON:
@@ -168,6 +169,19 @@ class Table : public Role {
     tell_tables();
   }
   bool awaited() const { return !gate_.what.empty(); }
+
+  // A break is asked for, by a seat or, with `nobody`, by whoever holds the knob
+  // (Console::pause()). It stands until a go-ahead is given, which is resume().
+  void pause(int by) {
+    if (paused_) return;
+    paused_ = true, pauser_ = by;
+    board_.log((has(by) ? seats_[by].name : knob_name_) + " asked for a break");
+    tell_tables();
+  }
+  bool paused() const { return paused_; }
+  void resume() {
+    if (std::exchange(paused_, false)) tell_tables();
+  }
   const std::string &awaited_for() const { return gate_.what; }
   // The seats a go-ahead waits for: those with a phone open who have not said they are ready.
   // The marshal is not one, because giving it is their saying so.
@@ -218,6 +232,7 @@ class Table : public Role {
     displayed_.clear();
     for (Seat &seat : seats_) seat.told.clear(), seat.ready = false;
     gate_ = {};
+    paused_ = false;
     tell_tables();
   }
 
@@ -274,6 +289,8 @@ class Table : public Role {
       if (!has(found->second) || seats_[found->second].ready == (rest == "1")) return;
       seats_[found->second].ready = rest == "1";
       tell_tables();
+    } else if (word == "pause") {
+      if (has(found->second)) pause(found->second);
     } else if (word == "join") {
       join(phone, rest, game);
     } else if (word == "marshal") {
@@ -509,6 +526,8 @@ class Table : public Role {
   //           for, whether everyone is asked to be ready, the seats still waited for, whether
   //           it was given too soon and takes giving again, whether a tap on the knob gives it
   //           because no marshal is there to, and whether the game can go back a step.
+  //   pause   who asked for a break that the game has yet to take, a seat or -1 for whoever
+  //           holds the knob. Only while one is asked for.
   //   nudge   how many nudges its seat has had, `nudger` who sent the last, and `taunt` the
   //           number that came with it. Only for a phone with a seat.
   void tell_table(int phone) {
@@ -538,6 +557,7 @@ class Table : public Role {
       json += std::string("],\"warned\":") + (gate_.warned ? "true" : "false") + ",\"knob\":" + (marshalled() ? "false" : "true") +
               ",\"back\":" + (gate_.back ? "true" : "false") + "}";
     }
+    if (paused_) json += ",\"pause\":" + std::to_string(pauser_);
     if (has(seat)) {
       const Seat &mine = seats_[seat];
       json += ",\"nudge\":" + std::to_string(mine.nudges) + ",\"nudger\":" +
@@ -564,6 +584,8 @@ class Table : public Role {
   int unseated_ = nobody;      // The seat the marshal took away, until the engine has heard.
   int renamed_ = nobody;       // And the seat it renamed.
   Gate gate_;
+  bool paused_ = false;  // A break is asked for, and `pauser_` asked: a seat, or nobody for the knob's holder.
+  int pauser_ = nobody;
   std::array<bool, pads> pads_{};  // The controllers connected now.
   bool go_ = false, back_ = false;  // The marshal gave the go-ahead, or asked for a step back.
   std::string leaderboard_;    // The scores as the phones were last told them, or nothing yet.

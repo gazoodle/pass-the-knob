@@ -1,0 +1,56 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Made-up states of Trivia's page, each shown by `?mock=<name>` (web/kit/useTable.js), with
+// the worst table (web/kit/worst.js), the longest question and the longest answers there can
+// be. They are what the page is looked at with.
+import { worst } from '../../../../web/kit/worst.js';
+
+const everyone = worst.table.map((_, seat) => seat);
+const none = { board: [], final: false, evening: [] };
+const board = { ...worst.leaderboard, final: false, board: everyone.map(seat => ({ who: seat, name: worst.table[seat], points: 14 - seat })) };
+const game = { ...worst, page: 'trivia', name: worst.table[worst.you], knob: 'Whoever has it', leaderboard: none, missing: false, length: 20, number: 7, holder: true, points: 5 };
+const gate = what => ({ what, everyone: true, knob: false, waiting: [9, 7], warned: false, back: false });
+const big = { you: -1, name: '', display: true, points: undefined, mine: undefined };
+// A question of 120 characters, and answers of 24.
+const long = {
+  category: 'Fairy tales and stories',
+  question: 'In which Austrian village was the carol that everybody knows first performed, on Christmas Eve, a very long time ago?',
+  answers: ['Wolfeschlegelsteinhausen', 'Weston-super-Mare by sea', 'Oberndorf', 'Llanfair PG on Anglesey!'],
+};
+const short = { category: 'Sport', question: 'True or false: a spider is an insect.', answers: ['True', 'False'] };
+const time = left => ({ countdown: { starts: 0, left, total: 20000 } });
+const asking = { ...game, ...long, phase: 'asking', answered: [-1, 0, 3, 7, 9, 11], mine: -1, ...time(14000) };
+const reveal = { ...game, ...long, phase: 'reveal', answered: [-1, ...everyone], mine: 2, right: 2, got: [-1, 1, 2, 8, 9, 10] };
+const offer = ['General knowledge', 'Fairy tales and stories', 'Who said it?', 'Science and nature', 'Sport', 'Finish the line'];
+
+export const mocks = {
+  // Before the game, as a player and as the marshal, who says how long it is.
+  lobby: { ...game, phase: 'lobby', number: 0, points: 0, gate: gate('Start the game') },
+  marshal: { ...game, phase: 'lobby', number: 0, points: 0, marshal: worst.you, gate: gate('Start the game') },
+  missing: { ...game, phase: 'lobby', number: 0, points: 0, missing: true },
+  // A round's pick, as whoever picks and as someone else.
+  picking: { ...game, phase: 'picking', number: 5, picker: worst.you, offer },
+  watching: { ...game, phase: 'picking', number: 5, picker: 9, offer, pause: 3 },
+  // A question: not yet answered, answered, in its last seconds, and one that is true or false.
+  asking,
+  answered: { ...asking, mine: 1, answered: [...asking.answered, worst.you] },
+  ending: { ...asking, ...time(4000), pause: worst.you },
+  truefalse: { ...asking, ...short },
+  // The time is up: right, wrong, and no answer given.
+  right: reveal,
+  wrong: { ...reveal, mine: 0, got: [] },
+  silent: { ...reveal, mine: -1 },
+  // A break, and the end.
+  resting: { ...game, phase: 'resting', category: 'Sport', gate: gate('Carry on') },
+  finished: { ...game, phase: 'finished', number: 20, leaderboard: { ...board, final: true }, gate: { ...gate('Play again'), everyone: false } },
+
+  // The big screen.
+  biglobby: { ...game, ...big, phase: 'lobby', number: 0 },
+  bigpicking: { ...game, ...big, phase: 'picking', number: 5, picker: 9, offer, leaderboard: board },
+  bigasking: { ...asking, ...big },
+  bigtruefalse: { ...asking, ...short, ...big },
+  bigreveal: { ...reveal, ...big },
+  bigresting: { ...game, ...big, phase: 'resting', category: 'Sport', leaderboard: board },
+  bigfinished: { ...game, ...big, phase: 'finished', number: 20, leaderboard: { ...board, final: true } },
+};

@@ -32,6 +32,8 @@ struct Waiter : Game {
     if (message == "run") console->go_ahead("", false, true);
     if (message == "rest") console->go_ahead("", false, false);
     if (message == "long") console->go_ahead(std::string(41, 'x'), false, false);
+    if (message == "break") console->pause();
+    if (message == "paused") heard += console->paused() ? "paused " : "playing ";
   }
   void woke() override {}
   void go() override {
@@ -72,6 +74,12 @@ struct Knob {
       return at == std::string::npos ? "" : message->substr(at + 7, message->find('}', at) - at - 6);
     }
     return "";
+  }
+  // Whether a phone was last told that a break is asked for, and by whom.
+  bool pause(int phone, const std::string &by) const {
+    const auto &sent = board.sent.at(phone);
+    const auto told = std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"table\"", 0) == 0; });
+    return (told->find("\"pause\":" + by) != std::string::npos) == !by.empty() && (!by.empty() || told->find("\"pause\"") == std::string::npos);
   }
 };
 
@@ -191,9 +199,36 @@ void with_a_marshal_the_go_ahead_is_theirs() {
   assert(knob.game.heard == "go ");
 }
 
+// Anyone may ask for a break. The game is not told: it asks at its next stop, and the asking
+// ends with the go-ahead it then waits for.
+void a_break_is_asked_for_and_ends_with_a_go_ahead() {
+  Knob knob;
+  knob.board.say(knob.rowan, "game paused");
+  assert(knob.game.heard == "playing " && knob.pause(knob.ash, ""));
+
+  knob.board.say(knob.hazel, "pause");
+  knob.board.say(knob.ash, "pause");  // The first to ask is the one named.
+  knob.board.say(knob.rowan, "game paused");
+  assert(knob.game.heard == "playing paused " && knob.pause(knob.ash, "1") && knob.logged("Hazel asked for a break"));
+
+  knob.board.say(knob.rowan, "game wait for one");
+  knob.board.tap(180, 180);
+  knob.board.say(knob.rowan, "game paused");
+  assert(knob.game.heard == "playing paused go playing " && knob.pause(knob.ash, ""));
+
+  // Whoever holds the knob asks through the game, and a big screen can't ask.
+  const int screen = knob.board.connect();
+  knob.board.say(screen, "display");
+  knob.board.say(screen, "pause");
+  assert(knob.pause(knob.ash, ""));
+  knob.board.say(knob.rowan, "game break");
+  assert(knob.pause(knob.ash, "-1") && knob.logged("The Knob asked for a break"));
+}
+
 }  // namespace
 
 int main() {
+  a_break_is_asked_for_and_ends_with_a_go_ahead();
   with_no_marshal_the_knob_gives_the_go_ahead();
   with_a_marshal_the_go_ahead_is_theirs();
 }

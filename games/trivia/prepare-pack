@@ -1,0 +1,10 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# What tools/pack runs for this game: the module, and the questions beside it, checked.
+set -eu
+game=$(cd "$(dirname "$0")" && pwd)
+"$game/../../tools/wasm" "$game/main.cpp" "$1/game.wasm"
+python3 "$game/make-questions" "$1"

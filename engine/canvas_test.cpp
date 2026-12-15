@@ -68,13 +68,41 @@ void text_is_centred_and_sits_on_its_baseline() {
 }
 
 void unknown_characters_are_question_marks_and_edges_are_safe() {
-  assert(Canvas::width(body_font, "\xC3\xA9") == 2 * Canvas::width(body_font, "?"));
+  // Text is UTF-8: a character the font hasn't, such as Cyrillic's "Ж", is one '?', and so is
+  // a character cut short, however many of its bytes are left.
+  const int question = Canvas::width(body_font, "?");
+  assert(Canvas::width(body_font, "\xD0\x96") == question);
+  assert(Canvas::width(body_font, "a\xE2\x9D") == Canvas::width(body_font, "a") + question);
+  assert(Canvas::width(body_font, "\x80\x80") == question);
 
   Drawing drawing;
   drawing.canvas.fill(black);
   drawing.canvas.text(title_font, "Off the edge", 0, 5, white);  // Half of it is off the left and the top.
   drawing.canvas.text(title_font, "Off the edge", 359, 365, white);
   assert(drawing.count(black) < screen_size * screen_size);
+}
+
+void the_fonts_have_their_extra_characters() {
+  // Each is drawn as itself, not as '?', so it is found in the table by its code: a character
+  // drawn as '?' would draw the same pixels as one.
+  const auto utf8 = [](char32_t c) {
+    if (c < 0x800) return std::string{char(0xC0 | c >> 6), char(0x80 | (c & 0x3F))};
+    if (c < 0x10000) return std::string{char(0xE0 | c >> 12), char(0x80 | (c >> 6 & 0x3F)), char(0x80 | (c & 0x3F))};
+    return std::string{char(0xF0 | c >> 18), char(0x80 | (c >> 12 & 0x3F)), char(0x80 | (c >> 6 & 0x3F)), char(0x80 | (c & 0x3F))};
+  };
+  for (const Font *font : {&fine_font, &body_font, &poster_font}) {
+    Drawing question, drawing;
+    question.canvas.fill(black);
+    question.canvas.text(*font, "?", 180, 200, white);
+    for (size_t i = 0; i < extra_count; ++i) {
+      drawing.canvas.fill(black);
+      drawing.canvas.text(*font, utf8(extras[i].character), 180, 200, white);
+      assert(*drawing.frame != *question.frame);
+    }
+  }
+
+  // A phone sends "❤" with a selector after it, asking for colour, which takes no room.
+  assert(Canvas::width(body_font, "❤\xEF\xB8\x8F") == Canvas::width(body_font, "❤"));
 }
 
 void a_code_is_drawn_as_the_library_made_it() {
@@ -112,6 +140,7 @@ int main() {
   shapes_are_cut_off_at_the_edges();
   text_is_centred_and_sits_on_its_baseline();
   unknown_characters_are_question_marks_and_edges_are_safe();
+  the_fonts_have_their_extra_characters();
   a_code_is_drawn_as_the_library_made_it();
   a_code_too_fine_to_scan_is_refused();
 }

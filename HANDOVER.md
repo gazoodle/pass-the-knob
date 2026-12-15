@@ -39,6 +39,19 @@ the owner has not been asked about that or about "Finish the game" asking twice.
 gained `Turn` and the class `beside`, and Starts With…'s spin and sides use them: its four
 changed states were photographed at 320 wide, and nothing else of it was looked at again.
 
+**Trivia is built and on the knob (2026-12-15, committed; Knob OS 0.27.0, engine 0.15.0,
+`console.pack` and `trivia.pack`).** `CLAUDE.md` has the decision and what the builder chose,
+and `BACKLOG.md` what is left: teams, the owner's approval of the 820 questions, and tuning.
+How it was checked: `tools/test` (the rules, the module through the engine, the questions'
+checker); `tools/monkey`, which now plays it and checks that nobody is told the right answer
+while a question is open; twenty-one made-up states photographed at 320 and 390 wide, 1024
+by 768 and 1920 by 1080; its dial screens from `tools/screens`; and a game of ten questions
+in `tools/sim` by a headless browser as two phones and a big screen, with a pick on a phone
+and one on the dial, an answer on the dial, a break asked from a phone and carried on by the
+marshal, and a question left to the clock. On the knob only the firmware's version and the
+packs' arrival were checked: nobody has played it there. The kit gained `Pause`, which is
+not on the specimen page.
+
 **The knob restarted itself by its watchdog on 2026-12-15** ("something hung"), when
 `describe.pack` was pushed six seconds after `console.pack`. Its log from before a watchdog
 restart is not kept, so nothing says what hung. It took the pack on the second push. It
@@ -47,9 +60,9 @@ took five packs half a minute apart with no trouble, so the pushes are probably 
 Nobody has looked into it.
 
 For whoever picks this up:
-- The working tree holds work that is not this session's and is not committed: `games/trivia/`
-  and changes to the fonts (`engine/canvas.cpp`, `engine/canvas_test.cpp`, `engine/font.h`,
-  `engine/fonts/`, `tools/make_font.py`). Ask the owner before touching them.
+- Trivia, the engine's break and the fonts' European letters are committed together.
+  Yule's move onto the kit (step 5) was in the working tree, uncommitted, at the same time,
+  in another session's hands.
 - The scripts that drove headless browsers for the checks below were throwaways outside the
   repository and are gone. They used `playwright-core` from `tools/playtest/node_modules`
   against `PORT=8091 tools/sim`, with `?player=<name>` or a browser context a phone.

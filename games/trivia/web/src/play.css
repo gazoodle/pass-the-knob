@@ -1,0 +1,112 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Trivia's own play. Every rule is inside .trivia, so nothing here reaches the kit.
+*/
+
+/* The round's category, beside the clock. */
+.trivia .category {
+  flex: none;
+  max-width: 45%;
+  color: var(--gold);
+  font-weight: 700;
+}
+/* A question may be 120 characters, and it and its answers are to fit a phone with no
+   scrolling, so it is smaller than a headline. */
+.trivia .question {
+  margin: 0.6em 0;
+  font-size: 1.25em;
+}
+
+/* The four answers, each with its letter in a controller's colour: one under another on a
+   phone, where an answer of 24 characters has no room beside another, and two by two on a
+   big screen. */
+.trivia .answers {
+  display: grid;
+  gap: 0.5em;
+  margin: 0.8em 0;
+}
+.big .trivia .answers {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8em 1.2em;
+}
+.trivia .answer {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: auto;
+  margin: 0;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+.trivia .answer:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.trivia .letter {
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  line-height: 1.7em;
+  text-align: center;
+  color: #10131c;
+}
+.trivia .letter0 {
+  background: #6ed26e;
+}
+.trivia .letter1 {
+  background: #f5645a;
+}
+.trivia .letter2 {
+  background: #60a0ff;
+}
+.trivia .letter3 {
+  background: #facc46;
+}
+/* Once the time is up: the right answer, the phone's own if it was wrong, and the rest. */
+.trivia .answer.right {
+  border-color: var(--good);
+  box-shadow: inset 0 0 0 2px var(--good);
+}
+.trivia .answer.wrong {
+  border-color: var(--bad);
+  box-shadow: inset 0 0 0 2px var(--bad);
+}
+.trivia .answer.other {
+  opacity: 0.45;
+}
+
+/* The categories a round is picked from: buttons for whoever picks, and a list for the rest. */
+.trivia .offer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.trivia .offer .choice {
+  margin: 0;
+}
+.trivia .offer > span {
+  color: var(--quiet);
+}
+
+/* The button that asks for a break stands clear of what is above and below it. */
+.trivia > .button {
+  margin: 0.4em 0 0.8em;
+}
+
+/* A big screen: the question large, and the answers wide. */
+.big .trivia .question {
+  font-size: 2.2em;
+}
+.big .trivia .answer {
+  min-height: 3.4em;
+  font-size: 1.5em;
+}
+.big .trivia .offer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5em 2em;
+  font-size: 1.3em;
+}

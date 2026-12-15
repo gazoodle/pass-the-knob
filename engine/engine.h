@@ -225,6 +225,7 @@ class Engine : public Events, private Console {
     stale_ = true;
     board_.click(Click::tap);
     board_.log("\"" + table_.awaited_for() + "\": the go-ahead was given by " + (by_knob ? "a tap on the knob" : "the marshal"));
+    table_.resume();  // A break that was asked for is over.
     game().go();
   }
 
@@ -287,6 +288,8 @@ class Engine : public Events, private Console {
     table_.go_ahead(what, everyone, back);
     if (asked() != was) stale_ = true;  // The marshal's question comes up at a go-ahead (asked()).
   }
+  void pause() override { table_.pause(Table::nobody); }
+  bool paused() override { return table_.paused(); }
   void pass(int seat) override {
     if (seat >= table_.seats()) return board_.log("The knob was not passed: the game named a seat nobody is in");
     passing_ = std::max(seat, Table::nobody);

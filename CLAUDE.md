@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.26.0 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.27.0 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -36,7 +36,7 @@ What is here:
   `fake_board.h` the board for host tests, and `board_test.cpp` states the contract.
   `gestures.h` turns a finger's movements into taps, double taps, holds, hold-drags, swipes
   and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
-  (`font.h`: Roboto and a few emoji, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
+  (`font.h`: Roboto's European letters and a few emoji, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
   (`third_party/qrcodegen`) into the frame. `game.h` is the interface between the engine and a
   game. `table.h` is the table: seats, tokens, rejoining, nudges, the marshal, the people with no
   phone whom the marshal seats, how old each has said they are, and what each phone was last
@@ -81,6 +81,14 @@ What is here:
   the 216 questions in twelve sets, `main.cpp` the module, and `web/` the page for phones and
   big screens, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played through in `tools/sim` and not yet on a
   knob.
+- `games/trivia/`: Trivia, the eighth game: a multiple-choice quiz the whole table answers at
+  once, on phones, the dial and controllers. `game.h` is the rules, with the numbers to tune
+  at its top, `main.cpp` the module, `questions/` the 820 questions in eighteen categories
+  (a `.jsonl` file each, listed in `categories`), `make-questions` what checks them and writes
+  them into the pack, `questions-brief.md` the brief they were drafted to, and `web/` the
+  page, on the kit. Played through in `tools/sim` and not yet by people on a knob.
+- `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
+  kept on the card. Trivia uses it. Round the Houses still has its own (`BACKLOG.md`).
 - `games/colossal-cave/`: Colossal Cave, the fifth game, hidden for now: the original 350-point adventure
   (`runtime/`, BSD Games' C, stopped for its input with Binaryen's Asyncify) behind a dial of
   paintings. `main.cpp` is the dial, and its header says how it is worked. `view.h` chooses the
@@ -111,6 +119,9 @@ all pass. It needs wasi-sdk (below) and WAMR's source, which `idf.py reconfigure
 fetches into `os/managed_components/`:
 
     tools/test
+
+`tools/pre-commit` runs it before every commit, on what is staged, once linked into a clone
+(its header says how; this one has it since 2026-12-15). It adds about 20 seconds to a commit.
 
 `tools/screens <folder>` draws each of the navigator's pages and each of the games' dial screens
 into the folder as a `.bmp` picture, so the screens can be looked at without a knob.
@@ -444,13 +455,19 @@ with `esptool.py write_flash 0 <that file>`.
   `engine/wasm_game.cpp`). `tools/make_font.py` keeps the fonts already drawn and draws only
   new ones. Why: 18 and 24 were left out as too close to 20 and 26, which Yule and the
   navigator are laid out with.
-  - **Beyond ASCII, every font has £, ° and … from Roboto, and ten emoji from Noto Emoji**
-    (owner, 2026-12-15, who asked for £ and "a handful of emojis" for Trivia; the builder
-    chose ° and … and the ten: ❤ ⭐ ✔ ❌ 🎵 ❄ 🎄 🎁 🏆 😀; engine 0.13.1). Text is UTF-8, and a
-    character no font has is one '?'. A new one goes on the end of `Font::extra` and the
-    script's `EXTRA`, which draws only what is new. Emoji are drawn in one colour at 0.8 of
-    the font's size, and ❤ as the solid heart of the suit of cards, because Noto Emoji's red
-    heart is striped. Accented letters are not there, so a name such as Zoë shows a '?'.
+  - **Beyond ASCII, every font has the letters of every European language written in the
+    Latin alphabet, and ten emoji** (owner, 2026-12-15; engine 0.14.1): Latin-1 and Latin
+    Extended-A, Romanian's ș and ț, curly quotes and dashes, a bullet and €, from Roboto, and
+    ❤ ⭐ ✔ ❌ 🎵 ❄ 🎄 🎁 🏆 😀 from Noto Emoji. The owner asked for £ and "a handful of emojis"
+    for Trivia, and the builder chose the ten. Then the owner ruled that accents stay. Why:
+    dropping an accent misspells the word, which is disrespectful to a native speaker, and at
+    least one family a knob goes to has one; it looks awful; and it doesn't teach children
+    that spellings differ. Curly quotes are there because an iPhone types "O’Brien" with one.
+    Text is UTF-8, and a character no font has, such as Greek or Cyrillic, is one '?'.
+    `tools/make_font.py`'s `EXTRA` is the list, and it writes the table the engine looks
+    characters up in. A new one goes on its end, and only what is new is drawn. Emoji are
+    drawn in one colour at 0.8 of the font's size, and ❤ as the solid heart of the suit of
+    cards, because Noto Emoji's red heart is striped. The fonts take 1.6 MB of flash.
 - **The knob has a dev page** (owner, 2026-12-13): the last page of its round whenever the
   card's `dev/` folder holds a picture, each a whole screen shown with nothing drawn on it,
   and a tap goes to the next. A development build takes them at `/card/dev/<name>`. Why:
@@ -580,8 +597,8 @@ with `esptool.py write_flash 0 <that file>`.
   - Teams are ranked, and both of a pair get the same medal.
   - The lists are 250 to 500 each of people, places and things, with an easier set for
     children, so a seat has an optional age (`age` in `engine/table.h`). A pair with anyone
-    under 12 in it has the easier words. The dial's fonts have only the letters of plain
-    English, so the lists are written without accents.
+    under 12 in it has the easier words. Words keep their accents (Pelé), as the dial's fonts
+    have them (2026-12-15).
   - The big screen shows the leaderboard, the team, the describer, the countdown and whether
     the bail is still there, and never the word while a turn is played. Once the turn is over
     it may show the last word (owner, 2026-12-14), as the phones do; `tools/monkey` checks both.
@@ -632,7 +649,8 @@ with `esptool.py write_flash 0 <that file>`.
   - It needed nothing new from the engine: the sides are the game's own, and the leaderboard
     is held back by not reporting scores until the end. The letter is drawn at 96 pixels,
     the largest font there is; a 128-pixel one is in `BACKLOG.md`.
-- **Trivia** (owner, 2026-12-15, not built, `BACKLOG.md`): a multiple-choice quiz for the
+- **Trivia** (owner, 2026-12-15; built the same day as `games/trivia/`, engine 0.15.0, without
+  teams, which are in `BACKLOG.md`): a multiple-choice quiz for the
   Christmas 2026 knobs, two or more players, each for themselves or in teams, the big screen
   optional. The owner chose its name, who picks the category, famous quotes, no go-aheads
   between questions and a pause. The rest was proposed by the builder in the same discussion
@@ -668,6 +686,27 @@ with `esptool.py write_flash 0 <that file>`.
   - It is one game, not a platform for other quiz formats. A money-ladder quiz or a survey
     game would be a game of its own reading the same files. Its name, look and questions are
     our own, after no television quiz.
+  - **As built, the builder's choices, which are the owner's to overrule:** a pick is for a
+    round of 5 questions, so a game of 20 has four pickers. The right answer shows for 6
+    seconds. A game is 20 questions unless the marshal chooses. A phone's answer is one press
+    and can't be changed. Whoever holds the knob plays on the dial with no phone, is in the
+    game from their first answer, and a question waits for the dial only if it answered the
+    last one. Anyone may make the pick on the dial. A hold on the dial during a game asks for
+    a break, and before and after one it leaves. A table with anyone under 12 gets three
+    children's questions in a round of five, and any other table at most one. The answers
+    are one to a line on a phone and two by two on a big screen. It comes after Starts With…
+    in the games. The marshal has no step back in it.
+  - **The 820 questions are not yet approved by the owner.** GPT and Qwen drafted 325 to the
+    brief and the builder checked each; the builder wrote the other 495, and the five
+    categories the brief called later ones (books, Britain, space, stories, inventions).
+    `make-questions` keeps an answer to 24 characters, a question to 120, every character to
+    what the dial's fonts have, and no question asked twice. `tools/test` runs it.
+- **A break is the engine's** (owner, 2026-12-15, with Trivia; engine 0.15.0,
+  `engine/table.h`). A phone says `pause`, or a game says it for whoever holds the knob
+  (`knob::pause()`). The game looks (`knob::paused()`) when it reaches a fair place to stop
+  and asks for a go-ahead from everyone, and the break is over when that is given. The kit's
+  `Pause` is the button. Why: a break mid-question would let it be looked up, and only the
+  game knows where its questions end. No other game uses it yet.
 - **What the first playtests changed** (owner, 2026-12-14, who chose all nine from what four
   runs of `tools/playtest` found; built the same day, engine 0.11.1, Knob OS 0.22.0):
   - A big screen shows both joining codes, with the knob's Wi-Fi named, and both of the

@@ -1,0 +1,308 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Trivia played as the knob plays it: the real module (main.cpp) in a pack with the real
+// questions, started from the navigator on the fake board, with three phones and a big screen.
+// The rules have their own test (game_test.cpp). This one is about the pick, who is told what
+// and when, the dial and a controller answering, the clock, the break, the scores and what is
+// kept on the card. Prints nothing and exits 0 when it passes. tools/test runs it from the
+// repository's root, with the folder the module and the pack's questions were built into.
+#undef NDEBUG
+#include <algorithm>
+#include <cassert>
+#include <set>
+#include "../../engine/engine.h"
+#include "../../engine/fake_board.h"
+#include "../../engine/navigator.h"
+#include "../../engine/test_pack.h"
+
+using namespace engine;
+using Page = Navigator::Page;
+
+namespace {
+
+std::map<std::string, std::vector<uint8_t>> pack;  // The game's pack, file by file.
+std::string every_question;                         // The questions' files, one after another.
+constexpr uint64_t answer_ms = 20000, reveal_ms = 6000;  // As game.h has them.
+
+struct Knob {
+  FakeBoard board;
+  Navigator navigator;
+  std::unique_ptr<Engine> engine;
+  int rowan = 0, hazel = 0, ash = 0;  // Their phones, in seats 0, 1 and 2.
+  int screen = 0;                     // A big screen.
+
+  // The game is open. `card` is what a game before left on the card.
+  explicit Knob(std::map<std::string, std::vector<uint8_t>> card = {}, bool questions = true) {
+    board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
+    for (auto &[path, bytes] : card) board.files[path] = std::move(bytes);
+    board.files["games/trivia.pack"] = make_pack(questions ? pack : std::map<std::string, std::vector<uint8_t>>{{"title", pack["title"]}, {"game.wasm", pack["game.wasm"]}});
+    engine = std::make_unique<Engine>(board, navigator);
+    rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
+    board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
+    board.tap(180, 180);
+    screen = board.connect();
+    board.say(screen, "display");
+    while (navigator.page() != Page::directory) board.turn(1);
+    board.tap(180, 180);
+    board.tap(180, 180);
+    assert(board.serving == "games/trivia.pack");
+  }
+  int join(const std::string &name) {
+    const int phone = board.connect();
+    board.say(phone, "hello");
+    board.say(phone, "join " + name);
+    return phone;
+  }
+  bool logged(const std::string &sentence) const { return std::find(board.logged.begin(), board.logged.end(), sentence) != board.logged.end(); }
+  // The last thing a phone was told by the game, or about the table or the scores.
+  const std::string &last(int phone, const std::string &kind) {
+    static const std::string nothing;
+    const auto &sent = board.sent[phone];
+    const auto found = std::find_if(sent.rbegin(), sent.rend(), [&](const std::string &message) { return message.rfind("{\"" + kind + "\"", 0) == 0; });
+    return found == sent.rend() ? nothing : *found;
+  }
+  bool told(int phone, const std::string &part) { return last(phone, "game").find(part) != std::string::npos; }
+  bool phase(const std::string &name) { return told(screen, "\"phase\":\"" + name + "\""); }
+  // What follows a name in what a phone was last told, up to its closing quote or bracket.
+  std::string value(int phone, const std::string &name) {
+    const std::string &all = last(phone, "game");
+    const size_t at = all.find("\"" + name + "\":");
+    if (at == std::string::npos) return "";
+    const size_t from = at + name.size() + 3;
+    const char first = all[from];
+    return first == '"' ? all.substr(from + 1, all.find('"', from + 1) - from - 1) : all.substr(from, all.find_first_of(first == '[' ? "]" : ",}", from) - from);
+  }
+  // The answers as they are shown, in order.
+  std::vector<std::string> answers() {
+    std::vector<std::string> found;
+    const std::string list = value(screen, "answers");
+    for (size_t at = list.find('"'); at != std::string::npos; at = list.find('"', at + 1)) {
+      const size_t end = list.find('"', at + 1);
+      found.push_back(list.substr(at + 1, end - at - 1));
+      at = end;
+    }
+    return found;
+  }
+  // Which of them is right, from the pack's own files: the answer kept straight after the question.
+  int right() {
+    const std::string asked = value(screen, "question") + "\t";
+    const size_t at = every_question.find(asked);
+    assert(at != std::string::npos);
+    const size_t from = at + asked.size();
+    const std::string answer = every_question.substr(from, every_question.find('\t', from) - from);
+    const std::vector<std::string> shown = answers();
+    const auto found = std::find(shown.begin(), shown.end(), answer);
+    assert(found != shown.end());
+    return static_cast<int>(found - shown.begin());
+  }
+  std::string number() { return value(screen, "number"); }
+  void answer(int phone, int which) { board.say(phone, "game answer " + number() + " " + std::to_string(which)); }
+
+  // What the game waits for a go-ahead to do, from what Rowan's phone was last told of the
+  // table. Nothing if it waits for none.
+  std::string awaited() {
+    static const std::string key = "\"gate\":{\"what\":\"";
+    const std::string &table = last(rowan, "table");
+    const size_t at = table.find(key);
+    return at == std::string::npos ? "" : table.substr(at + key.size(), table.find('"', at + key.size()) - at - key.size());
+  }
+  // The go-ahead, from Rowan, the marshal, with the others ready.
+  void go() {
+    board.say(hazel, "ready 1"), board.say(ash, "ready 1");
+    board.say(rowan, "go");
+  }
+  // A game of ten, started, with the first round's pick waited for.
+  void begin() {
+    board.say(rowan, "game length 10");
+    go();
+    assert(phase("picking"));
+  }
+};
+
+void the_marshal_sets_the_length_and_the_first_at_the_table_picks() {
+  Knob knob;
+  assert(knob.told(knob.ash, R"({"phase":"lobby","missing":false,"length":20,"number":0,"holder":false,"points":0})"));
+  assert(knob.last(knob.screen, "game").find("\"points\"") == std::string::npos && knob.awaited() == "Start the game");
+
+  // The length is the marshal's, on their phone, and so not the dial's.
+  knob.board.say(knob.hazel, "game length 10");
+  knob.board.turn(1);
+  assert(knob.told(knob.ash, R"("length":20)"));
+  knob.board.say(knob.rowan, "game length 15");
+  assert(knob.told(knob.ash, R"("length":20)"));
+  knob.begin();
+  assert(knob.told(knob.ash, R"("length":10)") && knob.logged("A new game of 10 questions for 3"));
+
+  // Six categories are offered, and only whoever's pick it is may pick on a phone.
+  const std::string offer = knob.value(knob.screen, "offer");
+  assert(std::count(offer.begin(), offer.end(), ',') == 5 && knob.value(knob.screen, "picker") == "0");
+  knob.board.say(knob.hazel, "game pick 0 2");
+  knob.board.say(knob.rowan, "game pick 0 6");
+  knob.board.say(knob.rowan, "game pick 1 2");  // Said at another question.
+  assert(knob.phase("picking"));
+  knob.board.say(knob.rowan, "game pick 0 2");
+  assert(knob.phase("asking") && knob.number() == "1" && knob.answers().size() >= 2);
+  assert(offer.find("\"" + knob.value(knob.screen, "category") + "\"") != std::string::npos);
+}
+
+void nobody_is_told_the_answer_until_the_time_is_up() {
+  Knob knob;
+  knob.begin();
+  knob.board.tap(180, 180);  // The dial picks what it shows, whoever's pick it is.
+  assert(knob.phase("asking") && knob.last(knob.screen, "countdown") == R"({"countdown":{"starts":0,"left":20000,"total":20000}})");
+  const int right = knob.right(), wrong = (right + 1) % static_cast<int>(knob.answers().size());
+
+  // Rowan is right and Hazel wrong. Everyone is told who has answered, and nobody what.
+  knob.answer(knob.rowan, right);
+  knob.answer(knob.hazel, wrong);
+  knob.answer(knob.hazel, right);  // An answer can't be changed.
+  assert(knob.told(knob.screen, R"("answered":[0,1])") && knob.told(knob.rowan, "\"mine\":" + std::to_string(right)));
+  assert(knob.told(knob.hazel, "\"mine\":" + std::to_string(wrong)) && knob.told(knob.ash, R"("mine":-1)"));
+  for (const int phone : {knob.rowan, knob.hazel, knob.ash, knob.screen})
+    assert(knob.last(phone, "game").find("\"right\"") == std::string::npos && knob.last(phone, "game").find("\"got\"") == std::string::npos);
+
+  // The last one waited for ends the time early, and then everyone is told.
+  knob.board.advance(4000);
+  knob.answer(knob.ash, right);
+  assert(knob.phase("reveal") && knob.told(knob.screen, "\"right\":" + std::to_string(right) + ",\"got\":[0,2]"));
+  assert(knob.told(knob.rowan, R"("points":1)") && knob.told(knob.hazel, R"("points":0)") && knob.last(knob.screen, "countdown") == R"({"countdown":null})");
+  assert(knob.last(knob.screen, "leaderboard").find(R"("final":false)") != std::string::npos);
+
+  // The next question comes by itself. With nobody answering it runs to the clock.
+  knob.board.advance(reveal_ms);
+  assert(knob.phase("asking") && knob.number() == "2");
+  knob.answer(knob.rowan, 9);
+  knob.board.say(knob.rowan, "game answer 1 0");  // Meant for the question before.
+  assert(knob.told(knob.screen, R"("answered":[])"));
+  knob.board.advance(answer_ms - 1);
+  assert(knob.phase("asking"));
+  knob.board.advance(1);
+  assert(knob.phase("reveal") && knob.told(knob.screen, R"("got":[])"));
+}
+
+void the_dial_and_a_controller_answer_too() {
+  Knob knob;
+  knob.begin();
+  knob.board.tap(180, 180);
+  const int right = knob.right();
+
+  // Whoever holds the knob twists to an answer and taps, and is in the game from then.
+  for (int twist = 0; twist < right; ++twist) knob.board.turn(1);
+  knob.board.tap(180, 180);
+  knob.board.turn(1), knob.board.tap(180, 180);  // It can't be changed.
+  assert(knob.told(knob.screen, R"("holder":true)") && knob.told(knob.screen, R"("answered":[-1])"));
+
+  // Rowan gives Ash a controller, whose A, B, X and Y are the four answers. Ash's phone is
+  // put away, and the question still waits for Ash.
+  Pad pressed;
+  pressed.connected = true;
+  knob.board.pad(0, pressed);
+  knob.board.say(knob.rowan, "pad 2 0");
+  knob.board.disconnect(knob.ash);
+  static constexpr uint32_t buttons[] = {1, 2, 8, 16};
+  pressed.buttons = buttons[right];
+  knob.board.pad(0, pressed);
+  assert(knob.phase("asking") && knob.told(knob.screen, R"("answered":[-1,2])"));
+  knob.answer(knob.rowan, right), knob.answer(knob.hazel, right);
+  assert(knob.phase("reveal") && knob.told(knob.screen, R"("got":[-1,0,1,2])"));
+  assert(knob.last(knob.screen, "leaderboard").find("The Knob") != std::string::npos);
+
+  // The next question waits for the dial too, as it answered the last. It lets this one go,
+  // and so the one after is over when the others have answered.
+  const auto others_answer = [&] {
+    const int now = knob.right();
+    knob.answer(knob.rowan, now), knob.answer(knob.hazel, now);
+    pressed.buttons = 0, knob.board.pad(0, pressed);
+    pressed.buttons = buttons[now], knob.board.pad(0, pressed);
+  };
+  knob.board.advance(reveal_ms);
+  others_answer();
+  assert(knob.phase("asking") && knob.number() == "2");
+  knob.board.advance(answer_ms);
+  assert(knob.phase("reveal"));
+  knob.board.advance(reveal_ms);
+  others_answer();
+  assert(knob.phase("reveal") && knob.number() == "3");
+}
+
+void a_break_is_taken_after_the_question() {
+  Knob knob;
+  knob.begin();
+  knob.board.tap(180, 180);
+  knob.board.say(knob.hazel, "pause");
+  assert(knob.phase("asking"));  // Not during a question, which could be looked up.
+  knob.board.advance(answer_ms + reveal_ms);
+  assert(knob.phase("resting") && knob.awaited() == "Carry on" && knob.logged("The game is resting, because a break was asked for"));
+  knob.board.advance(600000);
+  assert(knob.phase("resting"));
+  knob.go();
+  assert(knob.phase("asking") && knob.number() == "2" && knob.last(knob.rowan, "table").find("\"pause\"") == std::string::npos);
+
+  // A hold on the dial asks for one as well.
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  assert(knob.last(knob.rowan, "table").find("\"pause\":-1") != std::string::npos);
+  knob.board.advance(answer_ms + reveal_ms);
+  assert(knob.phase("resting"));
+}
+
+void a_game_asks_each_question_once_and_keeps_what_it_asked() {
+  Knob knob;
+  knob.begin();
+  std::set<std::string> asked;
+  for (int question = 1; question <= 10; ++question) {
+    if (question == 1) {
+      knob.board.say(knob.rowan, "game pick 0 0");
+    } else if (knob.phase("picking")) {
+      // The second round is Hazel's pick.
+      assert(question == 6 && knob.value(knob.screen, "picker") == "1");
+      knob.board.say(knob.hazel, "game pick 5 0");
+    }
+    assert(knob.phase("asking") && knob.number() == std::to_string(question));
+    asked.insert(knob.value(knob.screen, "question"));
+    knob.answer(knob.rowan, knob.right());
+    knob.board.advance(answer_ms + reveal_ms);
+  }
+  assert(asked.size() == 10 && knob.phase("finished") && knob.awaited() == "Play again");
+  assert(knob.told(knob.rowan, R"("points":10)") && knob.last(knob.screen, "leaderboard").find(R"("final":true)") != std::string::npos);
+  assert(knob.logged("The game is over after 10 questions"));
+
+  // Two categories' decks are on the card, each with five dealt.
+  int decks = 0;
+  for (const auto &[path, bytes] : knob.board.files)
+    if (path.find("state/trivia/deck-") == 0) ++decks, assert(bytes[2] == 5 && bytes[3] == 0);
+  assert(decks == 2);
+
+  // Played again, the length is as it was, and the table starts from nothing.
+  knob.board.say(knob.rowan, "go");
+  assert(knob.phase("lobby") && knob.told(knob.rowan, R"("length":10)"));
+}
+
+void a_pack_with_no_questions_says_so() {
+  Knob knob({}, false);
+  assert(knob.told(knob.ash, R"("missing":true)") && knob.awaited().empty());
+  assert(knob.logged("The pack has no questions, so the game can't be played"));
+}
+
+}  // namespace
+
+int main(int count, char **arguments) {
+  assert(count == 2);
+  const std::string built = arguments[1];
+  pack = {{"title", bytes_of("Trivia\n")}, {"players", bytes_of("2-12\n")}, {"game.wasm", file_bytes(built + "/trivia.wasm")}, {"categories", file_bytes(built + "/trivia/categories")}};
+  assert(!pack["game.wasm"].empty() && !pack["categories"].empty());
+  const std::string categories(pack["categories"].begin(), pack["categories"].end());
+  for (size_t at = 0; at < categories.size(); at = categories.find('\n', at) + 1) {
+    const std::string name = "q-" + categories.substr(at, categories.find('\t', at) - at);
+    pack[name] = file_bytes(built + "/trivia/" + name);
+    assert(!pack[name].empty());
+    every_question.append(pack[name].begin(), pack[name].end());
+  }
+
+  the_marshal_sets_the_length_and_the_first_at_the_table_picks();
+  nobody_is_told_the_answer_until_the_time_is_up();
+  the_dial_and_a_controller_answer_too();
+  a_break_is_taken_after_the_question();
+  a_game_asks_each_question_once_and_keeps_what_it_asked();
+  a_pack_with_no_questions_says_so();
+}

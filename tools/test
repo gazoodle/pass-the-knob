@@ -18,8 +18,12 @@ tools/wasm games/horserace/main.cpp "$out/horserace.wasm"
 tools/wasm games/raptors/main.cpp "$out/raptors.wasm"
 tools/wasm games/describe/main.cpp "$out/describe.wasm"
 tools/wasm games/startswith/main.cpp "$out/startswith.wasm"
+tools/wasm games/trivia/main.cpp "$out/trivia.wasm"
+# Trivia's questions are checked, and written as its pack holds them.
+mkdir -p "$out/trivia"
+python3 games/trivia/make-questions "$out/trivia"
 
-for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game engine/board engine/pads engine/gestures engine/canvas engine/pack engine/table engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith; do
+for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game games/trivia/game engine/board engine/pads engine/gestures engine/canvas engine/pack engine/table engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith games/trivia/trivia; do
   c++ $flags "${test}_test.cpp" $engine -o "$out/$(basename "$test")-test"
   "$out/$(basename "$test")-test" "$out"
 done

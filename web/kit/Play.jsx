@@ -142,3 +142,24 @@ export function Raise({ children, onPress }) {
     </button>
   );
 }
+
+// The button that asks for a break, in a game that has them (engine/game.h): the game rests
+// at its next stop until everyone says they are ready again, so it waits for whoever went.
+// Once anyone has asked, it says who. `children` are the game's words for when the break
+// comes, such as "after this question". Only someone at the table can ask.
+export function Pause({ children = 'soon' }) {
+  const { you, pause, table: names, knob, act } = useContext(Table);
+  if (pause !== undefined) {
+    return (
+      <p className="note">
+        {pause === you ? 'You' : pause >= 0 ? names[pause] : knob} asked for a break, which comes {children}.
+      </p>
+    );
+  }
+  if (!(you >= 0)) return null;
+  return (
+    <button type="button" className="button second small" onClick={() => act.tell('pause')}>
+      I need a break
+    </button>
+  );
+}

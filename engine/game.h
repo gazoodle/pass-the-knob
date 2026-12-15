@@ -68,6 +68,13 @@ class Console {
   // says the marshal may take the game back a step now, with Game::back(). An empty `what`
   // is no go-ahead awaited. A game says this again whenever any of it changes.
   virtual void go_ahead(std::string_view what, bool everyone, bool back) = 0;
+  // A break (owner, 2026-12-15: "If you need a bathroom break, everyone has to pause until
+  // you're back"). Anyone at the table may ask for one on their phone, and pause() asks for
+  // whoever holds the knob. paused() says one is asked for. A game that has breaks looks at
+  // each point where stopping gives nothing away, and waits there for a go-ahead with
+  // everyone ready, so it waits for whoever went. The asking ends when a go-ahead is given.
+  virtual void pause() = 0;
+  virtual bool paused() = 0;
   // Asks for the knob to be passed to whoever is in a seat. The engine shows who it is for
   // until they tap to say they have it, and then tells the game with Game::passed(). Until
   // then the game hears nothing from the knob but a hold. A negative seat takes the asking back.

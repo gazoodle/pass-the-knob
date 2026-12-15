@@ -15,7 +15,7 @@
 //   - Everything a phone is told is UTF-8, JSON, and under the 64 KB a page takes.
 //   - Round the Houses' word goes to nobody but the adjudicator while a turn is played, and
 //     never to a big screen until it is over. Starts With… tells nobody another's answer
-//     while the table writes.
+//     while the table writes. Trivia tells nobody the right answer while a question is open.
 //   - From any moment of any game, a hold, then perhaps a twist and a tap, leaves it.
 //   - Nothing takes more than 5 seconds, and nothing crashes.
 //   - A phone that had a seat has it again after a power cut: the table is kept on the card
@@ -79,6 +79,7 @@ const std::map<std::string, std::vector<std::string>> said = {
     // Two pairs that will do with four at the table, which random seats seldom make.
     {"describe", {"ask %n", "pair %n %n", "pair 0 1", "pair 2 3", "split %n", "out %n %b", "adjudicate %b", "start", "right %n", "foul %n", "finish"}},
     {"startswith", {"answer %q %a", "answer %q %a", "answer %q %a", "challenge %q %n", "same %q %n", "side %n %n", "length %b", "start"}},
+    {"trivia", {"answer %q %n", "answer %q %n", "answer %q %n", "pick %q %n", "pick %q %n", "length %n", "length 10"}},
     {"colossal-cave", {"%c"}},
 };
 // Invented, as every name in this repository is, with the awkward ones a table might type.
@@ -150,6 +151,8 @@ class Monkey {
       if (phase != "over" && !(phase == "playing" && adjudicator))
         find("Round the Houses told the word to " + std::string(it.display ? "a big screen" : "a player"), phase);
     }
+    if (game() == "trivia" && phase == "asking" && message.find("\"right\":") != std::string_view::npos)
+      find(std::string("Trivia told ") + (it.display ? "a big screen" : "a player") + " the right answer before the time was up", phase);
     if (game() == "startswith" && phase == "writing")
       for (const auto &[seat, theirs] : written_)
         for (const std::string &answer : theirs)
@@ -247,7 +250,7 @@ class Monkey {
       if (kind == 'n') out += std::to_string(pick(10) == 0 ? any(std::vector<int>{-1, 12, 99}) : static_cast<int>(pick(static_cast<uint32_t>(seats_ + 1))));
       if (kind == 'q') out += std::to_string(pick(19));
       if (kind == 'b') out += std::to_string(pick(2));
-      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "colossal-cave", "nonesuch"});
+      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "colossal-cave", "nonesuch"});
       if (kind == 's') for (uint32_t n = 1 + pick(6); n > 0; --n) out += "lrj"[pick(3)];
       if (kind == 'c') out += any(commands);
       if (kind == 'p') out += any(names);
@@ -288,6 +291,7 @@ class Monkey {
         // The go-ahead: phones say they are ready or not, and the marshal gives it, mostly, or
         // takes a step back. Anyone else who tries is refused.
         {40, [&] { const int phone = any_phone(true); return phone ? say(phone, pick(4) ? "ready 1" : "ready 0") : "nobody seated"; }},
+        {5, [&] { const int phone = any_phone(true); return phone ? say(phone, "pause") : "nobody seated"; }},
         {60, [&] { const int phone = pick(8) == 0 || !host() ? any_phone(true) : host(); return phone ? say(phone, pick(6) ? "go" : "back") : "nobody seated"; }},
         // Someone asks to be the marshal, and whoever holds the knob mostly agrees at once.
         {20, [&] { const int phone = any_phone(true); if (!phone) return std::string("nobody seated"); std::string did = say(phone, "marshal"); if (pick(4) != 0) board_->tap(180, 180), did += ", and a tap"; return did; }},

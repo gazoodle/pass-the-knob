@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Checks Trivia's questions and writes them as the pack holds them.
+
+    games/trivia/make-questions [<folder to write into>]
+
+The questions are kept a category to a file in questions/, a JSON object to a line, as
+questions-brief.md describes them. `categories` lists the categories in the order the game
+offers them, each with its title. With no folder this only checks, and tools/test runs it that
+way: it prints what is wrong and exits 1, or prints nothing.
+
+What the pack holds (main.cpp reads it):
+  categories   a line for each category: its id, its title and a digit for each question's
+               level, with tabs between.
+  q-<id>       the category's questions, each in RECORD bytes so that the game reads one
+               without reading the rest: the question, the right answer and the wrong ones,
+               with tabs between, then spaces, then a new line.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+RECORD = 256
+HERE = Path(__file__).parent
+# What the dial's fonts can draw is what the engine's table of characters lists.
+FONTS = (HERE / "../../engine/fonts/font_data.cpp").read_text(encoding="utf-8")
+DRAWN = {chr(int(code, 16)) for code in re.findall(r"\{0x([0-9A-Fa-f]+), *\d+\}", FONTS)}
+assert len(DRAWN) > 200, "engine/fonts/font_data.cpp has no table of characters"
+
+
+def faults(question, category):
+    """What is wrong with one question, as a list of sentences."""
+    if set(question) != {"category", "level", "question", "right", "wrong", "check"}:
+        return [f"its fields are {sorted(question)}"]
+    found = []
+    asked, right, wrong = question["question"], question["right"], question["wrong"]
+    if question["category"] != category:
+        found.append(f"its category is {question['category']}")
+    if question["level"] not in (1, 2, 3):
+        found.append(f"its level is {question['level']}")
+    if len(asked) > 120:
+        found.append(f"the question is {len(asked)} characters, and 120 is the most")
+    # True or false has the one wrong answer, and nothing else has.
+    if len(wrong) != (1 if {right, *wrong} == {"True", "False"} else 3):
+        found.append(f"it has {len(wrong)} wrong answers")
+    if len({right, *wrong}) != len(wrong) + 1:
+        found.append("two of its answers are the same")
+    for answer in [right, *wrong]:
+        # The dial shows an answer on one line.
+        if not 0 < len(answer) <= 24:
+            found.append(f'"{answer}" is {len(answer)} characters, and 24 is the most')
+    for words in [asked, right, *wrong]:
+        strange = {letter for letter in words if not (" " <= letter <= "~" or letter in DRAWN)}
+        if strange or any(letter in words for letter in "‘’“”–—"):
+            found.append(f'"{words}" has a character the dial lacks or a curly quote or dash: {sorted(strange)}')
+    return found
+
+
+def main():
+    wrong = 0
+    seen = {}
+    written = []
+    for line in (HERE / "categories").read_text(encoding="utf-8").splitlines():
+        category, title = line.split("\t")
+        path = HERE / "questions" / f"{category}.jsonl"
+        levels, records = "", b""
+        for number, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            question = json.loads(text)
+            found = faults(question, category)
+            before = seen.setdefault(question.get("question"), f"{path.name}:{number}")
+            if before != f"{path.name}:{number}":
+                found.append(f"it is asked at {before} too")
+            record = "\t".join([question["question"], question["right"], *question["wrong"]]).encode()
+            if len(record) >= RECORD:
+                found.append(f"it is {len(record)} bytes, and {RECORD - 1} is the most")
+            for fault in found:
+                print(f"{path.name}:{number}: {fault}", file=sys.stderr)
+            wrong += len(found)
+            levels += str(question["level"])
+            records += record.ljust(RECORD - 1) + b"\n"
+        if len(levels) < 40:
+            print(f"{path.name}: {len(levels)} questions, and a category has at least 40", file=sys.stderr)
+            wrong += 1
+        written.append((category, title, levels, records))
+    if wrong:
+        sys.exit(1)
+
+    if len(sys.argv) > 1:
+        into = Path(sys.argv[1])
+        (into / "categories").write_text("".join(f"{category}\t{title}\t{levels}\n" for category, title, levels, _ in written), encoding="utf-8")
+        for category, _, _, records in written:
+            (into / f"q-{category}").write_bytes(records)
+
+
+main()

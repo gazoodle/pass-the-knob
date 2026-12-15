@@ -9,9 +9,40 @@
 namespace engine {
 namespace {
 
-const Glyph &glyph_for(const Font &font, char character) {
-  const bool known = character >= Font::first && character <= Font::last;
-  return font.glyphs[(known ? character : '?') - Font::first];
+const Glyph &glyph_for(const Font &font, char32_t character) {
+  if (character >= static_cast<char32_t>(Font::first) && character <= static_cast<char32_t>(Font::last))
+    return font.glyphs[character - Font::first];
+
+  const Extra *end = extras + extra_count;
+  const Extra *found = std::lower_bound(extras, end, character, [](const Extra &extra, char32_t wanted) { return extra.character < wanted; });
+  return font.glyphs[found != end && found->character == character ? found->glyph : '?' - Font::first];
+}
+
+// Calls `each` with the glyph of every character of a line of UTF-8. A byte that doesn't begin
+// a character, or a character cut short, is one '?'. The variation selectors are skipped: a
+// phone sends "❤" followed by U+FE0F to ask for it in colour, and that has no width.
+template <typename Each>
+void glyphs(const Font &font, std::string_view line, Each each) {
+  for (size_t at = 0; at < line.size();) {
+    const auto byte = static_cast<unsigned char>(line[at]);
+    const int more = byte < 0x80 ? 0 : (byte & 0xE0) == 0xC0 ? 1 : (byte & 0xF0) == 0xE0 ? 2 : (byte & 0xF8) == 0xF0 ? 3 : -1;
+    char32_t character = more == 0 ? byte : byte & (0x3F >> more);
+
+    bool whole = more >= 0 && at + more < line.size();
+    for (int i = 1; whole && i <= more; ++i) {
+      const auto next = static_cast<unsigned char>(line[at + i]);
+      whole = (next & 0xC0) == 0x80;
+      character = character << 6 | (next & 0x3F);
+    }
+
+    if (whole) {
+      at += more + 1;
+    } else {
+      character = '?';
+      for (++at; at < line.size() && (static_cast<unsigned char>(line[at]) & 0xC0) == 0x80;) ++at;
+    }
+    if (character != U'︎' && character != U'️') each(glyph_for(font, character));
+  }
 }
 
 }  // namespace
@@ -51,7 +82,7 @@ void Canvas::blend(int x, int y, Colour colour, int coverage) {
 
 int Canvas::width(const Font &font, std::string_view line) {
   int width = 0;
-  for (const char character : line) width += glyph_for(font, character).advance;
+  glyphs(font, line, [&](const Glyph &glyph) { width += glyph.advance; });
   return width;
 }
 
@@ -61,8 +92,7 @@ void Canvas::text(const Font &font, std::string_view text, int centre, int basel
     const std::string_view line = text.substr(0, end);
 
     int pen = centre - width(font, line) / 2;
-    for (const char character : line) {
-      const Glyph &glyph = glyph_for(font, character);
+    glyphs(font, line, [&](const Glyph &glyph) {
       const uint8_t *row = font.coverage + glyph.offset;
       for (int y = 0; y < glyph.height; ++y, row += (glyph.width + 1) / 2)
         for (int x = 0; x < glyph.width; ++x) {
@@ -70,7 +100,7 @@ void Canvas::text(const Font &font, std::string_view text, int centre, int basel
           if (coverage) blend(pen + glyph.left + x, baseline + glyph.top + y, colour, coverage);
         }
       pen += glyph.advance;
-    }
+    });
 
     if (end == std::string_view::npos) return;
     text.remove_prefix(end + 1);
