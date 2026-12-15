@@ -78,6 +78,93 @@
 .countdown.urgent .time {
   color: var(--bad);
 }
+
+/* Get Ready, over the whole page: the seconds to go in a wheel that empties, and then "Go"
+   over the play. It is sized by the screen, on a phone as on a big screen. A number pulses as it comes: it grows by `scale`, which is smoother than a
+   change of size, and throws a green glow that feathers out and fades, as the clips that
+   pulse in Casa Mia do. */
+.get-ready {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1em;
+  background: color-mix(in srgb, var(--ground) 94%, transparent);
+  text-align: center;
+}
+.get-ready .headline {
+  margin: 0;
+  font-size: 9vmin;
+}
+.get-ready .wheel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 62vmin;
+  aspect-ratio: 1;
+}
+/* The gauge goes out clockwise from the top, as the knob's does. */
+.get-ready svg {
+  position: absolute;
+  inset: 0;
+  transform: scaleX(-1) rotate(-90deg);
+}
+.get-ready circle {
+  fill: none;
+  stroke-width: 4;
+}
+.get-ready .rim {
+  stroke: var(--card);
+}
+.get-ready .gauge {
+  stroke: var(--gold);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.1s linear;
+}
+.get-ready .number {
+  font-size: 30vmin;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  animation: ready-pulse 1s ease-out both;
+}
+@keyframes ready-pulse {
+  0% {
+    transform: scale(1);
+    text-shadow: 0 0 0 color-mix(in srgb, var(--good) 90%, transparent);
+  }
+  18% {
+    transform: scale(1.4);
+    text-shadow: 0 0 0.2em color-mix(in srgb, var(--good) 85%, transparent);
+  }
+  100% {
+    transform: scale(1);
+    text-shadow: 0 0 1em transparent;
+  }
+}
+/* "Go" lets the play show through and be pressed. */
+.get-ready.go {
+  background: none;
+  pointer-events: none;
+}
+.get-ready.go .number {
+  font-size: 44vmin;
+  color: var(--good);
+  text-shadow: 0 0 0.15em var(--ground);
+  animation: ready-go 0.5s ease-out both;
+}
+@keyframes ready-go {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
 .sound {
   position: fixed;
   right: 1em;

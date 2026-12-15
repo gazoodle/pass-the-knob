@@ -53,12 +53,15 @@ void trivia(const std::string &folder, const std::string &built) {
     tap();
     for (int question = 0; question < 5; ++question) {
       const std::string which = std::to_string(round * 5 + question + 1);
+      // Each question has its Get Ready, the engine's, and its "Go".
+      if (round == 0 && question == 0) shot("get-ready"), board.advance(200), shot("get-ready-settled"), board.advance(2800), shot("go"), board.advance(500);
+      else board.advance(3500);
       shot("asking-" + which);
       board.turn(1 + question);
       if (question == 1) board.advance(16000), shot("asking-last-seconds");
       if (question != 2) tap(), shot("answered-" + which);
       if (round == 0 && question == 3) board.touch(Gesture::hold, {180, 180}, {180, 180});
-      board.advance(20000);
+      board.advance(19500);
       shot("reveal-" + which);
       board.advance(6000);
       if (round == 0 && question == 3) {

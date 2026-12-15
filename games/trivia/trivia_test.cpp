@@ -23,7 +23,7 @@ namespace {
 
 std::map<std::string, std::vector<uint8_t>> pack;  // The game's pack, file by file.
 std::string every_question;                         // The questions' files, one after another.
-constexpr uint64_t answer_ms = 20000, reveal_ms = 6000;  // As game.h has them.
+constexpr uint64_t ready_ms = 3000, answer_ms = 20000, reveal_ms = 6000;  // As game.h has them.
 
 struct Knob {
   FakeBoard board;
@@ -71,7 +71,11 @@ struct Knob {
     if (at == std::string::npos) return "";
     const size_t from = at + name.size() + 3;
     const char first = all[from];
-    return first == '"' ? all.substr(from + 1, all.find('"', from + 1) - from - 1) : all.substr(from, all.find_first_of(first == '[' ? "]" : ",}", from) - from);
+    if (first != '"') return all.substr(from, all.find_first_of(first == '[' ? "]" : ",}", from) - from);
+    // A string, as it was before it was written: a question may have a quotation in it.
+    std::string text;
+    for (size_t at = from + 1; at < all.size() && all[at] != '"'; ++at) text += all[at] == '\\' ? all[++at] : all[at];
+    return text;
   }
   // The answers as they are shown, in order.
   std::vector<std::string> answers() {
@@ -107,6 +111,11 @@ struct Knob {
     const size_t at = table.find(key);
     return at == std::string::npos ? "" : table.substr(at + key.size(), table.find('"', at + key.size()) - at - key.size());
   }
+  // Whether a question is being asked, once its Get Ready has gone by if it is still on.
+  bool asking() {
+    if (phase("ready")) board.advance(ready_ms);
+    return phase("asking");
+  }
   // The go-ahead, from Rowan, the marshal, with the others ready.
   void go() {
     board.say(hazel, "ready 1"), board.say(ash, "ready 1");
@@ -134,15 +143,16 @@ void the_marshal_sets_the_length_and_the_first_at_the_table_picks() {
   knob.begin();
   assert(knob.told(knob.ash, R"("length":10)") && knob.logged("A new game of 10 questions for 3"));
 
-  // Six categories are offered, and only whoever's pick it is may pick on a phone.
+  // Every category is offered, and only whoever's pick it is may pick on a phone.
   const std::string offer = knob.value(knob.screen, "offer");
-  assert(std::count(offer.begin(), offer.end(), ',') == 5 && knob.value(knob.screen, "picker") == "0");
+  const long all = std::count(pack["categories"].begin(), pack["categories"].end(), '\n');
+  assert(all > 6 && std::count(offer.begin(), offer.end(), ',') == all - 1 && knob.value(knob.screen, "picker") == "0");
   knob.board.say(knob.hazel, "game pick 0 2");
-  knob.board.say(knob.rowan, "game pick 0 6");
+  knob.board.say(knob.rowan, "game pick 0 " + std::to_string(all));  // One past the last.
   knob.board.say(knob.rowan, "game pick 1 2");  // Said at another question.
   assert(knob.phase("picking"));
   knob.board.say(knob.rowan, "game pick 0 2");
-  assert(knob.phase("asking") && knob.number() == "1" && knob.answers().size() >= 2);
+  assert(knob.asking() && knob.number() == "1" && knob.answers().size() >= 2);
   assert(offer.find("\"" + knob.value(knob.screen, "category") + "\"") != std::string::npos);
 }
 
@@ -150,7 +160,7 @@ void nobody_is_told_the_answer_until_the_time_is_up() {
   Knob knob;
   knob.begin();
   knob.board.tap(180, 180);  // The dial picks what it shows, whoever's pick it is.
-  assert(knob.phase("asking") && knob.last(knob.screen, "countdown") == R"({"countdown":{"starts":0,"left":20000,"total":20000}})");
+  assert(knob.asking() && knob.last(knob.screen, "countdown") == R"({"countdown":{"starts":0,"left":20000,"total":20000,"ready":3000},"go":true})");
   const int right = knob.right(), wrong = (right + 1) % static_cast<int>(knob.answers().size());
 
   // Rowan is right and Hazel wrong. Everyone is told who has answered, and nobody what.
@@ -171,12 +181,12 @@ void nobody_is_told_the_answer_until_the_time_is_up() {
 
   // The next question comes by itself. With nobody answering it runs to the clock.
   knob.board.advance(reveal_ms);
-  assert(knob.phase("asking") && knob.number() == "2");
+  assert(knob.asking() && knob.number() == "2");
   knob.answer(knob.rowan, 9);
   knob.board.say(knob.rowan, "game answer 1 0");  // Meant for the question before.
   assert(knob.told(knob.screen, R"("answered":[])"));
   knob.board.advance(answer_ms - 1);
-  assert(knob.phase("asking"));
+  assert(knob.asking());
   knob.board.advance(1);
   assert(knob.phase("reveal") && knob.told(knob.screen, R"("got":[])"));
 }
@@ -185,6 +195,8 @@ void the_dial_and_a_controller_answer_too() {
   Knob knob;
   knob.begin();
   knob.board.tap(180, 180);
+  assert(knob.phase("ready") && knob.answers().empty());  // Nobody is shown the question during its Get Ready.
+  assert(knob.asking());
   const int right = knob.right();
 
   // Whoever holds the knob twists to an answer and taps, and is in the game from then.
@@ -203,7 +215,7 @@ void the_dial_and_a_controller_answer_too() {
   static constexpr uint32_t buttons[] = {1, 2, 8, 16};
   pressed.buttons = buttons[right];
   knob.board.pad(0, pressed);
-  assert(knob.phase("asking") && knob.told(knob.screen, R"("answered":[-1,2])"));
+  assert(knob.asking() && knob.told(knob.screen, R"("answered":[-1,2])"));
   knob.answer(knob.rowan, right), knob.answer(knob.hazel, right);
   assert(knob.phase("reveal") && knob.told(knob.screen, R"("got":[-1,0,1,2])"));
   assert(knob.last(knob.screen, "leaderboard").find("The Knob") != std::string::npos);
@@ -211,6 +223,7 @@ void the_dial_and_a_controller_answer_too() {
   // The next question waits for the dial too, as it answered the last. It lets this one go,
   // and so the one after is over when the others have answered.
   const auto others_answer = [&] {
+    assert(knob.asking());
     const int now = knob.right();
     knob.answer(knob.rowan, now), knob.answer(knob.hazel, now);
     pressed.buttons = 0, knob.board.pad(0, pressed);
@@ -218,7 +231,7 @@ void the_dial_and_a_controller_answer_too() {
   };
   knob.board.advance(reveal_ms);
   others_answer();
-  assert(knob.phase("asking") && knob.number() == "2");
+  assert(knob.asking() && knob.number() == "2");
   knob.board.advance(answer_ms);
   assert(knob.phase("reveal"));
   knob.board.advance(reveal_ms);
@@ -231,13 +244,13 @@ void a_break_is_taken_after_the_question() {
   knob.begin();
   knob.board.tap(180, 180);
   knob.board.say(knob.hazel, "pause");
-  assert(knob.phase("asking"));  // Not during a question, which could be looked up.
+  assert(knob.asking());  // Not during a question, which could be looked up.
   knob.board.advance(answer_ms + reveal_ms);
   assert(knob.phase("resting") && knob.awaited() == "Carry on" && knob.logged("The game is resting, because a break was asked for"));
   knob.board.advance(600000);
   assert(knob.phase("resting"));
   knob.go();
-  assert(knob.phase("asking") && knob.number() == "2" && knob.last(knob.rowan, "table").find("\"pause\"") == std::string::npos);
+  assert(knob.asking() && knob.number() == "2" && knob.last(knob.rowan, "table").find("\"pause\"") == std::string::npos);
 
   // A hold on the dial asks for one as well.
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
@@ -258,8 +271,9 @@ void a_game_asks_each_question_once_and_keeps_what_it_asked() {
       assert(question == 6 && knob.value(knob.screen, "picker") == "1");
       knob.board.say(knob.hazel, "game pick 5 0");
     }
-    assert(knob.phase("asking") && knob.number() == std::to_string(question));
+    assert(knob.asking() && knob.number() == std::to_string(question));
     asked.insert(knob.value(knob.screen, "question"));
+    assert(!knob.told(knob.rowan, "\"young\""));  // Nobody here is a child, so none is a child's question.
     knob.answer(knob.rowan, knob.right());
     knob.board.advance(answer_ms + reveal_ms);
   }
@@ -276,6 +290,27 @@ void a_game_asks_each_question_once_and_keeps_what_it_asked() {
   // Played again, the length is as it was, and the table starts from nothing.
   knob.board.say(knob.rowan, "go");
   assert(knob.phase("lobby") && knob.told(knob.rowan, R"("length":10)"));
+}
+
+// With a child at the table three of a round's five are ones a child can answer, and the
+// phones of those who are no child say so. The child's phone and the big screen don't.
+void a_childs_question_is_called_one_on_the_others_phones() {
+  Knob knob;
+  knob.board.say(knob.hazel, "age 1 8");
+  knob.begin();
+  const std::string &offer = knob.last(knob.screen, "game");
+  const size_t from = offer.find("\"offer\":["), at = offer.find("\"Science and nature\"", from);
+  assert(from != std::string::npos && at != std::string::npos);
+  knob.board.say(knob.rowan, "game pick 0 " + std::to_string(std::count(offer.begin() + from, offer.begin() + at, ',')));
+
+  int easy = 0;
+  for (int question = 1; question <= 5; ++question) {
+    assert(knob.asking() && knob.number() == std::to_string(question));
+    assert(!knob.told(knob.hazel, "\"young\"") && !knob.told(knob.screen, "\"young\""));
+    easy += knob.told(knob.rowan, R"("young":true)");
+    knob.board.advance(answer_ms + reveal_ms);
+  }
+  assert(easy == 3);
 }
 
 void a_pack_with_no_questions_says_so() {
@@ -304,5 +339,6 @@ int main(int count, char **arguments) {
   the_dial_and_a_controller_answer_too();
   a_break_is_taken_after_the_question();
   a_game_asks_each_question_once_and_keeps_what_it_asked();
+  a_childs_question_is_called_one_on_the_others_phones();
   a_pack_with_no_questions_says_so();
 }

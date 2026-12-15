@@ -76,6 +76,9 @@ function Play({ now, act }) {
         </Countdown>
       )}
       {shown && <h2 className="headline question">{now.question}</h2>}
+      {shown && now.young && <p className="instruction">An easy one, for the younger players.</p>}
+      {/* The Get Ready is over the page meanwhile (the kit's), and the question comes after. */}
+      {phase === 'ready' && <h2 className="headline">{now.category}</h2>}
       {phase === 'resting' && <h2 className="headline">A break</h2>}
       {phase === 'finished' && <h2 className="headline">Final scores</h2>}
       {note && <p className="instruction">{note}</p>}

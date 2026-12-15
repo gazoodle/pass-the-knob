@@ -49,7 +49,7 @@ inline constexpr int64_t spare_jump_ms = 1500;
 constexpr int hurdle(int n) { return track * (n + 1) / (hurdles + 1); }  // Where the nth is.
 
 inline constexpr int races = 3;
-inline constexpr int64_t countdown_ms = 3000;
+inline constexpr int64_t countdown_ms = 5000;
 // No finger is faster than a stride every 70 ms. Phones send their strides a few at a time, so
 // up to 400 ms' worth may arrive together.
 inline constexpr int64_t stride_ms = 70, burst_ms = 400;

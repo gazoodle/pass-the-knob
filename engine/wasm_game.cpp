@@ -160,7 +160,10 @@ int64_t now(wasm_exec_env_t env) { return static_cast<int64_t>(WasmGame::of(env)
 // A negative time is Board::never, which cancels the wake.
 void wake_at(wasm_exec_env_t env, int64_t time) { WasmGame::of(env).console().wake_at(time < 0 ? Board::never : time); }
 void countdown(wasm_exec_env_t env, int64_t begins, int64_t ends) {
-  WasmGame::of(env).console().countdown(begins < 0 ? 0 : begins, ends < 0 ? 0 : ends);
+  WasmGame::of(env).console().countdown(begins < 0 ? 0 : begins, ends < 0 ? 0 : ends, false);
+}
+void get_ready(wasm_exec_env_t env, int64_t begins, int64_t ends) {
+  WasmGame::of(env).console().countdown(begins < 0 ? 0 : begins, ends < 0 ? 0 : ends, true);
 }
 void pause(wasm_exec_env_t env) { WasmGame::of(env).console().pause(); }
 int32_t paused(wasm_exec_env_t env) { return WasmGame::of(env).console().paused(); }
@@ -323,6 +326,8 @@ NativeSymbol console[] = {
     // Engine 0.15.0.
     NATIVE("pause", pause, "()"),
     NATIVE("paused", paused, "()i"),
+    // Engine 0.17.0.
+    NATIVE("get_ready", get_ready, "(II)"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

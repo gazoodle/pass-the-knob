@@ -6,6 +6,8 @@
 // A game is so many questions, asked in rounds. Before each round the next person round the
 // table picks its category. Every question has one right answer among four, or two for true
 // or false, and a time to answer in, which ends early once everyone who is answering has. A
+// Get Ready comes before each question, so that none arrives with no notice (owner,
+// 2026-12-15), and nobody is shown the question until it is over. A
 // right answer is a point, however quickly it came (owner, 2026-12-15: a bonus for speed
 // would punish a child on the knob and anyone who reads slowly). An answer can't be changed.
 // The right one is then shown for a few seconds and the next question comes by itself, with
@@ -27,6 +29,7 @@
 namespace trivia {
 
 // The numbers to tune.
+inline constexpr int64_t ready_ms = 3000;    // The Get Ready before each question.
 inline constexpr int64_t answer_ms = 20000;  // To answer in.
 inline constexpr int64_t reveal_ms = 6000;   // The right answer is shown for this long.
 inline constexpr int round_size = 5;         // Questions to a category picked.
@@ -36,7 +39,7 @@ inline constexpr int most_answers = 4;
 inline constexpr int nobody = -1;
 inline constexpr int on_knob = -1;  // Whoever holds the knob, where a player is named.
 
-enum class Phase { lobby, picking, asking, reveal, resting, finished };
+enum class Phase { lobby, picking, ready, asking, reveal, resting, finished };
 
 class Game {
  public:
@@ -47,7 +50,7 @@ class Game {
   int picker() const { return picker_; }    // Whose pick the round is.
   int answers() const { return answers_; }  // How many the question has.
   int right() const { return right_; }      // Which is right.
-  int64_t asked_at() const { return asked_at_; }
+  int64_t asked_at() const { return asked_at_; }  // The Get Ready is over, and the question is shown.
   int64_t ends_at() const { return ends_at_; }  // The time to answer ends, or the right answer goes.
   bool holder_plays() const { return knob_.plays; }
   // Whether a new question may be asked now (ask()).
@@ -87,16 +90,17 @@ class Game {
     return true;
   }
 
-  // The next question, which has this many answers, of which this one is right.
+  // The next question, which has this many answers, of which this one is right. It is asked
+  // once everyone has had the time to get ready.
   bool ask(int answers, int right, int64_t now) {
     if (!due_ || answers < 2 || answers > most_answers || right < 0 || right >= answers) return false;
     for (Player &who : seats_) who.answer = nobody;
     knob_.answer = nobody;
     answers_ = answers, right_ = right;
-    asked_at_ = now, ends_at_ = now + answer_ms;
+    asked_at_ = now + ready_ms, ends_at_ = asked_at_ + answer_ms;
     ++asked_;
     due_ = false;
-    phase_ = Phase::asking;
+    phase_ = Phase::ready;
     return true;
   }
 
@@ -119,10 +123,15 @@ class Game {
     return true;
   }
 
-  // The clock. True if anything changed. When the right answer has been shown for long
+  // The clock. True if anything changed. The question is asked when the Get Ready is over. When the right answer has been shown for long
   // enough the game goes on: it is over, or it rests if a break was asked for, or the next
   // round is picked, or the round's next question is due.
   bool tick(int64_t now, bool rest) {
+    if (phase_ == Phase::ready) {
+      if (now < asked_at_) return false;
+      phase_ = Phase::asking;
+      return true;
+    }
     if (phase_ == Phase::asking && now >= ends_at_) return close(now);
     if (phase_ != Phase::reveal || due_ || now < ends_at_) return false;
     if (asked_ >= length_) phase_ = Phase::finished;

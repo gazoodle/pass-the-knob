@@ -39,6 +39,7 @@ namespace describe {
 
 // The numbers to tune.
 inline constexpr int64_t turn_ms = 60 * 1000;  // How long a turn lasts.
+inline constexpr int64_t ready_ms = 5000;      // The Get Ready before it, which main.cpp keeps.
 inline constexpr int skips = 1;                // How many words a describer may skip in a turn.
 inline constexpr int fewest_pairs = 2;         // A game needs someone to play against.
 inline constexpr int fewest_alone = 3;         // Each for themselves: a quizmaster and two to guess.

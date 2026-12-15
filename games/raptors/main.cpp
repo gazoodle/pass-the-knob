@@ -71,7 +71,8 @@ void update() {
     if (game.phase() == Phase::playing) log("A round is off, with " + std::to_string(game.count()) + " raptors");
     if (game.phase() == Phase::result) log("The round ended, and the biggest stash was " + std::to_string(game.best()));
     if (game.phase() == Phase::result) report();
-    if (game.phase() != Phase::countdown) click(Click::tap);  // The off, and the end.
+    // The end. The off is felt as the engine's "Go".
+    if (game.phase() != Phase::countdown && game.phase() != Phase::playing) click(Click::tap);
   }
 
   // The dial is drawn again only when it has something new to show.
@@ -79,10 +80,10 @@ void update() {
   static Shown shown;
   shown(game.phase(), seconds(game.go_at()), seconds(game.ends_at()), mine.aim, mine.stash, game.count());
 
-  // The table passes on only what has changed. The seconds to the off and the round's time
-  // are the engine's to tell the pages (knob.h).
+  // The table passes on only what has changed. The seconds to the off are the engine's to
+  // count, as a Get Ready on the dial and every page, and the round's time its to tell (knob.h).
   tell_everyone(state());
-  countdown(timed() ? game.go_at() : 0, timed() ? game.ends_at() : 0);
+  get_ready(timed() ? game.go_at() : 0, timed() ? game.ends_at() : 0);
 
   // What the table gives its go-ahead for (knob.h). A round that is on can be called back,
   // until it has ended.
@@ -169,9 +170,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::body, go_words("Tap to start"), middle, 300, white);
       break;
 
-    case Phase::countdown:
-      text(Font::poster, std::to_string(seconds(game.go_at())), middle, 222, gold);
-      text(Font::body, "Get ready", middle, 296, white);
+    case Phase::countdown:  // The engine draws this one: its Get Ready.
       break;
 
     case Phase::playing: {

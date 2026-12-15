@@ -42,7 +42,7 @@ constexpr Colour colours[most_answers] = {rgb(110, 210, 110), rgb(245, 100, 90),
 constexpr char names[] = "ABXY";
 constexpr int middle = screen_size / 2;
 constexpr int record = 256;  // As make-questions writes them.
-constexpr int offered = 6;   // Categories to pick from.
+constexpr int fewest = 6;    // Categories to pick from, at the least.
 constexpr int child = 12;    // Anyone younger at the table brings easier questions.
 const char *const title = "Trivia";
 
@@ -59,6 +59,7 @@ int chosen = 0;           // Which of them the dial shows.
 int category = 0;         // The round's.
 std::vector<int> coming;  // The round's questions still to be asked, by their numbers in the category.
 std::string question;     // The one being asked,
+bool young = false;       // whether it is one a child can answer,
 std::vector<std::string> answers;  // and its answers as they are shown.
 int dial = 0;             // The answer the dial shows.
 std::vector<bool> padded; // The seats that have answered with a controller.
@@ -96,6 +97,7 @@ bool read_question(int number) {
   if (parts.size() != 3 && parts.size() != 5) return false;
 
   question = parts[0];
+  young = categories[category].levels[number] == '1';
   answers.assign(parts.begin() + 1, parts.end());
   // The right answer is the first as it is kept. True is always shown before false.
   int right = 0;
@@ -127,14 +129,17 @@ void ask_next() {
   quit();
 }
 
+bool is_child(int seat) { return seat_age(seat) > 0 && seat_age(seat) < child; }
+
 bool child_at_table() {
   for (int seat = 0; seat < seats(); ++seat)
-    if (seat_age(seat) > 0 && seat_age(seat) < child) return true;
+    if (is_child(seat)) return true;
   return false;
 }
 
-// The categories the next round is picked from: some of those that have had no round in this
-// game, and once too few are left, of them all.
+// The categories the next round is picked from: every one that has had no round in this
+// game, and once too few are left, all of them. They are shuffled, so that the first on the
+// dial and at the top of a phone, which is the easiest to pick, is not the same every time.
 void make_offer() {
   const auto fresh = [] {
     std::vector<int> found;
@@ -143,18 +148,18 @@ void make_offer() {
     return found;
   };
   offer = fresh();
-  if (offer.size() < static_cast<size_t>(std::min<int>(offered, categories.size()))) {
+  if (offer.size() < static_cast<size_t>(std::min<int>(fewest, categories.size()))) {
     for (Category &each : categories) each.picked = false;
     offer = fresh();
   }
   for (size_t last = offer.size(); last > 1; --last) std::swap(offer[last - 1], offer[knob::random() % last]);
-  offer.resize(std::min<size_t>(offered, offer.size()));
   chosen = 0;
 }
 
 // A category is picked: the round's questions are dealt from it, and the first is asked. With
-// a child at the table three in five are the easiest, where there are any left, and with
-// none four in five are not.
+// a child at the table three in five are the easiest, and with none, none are, where the
+// category has enough of each left. Why (owner, 2026-12-15): "What colour is the sky on a
+// clear day?" is silly at a table of adults.
 void begin_round(int which) {
   category = offer[which];
   Category &picked = categories[category];
@@ -166,8 +171,8 @@ void begin_round(int which) {
   const int count = std::min(round_size, game.length() - game.asked());
   coming.clear();
   for (int slot = 0; slot < count; ++slot) {
-    const bool easy = easier ? slot % 2 == 0 : slot == count - 1;
-    coming.push_back(picked.deck.deal([&](int number) { return easier != easy || (picked.levels[number] == '1') == easy; }));
+    const bool easy = easier && slot % 2 == 0;
+    coming.push_back(picked.deck.deal([&](int number) { return (picked.levels[number] == '1') == easy; }));
   }
   std::reverse(coming.begin(), coming.end());  // They are asked from the back.
   if (!picked.deck.keep()) log("The questions asked couldn't be kept on the card, so some may come round again");
@@ -202,7 +207,7 @@ void report(bool over) {
 // table, knob, pause, display, leaderboard...). Nobody is told which answer is right, or what
 // anyone chose, until the time to answer is over.
 std::string state(int seat) {
-  static const char *const phases[] = {"lobby", "picking", "asking", "reveal", "resting", "finished"};
+  static const char *const phases[] = {"lobby", "picking", "ready", "asking", "reveal", "resting", "finished"};
   const Phase phase = game.phase();
   const bool player = seat >= 0 && seat < game.count();
   const bool shown = phase == Phase::asking || phase == Phase::reveal;
@@ -217,8 +222,11 @@ std::string state(int seat) {
     for (const int which : offer) root.value(categories[which].title);
     root.close(']');
   }
-  if (shown || phase == Phase::resting) root.key("category").value(categories[category].title);
+  if (shown || phase == Phase::ready || phase == Phase::resting) root.key("category").value(categories[category].title);
   if (shown) {
+    // Whoever is no child is told that an easy one is for those who are, so that it isn't
+    // taken for a silly question (owner, 2026-12-15).
+    if (young && player && !is_child(seat)) root.key("young").value(true);
     root.key("question").value(question).key("answers").open('[');
     for (const std::string &each : answers) root.value(each);
     root.close(']').key("answered").open('[');
@@ -236,14 +244,17 @@ std::string state(int seat) {
   return root.close('}').text;
 }
 
-// Says what the game's time is, for the pages, and asks to be woken when the dial next has
-// news: the next second of the time to answer, or the end of the right answer's showing.
+// Says what the game's time is, for the pages, with a Get Ready before it that the engine
+// counts on the dial and every page (knob.h). Asks to be woken when the dial next has news:
+// the question, the next second of the time to answer, or the end of the right answer's
+// showing.
 void clock() {
-  const bool asking = game.phase() == Phase::asking;
-  countdown(asking ? game.asked_at() : 0, asking ? game.ends_at() : 0);
+  const Phase phase = game.phase();
+  const bool asking = phase == Phase::asking, timed = asking || phase == Phase::ready;
+  get_ready(timed ? game.asked_at() : 0, timed ? game.ends_at() : 0);
   const int64_t time = now(), left = game.ends_at() - time;
   if (asking) wake_at(time + (left > 0 ? (left - 1) % 1000 + 1 : 0));
-  else wake_at(game.phase() == Phase::reveal ? game.ends_at() : -1);
+  else wake_at(phase == Phase::ready ? game.asked_at() : phase == Phase::reveal ? game.ends_at() : -1);
 }
 
 // What the table gives its go-ahead for (knob.h): the start and carrying on after a break,
@@ -316,9 +327,11 @@ void line(std::initializer_list<Font> fonts, std::string_view words, int room, i
   text(font, fit(font, std::string(words), room), middle, baseline, colour);
 }
 
-// A row of dots, one for each of `count`, with the one chosen lit.
+// A row of dots, one for each of `count`, with the one chosen lit. Many dots stand closer,
+// so that a row of every category stays on the glass.
 void dots(int count, int lit, int row) {
-  for (int dot = 0; dot < count; ++dot) disc(middle + (2 * dot - count + 1) * 9, row, dot == lit ? 5 : 3, dot == lit ? white : dim);
+  const int pitch = std::min(18, 300 / std::max(count, 1));
+  for (int dot = 0; dot < count; ++dot) disc(middle + (2 * dot - count + 1) * pitch / 2, row, dot == lit ? 5 : 3, dot == lit ? white : dim);
 }
 
 // Where the game has got to and the question, at the top of the glass.
@@ -431,8 +444,8 @@ KNOB_EXPORT(pad) int pad(int seat, int buttons, int, int, int, int, int, int, in
   return 1;
 }
 
-// The clock: a second of the time to answer has gone, or it is over, or the right answer has
-// been shown for long enough.
+// The clock: the question is asked, or a second of the time to answer has gone, or it is
+// over, or the right answer has been shown for long enough.
 KNOB_EXPORT(woke) void woke() {
   const Phase before = game.phase();
   if (!game.tick(now(), paused())) {
@@ -441,8 +454,11 @@ KNOB_EXPORT(woke) void woke() {
     clock();
     return;
   }
-  click(Click::tap);
-  before == Phase::asking ? closed() : moved_on();
+  // The question's arrival is felt as the engine's "Go".
+  if (before != Phase::ready) {
+    click(Click::tap);
+    before == Phase::asking ? closed() : moved_on();
+  }
   update();
 }
 
@@ -477,6 +493,9 @@ KNOB_EXPORT(draw) void draw() {
       if (seat_present(game.picker())) text(Font::fine, "or on their phone", middle, 306, faint);
       break;
     }
+
+    case Phase::ready:  // The engine draws this one: its Get Ready.
+      break;
 
     case Phase::asking: {
       const int left = static_cast<int>((game.ends_at() - now() + 999) / 1000), total = answer_ms / 1000;

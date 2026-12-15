@@ -62,6 +62,8 @@ What step 1 settled in the building, which the rest must keep to:
   `Sound`, the button that lets a big screen tick), `Dispute` (what the table is deciding)
   and `Raise` (a small button that raises one, or says what happened in play), `Said` (who
   said what, and what became of it) and `Field` (a box with its question and a hint).
+- `GetReady` is the notice before a game's time begins (2026-12-15, `CLAUDE.md`): `Page` puts
+  it over every page, and the specimen has a button that shows it.
 - `Countdown` takes its time from the table (`countdown`), which the knob posts each second
   (`engine/countdown.h`, 2026-12-15). A game's page gives it no time. `role()` in
   `web/table.js` puts the marshal's role into words once, for the kit's `Marshal` and for

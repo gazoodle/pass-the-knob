@@ -3,6 +3,22 @@
 Last brought up to date on 2026-12-14, when Starts With… was committed. Read `CLAUDE.md` for the decisions and
 the commands. This file is what the next session needs to know that those don't say.
 
+## The Get Ready (2026-12-15, not committed, on the knob)
+
+Engine 0.17.0 and Knob OS 0.29.0: a wheel that counts down before a game's time begins, on
+the dial (`engine/ready.h`) and over every page (`GetReady` in `web/kit/Play.jsx`).
+`CLAUDE.md` has the decision. A game asks with `knob::get_ready()`, a new native, so the
+packs of the horse race, Ravenous Raptors, Round the Houses and Trivia need this firmware:
+on an older one they will not load. Push the firmware first.
+
+How it was checked: `tools/test`, `tools/monkey`, the dial's wheel and "Go" in
+`tools/screens`, and the overlay on the specimen page in `tools/sim` by a headless browser
+at 320 and 390 wide and 1920 by 1080. Not checked: a real game's page with the overlay over
+it, the big screen's tick, the dial's two-step pulse on the real screen, and anything on a
+knob beyond its arrival: Knob OS 0.29.0 with `console.pack` and the four games' packs went
+onto the development knob on 2026-12-15, and nobody has played them there. The owner has not
+seen it.
+
 ## What comes next (owner, 2026-12-15)
 
 One look and feel for every page and dial screen, from one kit, with every page in React.
@@ -81,7 +97,7 @@ joining card), so the lobby's is `wanderer`.
 
 **Trivia is built and on the knob (2026-12-15, committed; Knob OS 0.27.0, engine 0.15.0,
 `console.pack` and `trivia.pack`).** `CLAUDE.md` has the decision and what the builder chose,
-and `BACKLOG.md` what is left: teams, the owner's approval of the 820 questions, and tuning.
+and `BACKLOG.md` what is left: teams, the owner's approval of the first 820 questions, and tuning.
 How it was checked: `tools/test` (the rules, the module through the engine, the questions'
 checker); `tools/monkey`, which now plays it and checks that nobody is told the right answer
 while a question is open; twenty-one made-up states photographed at 320 and 390 wide, 1024

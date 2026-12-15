@@ -5,6 +5,7 @@ import { GoAhead } from './GoAhead.jsx';
 import { Marshal } from './Marshal.jsx';
 import { Nudged, taunts as plain, useSound } from './Nudge.jsx';
 import { Table } from './Person.jsx';
+import { GetReady } from './Play.jsx';
 
 // The big screen over the whole of its device's screen, with the browser's bars gone: the
 // browser's Fullscreen API, as Casa Mia's Camera Commander has it (its commander/screen.ts),
@@ -86,6 +87,7 @@ const useWide = () => useSyncExternalStore(heard, () => wide.matches);
 // none of them and takes the kit's big-screen sizes, with a Full chip at its top right. `title` is the game's, and may be left
 // out where a big screen needs the room. A page that puts
 // the marshal's part somewhere of its own says `marshal={false}` and uses <Marshal />.
+// Every page shows the Get Ready before a game's time begins (Play.jsx).
 // A player's page also shows a nudge when one comes. `taunts` are the game's own lines for
 // one, each a function of the victim's name, which go after the kit's.
 //
@@ -126,6 +128,7 @@ export function Page({ state, act, title, marshal = true, side, alone = false, t
         )}
       </main>
       {state && !big && <Nudged />}
+      {state && <GetReady />}
     </Table.Provider>
   );
 }

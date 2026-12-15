@@ -64,6 +64,9 @@ std::string word;        // The word that is showing, or was when the turn ended
 int word_kind = 0;
 int word_number = -1;    // Game::word() when it was dealt.
 bool finishing = false;  // After a turn, the dial's choice: go on, or finish the game.
+// The describer has started the turn, and it begins at this time, after its Get Ready (owner,
+// 2026-12-15: whoever guesses had no notice of the first word). Negative when none is on.
+int64_t starting_at = -1;
 // The game and the word as they were at the last go-ahead, for the marshal to take a turn
 // that was started too soon back to.
 struct Kept {
@@ -201,11 +204,17 @@ std::string state(int seat) {
   return root.close('}').text;
 }
 
-// The turn's clock. The engine tells every page the time (knob.h), and the dial is woken each
-// time the seconds left change, to draw them.
+// The turn's clock. The engine tells every page the time, after the Get Ready it counts on
+// the dial and every page (knob.h), and the dial is woken each time the seconds left change,
+// to draw them.
 void clock() {
+  if (game.phase() != Phase::ready) starting_at = -1;
+  if (starting_at >= 0) {
+    get_ready(starting_at, starting_at + turn_ms);
+    return wake_at(starting_at);
+  }
   const bool timed = game.phase() == Phase::playing;
-  countdown(timed ? game.ends_at() - turn_ms : 0, timed ? game.ends_at() : 0);
+  get_ready(timed ? game.ends_at() - turn_ms : 0, timed ? game.ends_at() : 0);
   if (!timed) return;
   const int64_t left_ms = game.ends_at() - now();
   wake_at(now() + (left_ms > 0 ? (left_ms - 1) % 1000 + 1 : 0));
@@ -367,12 +376,11 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   // The taps that started the game, went on after a turn and played again are now the
   // table's go-ahead, which the engine takes (go()).
   switch (game.phase()) {
+    // The describer's tap starts the Get Ready, and the turn begins when it is over (woke()).
     case Phase::ready:
-      if (!is_tap(gesture)) break;
-      set_now = easier();
-      if (!game.start(now(), an_adjudicator())) break;
+      if (!is_tap(gesture) || starting_at >= 0) break;
+      starting_at = now() + ready_ms;
       click(Click::tap);
-      log(seat_name(game.describer()) + " describes to " + seat_name(game.guesser()) + (set_now ? ", with the easier words" : ""));
       break;
     case Phase::playing:
       if (is_tap(gesture)) correct();
@@ -399,8 +407,16 @@ KNOB_EXPORT(said) void said(int seat, int size) {
     if (name == words.substr(0, space) && act(seat, numbers[0], numbers[1])) update();
 }
 
-// The clock: the turn ends, or has a second less, with a tick for each of the last five.
+// The clock: the turn begins, or ends, or has a second less, with a tick for each of the last
+// five.
 KNOB_EXPORT(woke) void woke() {
+  if (game.phase() == Phase::ready && starting_at >= 0) {
+    if (now() < starting_at) return clock();
+    set_now = easier();
+    // From when it was to begin, so that the time the engine was told is the turn's.
+    if (game.start(starting_at, an_adjudicator())) log(seat_name(game.describer()) + " describes to " + seat_name(game.guesser()) + (set_now ? ", with the easier words" : ""));
+    return update();
+  }
   if (!game.tick(now())) {
     // A second less is news for the dial alone: the pages have the time from the engine.
     if (game.left(now()) <= 5) click(Click::tick);

@@ -88,8 +88,15 @@ struct Knob {
   }
   // What moves the game on: the go-ahead, from Rowan, the marshal, with the others ready,
   // where the game waits for one, and a tap on the knob where it does not.
+  // The describer's tap starts a turn's Get Ready, which is waited out here: the turn begins
+  // when it is over.
   void tap() {
-    if (awaited().empty()) return board.tap(180, 180);
+    if (awaited().empty()) {
+      board.tap(180, 180);
+      const std::string time = last(ash, "countdown");
+      if (time.find("\"ready\"") != std::string::npos && time.find("\"starts\":0") == std::string::npos) board.advance(5000);
+      return;
+    }
     board.say(hazel, "ready 1"), board.say(ash, "ready 1");
     board.say(rowan, "go");
   }
@@ -197,7 +204,7 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   assert(knob.said("Rowan describes to Hazel"));
   assert(knob.told(knob.hazel, R"("adjudicator":-1,"right":0,"fouls":0,"skip":true})"));
   // The time is the engine's to tell, to phones and big screens alike (engine/countdown.h).
-  assert(knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":60000,"total":60000}})");
+  assert(knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":60000,"total":60000,"ready":5000},"go":true})");
   for (const int phone : {knob.rowan, knob.hazel, knob.ash}) assert(!knob.told(phone, "\"word\""));
 
   // A tap is a point, felt in the hand. A swipe skips one word, and only one.
@@ -213,7 +220,7 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   // A hold on the glass doesn't end the turn or the game.
   const size_t told = knob.board.sent[knob.ash].size();
   knob.board.advance(1000);
-  assert(knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":59000,"total":60000}})" && knob.board.sent[knob.ash].size() == told + 1);
+  assert(knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":59000,"total":60000,"ready":5000}})" && knob.board.sent[knob.ash].size() == told + 1);
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
   knob.board.turn(1);
   assert(knob.board.serving == "games/describe.pack" && knob.told(knob.ash, "\"phase\":\"playing\""));
@@ -221,7 +228,7 @@ void the_knob_is_passed_and_a_turn_is_played_on_the_dial() {
   knob.board.advance(53500);
   const size_t before = knob.board.clicks.size();
   knob.board.advance(3000);
-  assert(knob.board.clicks.size() == before + 3 && knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":3000,"total":60000}})");
+  assert(knob.board.clicks.size() == before + 3 && knob.last(knob.ash, "countdown") == R"({"countdown":{"starts":0,"left":3000,"total":60000,"ready":5000}})");
 
   // Time is up: the pair's point is the engine's leaderboard, everyone is told the last word,
   // and a tap after it scores nothing.

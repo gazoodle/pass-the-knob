@@ -401,11 +401,14 @@ Trivia, recorded on 2026-12-15.
   builder chose are in `CLAUDE.md`). For the Christmas 2026 knobs.
   - Teams wait on the sides being lifted out of Starts With… into the kit and engine, which
     another agent is building. Until then everyone plays for themselves.
-  - The owner has not approved the questions: 820 in eighteen categories
-    (`games/trivia/questions/`). The 495 the builder wrote have been read by nobody else.
-  - Nobody has played it on a knob. The 20 seconds, the 6 for the right answer, rounds of 5,
-    the six categories offered and the share of questions for children are to be tuned in
-    play (`games/trivia/game.h`, `main.cpp`).
+  - The owner has not approved the first 820 questions, in eighteen categories
+    (`games/trivia/questions/`). The owner added three more categories on 2026-12-15, and the builder three
+    "Fiendish" ones to go with them, which the owner is to read: what the web could not
+    confirm is said in each question's `check`. The
+    495 the builder wrote have been read by nobody else.
+  - Nobody has played it on a knob. The 20 seconds, the 6 for the right answer, rounds of 5
+    and the share of questions for children are to be tuned in play
+    (`games/trivia/game.h`, `main.cpp`).
   - Round the Houses still deals its words with its own code. It should move onto
     `games/sdk/deck.h`, which was written from it, reading the files it has already kept on
     knobs.
@@ -420,6 +423,26 @@ Trivia, recorded on 2026-12-15.
     answers went to one a line on phones. Only the 320-wide phone states and the big screens
     were viewed since.
   - The kit's `Pause` is not on the specimen page (`web/specimen.jsx`).
+- **"Go for broke" in Trivia** (owner's idea, 2026-12-15, discussed and deferred the same day
+  so the project gets finished; nothing is decided or built). The question is shown first
+  with no answers, and each player has about 5 seconds to choose "Go for broke" or "Give me
+  the options". Going for broke is a box to type the answer into, for double points. The
+  owner also liked points for a question's difficulty (every question has a `level` of 1 to
+  3). What the discussion found, all of it the builder's and none of it agreed:
+  - No answers may be shown anywhere (big screen, dial, other phones) until every typed
+    answer is in, or whoever is typing copies the right one of four.
+  - Whoever plays on the knob or a controller can't type, so can't have the double.
+  - Not every question works without its answers ("which of these", "Finish the line", true
+    or false). Each of the 1,173 would need a flag, drafted and then approved by the owner.
+  - Marking: right at once on a match after folding case, accents, punctuation and a leading
+    "the", and no fuzzy matching ("1956" for "1966"). A near miss is wrong unless the typist
+    claims it, and a claim is the table's decision on the knob, as in Starts With…. Not the
+    marshal, who gets nothing that changes a score. "Rowling" for "J.K. Rowling" may want a
+    list of accepted answers for a question.
+  - Level points on every answer make the children's questions worth least and a Fiendish
+    round worth three ordinary ones. The builder proposed them in the gamble only: 1 point
+    with the options, 1 plus the level for a typed answer.
+  - A marshal's option, off unless chosen.
 - **The kit's sound button covers the last row of a big screen's leaderboard** (seen
   2026-12-15 in Trivia's made-up states, at 1920 by 1080 with twelve at the table). It is
   the kit's, so every game's big screen has it: the button wants a place that nothing scrolls

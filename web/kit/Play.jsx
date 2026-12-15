@@ -64,6 +64,26 @@ export function Sound() {
   );
 }
 
+// The game's time on this page's own clock: when it begins and ends, and now. The page is
+// drawn again ten times a second while this is used.
+function useClock(time) {
+  // The time is read afresh each time this is drawn, and the timer only has it drawn again.
+  // A time kept from the last tick is up to a tenth of a second old: drawn against a clock
+  // just set by the knob it was before the start, and the bar flashed full at every answer
+  // typed (seen on a big screen, 2026-12-15).
+  const [, redraw] = useState(0);
+  const now = performance.now();
+  // What the knob said is counted from when it was said, and each time it speaks the clock is
+  // set by it.
+  const clock = useRef({});
+  if (clock.current.time !== time) clock.current = { time, begins: now + (time?.starts ?? 0), ends: now + (time?.left ?? 0) };
+  useEffect(() => {
+    const timer = setInterval(() => redraw(count => count + 1), 100);
+    return () => clearInterval(timer);
+  }, []);
+  return { now, begins: clock.current.begins, ends: clock.current.ends };
+}
+
 // A countdown: a bar that starts full and empties, and the time left beside it. The time is
 // the game's, which the knob says each second and to a page as it loads (`countdown` in the
 // table, engine/countdown.h): the milliseconds until it `starts`, during which the bar stays
@@ -76,23 +96,9 @@ export function Sound() {
 export function Countdown({ time, tick = false, onEnding, children }) {
   const said = useContext(Table).countdown;
   time ??= said;
-  // The time is read afresh each time this is drawn, and the timer only has it drawn again.
-  // A time kept from the last tick is up to a tenth of a second old: drawn against a clock
-  // just set by the knob it was before the start, and the bar flashed full at every answer
-  // typed (seen on a big screen, 2026-12-15).
-  const [, redraw] = useState(0);
-  const now = performance.now();
-  // What the knob said is counted from when it was said, and each time it speaks the clock is
-  // set by it.
-  const clock = useRef({});
-  if (clock.current.time !== time) clock.current = { time, begins: now + (time?.starts ?? 0), ends: now + (time?.left ?? 0) };
+  const { now, begins, ends } = useClock(time);
   const done = useRef({ said: -1, ending: false });
-  useEffect(() => {
-    const timer = setInterval(() => redraw(count => count + 1), 100);
-    return () => clearInterval(timer);
-  }, []);
 
-  const { begins, ends } = clock.current;
   const total = time?.total ?? 1;
   const remaining = Math.max(ends - now, 0);
   const seconds = Math.ceil(remaining / 1000);
@@ -118,6 +124,54 @@ export function Countdown({ time, tick = false, onEnding, children }) {
         <i style={{ width: `${(running ? Math.min(remaining / total, 1) : 1) * 100}%` }} />
       </div>
       <span className="time">{running ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : Math.ceil((begins - now) / 1000)}</span>
+    </div>
+  );
+}
+
+// Get Ready: the notice that a game's time is about to begin (owner, 2026-12-15), over the
+// whole of every page, which <Page> puts there. A game asks the knob for it (get_ready() in
+// games/sdk/knob.h) and the knob's own screen shows the same. The seconds to go are a number
+// that pulses as each begins, in a wheel that empties, and then "Go" is shown over the play,
+// which has started. A big screen ticks, if <Sound> was pressed. `time` and `go` are for a
+// page that shows one of its own making, as the specimen does.
+const GO_MS = 500;
+export function GetReady({ time, go }) {
+  const table = useContext(Table);
+  time ??= table.countdown;
+  go ??= table.go;
+  const { now, begins } = useClock(time);
+  const left = time?.ready ? begins - now : 0;
+  const count = left > 0 && left <= time.ready ? Math.ceil(left / 1000) : 0;
+  const going = Boolean(go) && now - go < GO_MS;
+
+  const said = useRef(-1);
+  useEffect(() => {
+    const say = count || (going ? 0 : -1);
+    if (table.display && say >= 0 && say !== said.current) beep(say ? 880 : 1320, say ? 0.06 : 0.35);
+    said.current = say;
+  });
+
+  if (going) {
+    return (
+      <div className="get-ready go" aria-hidden="true">
+        <b className="number">Go</b>
+      </div>
+    );
+  }
+  if (!count) return null;
+  return (
+    <div className="get-ready" role="status">
+      <p className="headline">Get Ready</p>
+      <div className="wheel">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <circle className="rim" cx="50" cy="50" r="46" />
+          <circle className="gauge" cx="50" cy="50" r="46" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - left / time.ready} />
+        </svg>
+        {/* A new number is a new element, so its pulse starts again. */}
+        <b key={count} className="number">
+          {count}
+        </b>
+      </div>
     </div>
   );
 }

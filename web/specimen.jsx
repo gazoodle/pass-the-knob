@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Choice, Context, Countdown, Dispute, Face, Field, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn } from 'kit';
+import { Choice, Context, Countdown, Dispute, Face, Field, GetReady, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn } from 'kit';
 import { worst } from './kit/worst.js';
 import './specimen.css';
 
@@ -12,6 +13,23 @@ const times = [{ starts: 0, left: 95000, total: 180000 }, { starts: 0, left: 800
 
 const big = new URLSearchParams(location.search).has('big');
 document.documentElement.classList.toggle('big', big);
+
+// The Get Ready is over the whole page, so it is shown when asked for: five seconds and "Go".
+function ReadyTrial() {
+  const [trial, setTrial] = useState({});
+  const start = () => {
+    setTrial({ time: { starts: 5000, left: 65000, total: 60000, ready: 5000 } });
+    setTimeout(() => setTrial({ go: performance.now() }), 5000);
+  };
+  return (
+    <>
+      <button type="button" className="button second" onClick={start}>
+        Show the Get Ready
+      </button>
+      <GetReady {...trial} />
+    </>
+  );
+}
 
 const everyone = worst.table.map((_, seat) => seat);
 const Part = ({ title, children }) => (
@@ -66,6 +84,7 @@ createRoot(document.getElementById('root')).render(
           </Turn>
           <Countdown time={times[0]} />
           <Countdown time={times[1]} />
+          <ReadyTrial />
           <Field label="3. Something in a kitchen" defaultValue="Apron" hint={'That doesn\u2019t start with B'} />
         </Part>
 

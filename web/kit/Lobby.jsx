@@ -132,10 +132,10 @@ export function Shout() {
 
 // How to put the big screen on an iPad's Home Screen, where it opens on its own with no
 // Safari round it, so no bars and no X over its corner (owner, 2026-12-15). Only on an iPad,
-// the one place that X is, and only while the page has the whole screen: whoever pressed
-// Full has shown they want the room, and an iPhone can't have it. "Got it" puts it away until
-// the page is loaded again, so a hint put away in a hurry comes back. Never once the page was
-// opened from its icon. The steps are as Safari showed them on 2026-12-15: Share, the chevron
+// the one place that X is, and never while the page has the whole screen, where Safari's
+// bar, and its Share with it, is hidden (shown only there for a moment on 2026-12-15, which
+// the owner tried). "Got it" puts it away until the page is loaded again, so a hint put away
+// in a hurry comes back. Never once the page was opened from its icon. The steps are as Safari showed them on 2026-12-15: Share, the chevron
 // for more, and Add to Home Screen. Share is behind the ⋯ button in some of Safari's layouts.
 const added = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 const SHARE = 'M12 2.5l4.2 4.2-1.1 1.1L12.8 5.5V15h-1.6V5.5L8.9 7.8 7.8 6.7zM5 10h4v1.6H6.6v8.8h10.8v-8.8H15V10h4v12H5z';
@@ -148,7 +148,7 @@ const Sign = ({ path, name }) => (
 function HomeScreen() {
   const full = useFilling();
   const [away, setAway] = useState(false);
-  if (!iPad || added || !full || away) return null;
+  if (!iPad || added || full || away) return null;
   return (
     <section className="card home-screen">
       <h2 className="headline">Get rid of the clutter</h2>
@@ -177,7 +177,8 @@ function HomeScreen() {
 // left and stay still to be scanned. Beside them is the floor, where everyone at the table
 // wanders, and then `children`, which are the page's words for what is waited for. `under`
 // goes under the codes, where there is room for something long, such as a leaderboard. The
-// way back to being a phone is at the foot of the screen, and is the only thing on it to press.
+// way back to being a phone is at the foot of the screen, and is the only thing on it to press,
+// but for a big screen opened from its Home Screen icon, which has none.
 //
 // The lobby is at least as tall as what the screen has left below where it starts, less the
 // page's own foot, so that way back is at the foot. It is measured, because what is above it
@@ -215,9 +216,14 @@ export function Lobby({ under, children }) {
         <HomeScreen />
         <Floor />
         {children}
-        <button type="button" className="button plain leave" onClick={() => act.display(false)}>
-          Stop being the big screen
-        </button>
+        {/* Not on a big screen opened from its Home Screen icon, which is only ever the big
+            screen: it opens at /?big-screen, so being a phone there didn't work, and a player
+            plays on their own phone's page (owner, 2026-12-15). */}
+        {!added && (
+          <button type="button" className="button plain leave" onClick={() => act.display(false)}>
+            Stop being the big screen
+          </button>
+        )}
       </div>
     </div>
   );

@@ -9,7 +9,7 @@
 // what it is told. Between races it shows the cup's scores, as every game shows scores.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, Face, giver, Join, Leaderboard, Page, Sure, useTable } from 'kit';
+import { Context, Face, giver, Join, Leaderboard, Page, Sure, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -150,7 +150,6 @@ function Play({ now, act }) {
   return (
     <div className={rides ? 'horserace riding' : 'horserace'}>
       <Context round={phase === 'lineup' || phase === 'finished' ? '' : race} />
-      {phase === 'countdown' && <Countdown />}
       {head && <h2 className="headline">{head}</h2>}
       {note && <p className="instruction">{note}</p>}
 

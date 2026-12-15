@@ -29,7 +29,7 @@ inline constexpr int food_each = 10;        // Pieces in the middle at the start
 inline constexpr int slowest = 250, fastest = 600;  // How fast food goes round, in angle a second.
 inline constexpr int widest_step = 360;     // The most a head turns for one step.
 inline constexpr int spill = 2;             // The most pieces one broken fence loses.
-inline constexpr int64_t countdown_ms = 3000, round_ms = 60000;
+inline constexpr int64_t countdown_ms = 5000, round_ms = 60000;
 inline constexpr int64_t munch_ms = 350;    // Between one raptor's munches, so mashing the button is no way to play.
 inline constexpr int64_t lean_ms = 1500;    // How long a lean lasts before the head goes back.
 inline constexpr int64_t broken_ms = 2000;  // How long a fence is shown broken.

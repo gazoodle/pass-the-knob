@@ -82,6 +82,8 @@ KNOB_IMPORT(countdown) void knob_countdown(int64_t begins, int64_t ends);
 // From engine 0.15.0.
 KNOB_IMPORT(pause) void knob_pause();
 KNOB_IMPORT(paused) int knob_paused();
+// From engine 0.17.0.
+KNOB_IMPORT(get_ready) void knob_get_ready(int64_t begins, int64_t ends);
 }
 
 namespace knob {
@@ -122,6 +124,12 @@ inline void wake_at(int64_t time) { knob_wake_at(time); }
 // what a game tells: that is sent again to a page that loads later, when it is no longer
 // true. Engine 0.12.0.
 inline void countdown(int64_t begins, int64_t ends) { knob_countdown(begins, ends); }
+// The same, with a Get Ready before it begins: the dial and every page count the last seconds
+// down on a wheel, and say "Go" (engine/ready.h). Say it that many seconds before the time
+// begins, 5 at most, and until then show nothing that gives the start away and take nothing
+// as play. The dial is the engine's meanwhile. Use it wherever a time limit starts on people
+// who are not all waiting for it. Engine 0.17.0.
+inline void get_ready(int64_t begins, int64_t ends) { knob_get_ready(begins, ends); }
 // A number nobody could guess.
 inline uint32_t random() { return knob_random(); }
 

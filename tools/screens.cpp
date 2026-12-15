@@ -177,8 +177,8 @@ void horserace(const std::string &folder, const std::string &built) {
   shot("00-page");
   board.tap(180, 180);
   shot("01-lineup");
-  go(board, 12), shot("03-countdown");
-  board.advance(3000), shot("04-off");
+  go(board, 12), shot("03-get-ready"), board.advance(2500), shot("03-get-ready-turning"), board.advance(2500), shot("03-go");
+  board.advance(500), shot("04-off");
   board.turn(2), shot("05-twist-left");
   for (int swing = 0; swing < 20; ++swing) board.turn(-2), board.turn(2);
   board.advance(200), shot("06-leading");
@@ -222,8 +222,8 @@ void raptors(const std::string &folder, const std::string &built) {
   while (navigator.page() != Navigator::Page::directory) board.turn(1);
   board.tap(180, 180), board.tap(180, 180);
   shot("01-lineup");
-  go(board, 5), shot("02-countdown");
-  board.advance(3000), shot("03-playing");
+  go(board, 5), shot("02-get-ready");
+  board.advance(5500), shot("03-playing");
   // A tap after the round has ended would start the next, so each is looked at first.
   const auto over = [&] { return board.logged.back().find("medals") != std::string::npos; };
   for (int tick = 0; tick < 400 && !over(); ++tick) {
@@ -278,7 +278,7 @@ void describe(const std::string &folder, const std::string &built) {
 
   go(board, 6), shot("pass-longest-name");
   board.tap(180, 180), shot("ready-longest-name");
-  board.tap(180, 180);
+  board.tap(180, 180), shot("get-ready"), board.advance(5500);  // The turn begins after its Get Ready.
   // Every word in the lists, and the clock as it runs down.
   for (int word = 0; word < 9; ++word) {
     shot("word");
@@ -291,9 +291,9 @@ void describe(const std::string &folder, const std::string &built) {
   go(board, 6), shot("pass");
   board.tap(180, 180), shot("ready");
   board.say(2, "age 1 7");
-  board.tap(180, 180), board.advance(60000);
+  board.tap(180, 180), board.advance(65500);
   go(board, 6), board.tap(180, 180), shot("ready-easier");
-  board.tap(180, 180), shot("word-easier");
+  board.tap(180, 180), board.advance(5500), shot("word-easier");
   board.advance(60000), board.say(1, "game finish"), shot("final-scores");
 
   // One sits out, which leaves the longest name with no partner, so it is each for themselves.
@@ -311,10 +311,10 @@ void describe(const std::string &folder, const std::string &built) {
   board.tap(180, 180), shot("not-ready");
   board.tap(180, 180), board.tap(180, 180), shot("ready-quizmaster");
   board.tap(180, 180), board.tap(180, 180), board.tap(180, 180);
-  board.advance(60000), shot("over-alone");
+  board.advance(65500), shot("over-alone");
   board.turn(1), shot("over-finishing"), board.turn(-1);
   board.tap(180, 180), shot("ready-same-quizmaster");
-  board.tap(180, 180), board.advance(60000), board.turn(1), board.tap(180, 180), shot("final-scores-alone");
+  board.tap(180, 180), board.advance(65500), board.turn(1), board.tap(180, 180), shot("final-scores-alone");
 }
 
 // The two leaderboards the engine draws (engine/scores.h) at their longest: a full table and

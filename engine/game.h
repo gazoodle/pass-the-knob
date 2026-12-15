@@ -88,7 +88,9 @@ class Console {
   // The game's time: it begins and ends at these times, as now() counts. The engine tells every
   // page how long is left as each second goes, and a page as it loads (countdown.h), so a game
   // puts no time in what it tells. An end that is not after the beginning is no countdown.
-  virtual void countdown(uint64_t begins, uint64_t ends) = 0;
+  // With `ready`, the dial and every page count the last seconds before it begins, as a Get
+  // Ready (ready.h), so the game says it that long before, and at most 5 seconds.
+  virtual void countdown(uint64_t begins, uint64_t ends, bool ready) = 0;
   // A nudge from whoever holds the knob, to a seat that is keeping the table waiting.
   virtual void nudge(int seat) = 0;
 

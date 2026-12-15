@@ -83,7 +83,8 @@ void update() {
     if (game.phase() == Phase::result || game.phase() == Phase::finished) log(race + " went to " + game.riders()[game.winner()].name);
     if (game.phase() == Phase::finished) log("The cup went to " + game.riders()[game.leader()].name);
     if (game.phase() == Phase::result || game.phase() == Phase::finished) report();
-    if (game.phase() != Phase::countdown) click(Click::tap);  // The off, and the end of a race.
+    // The end of a race. The off is felt as the engine's "Go".
+    if (game.phase() != Phase::countdown && game.phase() != Phase::racing) click(Click::tap);
   }
 
   // The dial is drawn again only when it has something new to show.
@@ -92,10 +93,11 @@ void update() {
   shown(game.phase(), seconds_to_go(), mine.last, game.position(knob_rider), mine.distance, game.count(), std::hash<std::string>{}(mine.name), game.waiting(knob_rider), game.race());
 
   // The table passes on only what has changed. The seconds to the off are the engine's to
-  // tell the pages (knob.h): the time begins at the off, and a race may run this long.
+  // count, as a Get Ready on the dial and every page (knob.h): the time begins at the off,
+  // and a race may run this long.
   tell_everyone(state());
   const bool counting = game.phase() == Phase::countdown;
-  countdown(counting ? game.go_at() : 0, counting ? game.go_at() + longest_ms : 0);
+  get_ready(counting ? game.go_at() : 0, counting ? game.go_at() + longest_ms : 0);
 
   // What the table gives its go-ahead for (knob.h). A race that is off can be called back,
   // until it has a result.
@@ -232,10 +234,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::body, go_words("Tap to start"), middle, 296, white);
       break;
 
-    case Phase::countdown:
-      text(Font::body, "Race " + std::to_string(game.race()) + " of " + std::to_string(races), middle, 70, faint);
-      text(Font::poster, std::to_string(seconds_to_go()), middle, 222, gold);
-      text(Font::body, "Get ready", middle, 296, white);
+    case Phase::countdown:  // The engine draws this one: its Get Ready.
       break;
 
     case Phase::racing: {

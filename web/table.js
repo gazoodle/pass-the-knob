@@ -146,7 +146,8 @@ export function connect(page, show) {
   let socket = null;
   let table = null; // The phone's place at the table. Nothing until the knob has said.
   let game = {}; // What the game last told this seat.
-  let countdown = null; // The game's time, if it is running one: `starts`, `left` and `total` in milliseconds.
+  let countdown = null; // The game's time, if it is running one: `starts`, `left` and `total` in milliseconds, and `ready` if a Get Ready comes before it.
+  let go = 0; // When the knob last said "Go", by this page's clock.
   let scores = { board: [], final: false, evening: [] }; // The leaderboards (engine/scores.h).
   let joining = null; // Settles the join() under way.
   let seating = null; // Settles the seat() under way, and how many were at the table before it.
@@ -158,7 +159,7 @@ export function connect(page, show) {
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
   const publish = () => {
     if (!table) return;
-    show({ ...game, ...table, display, leaderboard: scores, countdown, lost, shouts });
+    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts });
   };
   repaint = publish;
 
@@ -263,6 +264,8 @@ export function connect(page, show) {
       } else if ('countdown' in message) {
         // The game's time, as the knob says it each second (engine/countdown.h).
         countdown = message.countdown;
+        if (message.go) go ||= performance.now();
+        else go = 0;
         publish();
       } else if (message.leaderboard) {
         scores = message.leaderboard;

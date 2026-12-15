@@ -38,6 +38,7 @@
 #include "pads.h"
 #include "passing.h"
 #include "picture.h"
+#include "ready.h"
 #include "stopping.h"
 #include "table.h"
 #include "wasm_game.h"
@@ -161,6 +162,7 @@ class Engine : public Events, private Console {
       empty_table();
     }
     if (tick_at_ <= now) tick();
+    if (frame_at_ <= now) frame();
     // By the time it was set for, not by due(), which has moved on once that time has come.
     if (role_due_ <= now) table_.time_passed(), stale_ = true;
     if (game_wake_ <= now) {
@@ -298,13 +300,24 @@ class Engine : public Events, private Console {
   }
   void tell(int seat, std::string_view state) override { table_.tell(seat, state); }
   void nudge(int seat) override { table_.nudge(seat); }
-  void countdown(uint64_t begins, uint64_t ends) override {
-    if (countdown_.set(begins, ends)) tick();
+  void countdown(uint64_t begins, uint64_t ends, bool ready) override {
+    if (countdown_.set(begins, ends, ready, board_.now())) tick(), frame();
   }
-  // Every page is told the game's time, and the next second of it is waited for.
+  // Every page is told the game's time, and the next second of it is waited for. Each second
+  // of a Get Ready is felt, and so is its "Go".
   void tick() {
-    table_.everyone(countdown_.json(board_.now()));
-    tick_at_ = countdown_.next(board_.now());
+    const uint64_t now = board_.now();
+    table_.everyone(countdown_.json(now));
+    tick_at_ = countdown_.next(now);
+    if (countdown_.count(now)) board_.click(Click::tick), went_ = false;
+    else if (countdown_.go(now) && !std::exchange(went_, true)) board_.click(Click::tap);
+    arm();
+  }
+  // The Get Ready's wheel is drawn as it turns (ready.h), and the game's screen after its "Go".
+  void frame() {
+    const uint64_t next = countdown_.next_frame(board_.now());
+    if (frame_at_ != Board::never || next != Board::never) stale_ = true;
+    frame_at_ = next;
     arm();
   }
   std::string knob_name() override { return table_.knob_name(); }
@@ -386,6 +399,11 @@ class Engine : public Events, private Console {
       draw_joining(canvas_, board_.network(), second, second ? "Tap when they are in" : "Twist for the next code");
     }
     else if (waiting_ || nudged_) draw_waiting(canvas_, waited_for(), waiting_);
+    else if (const uint64_t now = board_.now(); countdown_.count(now) || countdown_.go(now)) {
+      // The number is at its largest for the first fifth of each of its seconds.
+      const bool pulse = countdown_.count(now) && countdown_.next(now) - now > 800;
+      draw_ready(canvas_, countdown_.count(now), countdown_.left(now), pulse);
+    }
     else if (passing_ == Table::nobody) game().draw(canvas_);
     else draw_passing(canvas_, table_.name(passing_));
     board_.show(*frame_);
@@ -401,7 +419,7 @@ class Engine : public Events, private Console {
       gated_ = false;
       scores_.forget_game();
       game_wake_ = Board::never;  // Its wake is not the navigator's.
-      countdown(0, 0);
+      countdown(0, 0, false);
       arm();
     }
     leaving_ = false;
@@ -417,7 +435,7 @@ class Engine : public Events, private Console {
     navigator_.table_changed();
   }
 
-  void arm() { board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, table_.due()})); }
+  void arm() { board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, frame_at_, table_.due()})); }
 
   // Starts the ten minutes after which the table empties, if nobody has a page open.
   void count_down() {
@@ -519,6 +537,8 @@ class Engine : public Events, private Console {
   uint64_t game_wake_ = Board::never;  // The wake the game asked for.
   Countdown countdown_;                // The game's time, if it is running one.
   uint64_t tick_at_ = Board::never;    // When the pages are next told it.
+  uint64_t frame_at_ = Board::never;   // When its Get Ready is next drawn, while it has one.
+  bool went_ = false;                  // Its "Go" has been felt.
   uint64_t role_due_ = Board::never;   // The table's time that the wake was last set for.
   uint64_t empty_at_ = Board::never;   // When the table empties, if no phone comes first.
   int phones_ = 0;                     // Table::phones() when it was last looked at.

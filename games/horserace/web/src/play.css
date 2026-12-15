@@ -149,11 +149,6 @@
   overflow-y: auto;
   margin: 0;
 }
-/* The seconds to the off stay between the buttons, where the kit's would reach the screen's
-   edges. */
-.panes .horserace.riding .countdown {
-  margin-inline: 0;
-}
 .panes .horserace .hooves {
   display: contents;
 }

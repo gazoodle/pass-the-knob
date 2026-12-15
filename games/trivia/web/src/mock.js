@@ -22,7 +22,33 @@ const short = { category: 'Sport', question: 'True or false: a spider is an inse
 const time = left => ({ countdown: { starts: 0, left, total: 20000 } });
 const asking = { ...game, ...long, phase: 'asking', answered: [-1, 0, 3, 7, 9, 11], mine: -1, ...time(14000) };
 const reveal = { ...game, ...long, phase: 'reveal', answered: [-1, ...everyone], mine: 2, right: 2, got: [-1, 1, 2, 8, 9, 10] };
-const offer = ['General knowledge', 'Fairy tales and stories', 'Who said it?', 'Science and nature', 'Sport', 'Finish the line'];
+// Every category, as a game's first pick is offered them, in no order.
+const offer = [
+  'History',
+  'Who said it?',
+  'Sport',
+  'Harry Potter',
+  'Harry Potter books - Fiendish',
+  'Gavin & Stacey - Fiendish',
+  'Friends - Fiendish',
+  'Books and words',
+  'Food and drink',
+  'Music',
+  'Science and nature',
+  'Fairy tales and stories',
+  'Inventions',
+  'General knowledge',
+  'Christmas',
+  'Around the world',
+  'Television',
+  'Friends',
+  'Finish the line',
+  'Gavin & Stacey',
+  'Animals',
+  'Britain',
+  'Space',
+  'Films',
+];
 
 export const mocks = {
   // Before the game, as a player and as the marshal, who says how long it is.
@@ -37,11 +63,14 @@ export const mocks = {
   answered: { ...asking, mine: 1, answered: [...asking.answered, worst.you] },
   ending: { ...asking, ...time(4000), pause: worst.you },
   truefalse: { ...asking, ...short },
+  // One a child can answer, as someone who is no child is told it.
+  young: { ...asking, ...short, young: true },
   // The time is up: right, wrong, and no answer given.
   right: reveal,
   wrong: { ...reveal, mine: 0, got: [] },
   silent: { ...reveal, mine: -1 },
   // A break, and the end.
+  ready: { ...game, phase: 'ready', category: 'Sport', countdown: { starts: 3000, left: 23000, total: 20000, ready: 3000 } },
   resting: { ...game, phase: 'resting', category: 'Sport', gate: gate('Carry on') },
   finished: { ...game, phase: 'finished', number: 20, leaderboard: { ...board, final: true }, gate: { ...gate('Play again'), everyone: false } },
 

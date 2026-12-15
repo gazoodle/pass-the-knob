@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.28.0 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.29.0 (`HANDOVER.md` says what is on the knob). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -85,7 +85,7 @@ What is here:
   knob.
 - `games/trivia/`: Trivia, the eighth game: a multiple-choice quiz the whole table answers at
   once, on phones, the dial and controllers. `game.h` is the rules, with the numbers to tune
-  at its top, `main.cpp` the module, `questions/` the 820 questions in eighteen categories
+  at its top, `main.cpp` the module, `questions/` the 1,173 questions in twenty-four categories
   (a `.jsonl` file each, listed in `categories`), `make-questions` what checks them and writes
   them into the pack, `questions-brief.md` the brief they were drafted to, and `web/` the
   page, on the kit. Played through in `tools/sim` and not yet by people on a knob.
@@ -379,9 +379,11 @@ with `esptool.py write_flash 0 <that file>`.
     screen. On an iPad the title and the lobby make room for Safari's own X.
   - **An iPad or iPhone big screen is best on the Home Screen** (owner, 2026-12-15, who
     tried it): opened from its icon it has no Safari, no X and no need for Full. The lobby
-    shows an iPad how while it is full, when whoever pressed Full has shown they want the
-    room, and "Got it" puts it away until a reload (`HomeScreen` in `web/kit/Lobby.jsx`).
+    shows an iPad how, but not while it is full, where Safari's bar and its Share are
+    hidden, and "Got it" puts it away until a reload (`HomeScreen` in `web/kit/Lobby.jsx`).
     Why: a hint put away for good gets one chance, which is rarely taken that second.
+    Opened from its icon, the lobby has no "Stop being the big screen" (owner): it didn't
+    work there, and that icon is only ever the big screen.
     The icon (`web/kit/icon.svg`) is our own drawing of the knob face on, after Waveshare's
     blue case, whose photographs are theirs. Every page's head names it and the manifest
     (`vite.page.js`), which opens the icon at `/?big-screen`.
@@ -712,7 +714,10 @@ with `esptool.py write_flash 0 <that file>`.
     knob and anyone who reads slowly. Teams are scored as Starts With…'s sides are, by the
     average of their members, and medals go to people.
   - The category is picked by each person in turn round the table, on their phone, or on the
-    knob when they have no phone, from about six that have questions left. Why: everyone
+    knob when they have no phone, from every category that has had no round in the game, in
+    a random order (owner, 2026-12-15; it was six of them at random, and the owner asked
+    where the rest were). The order is random so that the first shown is not the one
+    always picked. Why: everyone
     knows when their turn comes, and a child gets theirs.
   - A game is 10, 20 or 40 questions, chosen by the marshal.
   - No go-ahead between questions. Anyone may pause the game for a break, and it waits until
@@ -738,11 +743,27 @@ with `esptool.py write_flash 0 <that file>`.
     and can't be changed. Whoever holds the knob plays on the dial with no phone, is in the
     game from their first answer, and a question waits for the dial only if it answered the
     last one. Anyone may make the pick on the dial. A hold on the dial during a game asks for
-    a break, and before and after one it leaves. A table with anyone under 12 gets three
-    children's questions in a round of five, and any other table at most one. The answers
+    a break, and before and after one it leaves. The answers
     are one to a line on a phone and two by two on a big screen. It comes after Starts With…
     in the games. The marshal has no step back in it.
-  - **The 820 questions are not yet approved by the owner.** GPT and Qwen drafted 325 to the
+  - **A child's question is for a child** (owner, 2026-12-15; built the same day). A
+    question of level 1 is one a seven-year-old can answer, and every general category has
+    12 to 16. A table with nobody under 12 is asked none, while the category has others
+    left. A table with anyone under 12 gets three in a round of five, and the phone of
+    anyone who is not a child says "An easy one, for the younger players." The child's phone,
+    the big screen and the dial don't say it: that was the builder's choice. Why: the owner
+    met "What colour is the sky on a clear day?" and took it for a silly question, as any
+    adult would who isn't told who it is for.
+  - **The first 820 questions are not yet approved by the owner.** The owner added 150 more
+    on 2026-12-15, in three sets on one thing each: Harry Potter, Friends, and Gavin &
+    Stacey. Each of the three then got a "Fiendish" category of its own (owner, the same
+    day), for a family that knows them inside out: 203 questions, all level 3, from inside
+    the story only, and Harry Potter's from the books, not the films. Why a category of
+    their own: mixed in, they would ambush a table that picked Friends having seen a little
+    of it, and apart the table chooses its difficulty. The builder wrote them, and each
+    `check` says where the fact was found. A question is known by its line in its file (HP3,
+    F9, GS17), which is how the owner sends one back for more research: so a question is
+    never deleted or moved, only replaced where it lies. Of the 820, GPT and Qwen drafted 325 to the
     brief and the builder checked each; the builder wrote the other 495, and the five
     categories the brief called later ones (books, Britain, space, stories, inventions).
     `make-questions` keeps an answer to 24 characters, a question to 120, every character to
@@ -824,6 +845,26 @@ with `esptool.py write_flash 0 <that file>`.
   no time in what it tells. Why: what a game last told is sent again to a page that loads
   later, so a big screen loaded again showed 1:18 while the knob showed 25 seconds. The owner
   ruled that the knob posts the time as it ticks, "then there is no ambiguity".
+- **A time limit that starts on people is announced with a Get Ready** (owner, 2026-12-15;
+  built the same day, engine 0.17.0, Knob OS 0.29.0, `engine/ready.h`, `GetReady` in
+  `web/kit/Play.jsx`). The knob's screen and every page, phones and big screens, show "Get
+  Ready", the seconds to go as a big number that pulses, and a gauge round the edge. Then
+  "Go" flashes for half a second over play that has begun: it is not a beat of its own. Why:
+  a new question turned up suddenly and people were in the game in a panic.
+  - It is the engine's and the kit's, so no game draws its own. A game asks with
+    `knob::get_ready()`, which is `knob::countdown()` with the notice before it, and says how
+    long by how far ahead its time begins, 5 seconds at most.
+  - 5 seconds before a horse race, a round of Ravenous Raptors and a turn of Round the
+    Houses, which begins when the describer's tap has been counted down. 3 before each Trivia
+    question, which nobody is shown until then. The lengths were the builder's
+    recommendation, which the owner took.
+  - Not Starts With… (owner: everyone is waiting for the knob to be spun), which keeps its
+    whirl and its own "3, 2, 1", and not Yule's briefing.
+  - Only a big screen ticks (owner: phones ticking too "would be nasty"), once its sound
+    button has been pressed. The knob clicks each second and at "Go".
+  - On a page the number grows by `scale` and throws a green glow that feathers out, after
+    the pulsing clips in Casa Mia (owner). The dial's fonts are fixed sizes, so there the
+    pulse is a step from 64 pixels to 96 for the first fifth of each second.
 - **Every page holds the knob on a lease** (owner, 2026-12-15; built the same day, Knob OS
   0.26.0, `os/main/board.cpp`, `web/table.js`). The knob says a heartbeat to every page every
   5 seconds. A page that hears nothing for 12 says "Lost touch with the knob" and connects
