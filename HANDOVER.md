@@ -11,11 +11,23 @@ The findings, the kit and the order are in `docs/look-and-feel.md`, and the ruli
 `console.pack`, 2026-12-15): the kit in `web/kit/`, served at `/kit/` in every game, the
 specimen at `/specimen.html` (`?big` for a big screen), and the console's own page moved onto
 the kit. The owner judged the look on 2026-12-15 ("that's lovely") and may tweak it later in
-`kit.css`. Step 3, Starts With…'s page on the kit, is built and on the knob too, and is not
-committed. **Step 4 is next: Round the Houses, then the horse race and Ravenous Raptors.**
+`kit.css`. Step 3, Starts With…'s page on the kit, is built and on the knob too. All of it is
+committed (`4e3441e`, 2026-12-15) and nothing is pushed to the remote. **Step 4 is next: Round the Houses, then the horse race and Ravenous Raptors.**
+
+For whoever picks this up:
+- The working tree holds work that is not this session's and is not committed: `games/trivia/`
+  and changes to the fonts (`engine/canvas.cpp`, `engine/canvas_test.cpp`, `engine/font.h`,
+  `engine/fonts/`, `tools/make_font.py`). Ask the owner before touching them.
+- The scripts that drove headless browsers for the checks below were throwaways outside the
+  repository and are gone. They used `playwright-core` from `tools/playtest/node_modules`
+  against `PORT=8091 tools/sim`, with `?player=<name>` or a browser context a phone.
+- The owner asked for the marshal's controls on a page of their own, with the marshal
+  overruling a player's age (`BACKLOG.md`). Not started.
+- Still the owner's to rule on: "That didn't work. Try another name." for a refused name, and
+  the help's reworded sentences about medals.
 
 Built on 2026-12-15 after step 3, from the owner's play on the knob, all on the knob and none
-of it played there by anyone but the owner, and not committed:
+of it played there by anyone but the owner:
 - The game's time is the engine's (`engine/countdown.h`, `knob::countdown()`), posted to every
   page each second. Only Starts With… uses it. Round the Houses and the others still time
   their own pages and should move to it with their pages in steps 4 and 5.
@@ -35,7 +47,8 @@ of it played there by anyone but the owner, and not committed:
   page that says it has lost the knob after 12 and connects again, and a page that loads
   itself again when the knob has restarted or has a new pack. Checked in `tools/sim` by
   stopping the simulator where it stood and by a power cut, and the knob's own beat was
-  listened to. Not seen: a real phone or the iPad coming back after a firmware push.
+  listened to. The owner restarted the knob with four players on 2026-12-15 and it "worked
+  well".
 - The table is kept on the card (`tmp/table`) and comes back at a start, so phones keep
   their seats. `tools/monkey` now finds nothing at all. The scores, the medals, the marshal
   and the game in play are still lost at a restart.

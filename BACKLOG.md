@@ -278,6 +278,19 @@ The About page, recorded on 2026-12-13.
   none does but to say it is leaving, so the log of every playtest stops at "is starting" and
   could not show why Yule stalled. Each game should log what it does and why: a deal, a round
   starting, whose turn, a go-ahead, the end.
+- **The marshal's controls on a page of their own** (owner, 2026-12-15). Why: at the foot of
+  every page they are confusing, and they are about to grow. The page has a part that opens
+  for each kind of thing the marshal does.
+  - **The marshal can overrule what a player says of themselves**, their age first: the
+    mischievous will say they are 3 so that a game goes easy on them. Once the marshal has
+    set it, the player can no longer change it.
+  - **The big screen says so**, for everyone to laugh at: what the player tried, and that
+    the marshal caught them.
+  - Not settled: what else is overruled this way (a name can be put right today, and a
+    selfie taken away), the words on the big screen, and whether the page is the kit's
+    `Marshal` moved or a page of the system's like settings and About
+    (`docs/look-and-feel.md`, step 7). The marshal can set anyone's age today
+    (`engine/table.h`), and the player can set it straight back.
 - **Voting a player out of a game's play** (owner, 2026-12-15, deferred). The owner's idea
   for a player who holds a game up: the table votes them out. Not built, because since
   2026-12-15 only the marshal could hang a game and the table can overrule them
