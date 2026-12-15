@@ -14,9 +14,18 @@ stage="${TMPDIR:-/tmp}/pass-the-knob-pack/$name"
 rm -rf "$stage"
 mkdir -p "$stage/web" build/packs
 
+# Builds a folder's pages and puts them in the pack. Every page's package is in the one
+# workspace at the top of the repository, which is installed once.
+built() {
+  [ -d node_modules ] || npm ci --silent
+  (cd "$1" && npm run build --silent >/dev/null)
+  cp -R "$1/dist/." "$stage/web/"
+}
+
 if [ "$name" = console ]; then
   game=web
-  cp web/index.html web/table.js "$stage/web/"
+  # The kit, which the knob serves to every page from this pack, and the pages built on it.
+  built web
 else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }
@@ -31,8 +40,7 @@ else
   fi
   # The game's page, if it has one, is built by its own package.
   if [ -f "$game/web/package.json" ]; then
-    (cd "$game/web" && { [ -d node_modules ] || npm ci --silent; } && npm run build --silent >/dev/null)
-    cp -R "$game/web/dist/." "$stage/web/"
+    built "$game/web"
   elif [ -f "$game/web/index.html" ]; then
     # A page with no build step is copied as it is, with table.js beside it.
     cp -R "$game/web/." "$stage/web/"

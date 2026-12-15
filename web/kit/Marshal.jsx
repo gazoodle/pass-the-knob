@@ -1,0 +1,134 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { useContext, useEffect, useRef, useState } from 'react';
+import { snap } from '../table.js';
+import { Sure } from './GoAhead.jsx';
+import { Face, Table } from './Person.jsx';
+
+// A seat's row in the marshal's controls: its face and its name, to put right, a selfie for
+// someone with no phone to send their own, or one taken away, and a way to take the seat
+// away. Once a controller has connected, a choice of which plays as the seat
+// (engine/table.h), from those connected and the one it has.
+function Seat({ seat }) {
+  const { table: names, faces = [], away = [], pads = [], controllers = [], page, act } = useContext(Table);
+  const [name, setName] = useState(names[seat]);
+  const [bad, setBad] = useState(false);
+  const pad = pads[seat] ?? -1;
+
+  const selfie = async () => {
+    const picture = await snap();
+    if (picture === null) return;
+    setBad(!picture || !(await act.selfie(picture, seat)));
+  };
+
+  return (
+    <div className="seat">
+      <div className="row">
+        <Face seat={seat} />
+        <input className="field" value={name} maxLength={16} autoComplete="off" aria-label={`The name of seat ${seat + 1}`} onChange={event => setName(event.target.value)} />
+      <button type="button" className="button second" onClick={() => name.trim() && act.tell(`rename ${seat} ${name.trim()}`)}>
+        Rename
+      </button>
+      </div>
+      <div className="row">
+      <button type="button" className="button second" onClick={selfie}>
+        {bad ? 'That picture couldn’t be used' : faces[seat] ? 'New selfie' : 'Selfie'}
+      </button>
+      {faces[seat] && (
+        <button type="button" className="button second" onClick={() => act.selfie('', seat)}>
+          Remove selfie
+        </button>
+      )}
+      {(controllers.includes(true) || pad >= 0) && (
+        <select className="field" value={pad} aria-label={`The controller of seat ${seat + 1}`} onChange={event => act.tell(`pad ${seat} ${event.target.value}`)}>
+          <option value={-1}>No controller</option>
+          {[0, 1, 2, 3].map(
+            n =>
+              (controllers[n] || pad === n) && (
+                <option key={n} value={n}>
+                  Controller {n + 1}
+                  {controllers[n] ? '' : ' (off)'}
+                </option>
+              ),
+          )}
+        </select>
+      )}
+      {/* Someone whose page is closed may have gone home, and a game that waits for phones
+          will wait for theirs: the marshal can take their seat away between games. */}
+      {away.includes(seat) && (
+        <p className="note">
+          {names[seat]}&rsquo;s page is closed.{page === '' ? ' If they have gone, take their seat away.' : ''}
+        </p>
+      )}
+      {page === '' && (
+        <Sure sure="Sure? Take it away" onSure={() => act.tell(`unseat ${seat}`)}>
+          Take seat away
+        </Sure>
+      )}
+      </div>
+    </div>
+  );
+}
+
+// The marshal's part of every player's page: who the marshal is, a way to ask to be, and for
+// the marshal the controls that put the table right (engine/table.h). Page puts it at the
+// foot of the page, so that the marshal has them in every game.
+export function Marshal() {
+  const told = useContext(Table);
+  const { you, marshal, asking, table: names, page, act } = told;
+  const [heir, setHeir] = useState('');
+
+  // This phone asked and the knob said no, which the page says until the table next changes.
+  // `told` is new each time the knob says anything.
+  const asked = useRef(false);
+  const [refused, setRefused] = useState(false);
+  useEffect(() => {
+    setRefused(asked.current && asking !== you && marshal !== you);
+    asked.current = you >= 0 && asking === you;
+  }, [told]);
+
+  if (!(you >= 0)) return null;
+  const status =
+    asking === you ? 'You have asked to be the marshal. The knob asks whoever holds it to agree, at the next pause if a game is in play.'
+    : asking >= 0 ? `${names[asking]} has asked to be the marshal. The knob will ask whoever holds it, at the next pause if a game is in play.`
+    : marshal === you ? 'You are the marshal: you keep the table in order.'
+    : refused ? 'The knob refused. You can ask again in a little while.'
+    : marshal >= 0 ? `${names[marshal]} is the marshal, who keeps the table in order.`
+    : 'Nobody is the marshal yet. The marshal keeps the table in order: seats people with no phone, puts names right and picks the game.';
+
+  return (
+    <section className="card marshal">
+      <p className="instruction">{status}</p>
+      {marshal !== you && !(asking >= 0) && !refused && (
+        <button type="button" className="button second" onClick={() => act.tell('marshal')}>
+          {marshal >= 0 ? 'Ask to be the marshal instead' : 'Be the marshal'}
+        </button>
+      )}
+      {marshal === you && (
+        <details>
+          <summary>Marshal&rsquo;s controls</summary>
+          {/* A row is made again when its seat's name changes, so the box shows the new one. */}
+          {names.map((name, seat) => (
+            <Seat key={`${seat} ${name}`} seat={seat} />
+          ))}
+          {page !== '' && <p className="note">A seat can be taken away between games, not during one.</p>}
+          <div className="row">
+            <button type="button" className="button second" onClick={() => act.tell('codes')}>
+              Show the joining codes on the knob
+            </button>
+          </div>
+          <div className="row">
+            <select className="field" value={heir} aria-label="Who to hand the role to" onChange={event => setHeir(event.target.value)}>
+              <option value="">Hand the role to&hellip;</option>
+              {names.map((name, seat) => seat !== you && <option key={seat} value={seat}>{name}</option>)}
+            </select>
+            <button type="button" className="button second" onClick={() => heir !== '' && act.tell(`marshal ${heir}`)}>
+              Hand the role on
+            </button>
+          </div>
+          <p className="note">Whoever holds the knob taps it to agree. They need their page open.</p>
+        </details>
+      )}
+    </section>
+  );
+}

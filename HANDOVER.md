@@ -7,9 +7,31 @@ the commands. This file is what the next session needs to know that those don't 
 
 One look and feel for every page and dial screen, from one kit, with every page in React.
 The findings, the kit and the order are in `docs/look-and-feel.md`, and the rulings in
-`CLAUDE.md`. Nothing of it is built. Start at step 1 there, which ends with the owner judging
-the look on the specimen page before any game is moved. The Christmas 2026 knobs need all
-eight steps.
+`CLAUDE.md`. Steps 1 and 2 are built and on the knob (Knob OS 0.23.1, engine 0.11.4 and
+`console.pack`, 2026-12-15): the kit in `web/kit/`, served at `/kit/` in every game, the
+specimen at `/specimen.html` (`?big` for a big screen), and the console's own page moved onto
+the kit. The owner judged the look on 2026-12-15 ("that's lovely") and may tweak it later in
+`kit.css`. **Step 3 is next: Starts With….**
+
+How step 2 was checked: every made-up state of the console's page (`/?mock=<name>`, the names
+in `web/src/mock.js`) photographed at 320 and 390 wide and at 1920 by 1080 and 3840 by 2160,
+from `tools/sim` and from the knob; and the real page driven in `tools/sim` by a headless
+browser as two phones and a big screen (joining, a name cut to 16, the marshal by a tap on
+the knob, a rename, a guest seated with an age, a pick, a seat taken away). The photographing
+script was a throwaway, since `tools/look` takes these pages only in step 8. Not checked:
+anything on a real phone or television, a selfie from a camera through the new page, and the
+go-ahead's bar with a real game, which no page on the kit has until step 3.
+
+One wording changed without the owner's say: a refused name now says "Try another name",
+where it said "Try a shorter name", because the box no longer takes a longer one.
+
+The knob's log on 2026-12-15 has events of 300 to 550 ms with 160 to 170 ms "sending the
+frame", where a frame was 23 ms. They were about twenty minutes into the run of 0.23.0 and
+nobody has looked into them.
+
+The repository is now one npm workspace, installed once at its top (`npm ci`), and Yule's own
+lockfile is gone. Yule's pack was built from it and not looked at or pushed: the knob still
+has the pack of 2026-12-15.
 
 It is settled. The owner ruled on every part of it over four rounds on 2026-12-15, so build
 it as written and do not reopen or revise any of it. If a step can't be built as written,

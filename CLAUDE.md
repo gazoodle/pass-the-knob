@@ -19,7 +19,7 @@ game, "Would I Lie to Yule".
 
 What is here:
 
-- `os/`: Knob OS, version 0.22.2 (on the knob since 2026-12-14, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
+- `os/`: Knob OS, version 0.23.1 (on the knob since 2026-12-15, `HANDOVER.md`). It implements the engine's board contract on plain ESP-IDF:
   screen, touch gestures, knob, haptics, files from the SD card, timers, Wi-Fi in one of two modes
   (`wifi.cpp`: its own open access point, "Pass the Knob", at http://192.168.4.1/, or joined to
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
@@ -88,8 +88,13 @@ What is here:
   the game's words to the dial, and `journal.h` is what is kept on the card. Its pack has its
   own build (`prepare-pack`, which `tools/pack` runs) and is 55 MB, nearly all paintings.
   `README.md` there is the artwork's catalogue, and `IMPLEMENTATION-PLAN.md` the first plan.
-- `web/`: the console's own page, shown while no game is running, and `table.js`, which every
-  page uses to join the table and talk to the knob.
+- `web/`: the console's own page, shown while no game is running (`src/main.jsx`, on the
+  kit, with its made-up states in `src/mock.js`), and `table.js`, which every
+  page uses to join the table and talk to the knob. `web/kit/` is the kit every page is to be
+  built on (`docs/look-and-feel.md`): one stylesheet and React components, served with React
+  at `/kit/` from `console.pack` in every game. `web/kit/index.js` is what it offers a page,
+  `web/kit/worst.js` the worst table, and `web/specimen.jsx` the page that shows it all.
+  `vite.page.js` at the top is how every page is built, in one npm workspace.
 - `storage/README.md`: what is on the card, and what a pack is.
 - `docs/design-notes.md`: the prototype's notes, with the ideas not yet tried.
 - `BACKLOG.md`: what the move from the prototype left unfinished.
@@ -130,7 +135,10 @@ has a table of invented people, each played by Claude, meet a game on phones and
 `tools/sim`, and writes a report of what confused or pleased them (`tools/playtest/README.md`). `tools/push <game>`, `tools/push console` and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
 
-The phone page, from `games/yule/web/`: `npm ci`, then `npm run build`, or `npm run dev` with
+Every page's package is in one npm workspace: `npm ci` at the top of the repository, once.
+A page on the kit, from its folder (`web/` so far): `npm run dev`, with `?mock=<name>` for one
+of its made-up states (`src/mock.js`), which a built page takes too. Yule's page, from
+`games/yule/web/`: `npm run build`, or `npm run dev` with
 `?mock=briefing` (or another name from `src/mock.js`) to see a screen with made-up data. The
 host's greeting is read from `VITE_GREETING` in `.env.local`, which is not in git, so a pack
 built without that file has no greeting.
@@ -312,7 +320,7 @@ with `esptool.py write_flash 0 <that file>`.
   - The marshal sends one for someone with no phone, from their row in the marshal's
     controls or as they are seated on the console's page.
 - **Every page and every dial screen has one look and feel, from one kit** (owner, 2026-12-15;
-  not built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
+  steps 1 and 2 of 8 built, the plan is `docs/look-and-feel.md`). Phones, big screens and the knob show
   people, what players put in, the game's own words, leaderboards, turns, hand-offs,
   disputes, countdowns and go-aheads the same way in every game, from shared components and
   one stylesheet. Every interaction that two games have belongs to the kit, not to a game.

@@ -1,0 +1,23 @@
+/* The specimen's own layout, and nothing of a look: on a big screen its parts are side by
+   side. */
+.big .specimen {
+  columns: 3;
+  column-gap: 1.5em;
+}
+.specimen .card {
+  break-inside: avoid;
+}
+.specimen .card > * + * {
+  margin-top: 0.6em;
+}
+.specimen .beside {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+}
+.specimen .beside .said {
+  flex: none;
+}
+.specimen .larger {
+  font-size: 2em;
+}

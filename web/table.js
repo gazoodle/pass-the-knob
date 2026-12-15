@@ -57,26 +57,39 @@ function fetching(tries = 0) {
   image.src = `/face/${name}`;
 }
 
+// The address of a selfie once this page has it. Until then it is nothing, and the selfie is
+// asked for. A made-up table's selfies (web/kit/worst.js) are whole pictures in themselves and
+// need no knob.
+export function picture(selfie) {
+  if (!selfie || selfie.startsWith('data:')) return selfie || null;
+  if (!fetched.has(selfie) && !wanted.includes(selfie) && wanted.push(selfie) === 1) fetching();
+  return fetched.has(selfie) ? `/face/${selfie}` : null;
+}
+
+// What stands for someone with no selfie: their initials, and a colour of their own.
+export function badge(name) {
+  let hue = 0;
+  for (const letter of name) hue = (hue * 31 + letter.codePointAt(0)) % 360;
+  return { hue, letters: name.trim().split(/\s+/).slice(0, 2).map(word => [...word][0] ?? '').join('').toUpperCase() };
+}
+
 // The face of whoever is in a seat: their selfie, or else their initials on a colour of their
 // own. `name` is for someone who has no seat, such as whoever holds the knob. It is `size`
 // times as tall as the text it is put in.
 export function face(seat, name = '', size = 1.7) {
   const round = 'display:inline-block;flex:none;border-radius:50%;vertical-align:middle;';
-  const selfie = seen.faces[seat];
-  if (selfie && !fetched.has(selfie) && !wanted.includes(selfie) && wanted.push(selfie) === 1) fetching();
-  if (fetched.has(selfie)) {
+  const selfie = picture(seen.faces[seat]);
+  if (selfie) {
     const made = document.createElement('img');
-    made.src = `/face/${selfie}`;
+    made.src = selfie;
     made.alt = '';
     made.style.cssText = `${round}width:${size}em;height:${size}em;object-fit:cover`;
     return made;
   }
 
-  const whose = seen.table[seat] ?? name;
-  let hue = 0;
-  for (const letter of whose) hue = (hue * 31 + letter.codePointAt(0)) % 360;
+  const { hue, letters } = badge(seen.table[seat] ?? name);
   const made = document.createElement('span');
-  made.textContent = whose.trim().split(/\s+/).slice(0, 2).map(word => [...word][0] ?? '').join('').toUpperCase();
+  made.textContent = letters;
   made.setAttribute('aria-hidden', 'true');
   // The letters are smaller than the text around them, so the circle is measured in theirs.
   made.style.cssText = `${round}font-size:${size * 0.42}em;width:${1 / 0.42}em;line-height:${1 / 0.42}em;text-align:center;font-weight:700;color:#fff;background:hsl(${hue},45%,38%)`;
@@ -280,7 +293,7 @@ function marshalling(page, send, selfie) {
         const line = make('div', row);
         const input = make('input', control + 'flex:1 1 8em');
         input.value = name;
-        input.maxLength = 32;
+        input.maxLength = 16;
         input.autocomplete = 'off';
         input.setAttribute('aria-label', `The name of seat ${seat + 1}`);
         line.append(face(seat, name, 2), input, button('Rename', () => input.value.trim() && send(`rename ${seat} ${input.value.trim()}`)));
@@ -358,7 +371,9 @@ export function leaderboard(list, rows, you = -1) {
 
 // Connects, and calls `show` with the state each time it changes. `page` is the name of the
 // page doing the asking: a game's name, or '' for the console's. Returns what the page can do.
-export function connect(page, show) {
+// A page on the kit (web/kit) says so with `kit`: the kit shows the marshal's part, the
+// go-ahead and the maker's line itself, and nothing is made for them here.
+export function connect(page, show, kit = false) {
   let socket = null;
   let table = null; // The phone's place at the table. Nothing until the knob has said.
   let game = {}; // What the game last told this seat.
@@ -419,7 +434,7 @@ export function connect(page, show) {
     fresh = false;
   };
 
-  if (!display) {
+  if (!display && !kit) {
     marshal = marshalling(page, text => send(text), selfie);
     credit();
   }
@@ -479,6 +494,8 @@ export function connect(page, show) {
   open();
 
   return {
+    // Says anything to the table, in its own words (engine/table.h).
+    tell: send,
     // Takes a seat, or takes back the seat with this name. Resolves to whether it worked.
     join: name => new Promise(resolve => {
       joining = resolve;

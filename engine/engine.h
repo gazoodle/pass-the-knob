@@ -287,7 +287,7 @@ class Engine : public Events, private Console {
     // A game arrives over the air, so what it reports is checked. A name that isn't UTF-8
     // would close every phone's connection when it was told to them.
     const bool seat = who >= 0 && who < table_.seats();
-    const bool made_up = who == Scores::spare && !name.empty() && name.size() <= Table::longest_name && words::utf8(name);
+    const bool made_up = who == Scores::spare && !name.empty() && words::utf8(name) && words::letters(name) <= Table::longest_name;
     if (!seat && who != Scores::knob && !made_up) return board_.log("A score was left off the leaderboard: it was for nobody the knob knows");
     scores_.score(who, seat ? table_.name(who) : who == Scores::knob ? table_.knob_name() : std::string(name), points);
   }

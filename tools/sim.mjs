@@ -226,12 +226,14 @@ const server = createServer((request, response) => {
     return send('image/jpeg', readFileSync(file), { 'Cache-Control': 'max-age=31536000, immutable' });
   }
 
-  // A page from the pack, compressed if the pack keeps it so.
+  // A page from the pack, compressed if the pack keeps it so. React and the kit, at /kit/,
+  // are the console's pack's whatever game is running (os/main/settings.cpp).
   if (path === '/') path = '/index.html';
   const name = `web${path}`;
   const type = types[path.split('.').pop()] || 'application/octet-stream';
-  if (serving[`${name}.gz`]) return send(type, serving[`${name}.gz`], { 'Content-Encoding': 'gzip' });
-  if (serving[name]) return send(type, serving[name]);
+  const from = path.startsWith('/kit/') ? filesIn(card['console.pack']) : serving;
+  if (from[`${name}.gz`]) return send(type, from[`${name}.gz`], { 'Content-Encoding': 'gzip' });
+  if (from[name]) return send(type, from[name]);
   // Knob OS serves /about and /config itself, and there is no such knob here. The answer has
   // a way back, as those pages have: in a playtest on 2026-12-14 someone opened About and was
   // out of the game for the rest of the evening.

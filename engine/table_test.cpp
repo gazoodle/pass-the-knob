@@ -168,7 +168,7 @@ void a_join_can_be_refused() {
     return room.last(phone) == R"({"refused":true})";
   };
   assert(refused(""));
-  assert(refused(std::string(33, 'x')));
+  assert(refused(std::string(Table::longest_name + 1, 'x')));
   assert(refused("Bad\xff"));          // Not UTF-8.
   assert(refused("Cut \xe2\x82"));     // UTF-8 that breaks off.
   assert(room.table.seats() == 0 && room.game.heard.empty());
@@ -177,9 +177,12 @@ void a_join_can_be_refused() {
   room.game.refuses = "Latecomer";
   assert(refused("Latecomer") && room.table.seats() == 0);
 
-  // Twelve seats, with names of the longest length and one with an accent, and no thirteenth.
-  assert(!refused("Zo\xc3\xab"));
-  for (int seat = 1; seat < Table::capacity; ++seat) assert(!refused(std::string(31, 'x') + static_cast<char>('a' + seat)));
+  // Twelve seats, with names of the longest length, and no thirteenth. The length is in
+  // characters: sixteen accented letters are thirty-two bytes, and are seated.
+  std::string accented;
+  for (size_t letter = 0; letter < Table::longest_name; ++letter) accented += "\xc3\xab";
+  assert(!refused(accented) && refused(accented + "\xc3\xab"));
+  for (int seat = 1; seat < Table::capacity; ++seat) assert(!refused(std::string(Table::longest_name - 1, 'x') + static_cast<char>('a' + seat)));
   assert(room.table.seats() == 12 && refused("Thirteenth") && room.table.seats() == 12);
 }
 

@@ -88,7 +88,9 @@ class Table : public Seats {
  public:
   static constexpr int capacity = 12;  // The knob's own Wi-Fi is set to take as many phones.
   static constexpr int display = -2;  // And for the big screens.
-  static constexpr size_t longest_name = 32;
+  // In characters (words::letters). Sixteen, because the pages and the dial are laid out for
+  // that and cut a name that still doesn't fit (docs/look-and-feel.md).
+  static constexpr size_t longest_name = 16;
   static constexpr int oldest = 120;
   static constexpr char unnamed_knob[] = "The Knob";  // Whoever holds the knob, until they are named.
   // One nudge in this long for each victim, or twelve phones could make it constant.
@@ -346,7 +348,7 @@ class Table : public Seats {
   // A new seat, the last, for this name. `nobody`, with `why` and nothing changed, if the
   // table or the game won't have it.
   int sit(std::string_view name, Game &game, const char *&why) {
-    if (name.empty() || name.size() > longest_name || !words::utf8(name) || seats() == capacity) {
+    if (name.empty() || words::letters(name) > longest_name || !words::utf8(name) || seats() == capacity) {
       why = "the table won't have that name, or is full";
       return nobody;
     }
@@ -377,7 +379,7 @@ class Table : public Seats {
 
   void name_knob(std::string_view name) {
     name = words::trimmed(name);
-    if (name.size() > longest_name || !words::utf8(name)) return board_.log("The knob's holder was not named: the table won't have that name");
+    if (words::letters(name) > longest_name || !words::utf8(name)) return board_.log("The knob's holder was not named: the table won't have that name");
 
     knob_name_ = name.empty() ? std::string(unnamed_knob) : std::string(name);
     board_.log(seats_[marshal_].name + " says " + knob_name_ + " is holding the knob");
@@ -398,7 +400,7 @@ class Table : public Seats {
   void rename(int phone, std::string_view said) {
     const int seat = words::number(said, nobody);
     const std::string_view name = words::trimmed(said.substr(std::min(said.find(' '), said.size())));
-    if (!has(seat) || name.empty() || name.size() > longest_name || !words::utf8(name) || taken(name, seat)) return refuse(phone, name, "the table won't have that name for a seat");
+    if (!has(seat) || name.empty() || words::letters(name) > longest_name || !words::utf8(name) || taken(name, seat)) return refuse(phone, name, "the table won't have that name for a seat");
 
     board_.log(seats_[marshal_].name + " renamed " + seats_[seat].name + " as " + std::string(name));
     seats_[seat].name = name;

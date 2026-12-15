@@ -27,6 +27,14 @@ inline bool utf8(std::string_view text) {
   return true;
 }
 
+// How many characters are in text that utf8() has passed: a name's length as its owner counts
+// it, where an accented letter or an emoji is one.
+inline size_t letters(std::string_view text) {
+  size_t count = 0;
+  for (const unsigned char byte : text) count += (byte & 0xC0) != 0x80;
+  return count;
+}
+
 // Up to two numbers with a space between. One that isn't there is left as it was.
 inline void numbers(std::string_view text, int &first, int &second) {
   const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), first);

@@ -58,7 +58,9 @@ Only `title` and `game.wasm` must be there. A game with no `players` is for any 
 table is not the size a game says, the knob objects before it starts, and plays it all the
 same if asked again. A game with no `art` is given a picture the engine paints from its name.
 
-`console.pack` has `web/`, and may have an `art` for the knob's page that opens the games. It
+`console.pack` has `web/`, and may have an `art` for the knob's page that opens the games. Its
+`web/kit/` is React and the kit, which the knob serves at `/kit/` to every game's page
+(`docs/look-and-feel.md`). It
 may also have a skin for the settings page in `web/config/`, with `index.html` at its top,
 which the knob serves at `/config` in place of the firmware's own, and one for the About page
 as `web/about/index.html`, served at `/about`. A skin names its other

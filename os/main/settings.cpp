@@ -77,7 +77,8 @@ esp_err_t state(httpd_req_t *req) {
 }
 
 // One of a skin's files: /config/<file> is web/config/<file> in the console's pack, and /help/<file>
-// is web/help/<file>.
+// is web/help/<file>. /kit/<file> is web/kit/<file>: React and the kit, which every page asks
+// for whatever game's pack its own files come from (docs/look-and-feel.md).
 esp_err_t skin_file(httpd_req_t *req) {
   std::string path(req->uri);
   path.resize(std::min(path.find('?'), path.size()));
@@ -111,7 +112,8 @@ void serve(httpd_handle_t server) {
     esp_err_t (*handler)(httpd_req_t *);
   } addresses[] = {{"/config", HTTP_GET, page},      {"/config/state", HTTP_GET, state}, {"/config/*", HTTP_GET, skin_file},
                    {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}, {"/about", HTTP_GET, about},
-                   {"/help", HTTP_GET, help},        {"/help/steps", HTTP_GET, help_steps}, {"/help/*", HTTP_GET, skin_file}};
+                   {"/help", HTTP_GET, help},        {"/help/steps", HTTP_GET, help_steps}, {"/help/*", HTTP_GET, skin_file},
+                   {"/kit/*", HTTP_GET, skin_file}};
   for (const auto &address : addresses) {
     httpd_uri_t uri{};
     uri.uri = address.uri;

@@ -1,0 +1,474 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  The one stylesheet of every page the knob serves (docs/look-and-feel.md). A page takes its
+  colours, its type and everything two pages share from here, and styles only its own play.
+
+  A player should tell at a glance who said a thing, what they said, and what the game is
+  saying. So there are three kinds of text, and each has one look:
+
+    a person                 a chip: their face and their name, on the page's blue
+    what a player put in     dark ink on paper: an answer, a choice, a vote, a box to type in.
+                             A score is of this family, in the paper's colour.
+    the game's own words     white on the page: a headline, an instruction or a quiet note
+
+  Sizes are in em, and none is in pixels, so a big screen is the same picture at any size.
+*/
+
+/* The navigator's colours on the knob: its deep blue, its gold, and white. */
+:root {
+  color-scheme: dark;
+  --ground: #0a163a;
+  --glow: #16296a;
+  --card: #13224f;
+  --line: #2a3a70;
+  --gold: #ffc440;
+  --on-gold: #1b1300;
+  --words: #fff;
+  --quiet: #9aa6cf;
+  --paper: #f6edd6;
+  --ink: #1c1a14;
+  --chip: #24367a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* A phone's type is the size its owner chose for their browser, a little enlarged. */
+html {
+  font: 106.25%/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* A big screen's type is a share of the screen, whichever of its width and height is the
+   smaller, with no cap: 45 of these to its height, so a page is laid out as so many lines and
+   is the same picture on a 55-inch television. */
+html.big {
+  font-size: min(2.2vh, 1.25vw);
+}
+
+html {
+  background: var(--ground);
+}
+a {
+  color: inherit;
+}
+
+/* A long word breaks only where it would otherwise run out of its box. Not `anywhere`: that
+   lets a name beside something that won't shrink be squeezed to a letter a line. */
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(120% 80% at 50% 0%, var(--glow), var(--ground) 70%) no-repeat;
+  background-size: 100% 100vh; /* The glow is at the top, and the rest of a long page is the ground. */
+  color: var(--words);
+  overflow-wrap: break-word;
+}
+
+/* The column a phone's page is, and the whole of a big screen. */
+.page {
+  max-width: 30em;
+  margin: 0 auto;
+  padding: max(1.5em, env(safe-area-inset-top)) 1.1em 2em;
+}
+.big .page {
+  max-width: none;
+  padding: 2em 3em;
+}
+
+.card {
+  margin: 0 0 1em;
+  padding: 1.1em;
+  border: 1px solid var(--line);
+  border-radius: 1em;
+  background: var(--card);
+}
+
+/* ---- A person ---- */
+
+/* Their selfie, or their initials on a colour of their own (--hue). As tall as 1.7 of the
+   text it is in. */
+.face {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+  background: hsl(var(--hue, 0) 45% 38%);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+.face > span {
+  font-size: 0.7em;
+}
+
+/* The chip. The name never wraps: where it doesn't fit it is cut with "…", and it is never
+   cut to fewer than four letters (--letters is four, or fewer for a shorter name). */
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  max-width: 100%;
+  padding-right: 0.7em;
+  border-radius: 99em;
+  background: var(--chip);
+  vertical-align: middle;
+  text-align: left;
+}
+.person .face + .face {
+  margin-left: -0.9em; /* A pair: the second face overlaps the first. */
+}
+.person .name {
+  flex: 0 1 auto;
+  min-width: calc(var(--letters, 4) * 1ch);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+/* The phone's own chip is ringed in gold. */
+.person.mine {
+  box-shadow: 0 0 0 0.12em var(--gold);
+}
+/* Someone whose phone has no page open. */
+.person.away {
+  opacity: 0.55;
+}
+/* A few quiet words after the name. */
+.person .aside {
+  flex: none;
+  color: var(--quiet);
+  font-size: 0.85em;
+}
+
+/* Everyone at the table, each with their name, on as many lines as they take. */
+.everyone {
+  margin: 0.6em 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+}
+/* A selfie at the size it is shown to its owner. */
+.portrait {
+  font-size: 2.1em;
+  line-height: 1;
+}
+
+/* Several people on one line. Each chip gives way until its name is four letters, which
+   makes a chip 5.4em with the gap. Where that many would not fit the line, the chips become
+   faces alone. A rule for each number of people: CSS can't count and divide. */
+.people {
+  container-type: inline-size;
+}
+.people > div {
+  display: flex;
+  gap: 0.4em;
+}
+@container (max-width: 10.8em) {
+  .people > div:has(> :nth-child(2)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(2)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(2)) .name { display: none; }
+}
+@container (max-width: 16.2em) {
+  .people > div:has(> :nth-child(3)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(3)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(3)) .name { display: none; }
+}
+@container (max-width: 21.6em) {
+  .people > div:has(> :nth-child(4)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(4)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(4)) .name { display: none; }
+}
+@container (max-width: 27em) {
+  .people > div:has(> :nth-child(5)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(5)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(5)) .name { display: none; }
+}
+@container (max-width: 32.4em) {
+  .people > div:has(> :nth-child(6)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(6)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(6)) .name { display: none; }
+}
+@container (max-width: 37.8em) {
+  .people > div:has(> :nth-child(7)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(7)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(7)) .name { display: none; }
+}
+@container (max-width: 43.2em) {
+  .people > div:has(> :nth-child(8)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(8)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(8)) .name { display: none; }
+}
+@container (max-width: 48.6em) {
+  .people > div:has(> :nth-child(9)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(9)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(9)) .name { display: none; }
+}
+@container (max-width: 54em) {
+  .people > div:has(> :nth-child(10)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(10)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(10)) .name { display: none; }
+}
+@container (max-width: 59.4em) {
+  .people > div:has(> :nth-child(11)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(11)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(11)) .name { display: none; }
+}
+@container (max-width: 64.8em) {
+  .people > div:has(> :nth-child(12)) { flex-wrap: wrap; }
+  .people > div:has(> :nth-child(12)) .person { padding-right: 0; }
+  .people > div:has(> :nth-child(12)) .name { display: none; }
+}
+
+/* ---- What a player put in ---- */
+
+/* An answer, a vote, anything they wrote or chose, shown back. */
+.said {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.15em 0.6em;
+  border-radius: 0.45em;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  vertical-align: middle;
+}
+/* Where they put nothing in. */
+.said.nothing {
+  background: none;
+  outline: 1px dashed var(--quiet);
+  outline-offset: -1px;
+  color: var(--quiet);
+  font-weight: 400;
+}
+
+/* A button to choose with: paper's outline until it is chosen, and paper then. */
+.choice {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.6em 0.9em;
+  border: 0.12em solid var(--paper);
+  border-radius: 0.6em;
+  background: none;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.choice[aria-pressed='true'] {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* A box to type in. */
+.field {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.6em 0.8em;
+  border: 0.12em solid var(--paper);
+  border-radius: 0.6em;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+}
+.field::placeholder {
+  color: var(--ink);
+  font-weight: 400;
+  opacity: 0.5;
+}
+.field:focus-visible,
+.choice:focus-visible {
+  outline: 0.18em solid var(--gold);
+  outline-offset: 0.12em;
+}
+
+/* A score: the paper's colour, in numerals of equal width so that columns line up. */
+.score {
+  color: var(--paper);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- The game's own words ---- */
+
+.headline {
+  margin: 0 0 0.3em;
+  font-size: 1.8em;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.instruction {
+  margin: 0 0 0.5em;
+  font-size: 1.1em;
+}
+.note {
+  margin: 0 0 0.5em;
+  font-size: 0.85em;
+  color: var(--quiet);
+}
+
+/* ---- The leaderboard ---- */
+
+/* A row each: who, and then what they have, at the right. The phone's own row is marked in
+   gold. */
+.leaderboard {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leaderboard li {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.25em 0;
+}
+.leaderboard .score {
+  flex: none;
+  margin-left: auto;
+}
+
+/* ---- Buttons, and what goes beside them ---- */
+
+/* A button that does something: gold for the one thing to press, gold's outline for another,
+   and plain for one that is seldom wanted. A link may be one. */
+.button {
+  display: inline-block;
+  margin: 0;
+  padding: 0.65em 1.2em;
+  border: 0.12em solid var(--gold);
+  border-radius: 0.7em;
+  background: var(--gold);
+  color: var(--on-gold);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.second {
+  background: none;
+  color: var(--gold);
+}
+.button.plain {
+  border-color: transparent;
+  background: none;
+  color: var(--quiet);
+  font-weight: 400;
+  text-decoration: underline;
+}
+.button.wide {
+  display: block;
+  width: 100%;
+}
+.button:focus-visible {
+  outline: 0.18em solid var(--words);
+  outline-offset: 0.12em;
+}
+
+/* Things side by side that go onto more lines where they don't fit: a box to type in takes
+   what room there is, and a short one is for a number. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0.6em 0;
+}
+.row > .field {
+  flex: 1 1 8em;
+  width: auto;
+  min-width: 0;
+}
+.row > select.field {
+  flex: 0 1 auto;
+}
+.row > .field.short {
+  flex: 0 0 5.4em;
+}
+.row > .note {
+  flex: 1 1 100%;
+  margin: 0;
+}
+select.field {
+  appearance: none;
+}
+
+/* What went wrong, which wraps. */
+.bad {
+  margin: 0.6em 0 0;
+  color: #ff7864;
+}
+
+/* A headline in a card is the card's heading. */
+.card > .headline {
+  font-size: 1.25em;
+}
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---- The go-ahead's bar, the marshal's part, the maker's line ---- */
+
+.goahead {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  padding: max(0.6em, env(safe-area-inset-top)) 0.8em 0.6em;
+  border-bottom: 1px solid var(--line);
+  background: var(--ground);
+  text-align: center;
+}
+.goahead p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.marshal summary {
+  margin-top: 0.6em;
+  font-weight: 700;
+  cursor: pointer;
+}
+.marshal .seat {
+  margin-top: 0.8em;
+  padding-top: 0.2em;
+  border-top: 1px solid var(--line);
+}
+.marshal .row {
+  gap: 0.4em;
+}
+.marshal .button {
+  padding: 0.35em 0.7em;
+}
+.marshal .field {
+  padding: 0.35em 0.6em;
+}
+
+.credit {
+  margin: 2em 1em 1.2em;
+  color: var(--quiet);
+  font-size: 0.8em;
+  text-align: center;
+}
+
+[hidden] {
+  display: none !important;
+}

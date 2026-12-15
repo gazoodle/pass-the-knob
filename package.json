@@ -1,0 +1,9 @@
+{
+  "name": "pass-the-knob",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "web",
+    "games/*/web"
+  ]
+}

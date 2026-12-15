@@ -8,8 +8,48 @@ what is a game's own, not the plain pages, not the order. Ask the owner only abo
 this does not cover. Where a step turns out not to work as written, stop and tell the owner
 what was found, and change nothing here without their word.
 
-Nothing here is built yet. When a step is done, take it out of the order at the end and
-describe the result where the kit lives.
+Steps 1 and 2 are built (2026-12-15, Knob OS 0.23.1, engine 0.11.4). The owner judged the
+look the same day and approved it, at `/specimen.html` on a phone and `/specimen.html?big` on
+a television, while no game is running. When a step is done, take it out of the order at the
+end and describe the result where the kit lives.
+
+What step 1 settled in the building, which the rest must keep to:
+
+- The knob serves `/kit/*` from `console.pack` whatever game is running
+  (`os/main/settings.cpp`, and `tools/sim.mjs`). `/kit/kit.js` and `/kit/kit.css` are each
+  one line naming the built file under `/kit/assets/`, whose name changes when it does, so a
+  phone keeps it for good and still gets a new kit when there is one.
+- `/kit/kit.js` is one module with React and the kit in it. Its list of exports is
+  `web/kit/index.js`, and that list is the contract.
+- A page's `vite.config.js` is the shared `vite.page.js`, which leaves React and the kit out
+  of the page and puts the kit's stylesheet in its head. The specimen's page is 5 KB built.
+- A big screen is `<html class="big">`, which `Page` sets. On the specimen the address asks
+  for it (`?big`).
+- The components take the table from a React context, `Table`, in the shape `web/table.js`
+  gives a page. The specimen provides the worst table (`web/kit/worst.js`), and `Page`
+  the real one.
+- "Where many people share a line" is `People`, and it is done in the stylesheet alone, with
+  `:has()` and container queries (Safari 16, Chrome 105 and later). On an older browser the
+  chips stay chips and are cut.
+- A page is `const [state, act] = useTable(page, mocks)` inside `<Page state act title>`
+  (`web/src/main.jsx` is the example). `state` is what `web/table.js` gives a page, and
+  `act` what its `connect()` returns, with `act.tell()` for anything else said to the table.
+  They are not called `table` and `knob` because the state has both names already. `Page`
+  provides both to everything inside it as `Table`, and puts the go-ahead's bar at the top
+  and the marshal's part and the maker's line at the foot.
+- `?mock=<name>` shows one of a page's made-up states, in a built page as well, which is how
+  each state is photographed. The console's are `web/src/mock.js`. `npm run dev` in a page's
+  folder serves it with the kit's source (`vite.page.js`).
+- `web/table.js` still has the helpers that make elements, and `connect()` still makes the
+  marshal's part and the maker's line for a page that is not on the kit. They go when the
+  last game is moved, in step 5: until then each unmoved game copies that file into its pack.
+- A name is at most 16 characters in the engine (`Table::longest_name`, counted by
+  `words::letters`) and in every box a name is typed in.
+- The big screen's lobby (the joining codes and who is at the table) is the console's page's
+  own, since no game has one yet. Yule's is the second, in step 5.
+- The three kinds of text are classes in `kit.css` for now (`person`, `said`, `choice`,
+  `field`, `score`, `headline`, `instruction`, `note`). `Said`, `Choice` and `Field` wrap
+  them in step 3.
 
 ## What was found (2026-12-15)
 
@@ -157,10 +197,6 @@ Small, because a game's dial screens are its own (owner, 2026-12-15). It is in
 
 Each step ends with something the owner can look at.
 
-1. The kit's stylesheet, `Person`, `Face`, the three kinds of text, `Leaderboard` and the
-   specimen page, with React and the kit served once by the system, in `tools/sim` and on
-   the knob. **The owner judges the look here**, before any page is moved.
-2. `useTable`, `Page`, `GoAhead`, `Marshal`, `Join`, and the console's page moved to them.
 3. Starts With… moved, which brings `Context`, `Countdown`, `Dispute`, `Said` and `Field`.
 4. Round the Houses, then the horse race and Ravenous Raptors, whose play keeps its own
    look. Noughts and crosses is not touched.
@@ -170,6 +206,6 @@ Each step ends with something the owner can look at.
 7. React pages for settings, About and Help in `console.pack`, under the plain pages'
    contract. The plain pages stay as they are.
 8. The worst table in `tools/look`, and the check in `tools/test`. The worst table's mock
-   data is written in step 1 and used from then on, so each step is looked at with it.
+   data is `web/kit/worst.js`, so each step is looked at with it.
 
 The Christmas 2026 knobs need all of it.
