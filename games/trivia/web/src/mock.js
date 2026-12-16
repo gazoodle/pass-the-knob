@@ -80,6 +80,12 @@ export const mocks = {
   resting: { ...game, phase: 'resting', category: 'Sport', gate: gate('Carry on') },
   finished: { ...game, phase: 'finished', number: 20, leaderboard: { ...board, final: true }, gate: { ...gate('Play again'), everyone: false } },
 
+  // A phone while a big screen is open: the answers are a pad of four big buttons.
+  pad: { ...asking, screens: 1 },
+  padanswered: { ...asking, screens: 1, mine: 1, answered: [...asking.answered, worst.you] },
+  padtruefalse: { ...asking, ...short, screens: 1 },
+  padyoung: { ...asking, ...short, screens: 1, young: true },
+
   // The big screen.
   biglobby: { ...game, ...big, phase: 'lobby', number: 0 },
   bigpicking: { ...game, ...big, phase: 'picking', number: 5, picker: 9, offer, leaderboard: board },

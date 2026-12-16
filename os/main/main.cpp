@@ -22,6 +22,15 @@
 #include "update.h"
 #include <thread>
 
+#ifdef CONFIG_KNOB_BATTERY_DIAGNOSTIC
+#include "../../engine/canvas.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include <cstdio>
+#include <memory>
+#endif
+
 namespace {
 
 const char *const tag = "os";
@@ -76,9 +85,40 @@ void start_sd() {
            static_cast<unsigned long long>(card->csd.capacity) * card->csd.sector_size / (1024 * 1024));
 }
 
+#ifdef CONFIG_KNOB_BATTERY_DIAGNOSTIC
+// Compare the rail at the top of the divider with a meter across the cell.
+// The two can differ on USB. Keep the card and saved settings untouched.
+[[noreturn]] void battery_diagnostic() {
+  battery::start();
+  screen::start(start_i2c(), [] {});
+  auto frame = std::make_unique<engine::Frame>();
+  engine::Canvas dial(*frame);
+  TickType_t wake = xTaskGetTickCount();
+  while (true) {
+    const int mv = battery::millivolts();
+    dial.fill(engine::black);
+    dial.text(engine::body_font, "GPIO 1 x 2", 180, 105, engine::rgb(114, 216, 255));
+    char text[32];
+    if (mv > 0) {
+      std::snprintf(text, sizeof text, "%d.%03d V", mv / 1000, mv % 1000);
+      dial.text(engine::giant_font, text, 180, 201, engine::white);
+    } else {
+      dial.text(engine::large_font, "ADC unavailable", 180, 191, engine::white);
+    }
+    std::snprintf(text, sizeof text, "%lld s", esp_timer_get_time() / 1000000);
+    dial.text(engine::small_font, text, 180, 266, engine::white);
+    screen::show(frame->data());
+    xTaskDelayUntil(&wake, pdMS_TO_TICKS(1000));
+  }
+}
+#endif
+
 }  // namespace
 
 extern "C" void app_main() {
+#ifdef CONFIG_KNOB_BATTERY_DIAGNOSTIC
+  battery_diagnostic();
+#endif
   diag::start();
   ESP_LOGI(tag, "Knob OS %s", esp_app_get_description()->version);
   start_settings();
@@ -97,6 +137,7 @@ extern "C" void app_main() {
   std::thread([&knob] {
     // These last as long as the firmware.
     static engine::Navigator navigator;
+    if (screen::introducing()) navigator.hold_welcome();
     static engine::Engine console(knob, navigator);
 
     // The first screen is drawn and everything an update needs is up, so this firmware is kept.
@@ -106,4 +147,3 @@ extern "C" void app_main() {
     board::run();
   }).detach();
 }
-    if (screen::introducing()) navigator.hold_welcome();

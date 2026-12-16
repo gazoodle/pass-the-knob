@@ -87,3 +87,11 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
     flight is about a second and the beat 1.2 (`FLIGHT` and `BEAT` in `web/src/main.jsx`), and
     the reveal went from 6 seconds to 8 to make room: those three were the builder's choices.
     The dial is as it was.
+  - **While a big screen is open, a phone's answers are a pad of four big buttons** (owner,
+    2026-12-15, after playing; built 2026-12-16): two by two, each with its letter A, B, X or
+    Y large in the middle and the answer in smaller type under it. Why: both players read the
+    question on the big screen and then looked down at a phone where the answers were hard to
+    find, so it should be obvious that you read on the big screen and choose on the phone. A
+    phone with no big screen open keeps the answers one to a line. These were the builder's
+    choices: the phone still shows the question, a phone on its side keeps the two by two it
+    had, and the reveal goes back to one answer to a line, where the faces have room.

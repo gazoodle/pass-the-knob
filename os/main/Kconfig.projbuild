@@ -3,6 +3,13 @@
 
 menu "Knob OS"
 
+    config KNOB_BATTERY_DIAGNOSTIC
+        bool "Show the GPIO 1 voltage on the dial at startup"
+        default n
+        help
+            Run the bench display continuously, sampling once a second.
+            Flash over USB. Games and network updates are unavailable in this mode.
+
     config KNOB_DEV
         bool "Development build: settings change without the key"
         default n

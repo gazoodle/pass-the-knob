@@ -46,6 +46,29 @@
   text-align: left;
   overflow-wrap: break-word;
 }
+/* A phone while a big screen is open (main.jsx: pad): the question is read on the big screen,
+   so the answers are four big buttons, two by two, each with its letter large in the middle
+   and its words smaller beneath. A phone on its side has them two by two already, and no
+   height for more. */
+.trivia .answers.pad {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+html:not(.panes) .trivia .pad .answer {
+  flex-flow: column;
+  justify-content: center;
+  min-height: 8em;
+  padding: 0.6em 0.2em;
+  text-align: center;
+}
+html:not(.panes) .trivia .pad .letter {
+  font-size: 2em;
+}
+html:not(.panes) .trivia .pad .answer > span:not(.voters) {
+  flex: none;
+  max-width: 100%;
+  /* An answer of 24 characters with no space in it fits a small phone's half at this size. */
+  font-size: 0.8em;
+}
 .trivia .answer:disabled {
   opacity: 1;
   cursor: default;

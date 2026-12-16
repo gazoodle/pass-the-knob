@@ -50,6 +50,9 @@ or the knob.
 says where to look, and a phase has one place to act. Sections 5 and 6 are the same
 problem. Build 2a as asked; a phone with no big screen open keeps today's layout.
 
+**2a was built on 2026-12-16** (`games/trivia/DECISIONS.md`; `?mock=pad` shows it), and not yet
+played by people. The rule for every game is not started.
+
 ## 3. Trivia's reveal
 
 **Reported.**

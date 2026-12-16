@@ -49,6 +49,8 @@ step 6, is the owner's to say.
 - The marshal's "Abandon game" (0.29.1).
 - Trivia's reveal with real players: the faces flying to the answers (`?mock=bigfamily` shows
   it with a made-up table).
+- Trivia's pad of four big buttons on a phone while a big screen is open (2026-12-16,
+  feedback 2a; `?mock=pad`).
 - Round the Houses for two, the cards that tell the two in a turn to put their phones down,
   and the covered word on everyone else's phone (2026-12-16; `?mock=twoplaying`, `watching`).
   Its skips without limit, the dial's tap and swipe labels, and the big screen's stage with

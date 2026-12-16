@@ -63,9 +63,13 @@ function Answers({ now, me, act, onTold }) {
     return () => clearTimeout(wait);
   }, [flying]);
 
+  // While a big screen is open the question is read there, and the phone is the pad it is
+  // answered on (owner, 2026-12-15): four big buttons, two by two, each with its letter. Not
+  // at the reveal, where the faces under each answer want the page's width.
+  const pad = me >= 0 && now.screens > 0 && !flying ? ' pad' : '';
   const side = told ? ` told won${now.right % 2}` : '';
   return (
-    <div className={`answers${side}`} ref={grid}>
+    <div className={`answers${pad}${side}`} ref={grid}>
       {now.answers.map((words, which) => {
         const became = !told ? '' : which === now.right ? ' right' : which === now.mine ? ' wrong' : ' other';
         return (
