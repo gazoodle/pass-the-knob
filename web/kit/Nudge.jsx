@@ -7,6 +7,7 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Table } from './Person.jsx';
 import { audio } from './Play.jsx';
+import { farts, playFart } from './farts.js';
 
 // What is said to whoever is nudged. A nudge carries the number of its line, so both phones
 // have the same words. A game adds its own after these (<Page taunts>), and none is ever
@@ -22,62 +23,20 @@ export const taunts = [
   name => `Is ${name} still with us?`,
 ];
 
-// The noises. Each is a sawtooth sliding from one pitch to another (Hz), its loudness chopped
-// by a square wave that changes speed, through a muffling filter, in one or more bursts
-// (seconds). Synthesised so that no sound file has to fit on the knob.
-const noises = [
-  { tone: [130, 42], flutter: [30, 13], muffle: 700, bursts: [0.8] }, // The classic.
-  { tone: [320, 520], flutter: [55, 70], muffle: 1800, bursts: [0.28] }, // The squeaker.
-  { tone: [70, 34], flutter: [18, 7], muffle: 450, bursts: [1.7] }, // The long rumbler.
-  { tone: [150, 110], flutter: [38, 30], muffle: 900, bursts: [0.12, 0.1, 0.16, 0.45] }, // The stutterer.
-  { tone: [95, 210], flutter: [22, 46], muffle: 1100, bursts: [0.55] }, // The question.
-  { tone: [240, 60], flutter: [60, 9], muffle: 1300, bursts: [1.1] }, // The deflating balloon.
-  { tone: [110, 80], flutter: [26, 20], muffle: 600, bursts: [0.2, 0.9] }, // The false start.
-];
-let next = Math.floor(Math.random() * noises.length);
-
-function burst(noise, start, length) {
-  const wobble = 0.85 + Math.random() * 0.3; // Never quite the same twice.
-  const tone = audio.createOscillator();
-  tone.type = 'sawtooth';
-  tone.frequency.setValueAtTime(noise.tone[0] * wobble, start);
-  tone.frequency.exponentialRampToValueAtTime(noise.tone[1] * wobble, start + length);
-
-  const flutter = audio.createOscillator();
-  flutter.type = 'square';
-  flutter.frequency.setValueAtTime(noise.flutter[0], start);
-  flutter.frequency.linearRampToValueAtTime(noise.flutter[1], start + length);
-  const depth = audio.createGain();
-  depth.gain.value = 0.45;
-
-  const muffle = audio.createBiquadFilter();
-  muffle.type = 'lowpass';
-  muffle.frequency.value = noise.muffle;
-
-  const loudness = audio.createGain();
-  loudness.gain.setValueAtTime(0.0001, start);
-  loudness.gain.linearRampToValueAtTime(0.5, start + 0.02);
-  loudness.gain.exponentialRampToValueAtTime(0.01, start + length);
-
-  flutter.connect(depth).connect(loudness.gain);
-  tone.connect(muffle).connect(loudness).connect(audio.destination);
-  tone.start(start);
-  flutter.start(start);
-  tone.stop(start + length);
-  flutter.stop(start + length);
-}
-
-// A different noise each time, working through the repertoire. A phone that can't make it,
-// because its page has not been touched yet, still buzzes.
+// Start somewhere different on each phone, then work through the whole
+// repertoire. A phone whose audio is still locked can still buzz.
+let next = Math.floor(Math.random() * farts.length);
+let sounding = false;
 function raspberry() {
   navigator.vibrate?.([120, 60, 200]);
-  if (audio.state !== 'running') return;
-  const noise = noises[next++ % noises.length];
-  let start = audio.currentTime;
-  for (const length of noise.bursts) {
-    burst(noise, start, length);
-    start += length + 0.07;
-  }
+  // The long one outlasts the nudge cooldown. Let it finish while later
+  // nudges still buzz and show their messages.
+  if (audio.state !== 'running' || sounding) return;
+  const source = playFart(audio, farts[next++ % farts.length]);
+  sounding = true;
+  source.onended = () => {
+    sounding = false;
+  };
 }
 
 // A browser makes no sound until its page has been touched, so the first touch anywhere

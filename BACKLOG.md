@@ -299,6 +299,15 @@ sections. Remove an item when it is done.
     two families, two phones and one knob, including a round where a child takes over
     the team phone. The best bit to listen for is "I told you it was that one!"
 
+- **Pass the Wind** (working title, 2026-12-16). Could Nudge be a game in its own right?
+  While we were trying the new farts on real phones, one player thought we were already
+  playing it. Start with what made that fun. Pick a mate, make their phone fart and try
+  to keep a straight face.
+  - Try a round of "Who dealt it?" Keep the sender secret until the table has had a
+    chance to point fingers. See whether that adds to the fun of simply nudging each other.
+  - Reuse the 16 sounds in `web/kit/farts.js`. Allow time for the 9-second Standing
+    Ovation to finish. Especially the bit after everyone thinks it's finished.
+
 - **Try a round before building a game** (2026-12-16). After Pub Quiz, try
   [How Much of a Knob?](docs/game-ideas.md#how-much-of-a-knob) with a beer mat,
   a pen and a few friends. Does the argument start before the scores come out?
