@@ -6,6 +6,8 @@ games, web pages, tools, original integration work and the three [Yule paintings
 (`christmas-room.webp`, `christmas-sleigh.webp` and `christmas-train.webp`).
 The [additional permission for preloaded Knobs](../PRELOADED-KNOBS.md) allows
 hardware sales with credit to Pass the Knob by Gazoodle and honest attribution.
+The same file permits playing anywhere, including at a venue that owns a Knob
+and at a games night someone is paid to run.
 The [README](../README.md#licence)
 explains the intent. The licence text is the unmodified [official download](https://polyformproject.org/licenses/noncommercial/1.0.0.txt).
 

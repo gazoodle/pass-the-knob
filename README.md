@@ -204,6 +204,10 @@ Something like this will do nicely.
 
 > Pass the Knob by Gazoodle. Supplied and set up by Bob’s Knob Shop.
 
+**Want one behind the bar, or to run a games night with it?** Please do. A pub,
+café or club can keep Knobs for its customers, and you can be paid to host a
+night with one. The same goes for credit: leave ours where the Knob shows it.
+
 And if you fancy it, how about giving **£1 for every preloaded Knob you sell**
 to a children’s charity of your choice? There’s absolutely no obligation.
 We’d just think that was rather lovely.
@@ -213,7 +217,7 @@ We’d just think that was rather lovely.
 Copyright © 2026 Gazoodle. The original Pass the Knob software and the three
 Christmas pictures in [Would I Lie to Yule?](games/yule/web/src/) are covered by
 the [PolyForm Noncommercial Licence 1.0.0](LICENSE) with [additional permission
-to sell preloaded Knobs](PRELOADED-KNOBS.md). If you share a copy,
+to sell preloaded Knobs and to play anywhere](PRELOADED-KNOBS.md). If you share a copy,
 include the licence or [its official URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
 and pass on any required notices.
 

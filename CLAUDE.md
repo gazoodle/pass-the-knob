@@ -243,6 +243,9 @@ with `esptool.py write_flash 0 <that file>`.
   Use `Copyright (c) 2026 Gazoodle` and `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`
   in first-party source headers. Keep upstream licences and notices on third-party material.
   Keep the separate permission for credited sales of preloaded Knobs (`PRELOADED-KNOBS.md`).
+  The same file permits playing anywhere, a venue that keeps a Knob for its customers and a
+  paid host included (owner, 2026-12-16). Why: the README's pitch is the pub, and
+  "noncommercial" did not plainly cover a pub that owns a Knob.
 - **Check the licence before importing code.** The panel table comes from ESPHome's MIT
   Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
   PolyForm firmware without separate permission. See `docs/licensing-plan.md`.
