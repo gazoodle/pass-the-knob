@@ -165,9 +165,20 @@ export function connect(page, show) {
 
   // The knob is running a different page from this one: load it. Once in a few seconds at the
   // most, so a knob that keeps serving the wrong page can't spin the phone.
+  // One that comes too soon is put off until then, not dropped: a game started and left again
+  // within three seconds left every page on the game's page, saying "Looking for the knob",
+  // because nothing asked again (on the knob, 2026-12-16).
+  let behind = false; // Whether the knob's page was not this one when it last said.
+  let following = null;
   const follow = () => {
-    const last = Number(sessionStorage.knobFollowed || 0);
-    if (Date.now() - last < 3000) return;
+    const wait = Number(sessionStorage.knobFollowed || 0) + 3000 - Date.now();
+    if (wait > 0) {
+      following ??= setTimeout(() => {
+        following = null;
+        if (behind) follow();
+      }, wait);
+      return;
+    }
     sessionStorage.knobFollowed = Date.now();
     location.replace('/');
   };
@@ -250,7 +261,8 @@ export function connect(page, show) {
         return;
       }
       if (message.table) {
-        if (message.table.page !== page) return follow();
+        behind = message.table.page !== page;
+        if (behind) return follow();
         table = message.table;
         if (!display) keep();
         if (seating && table.count > seating.count) {

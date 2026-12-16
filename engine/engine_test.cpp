@@ -291,6 +291,8 @@ void a_pack_that_is_not_a_game_is_left_out_or_refused() {
   broken.play();
   assert(broken.navigator.page() == Page::game && broken.board->serving == "console.pack");
   assert(broken.board->logged.back().rfind("Broken couldn't be started: ", 0) == 0);
+  // The log says whether the card gave the same bytes when asked again.
+  assert(broken.board->logged.back().find("and read again") != std::string::npos);
 }
 
 void a_pack_that_arrives_is_offered_and_restarts_its_game() {

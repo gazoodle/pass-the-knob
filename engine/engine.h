@@ -535,15 +535,27 @@ class Engine : public Events, private Console {
   bool start(const Choice &game) {
     const std::string path = Card::pack_path(game.name);
     std::vector<uint8_t> module;
+    std::string detail;  // More for the log than the knob's screen has room for.
     const Pack::File *file = card_.open(path, pack_) ? pack_.find("game.wasm") : nullptr;
     if (!file || !board_.read(path, file->offset, file->size, module) || module.size() != file->size) {
       fault_ = "its pack has no game in it";
     } else {
       fault_.clear();
+      const auto sum = [](const std::vector<uint8_t> &bytes) { return static_cast<unsigned>(faces::sum({reinterpret_cast<const char *>(bytes.data()), bytes.size()})); };
+      const unsigned size = module.size(), first = sum(module);
       loaded_ = load_game(std::move(module), fault_);
+      // A module that won't load is read again, only for the log to say whether the card gave
+      // the same bytes twice. On 2026-12-16 a game was refused twice as malformed and started
+      // at the third tap, with nothing to say whether the card or the memory was at fault.
+      std::vector<uint8_t> again;
+      if (!loaded_ && board_.read(path, file->offset, file->size, again)) {
+        char sums[112];
+        std::snprintf(sums, sizeof sums, ". Its %u bytes summed to %08x, and read again %u summed to %08x", size, first, static_cast<unsigned>(again.size()), sum(again));
+        detail = sums;
+      }
     }
     if (!loaded_) {
-      board_.log(game.title + " couldn't be started: " + fault_);
+      board_.log(game.title + " couldn't be started: " + fault_ + detail);
       return false;
     }
 

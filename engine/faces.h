@@ -71,16 +71,22 @@ inline std::string jpeg(Board &board, std::string_view base64, size_t most) {
   return bytes;
 }
 
+// A sum of some bytes, FNV-1a: a picture's name, and what tells one reading of a file from
+// another (engine.h).
+inline uint32_t sum(std::string_view bytes) {
+  uint32_t hash = 2166136261u;
+  for (const unsigned char byte : bytes) hash = (hash ^ byte) * 16777619u;
+  return hash;
+}
+
 // Keeps a picture, said as base64, and returns its file's name in faces_folder. Nothing, with
 // the reason logged, for one that is not a JPEG, is too long, or couldn't be written.
 inline std::string keep(Board &board, std::string_view base64) {
   const std::string bytes = jpeg(board, base64, longest);
   if (bytes.empty()) return "";
 
-  uint32_t hash = 2166136261u;  // FNV-1a.
-  for (const unsigned char byte : bytes) hash = (hash ^ byte) * 16777619u;
   char name[16];
-  std::snprintf(name, sizeof name, "%08x.jpg", static_cast<unsigned>(hash));
+  std::snprintf(name, sizeof name, "%08x.jpg", static_cast<unsigned>(sum(bytes)));
 
   if (!board.write(path(name), bytes)) {
     board.log("A selfie was not kept: the card couldn't be written to");

@@ -23,7 +23,7 @@ step 6, is the owner's to say.
 
 ## Where things stand
 
-- The knob runs Knob OS 2026.12.1-b10 (`tools/version`), a development build, on the home network,
+- The knob runs Knob OS 2026.12.1-b11 (`tools/version`), a development build, on the home network,
   so `tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own
   Wi-Fi only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`.
   Its second chip runs 2026.12.1-b1, and its card has `console.pack` and the seven games
@@ -86,6 +86,17 @@ for themselves.
   about twenty minutes into a run of 0.23.0 on 2026-12-15.
 - **"There was no memory for big pieces: the card is written 4 KB at a time"**, logged when
   Starts With…'s pack was fetched.
+- **Pages left on a game that had ended, saying "Looking for the knob…"** (owner, 2026-12-16;
+  fixed the same day, console 2026.12.1-b6, `follow()` in `web/table.js`). A page follows the
+  knob to another page at most once in 3 seconds, and a move refused for being too soon was
+  never tried again, so a game left within 3 seconds of starting stranded every page. The
+  move is now put off, not dropped. Tried in `tools/sim` and not yet by the owner on the knob.
+- **A game was refused as malformed twice and started at the third tap** (2026-12-16, Knob OS
+  2026.12.1-b10): "Noughts and crosses couldn't be started: WASM module load failed: type
+  mismatch: br_table targets must all use same result type", twice, five seconds apart, with
+  no read error logged. The runtime's check depends only on the module's bytes, so the bytes
+  it was given were wrong: the card's reading or the memory. From b11 the log says the sum
+  of the bytes and of a second reading, which will tell the two apart when it happens again.
 - **Knob OS 2026.12.1-b9 said it had "started because the firmware crashed" (reason 4)** on
   2026-12-15, at its first start after b8 installed it as an update with four packs. b8's saved
   log ends "update: Restarting", so the crash was in that restart or in b9's first start, and
