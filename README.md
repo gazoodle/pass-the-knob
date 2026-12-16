@@ -200,6 +200,10 @@ Something like this will do nicely.
 
 > Pass the Knob by Gazoodle. Supplied and set up by Bob’s Knob Shop.
 
+And if you fancy it, how about giving **£1 for every preloaded Knob you sell**
+to a children’s charity of your choice? There’s absolutely no obligation.
+We’d just think that was rather lovely.
+
 **Make memories. Not money.**
 
 Copyright © 2026 Gazoodle. The original Pass the Knob software and the three
