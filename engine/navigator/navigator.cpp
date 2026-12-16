@@ -218,6 +218,7 @@ void Navigator::touched(const Touch &touch) {
   // factory reset is under way, where anything but what is asked for must cancel it.
   const bool across = touch.gesture == Gesture::west || touch.gesture == Gesture::east;
   if (across && (reset_ == Reset::idle || reset_ == Reset::done)) return turned(touch.gesture == Gesture::west ? 1 : -1);
+  if (holding_welcome_) return;  // A tap must never operate a hidden page.
 
   if (passed_) {
     if (!tap) return;
@@ -272,6 +273,14 @@ void Navigator::touched(const Touch &touch) {
 
 // One page for each event, however far the knob went, so a quick twist can't skip a page.
 void Navigator::turned(int detents) {
+  if (holding_welcome_) {
+    holding_welcome_ = false;
+    // The next turn reveals the restored page instead of skipping past it.
+    if (page() != Page::welcome) {
+      console_->click(Click::tick);
+      return console_->redraw();
+    }
+  }
   if (passed_) {
     console_->click(Click::tick);
     return show(onward(), "the knob was passed on");

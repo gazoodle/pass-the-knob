@@ -23,12 +23,19 @@ step 6, is the owner's to say.
 
 ## Where things stand
 
-- The knob runs Knob OS 2026.12.1-b11 (`tools/version`), a development build, on the home network,
+- The knob runs Knob OS 2026.12.1-b14 (`tools/version`), a development build, on the home network,
   so `tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own
   Wi-Fi only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`.
   Its second chip runs 2026.12.1-b1, and its card has `console.pack` and the seven games
   that are not hidden, each with its version: all of that arrived as an update from a release
   on 2026-12-15, in 39 seconds, and a second update of Knob OS and one game followed.
+- Cold Forged lives in `console.pack` on the SD card from console 2026.12.1-b11.
+  Run `tools/ignition > web/ignition.bin` to render it, then `tools/pack console && tools/push console`.
+  For timing alone, edit `web/ignition.ms` (4900 ms), then rebuild and push just the console pack.
+  OS b14 accepts 1000 to 10000 ms and defaults to 3500 ms for older packs.
+  The next boot plays the new film. Keep the 84 frames and the final 720 × 720
+  still with the O in the same position. The firmware draws the live welcome and the twist.
+  A missing movie skips the introduction.
 - The knob's release address is this computer's, port 8000. `tools/release` makes a release
   from what is built and `tools/release serve` serves it. With nothing serving, the knob says
   at each start that it couldn't look, and carries on.

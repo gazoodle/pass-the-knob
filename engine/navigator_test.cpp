@@ -9,6 +9,21 @@ using namespace engine;
 
 namespace {
 
+void the_dial_keeps_the_welcome_while_the_lobby_changes() {
+  Knob knob(clean);
+  const auto welcome = std::make_unique<Frame>(*knob.board->frame);
+  knob.navigator.hold_welcome();
+  knob.board->change(with_joined(clean, 1));
+  assert(knob.navigator.page() == Page::joined);
+  assert(*knob.board->frame == *welcome);
+  knob.board->tap(180, 180);
+  assert(*knob.board->frame == *welcome);
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::joined && *knob.board->frame != *welcome);
+  knob.board->turn(1);
+  assert(knob.navigator.page() == Page::page);
+}
+
 void a_clean_knob_brings_a_phone_to_its_page() {
   Knob knob(clean);
   assert(knob.board->shown == 1 && knob.navigator.page() == Page::welcome && knob.navigator.code().empty());
@@ -321,6 +336,7 @@ void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
 }
 
 int main() {
+  the_dial_keeps_the_welcome_while_the_lobby_changes();
   an_update_has_a_page_and_is_installed_with_the_careful_gesture();
   a_clean_knob_brings_a_phone_to_its_page();
   a_twist_moves_one_page_however_fast();

@@ -27,7 +27,7 @@ if [ "$name" = console ]; then
   game=web
   # The kit, which the knob serves to every page from this pack, and the pages built on it.
   built web
-  cp web/version "$stage/version"
+  cp web/version web/ignition.bin web/ignition.ms "$stage/"
 else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }

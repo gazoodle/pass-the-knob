@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Render Cold Forged at 24 fps, then pack its double-resolution zoom texture.
+
+    pip install numpy opencv-python-headless Pillow
+    tools/ignition > web/ignition.bin
+    tools/pack console && tools/push console
+"""
+import re
+import struct
+import sys
+from math import pi, sin, cos
+from pathlib import Path
+
+import cv2 as cv
+import numpy as np
+from PIL import Image
+
+cv.setNumThreads(1)
+rng = np.random.default_rng(41)
+size = 720
+y, x = np.mgrid[-360:360, -360:360].astype(np.float32) + .5
+radius = np.hypot(x, y)
+angle = np.arctan2(y, x) + pi / 2
+tau = 2 * pi
+hero = cv.imread(str(Path(__file__).resolve().parents[1] / "docs/cold-forged.png"))
+hero = cv.resize(hero[:, :, ::-1], (size, size), interpolation=cv.INTER_AREA)
+# Leave the display dark for the live framebuffer.
+cv.circle(hero, (440, 426), 74, (1, 4, 11), -1, cv.LINE_AA)
+steel = np.array([.58, .84, 1], np.float32)
+blue = np.array([.046, .32, 1], np.float32)
+# Sparks land on the lettering and knurled ring, never on the glass.
+targets = np.argwhere(hero.max(axis=2) > 131)
+dest = targets[rng.integers(len(targets), size=2400), ::-1].T - 360
+phase, speed, delay, mass = rng.random((4, dest.shape[1]))
+
+
+def fade(t):
+    u = np.clip(t, 0, 1)
+    return u * u * (3 - 2 * u)
+
+
+def glow(distance):
+    return np.exp(-distance * distance)
+
+
+def scatter(light, a, b, power):
+    # Short streaks follow the velocity over the shutter interval.
+    for i in np.flatnonzero(power > .02):
+        colour = steel if speed[i] > .4 else blue
+        cv.line(light, tuple(a[:, i]), tuple(b[:, i]), (colour * power[i]).tolist(), 1 + int(mass[i] ** 4 * 5))
+
+
+def orbit(t, light):
+    sweep = np.clip((t - .04) / 1.32, 0, 1) ** 1.38
+    head = sweep * tau
+    collapse = fade((t - 1.39) / .51)
+    r = 324 * (1 - collapse)
+    lag = (head - angle) % tau
+    active = (lag <= head) * (.74 + .24 * np.sin(91 * angle + 60 * t))
+    d = radius - r + (1 + collapse * 4) * (np.sin(32 * angle - 41*t) + np.sin(45*angle + 57*t))
+    light += (active * (glow(d/21) * .55 + glow(d/5)*2))[..., None] * blue
+    light += (active * glow(d/2) * 2)[..., None] * steel
+    for j in range(3):
+        wire = d + (5 + 4*j) * np.sin((5+j)*angle + 10*t + j)
+        light += (active * glow(wire / 1.65))[..., None] * blue
+    age = t - (.04 + 1.32 * phase ** (1/1.38))
+    a = phase*tau - pi/2 + age*(speed-.5)*2
+    rr = r + age*(mass-.69)*498
+    def sparks(dt):
+        theta = a + dt*(speed-.5)*2
+        return np.int32(360 + (rr + dt*(mass-.69)*498) * np.array([np.cos(theta), np.sin(theta)]))
+    scatter(light, sparks(0), sparks(-.017), (age >= 0) * fade(1-age/.7)*1.7)
+    px, py = x - sin(head)*r, y + cos(head)*r
+    intensity = (1 + glow((t-.13)/.08)) * (1-collapse)
+    light += (intensity * glow(np.hypot(px, py)/62))[..., None] * blue
+    light += (intensity * (3*glow(np.hypot(px, py)/25) + glow(px/107)*glow(py/2)))[..., None] * steel
+
+
+def assemble(t, light):
+    def positions(dt):
+        pull = fade((dt - .22 - delay*.49) / .76)
+        reach = (78 + 375*mass**.6)*(1 - np.exp(-dt*(6+speed*6)))
+        theta = phase*tau + dt*(1.8*speed+.3)
+        return np.int32(360 + (1-pull)*reach*np.array([np.cos(theta), np.sin(theta)]) + pull*dest)
+    scatter(light, positions(t), positions(max(0, t-.016)), 1.85 * (1-fade((t-.71-delay*.5)/.36)))
+    light += (glow((radius - t*1160)/(5+t*41)) * fade(1-t*2.5))[..., None]*steel
+
+
+def frame(t):
+    light = np.zeros((size, size, 3), np.float32)
+    if t < 1.91:
+        orbit(t, light)
+    if t > 1.82:
+        assemble(t-1.82, light)
+    flash = (glow(radius/265) + glow(y/22)) * glow((t-1.91)/.083)
+    light += flash[..., None] * steel * 1.45
+    small = cv.resize(light, (180, 180), interpolation=cv.INTER_AREA)
+    light += cv.resize(cv.GaussianBlur(small, (0, 0), 3)*.52 + cv.GaussianBlur(small, (0, 0), 12)*.39, (size, size))
+    image = 255 * light/(.79 + .39*light)
+    # Illuminate the assembled metal progressively from the centre out.
+    if t > 2.3:
+        image += hero * fade((t-2.3-radius*.0012)/.69)[..., None]
+    return cv.resize(np.uint8(np.clip(image, 0, 255)), (360, 360), interpolation=cv.INTER_AREA)
+
+
+def pack(rgb):
+    frame = Image.fromarray(rgb & np.uint8([248, 252, 248])).quantize(160)
+    palette = bytes(frame.getpalette()).ljust(768, b"\0")
+    colours = [(r >> 3) << 11 | (g >> 2) << 5 | b >> 3 for r, g, b in struct.iter_unpack("BBB", palette)]
+    # Indices 160..255 encode runs of 3..98 pixels followed by their colour.
+    pixels = re.sub(rb"(.)\1{2,97}", lambda m: bytes((157 + len(m[0]), m[0][0])), frame.tobytes(), flags=re.S)
+    data = struct.pack("<256H", *colours) + pixels
+    sys.stdout.buffer.write(struct.pack("<I", len(data)) + data)
+
+
+if __name__ == "__main__":
+    for i in range(84):
+        pack(frame(i / 24))
+    pack(hero)

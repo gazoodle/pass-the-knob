@@ -142,11 +142,19 @@ class Knob : public engine::Board {
     kept_path_.clear();
   }
 
+  int animate() {
+    return shown_ && screen::introducing() ? screen::animate(shown_->data(), dimmed_) : 1000;
+  }
+
   void show(const engine::Frame &frame) override {
     static_assert(engine::screen_size == screen::size);
+    shown_ = &frame;
+    if (screen::introducing()) {
+      screen::refresh_intro();
+      return;
+    }
     const int64_t began = esp_timer_get_time();
     screen::show(frame.data());
-    shown_ = &frame;
     sending_us += esp_timer_get_time() - began;
     // Said once at start-up, as a measure to watch, and for every frame when debugging.
     static bool said = false;
@@ -327,10 +335,13 @@ class Knob : public engine::Board {
 
     switch (event.kind) {
       case Kind::turned:
-        if (const int detents = knob::take()) events_->turned(detents);
+        if (const int detents = knob::take()) {
+          if (screen::introducing()) screen::descend(detents);
+          else events_->turned(detents);
+        }
         break;
       case Kind::finger:
-        finger();
+        if (!screen::introducing()) finger();
         break;
       case Kind::finger_check:
         // The timer may have fired just as another interrupt came. Only a real silence counts.
@@ -479,6 +490,7 @@ engine::Board &start(i2c_master_bus_handle_t bus) {
 
   the_knob.start_timers();
   screen::start(bus, finger_seen);
+  screen::ignition();
   haptic::start(bus);
   knob::start([] { look(Kind::turned); });
   wifi::on_change([] { look(Kind::network); });
@@ -492,7 +504,8 @@ void run() {
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
   while (true) {
     Event event;
-    if (xQueueReceive(queue, &event, pdMS_TO_TICKS(1000)) == pdTRUE) {
+    const int wait_ms = the_knob.animate();
+    if (xQueueReceive(queue, &event, pdMS_TO_TICKS(wait_ms)) == pdTRUE) {
       // A page that is slow to appear is felt as a stutter, so each slow event is said.
       const int64_t began = esp_timer_get_time();
       const Kind kind = event.kind;

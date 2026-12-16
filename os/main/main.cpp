@@ -18,6 +18,7 @@
 #include "esp_vfs_fat.h"
 #include "nvs_flash.h"
 #include "pins.h"
+#include "screen.h"
 #include "update.h"
 #include <thread>
 
@@ -105,3 +106,4 @@ extern "C" void app_main() {
     board::run();
   }).detach();
 }
+    if (screen::introducing()) navigator.hold_welcome();

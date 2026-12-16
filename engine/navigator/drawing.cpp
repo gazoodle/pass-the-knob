@@ -151,7 +151,7 @@ void Navigator::draw(Canvas &canvas) {
     if (!fits) console_->log("The code is too long to show: " + code());
   };
 
-  switch (page()) {
+  switch (holding_welcome_ ? Page::welcome : page()) {
     case Page::welcome: {
       // The words the knob was given are as big as its own name when they fit in two short
       // lines, and smaller the more there are, so that all of them fit.
