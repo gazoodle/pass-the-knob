@@ -33,7 +33,8 @@ def make():
     versions = dict(line.split() for line in listed.splitlines())
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
-    shutil.copy(root / "LICENSE", folder / "LICENSE")
+    for notice in ("LICENSE", "PRELOADED-KNOBS.md"):
+        shutil.copy(root / notice, folder / notice)
     shutil.copy(root / "LICENSES/Apache-2.0.txt", folder / "Apache-2.0.txt")
 
     lines = []

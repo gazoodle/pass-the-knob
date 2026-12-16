@@ -242,7 +242,7 @@ with `esptool.py write_flash 0 <that file>`.
 - **Original Pass the Knob software uses PolyForm Noncommercial 1.0.0** (`LICENSE`).
   Use `Copyright (c) 2026 Gazoodle` and `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`
   in first-party source headers. Keep upstream licences and notices on third-party material.
-  The three Christmas pictures in Yule keep their MIT licence (`LICENSE-MIT`).
+  Keep the separate permission for credited sales of preloaded Knobs (`PRELOADED-KNOBS.md`).
 - **Check the licence before importing code.** The panel table comes from ESPHome's MIT
   Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
   PolyForm firmware without separate permission. See `docs/licensing-plan.md`.
@@ -258,7 +258,8 @@ with `esptool.py write_flash 0 <that file>`.
   without private detail. The prototype's README, saved builds and the knob's serial stay
   behind.
 - **Comments keep their credits** to the owner's other projects by name.
-- **The three painted pictures are the owner's, made with Codex, and are MIT licensed.**
+- **The three Christmas pictures in Yule are the owner's, made with Codex, and follow the
+  same terms as the game.**
 - **This console is generic.** The owner's own old games go in a separate, small private
   repository, not here. Why: only the family would be interested in them.
 - **One repository** for all the parts.

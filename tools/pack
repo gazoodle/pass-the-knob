@@ -13,11 +13,7 @@ cd "$(dirname "$0")/.."
 stage="${TMPDIR:-/tmp}/pass-the-knob-pack/$name"
 rm -rf "$stage"
 mkdir -p "$stage/web" build/packs
-cp LICENSE "$stage/LICENSE"
-if [ "$name" = yule ]; then
-  cp LICENSE-MIT "$stage/LICENSE-MIT"
-  echo "LICENSE-MIT covers only the three Christmas pictures (room, sleigh and train)." > "$stage/NOTICE"
-fi
+cp LICENSE PRELOADED-KNOBS.md "$stage/"
 
 # Builds a folder's pages and puts them in the pack. Every page's package is in the one
 # workspace at the top of the repository, which is installed once.

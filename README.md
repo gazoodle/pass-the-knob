@@ -193,17 +193,20 @@ We’d absolutely love that.
 
 Waveshare make the hardware. Buy lots of it from them. They deserve your money.
 
-**Want to sell Knobs preloaded with Pass the Knob?** You’ll need our permission
-first. We consider loading the software onto Knobs for sale a commercial use,
-even if you only charge for the hardware and throw in the games for free.
+**Want to sell Knobs preloaded with Pass the Knob?** Go for it. Some people
+would much rather open the box and get straight to the horse racing.
+Just give us credit and be honest about who wrote the software.
+Something like this will do nicely.
+
+> Pass the Knob by Gazoodle. Supplied and set up by Bob’s Knob Shop.
 
 **Make memories. Not money.**
 
-Copyright © 2026 Gazoodle. The original Pass the Knob software is source available
-under the [PolyForm Noncommercial Licence 1.0.0](LICENSE). If you share a copy,
+Copyright © 2026 Gazoodle. The original Pass the Knob software and the three
+Christmas pictures in [Would I Lie to Yule?](games/yule/web/src/) are covered by
+the [PolyForm Noncommercial Licence 1.0.0](LICENSE) with [additional permission
+to sell preloaded Knobs](PRELOADED-KNOBS.md). If you share a copy,
 include the licence or [its official URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
 and pass on any required notices.
 
-The three Christmas pictures in [the Yule game](games/yule/web/src/) (`christmas-room`,
-`christmas-train` and `christmas-sleigh`) are [MIT licensed](LICENSE-MIT).
 Third-party code, fonts and game data keep [their own licences and notices](docs/licensing-plan.md).

@@ -2,7 +2,11 @@
 
 The original Pass the Knob software is available under the
 [PolyForm Noncommercial Licence 1.0.0](../LICENSE). This covers our firmware, engine,
-games, web pages, tools and original integration work. The [README](../README.md#licence)
+games, web pages, tools, original integration work and the three [Yule paintings](../games/yule/web/src/)
+(`christmas-room.webp`, `christmas-sleigh.webp` and `christmas-train.webp`).
+The [additional permission for preloaded Knobs](../PRELOADED-KNOBS.md) allows
+hardware sales with credit to Pass the Knob by Gazoodle and honest attribution.
+The [README](../README.md#licence)
 explains the intent. The licence text is the unmodified [official download](https://polyformproject.org/licenses/noncommercial/1.0.0.txt).
 
 For new first-party source files, put the following in a comment appropriate to the
@@ -15,8 +19,8 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 Give anyone receiving a copy the terms or the [official licence URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
 and any applicable `Required Notice:` lines. The URL is on the Knob's About page.
-[tools/pack](../tools/pack) puts LICENSE in each console and game archive.
-[tools/release](../tools/release) puts LICENSE beside the firmware downloads.
+[tools/pack](../tools/pack) puts LICENSE and PRELOADED-KNOBS.md in each console
+and game archive. [tools/release](../tools/release) puts both beside the firmware downloads.
 If distributing a firmware image separately, include the terms or URL with it.
 
 ## Exceptions and upstream credits
@@ -27,7 +31,6 @@ distinguishes its MIT Python model from GPL-covered C++.
 
 | Material | Terms and provenance |
 | --- | --- |
-| Yule paintings | [LICENSE-MIT](../LICENSE-MIT) applies to `christmas-room.webp`, `christmas-sleigh.webp` and `christmas-train.webp` in [Yule](../games/yule/web/src/). Its pack includes that licence and a note identifying the pictures. |
 | Display initialisation | The [panel table](../os/main/panel_init.c) retains ESPHome's MIT notice. The 181 model entries match JC3636W518V2 in [ESPHome's Python source](https://github.com/esphome/esphome/blob/2026.10.0/esphome/components/mipi_spi/models/jc.py). [ESPHome licence](https://github.com/esphome/esphome/blob/2026.10.0/LICENSE) |
 | Rotary decoder | The [Knob driver](../os/main/knob.cpp) credits the Espressif decoder in the [Waveshare demo](https://www.waveshare.com/wiki/ESP32-S3-Knob-Touch-LCD-1.8), `ESP-IDF/04_Encoder_Test/components/user_encoder_bsp/src/bidi_switch_knob.c`. Retain the original credits and [Apache 2.0 terms](../LICENSES/Apache-2.0.txt) alongside the terms for our modifications. |
 | QR codes | Project Nayuki's [QR Code generator](../engine/third_party/qrcodegen/README.md) retains its MIT licence in the C source and header. |
