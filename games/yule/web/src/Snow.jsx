@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 import { useEffect, useRef } from 'react';
 
 // Snow falling behind the page. It is drawn on one canvas, stops while the page is hidden, and

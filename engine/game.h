@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The interface between the engine and a game. Console is everything a game can ask of the
 // engine, and Game is what the engine tells a game. For a game that is a WebAssembly module,

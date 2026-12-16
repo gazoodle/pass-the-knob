@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The rules of Ravenous Raptors. Up to six raptors sit round a pen, one for whoever holds the
 // knob and one for each of the first five seats. Food goes round the middle. A raptor turns its

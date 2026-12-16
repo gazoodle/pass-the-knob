@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Draws every page of the navigator, and every screen of the games, into a folder
 // as .bmp pictures, to look at without a knob. What is outside the round glass is painted

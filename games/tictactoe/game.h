@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The rules of tic-tac-toe, and how the knob plays it. Portable C++ with nothing of the knob in
 // it, so game_test.cpp tests it on a computer. main.cpp is the module that puts it on the dial.

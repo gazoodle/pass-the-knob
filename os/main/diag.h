@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Diagnostics for when the knob is away from a computer. The last of the log is kept in memory
 // and served at /log, with the knob's state above it. The log is lost at a restart, so before

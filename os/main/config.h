@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The knob's configuration, all of it, done from a phone at /config: which Wi-Fi the knob is on
 // (wifi.h), the screen's way up and brightness, the welcome on the knob's first page, the Xbox

@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The end of a tools/playtest run: each player is asked about their evening, in character, and
 // then one stronger model reads the whole run and writes the report. What players did counts

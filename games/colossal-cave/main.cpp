@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Colossal Cave on the dial. The adventure itself is runtime/, the original program, which
 // is given a command and answers in words. This is what the player sees and touches:

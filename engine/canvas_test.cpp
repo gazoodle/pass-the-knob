@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What the drawing does. Prints nothing and exits 0 when it passes. Run it with tools/test.
 #undef NDEBUG

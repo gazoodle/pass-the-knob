@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What the knob serves at /kit/kit.js: React and the kit, one copy for every page
 // (docs/look-and-feel.md). A page is built without them (vite.page.js) and imports them by

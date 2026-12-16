@@ -1,7 +1,7 @@
 #!/bin/sh
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Runs the console on this computer: the real engine, the packs in build/packs/ (tools/pack),
 # and the phones' real pages, with the knob's screen as a page in the browser. Open

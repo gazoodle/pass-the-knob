@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Ravenous Raptors as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the
 // rules in game.h. The game is watched on a big screen. Whoever holds the knob turns their

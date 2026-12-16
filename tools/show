@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Puts a picture on the knob's dev page, to be looked at on its real screen.
 
     tools/show <picture> [...]     each becomes a picture on the dev page, named as its file

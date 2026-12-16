@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // How every page is built: the console's and each game's. A page's own vite.config.js is
 // `export default page()`, or `page({ ... })` with whatever it adds.

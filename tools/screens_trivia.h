@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Trivia's screens for tools/screens.cpp, which is too long to take them: a game of ten
 // questions with whoever holds the knob playing on it, and a break. Included inside that

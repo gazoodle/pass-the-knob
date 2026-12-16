@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Every part's version: Knob OS, the second chip's firmware, the engine, the console's pages
 and each game. A release is YYYY.M.R (the month unpadded, R the release within the month) and
 a build on the way to one is YYYY.M.R-bN, as Casa Mia's versions are. A part's version is the

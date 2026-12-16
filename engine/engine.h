@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The engine: it listens to the board, keeps the table, runs one game at a time, and owns the
 // frame the game draws on. The game is the navigator, which is given to it and compiled into

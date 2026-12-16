@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Set up as Waveshare's demo does (an ERM motor in open loop, ROM library A, internal trigger),
 // as the owner's ha-dial project and the Would I Lie to Yule prototype do. One community survey

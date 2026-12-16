@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 # Two firmware slots, one running and one for an update, as the prototype had. Games live on
 # the SD card, not here.
 # Name,   Type, SubType, Offset,   Size

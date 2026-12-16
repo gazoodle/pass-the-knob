@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The horse race on a phone and on a big screen (../../main.cpp says what each is told). Both
 // show the whole field, a lane for each horse. A phone also has the two buttons its horse is

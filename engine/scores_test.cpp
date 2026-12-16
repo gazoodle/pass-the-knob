@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What the scores do (scores.h): a game's leaderboard, the evening's medals, what the phones
 // are told and how both are drawn. Prints nothing and exits 0 when it passes. Run it with

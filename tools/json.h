@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What tools/monkey checks every message to a phone with: that it is JSON and UTF-8, and what
 // it says for a key. Not a JSON library: only what the monkey needs, with no escapes in a

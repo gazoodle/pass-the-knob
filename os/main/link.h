@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The serial link to the knob's second chip (os/esp32/). It is a small network of the two
 // chips, made by Espressif's eppp_link: this chip is 10.207.31.1 and the second is 10.207.31.2.

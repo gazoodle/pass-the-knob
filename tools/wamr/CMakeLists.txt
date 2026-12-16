@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Builds WAMR, the WebAssembly runtime, for this computer, so that host tests run games on the
 # runtime the knob has. tools/test runs this once and keeps the library. The source is the copy

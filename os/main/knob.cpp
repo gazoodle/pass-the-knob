@@ -1,5 +1,10 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 AND Apache-2.0
+//
+// The PolyForm terms apply to Gazoodle's changes. Original decoder from the Waveshare demo:
+// Copyright (c) 2016-2024 Espressif Systems (Shanghai) CO LTD
+// Modified by planevina 2025-01-20. Apache-2.0 (see LICENSES/Apache-2.0.txt).
+// Gazoodle adapted the contact sampling and counting for the Knob's C++ driver.
 //
 // Ported from the Would I Lie to Yule prototype (firmware/yule.h), which took it from the
 // owner's ha-dial project (tools/meter-prototype/firmware/knob.h), a port of Waveshare's demo

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A phone's end of the table (engine/table.h says what is sent each way). Every page the knob
 // serves uses this, through the kit (web/kit/useTable.js), which the knob serves it in.

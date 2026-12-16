@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A deck: so many things dealt in a random order, none coming again until all have been out,
 // from one game and one evening to the next. Where it has got to is kept on the card

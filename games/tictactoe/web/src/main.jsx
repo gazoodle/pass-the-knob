@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What a phone or a big screen shows while noughts and crosses is played on the knob: that it
 // is, and nothing else, because the game is all on the knob. The page is here so that a

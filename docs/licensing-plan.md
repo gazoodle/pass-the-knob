@@ -1,28 +1,53 @@
-# Licensing plan
+# Licensing and release notices
 
-Keep the current GPL licence while checking the provenance of the code already in the tree. Prefer MIT for code we own if that check clears it. The [README](../README.md#licence) gives possible use of ESPHome C++ as the reason for GPL. The firmware builds with ESP-IDF, and the ESPHome code identified in this review is the panel table from its MIT-licensed Python model. Yule’s prototype was written for ESPHome, so check what was carried over before drawing a conclusion. [ESPHome 2026.10 licence](https://github.com/esphome/esphome/blob/2026.10.0/LICENSE)
+The original Pass the Knob software is available under the
+[PolyForm Noncommercial Licence 1.0.0](../LICENSE). This covers our firmware, engine,
+games, web pages, tools and original integration work. The [README](../README.md#licence)
+explains the intent. The licence text is the unmodified [official download](https://polyformproject.org/licenses/noncommercial/1.0.0.txt).
 
-## Decide what we can license as MIT
+For new first-party source files, put the following in a comment appropriate to the
+language, after any interpreter directive or HTML doctype.
 
-1. Trace [the panel table](../os/main/panel_init.c), [the rotary decoder](../os/main/knob.cpp) and [the Yule port](../games/yule/main.cpp) to their exact originals. Check the Waveshare demo’s file and archive terms, including the origin of the panel sequence, and check haptic setup for copied code. Pin the versions and record which material was copied, adapted or used as a hardware reference. If copied material has unclear terms, resolve permission or replace it before distributing it. [Waveshare board and demo](https://www.waveshare.com/wiki/ESP32-S3-Knob-Touch-LCD-1.8)
-2. Verify rights to relicense contributions and imported code. If the audit clears it, use MIT for project-owned code and update the root licence, README, project rules and first-party SPDX headers together. Keep upstream terms and notices on their files. If required GPL material remains, keep GPL for the work containing it. If GPL remains, align the README with the applicable SPDX headers, which generally say `GPL-3.0-or-later`.
+```text
+Copyright (c) 2026 Gazoodle
+SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+```
 
-## What to declare and where it goes
+Give anyone receiving a copy the terms or the [official licence URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
+and any applicable `Required Notice:` lines. The URL is on the Knob's About page.
+[tools/pack](../tools/pack) puts LICENSE in each console and game archive.
+[tools/release](../tools/release) puts LICENSE beside the firmware downloads.
+If distributing a firmware image separately, include the terms or URL with it.
 
-| Component | What is missing or needs checking | Where it goes |
-| --- | --- | --- |
-| Main ESP32-S3 firmware and companion ESP32 firmware | Inventory the actual linked objects from both build maps, including bootloader artifacts if shipped. Use the two ESP-IDF lockfiles for exact versions. Check SDK and toolchain runtime code, managed components, WAMR, and the exact Wi-Fi and Bluetooth archives for their terms. Preserve the applicable licence texts and upstream `NOTICE` files. | Firmware release materials for each image. WAMR runs games on the S3 and is also used by local host tools. [ESP-IDF 5.5.6 licence inventory](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32s3/COPYRIGHT.html) · [WAMR component licence](https://components.espressif.com/components/espressif/wasm-micro-runtime/license) |
-| QR generator, panel table and dial fonts | The QR and panel MIT notices are in source. Generated Roboto and Noto Emoji glyph tables are linked into the main firmware. Carry their existing OFL notice and pin the font inputs used to regenerate the tables. | S3 firmware release notices. [QR source and pin](../engine/third_party/qrcodegen/README.md) · [Font notice](../engine/fonts/OFL.txt) |
-| Browser code | The console kit bundles MIT React and React DOM. Check the shipped module list for Scheduler and any other bundled helpers, then include their full notices. Lockfile dependency labels alone do not establish what the browser receives. | `console.pack` and a notice accessible alongside the served kit. Game pages normally import the shared kit. Include notices for any code or assets they ship themselves. [Kit build](../web/kit/vite.config.js) · [Page build](../vite.page.js) |
-| Game code and assets | Identify WASI libc, C++ library and compiler support code that ends up in each `game.wasm`, and apply the exact SDK component terms and exceptions. Inventory art, audio, fonts and question data. Carry the three Yule images’ MIT notice wherever those images are distributed. Confirm terms for the rest of the shipped assets. | Each independently downloadable game pack carries its own applicable notices. [WASM build](../tools/wasm) · [Yule artwork licence](../LICENSE-MIT) · [WASI libc](https://github.com/WebAssembly/wasi-libc) |
-| Colossal Cave | Its BSD Games 2.17 Adventure code and game data are part of the game runtime. Keep the existing BSD notices and source pin, confirm coverage of the imported files and data, and retain the font notice. | The Cave pack already contains `NOTICE` and `font-OFL.txt`. [Adventure notice](../games/colossal-cave/runtime/NOTICE) · [Pack preparation](../games/colossal-cave/prepare-pack) |
-| Build and playtest tools | Keep versions and licences in the development inventory for Vite and its tooling, Binaryen, Pillow, Node and the playtest dependencies. Check generated output for any code those tools contribute. | Developer documentation and lockfiles. Carry tool notices if a tool itself is redistributed or its code in the output requires it. |
+## Exceptions and upstream credits
 
-## Prepare the release
+Keep original terms, credits and notices with third-party material. Check the licence
+of the particular files before importing code. In particular, the ESPHome licence
+distinguishes its MIT Python model from GPL-covered C++.
 
-1. Add a repository `THIRD_PARTY_NOTICES` inventory with the component, version or commit, upstream source, licence text and artifacts that contain it. Use those entries to assemble the notices for both firmware images, the console pack and each game pack. Review the exact Wi-Fi and Bluetooth binary terms against the chosen project licence.
-2. Carry the firmware notices with its release download. Make the web notices reachable from the existing About page, and package the game notices with their archives. This requires packaging and a link or static page. The notices themselves need no executable dependency or new on-device service. [MIT terms](https://opensource.org/license/mit) · [Apache 2.0 redistribution terms](https://www.apache.org/licenses/LICENSE-2.0)
-3. For any GPL-covered binary release, make its matching Corresponding Source available with equivalent access, including required build and installation scripts. If distributing a device, check whether GPLv3 also requires Installation Information for that transaction. [GPLv3 sections 1 and 6](https://opensource.org/license/gpl-3.0)
-4. Check a clean release build before publishing. Match both firmware maps and the built browser and WASM outputs to the inventory, list the contents of every pack, and open the notices and any applicable source links from the distributed files.
+| Material | Terms and provenance |
+| --- | --- |
+| Yule paintings | [LICENSE-MIT](../LICENSE-MIT) applies to `christmas-room.webp`, `christmas-sleigh.webp` and `christmas-train.webp` in [Yule](../games/yule/web/src/). Its pack includes that licence and a note identifying the pictures. |
+| Display initialisation | The [panel table](../os/main/panel_init.c) retains ESPHome's MIT notice. The 181 model entries match JC3636W518V2 in [ESPHome's Python source](https://github.com/esphome/esphome/blob/2026.10.0/esphome/components/mipi_spi/models/jc.py). [ESPHome licence](https://github.com/esphome/esphome/blob/2026.10.0/LICENSE) |
+| Rotary decoder | The [Knob driver](../os/main/knob.cpp) credits the Espressif decoder in the [Waveshare demo](https://www.waveshare.com/wiki/ESP32-S3-Knob-Touch-LCD-1.8), `ESP-IDF/04_Encoder_Test/components/user_encoder_bsp/src/bidi_switch_knob.c`. Retain the original credits and [Apache 2.0 terms](../LICENSES/Apache-2.0.txt) alongside the terms for our modifications. |
+| QR codes | Project Nayuki's [QR Code generator](../engine/third_party/qrcodegen/README.md) retains its MIT licence in the C source and header. |
+| Dial and Cave fonts | Roboto and Noto Emoji keep the [SIL Open Font License 1.1](../engine/fonts/OFL.txt). Preserve it with the generated font data. |
+| Colossal Cave | The Adventure port and data come from BSD Games 2.17. Keep the [runtime notices and source pin](../games/colossal-cave/runtime/NOTICE). The [Cave pack](../games/colossal-cave/prepare-pack) includes NOTICE and font-OFL.txt. |
 
-The local build archives were checked on 2026-12-15. Of nine packs, only Cave had standalone licence or notice files. The console archive contained the shared browser kit. The exact linked firmware and WASM inventories, asset rights and Waveshare terms still need verification before a release.
+## Before publishing downloads
+
+The project licence covers our contribution. The following checks remain part of
+preparing a distribution.
+
+1. Rebuild both firmware images from the release revision. Check their link maps,
+   bootloaders if shipped, toolchain runtime terms, radio and Xtensa HAL archives,
+   WAMR and managed components. Include the applicable notices and upstream licence
+   texts with the images. Start with the [ESP-IDF licence inventory](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32s3/COPYRIGHT.html).
+2. Check the [browser kit](../web/kit/vite.config.js) and [game pages](../vite.page.js)
+   for bundled React, React DOM, Scheduler, Rolldown and Vite code. Include the applicable
+   notices with the packs and make them accessible to phone browsers.
+3. Check the [WASM build](../tools/wasm) for linked [WASI libc](https://github.com/WebAssembly/wasi-libc/blob/main/LICENSE),
+   C++ runtime and [LLVM](https://llvm.org/LICENSE.txt) contributions. Include the applicable
+   texts with each game. Check the provenance of the shipped art, audio and question content.
+4. Extract the finished downloads and check their notices and versions. Check the
+   firmware fallback pages and the console pack on a device with no internet access.

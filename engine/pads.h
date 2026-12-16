@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A controller working the knob, so that every game can be played with one: the d-pad's left
 // and right, or the left stick pushed left or right, twist the knob a detent; A taps the middle

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The screen the engine shows while a game has asked for the knob to be passed to someone
 // (Console::pass()): who it is for, and what they do when they have it. It is the engine's

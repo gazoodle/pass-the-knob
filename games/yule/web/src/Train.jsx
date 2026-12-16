@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 import { useEffect, useRef } from 'react';
 import sprite from './christmas-train.webp?inline';
 

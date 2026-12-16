@@ -1,7 +1,7 @@
 #!/bin/sh
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # The git hook that runs tools/test before a commit, on what is staged rather than the working
 # tree. Why: several agents work in the same tree, so another's unfinished change must neither

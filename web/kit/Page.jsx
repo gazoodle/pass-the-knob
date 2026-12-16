@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { useEffect, useSyncExternalStore } from 'react';
 import { GoAhead } from './GoAhead.jsx';
 import { Marshal } from './Marshal.jsx';
@@ -122,7 +122,9 @@ export function Page({ state, act, title, marshal = true, side, alone = false, t
                 for it to lead to, and in a playtest on 2026-12-14 it took a player out of the
                 game to a page that never loaded. */}
             <footer className="credit">
-              Made with &#x2764;&#xFE0F; by @gazoodle &copy; 2026 GPLv3 &middot; <a href="/about">About</a>
+              Made with &#x2764;&#xFE0F; by @gazoodle &copy; 2026 &middot; <a href="/about">About</a>
+              <br />
+              <a href="/about#licence">PolyForm Noncommercial 1.0.0</a>
             </footer>
           </div>
         )}

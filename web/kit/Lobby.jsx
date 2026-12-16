@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { picture } from '../table.js';
 import { taunts as plain } from './Nudge.jsx';

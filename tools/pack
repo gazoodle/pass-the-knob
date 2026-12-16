@@ -1,7 +1,7 @@
 #!/bin/sh
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Makes a pack for the knob's card (storage/README.md): tools/pack <name>, where the name is a
 # game's folder in games/, or "console" for the console's own pages. The pack is written to
@@ -13,6 +13,11 @@ cd "$(dirname "$0")/.."
 stage="${TMPDIR:-/tmp}/pass-the-knob-pack/$name"
 rm -rf "$stage"
 mkdir -p "$stage/web" build/packs
+cp LICENSE "$stage/LICENSE"
+if [ "$name" = yule ]; then
+  cp LICENSE-MIT "$stage/LICENSE-MIT"
+  echo "LICENSE-MIT covers only the three Christmas pictures (room, sleigh and train)." > "$stage/NOTICE"
+fi
 
 # Builds a folder's pages and puts them in the pack. Every page's package is in the one
 # workspace at the top of the repository, which is installed once.

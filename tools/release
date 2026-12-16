@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Makes a release as a knob reads one (engine/release.h), and serves it.
 
     tools/release              makes build/release/ from what is built
@@ -33,6 +33,8 @@ def make():
     versions = dict(line.split() for line in listed.splitlines())
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
+    shutil.copy(root / "LICENSE", folder / "LICENSE")
+    shutil.copy(root / "LICENSES/Apache-2.0.txt", folder / "Apache-2.0.txt")
 
     lines = []
     for part, version in versions.items():

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 import { useEffect, useRef, useState } from 'react';
 import Tree from './Tree.jsx';
 

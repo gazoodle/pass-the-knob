@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The game's words fitted to the dial. The game breaks its lines for a terminal 70 columns
 // wide and leaves a blank line between one thing it says and the next, so a single line end

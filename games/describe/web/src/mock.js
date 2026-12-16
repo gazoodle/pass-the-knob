@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Made-up states of Round the Houses' page, each shown by `?mock=<name>`
 // (web/kit/useTable.js), with the worst table (web/kit/worst.js). They are what the page is

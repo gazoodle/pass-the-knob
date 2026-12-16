@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The knob's radio, which is in one of two modes, chosen by a setting:
 //   its own: the knob is an open access point, "Pass the Knob", at 192.168.4.1. It plays anywhere.

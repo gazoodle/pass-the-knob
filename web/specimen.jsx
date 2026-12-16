@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Choice, Context, Countdown, Dispute, Face, Field, GetReady, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn } from 'kit';

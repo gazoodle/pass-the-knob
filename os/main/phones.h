@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The phones: the knob's Wi-Fi (wifi.h), the pages it serves from a pack on the card, and the
 // WebSocket each phone keeps open. What phones do is reported through board::phone_joined,

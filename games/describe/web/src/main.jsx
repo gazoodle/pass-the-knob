@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Round the Houses on a phone and on a big screen (../../main.cpp says what each is told).
 // The game is played on the knob, so this page is not needed to play a turn. Before the game

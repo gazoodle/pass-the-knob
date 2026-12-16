@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What the engine does for a game that asks for the knob to be passed to someone
 // (Console::pass()), and the rest of what a game may ask about the people at the table: how

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What happens the same way in every game's play (docs/look-and-feel.md): where the game has
 // got to, whose go it is, a countdown, and something the table must decide.

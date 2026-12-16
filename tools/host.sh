@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # For the tools that build the engine for this computer (tools/test, tools/screens, tools/sim):
 # where things are built, the compiler's flags, and the engine's objects. Run from the

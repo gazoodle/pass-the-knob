@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The contract with a game from the card. Everything a module may ask for is in the two tables
 // near the end, `console` and `wasi`, and everything it may be told is in WasmGame's calls.

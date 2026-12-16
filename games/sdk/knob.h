@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What a game is written against. A game is a WebAssembly module: tools/wasm compiles one
 // source file that includes this into it. The functions under "What a game may ask" are the

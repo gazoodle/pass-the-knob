@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // How the navigator's pages look, and what their codes and words say. navigator.cpp says which
 // page is showing.
@@ -309,7 +309,7 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(small_font, before, left + Canvas::width(small_font, before) / 2, 270, accent);
       heart(canvas, left + Canvas::width(small_font, before) + gap / 2, 255, rgb(226, 48, 62));
       canvas.text(small_font, after, left + Canvas::width(small_font, before) + gap + Canvas::width(small_font, after) / 2, 270, accent);
-      canvas.text(small_font, "(c) 2026 GPLv3", middle, 294, accent);
+      canvas.text(reading_font, "(c) 2026 PolyForm Noncommercial", middle, 294, accent);
       break;
     }
   }

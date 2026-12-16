@@ -1,7 +1,7 @@
 #!/bin/sh
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Draws the navigator's pages and the games' screens as pictures: tools/screens <folder>. Each line
 # it prints is a picture's name and what the code on that page says.

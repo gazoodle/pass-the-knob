@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The card's files, for whoever is developing the knob: /card lists every file with its size,
 // and /card/<path> is that file. A whole-screen picture posted to /card/dev/<name> goes into

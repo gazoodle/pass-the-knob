@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Knob OS: everything that touches the chip. It starts the board and hands it to the engine,
 // which runs the navigator: the welcome, and the codes that bring a phone to the knob.

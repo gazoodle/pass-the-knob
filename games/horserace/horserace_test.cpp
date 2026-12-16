@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The horse race played as the knob plays it: the real module (main.cpp) in a pack, started
 // from the navigator on the fake board with two phones at the table. The rules have their own

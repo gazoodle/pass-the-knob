@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The go-ahead a game waits for (Console::go_ahead(), table.h), played on the fake board with
 // a game that asks for one: who gives it, what a tap on the knob does, who is asked to be

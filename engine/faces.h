@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The pictures people take of themselves for their seats: selfies. table.h says who may send
 // one and tells the pages whose is whose. This file keeps them on the card.

@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The navigator's round for tools/screens.cpp, which is too long to keep it: every page on a
 // network, the factory reset's steps, and an update's page. Included inside that file's

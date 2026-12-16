@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 // The game's own sounds, synthesised so that no sound file has to fit on the knob. A nudge's
 // noise is the kit's (web/kit/Nudge.jsx).
 let context;

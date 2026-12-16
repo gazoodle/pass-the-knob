@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The screens the engine shows for the marshal (table.h), over whatever game is running. One
 // asks whoever holds the knob to agree that someone is the marshal, because the role is given

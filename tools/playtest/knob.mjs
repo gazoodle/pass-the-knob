@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The knob, for tools/playtest: tools/sim.mjs with the engine's clock in the driver's hands,
 // worked through /dial/ws as the /dial page works it. It keeps what the engine says in the run's

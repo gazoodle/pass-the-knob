@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The knob's second chip. It connects Xbox controllers over Bluetooth (pads.h), keeps its log and
 // replaces its own firmware, and it offers the last two two ways. One is the serial link to the S3, a small network of the two chips

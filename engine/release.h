@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A release, as a knob reads it: what is in it, and which of that is newer than what the knob
 // has. A release is a folder of files at an address, and one of them, `release`, lists the

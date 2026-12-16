@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The wheel the engine shows before a game's time begins (owner, 2026-12-15): "Get Ready", the
 // seconds to go as a big number, and a ring round the edge that empties as they go. Then "Go".

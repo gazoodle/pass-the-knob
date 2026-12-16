@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The web server of tools/sim: it stands in for Knob OS's (os/main/phones.cpp), serving the
 // phones' pages out of the packs and carrying their WebSockets to the engine, which runs as

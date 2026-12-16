@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Noughts and crosses as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules in
 // game.h. Whoever holds the knob plays the knob itself. A tap on a free cell takes it, the knob

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A picture that fills the screen behind a page's words: a pack's `art` file, or one painted
 // here for whatever has none, so every page that takes a picture has one. A picture is the

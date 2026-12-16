@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The monkey: the console played at random, with the real engine, the real packs and a crowd
 // of phones that do anything a page could send, and the power cut now and then as a plug

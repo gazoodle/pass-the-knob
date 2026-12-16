@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The browsers of tools/playtest: a phone for each player who has one, the big screen if the
 // table has one, and the knob's own screen, photographed from tools/sim.mjs's /dial page. A

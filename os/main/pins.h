@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The board: Waveshare's ESP32-S3-Knob-Touch-LCD-1.8. Every pin the OS uses is named here.
 //

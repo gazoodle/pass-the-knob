@@ -182,9 +182,28 @@ Other online stores are also available to get them from
 
 ## Licence
 
-Copyright © 2026 Gazoodle.
+### A little word about money
 
-The code is licensed under the [GNU General Public License, version 3](LICENSE).
+Pass the Knob was made to get people talking, laughing and enjoying each other’s company.
+
+Buy a Knob. Build one for your mum. Make one for your mates. Invent new games.
+Improve existing ones. Share what you’ve made.
+
+We’d absolutely love that.
+
+Waveshare make the hardware. Buy lots of it from them. They deserve your money.
+
+**Want to sell Knobs preloaded with Pass the Knob?** You’ll need our permission
+first. We consider loading the software onto Knobs for sale a commercial use,
+even if you only charge for the hardware and throw in the games for free.
+
+**Make memories. Not money.**
+
+Copyright © 2026 Gazoodle. The original Pass the Knob software is source available
+under the [PolyForm Noncommercial Licence 1.0.0](LICENSE). If you share a copy,
+include the licence or [its official URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
+and pass on any required notices.
+
 The three Christmas pictures in [the Yule game](games/yule/web/src/) (`christmas-room`,
 `christmas-train` and `christmas-sleigh`) are [MIT licensed](LICENSE-MIT).
-Third-party code retains its own licences and notices.
+Third-party code, fonts and game data keep [their own licences and notices](docs/licensing-plan.md).

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Updating the knob from a release (engine/release.h): a folder of files at an address, with a
 // list of what is in it. The knob looks once each time it is switched on, if it has joined a

@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The players of tools/playtest: a person each, played by Claude, who is shown only what that
 // person would see and acts with the tools a person at the table has. Each turn is one request,

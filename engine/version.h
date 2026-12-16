@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The engine's version, which the knob's About page shows beside the firmware's. It is the
 // release the engine last changed in, or the build it is at now, and tools/version changes it.
@@ -7,6 +7,6 @@
 
 namespace engine {
 
-inline constexpr char version[] = "2026.12.1-b6";
+inline constexpr char version[] = "2026.12.1-b7";
 
 }  // namespace engine

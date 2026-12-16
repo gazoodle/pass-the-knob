@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Xbox controllers over Bluetooth LE, and their buttons sent on to the S3 (pads.cpp says how).
 #pragma once

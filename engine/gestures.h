@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Turns what a finger does on the screen into the gestures of board.h. A board feeds it the
 // finger going down, moving and coming up, with the time of each, and passes on whatever touch

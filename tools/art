@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Makes a pack's picture from a painting: tools/art <picture> <art>.
 
 The picture is any file macOS's sips can read. It is scaled to the knob's whole screen, 360 by

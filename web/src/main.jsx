@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The console's own page: what a phone shows while no game is running. It takes a seat at the
 // table and shows who else is there. It may instead be made the big screen, for the room to

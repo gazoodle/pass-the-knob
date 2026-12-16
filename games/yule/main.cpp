@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Would I Lie to Yule? as a game for the console: what the knob, the tap and the phones do to
 // the game, what the knob's screen shows, and what each phone may know. The rules are in

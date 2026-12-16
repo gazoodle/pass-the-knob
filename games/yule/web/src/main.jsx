@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Would I Lie to Yule? on a phone and on a big screen (../../main.cpp says what each is told),
 // built on the kit (web/kit). A phone is where a player reads their secret part, says they are

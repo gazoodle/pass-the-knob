@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The worst table: the one that breaks a layout (docs/look-and-feel.md). Twelve seats, which
 // is as many as there are, with names from one letter to the sixteen a name may have, the

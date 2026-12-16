@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Scores, which the engine keeps for every game: the leaderboard of the game being played,
 // and the evening's, across games. They are here and not in each game because three games

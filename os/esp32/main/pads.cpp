@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Up to four Xbox controllers over Bluetooth LE: ESP-IDF's NimBLE, with its HID host (esp_hidh)
-// to connect, pair and find the reports, and the Xbox's report read here. Not Bluepad32, whose
-// BTstack can't be combined with GPLv3 (CLAUDE.md). So a controller needs BLE: a Series X|S, or
+// to connect, pair and find the reports, and the Xbox's report read here. This avoids bringing
+// in Bluepad32 and BTstack. A controller needs BLE: a Series X|S, or
 // an Xbox One S on firmware 5 or later. Its report's layout is the one in its own HID report map
 // (Bluepad32's uni_hid_parser_xboxone.c has a copy).
 //

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // "What next": what a knob says of itself before anything else, until it is accepted
 // (navigator.h): what it is, and what to do first. They are written here once: the knob's screen shows them a step at a time, and

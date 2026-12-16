@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A game for the engine's tests (wasm_game_test.cpp). It does something that can be seen for
 // every call a game can make and every call it can be given.

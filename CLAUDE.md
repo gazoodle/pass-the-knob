@@ -239,12 +239,13 @@ with `esptool.py write_flash 0 <that file>`.
 - **Games are WebAssembly modules.** The functions the engine offers a game are the module's
   imports, and that list is the engine's contract. Why: both target games keep their C and
   C++ source, and a game that arrived over the air cannot reach the OS except through it.
-- **Code may be lifted from ESPHome** where we need it, keeping its attribution and crediting
-  the original. ESPHome's C++ is GPLv3 and its Python is MIT.
-- **The repository is GPLv3** (`LICENSE`), so lifting ESPHome's C++ is allowed. Third-party
-  code and the three pictures keep their own licences. Why: the firmware as shipped becomes
-  GPLv3 as soon as it holds any of ESPHome's C++, and one licence avoids deciding file by file.
-  Copyright lines read "Copyright (c) 2026 Gazoodle", as in the owner's other repositories.
+- **Original Pass the Knob software uses PolyForm Noncommercial 1.0.0** (`LICENSE`).
+  Use `Copyright (c) 2026 Gazoodle` and `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`
+  in first-party source headers. Keep upstream licences and notices on third-party material.
+  The three Christmas pictures in Yule keep their MIT licence (`LICENSE-MIT`).
+- **Check the licence before importing code.** The panel table comes from ESPHome's MIT
+  Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
+  PolyForm firmware without separate permission. See `docs/licensing-plan.md`.
 - **The prototype's git history is not imported, and nothing comes over from it without the
   owner's express clearance.** Files are copied, not merged. Why: the prototype holds private
   material that must not leak into this repository.
@@ -500,7 +501,8 @@ with `esptool.py write_flash 0 <that file>`.
   phones' landing page, the games' picture and the welcome follow the same pattern. Why: a knob
   with a blank card must work and look presentable, and a card can then make it lovely.
 - **Every player's page ends with the maker's line, and the knob has an About page** (owner,
-  2026-12-13): "Made with a heart by @gazoodle, (c) 2026 GPLv3", put there by `web/table.js`
+  2026-12-13): "Made with a heart by @gazoodle, (c) 2026" with the PolyForm Noncommercial
+  credit, put there by `web/kit/Page.jsx`
   so every game's page has it, and never on a big screen. `/about` shows the firmware's and
   the engine's versions (`engine/version.h`), the games on the card, the card's free space and
   the battery, and can be skinned as the settings page can. The knob's own About page is the
@@ -718,9 +720,8 @@ with `esptool.py write_flash 0 <that file>`.
 - **Xbox controllers join over Bluetooth on the second chip** (owner, 2026-12-14; built the same
   day, the second chip's 0.4.6, engine 0.10.0):
   - BLE only, by ESP-IDF's NimBLE, with the Xbox report read by our own code. Not Bluepad32.
-    Why: Bluepad32 is built on BTstack, whose licence allows only personal or non-commercial
-    use, and that can't be combined with GPLv3. So a controller needs BLE: a Series X|S, or
-    an Xbox One S on firmware 5 or later.
+    Bluepad32 would bring in BTstack and its separate licence terms. The current controller
+    support needs BLE on a Series X|S, or an Xbox One S on firmware 5 or later.
   - At most four controllers.
   - Paired from `/config`. The second chip remembers them, and a factory reset forgets them.
   - A controller works the knob, so every game can be played with one: the d-pad or left stick

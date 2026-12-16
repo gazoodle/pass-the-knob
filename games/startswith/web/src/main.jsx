@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Starts With… on a phone and on a big screen (../../main.cpp says what each is told). A
 // phone is where a player is put in a side before the game, writes their answers against the

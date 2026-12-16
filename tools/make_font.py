@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Draws the engine's fonts from Roboto, and their few emoji from Noto Emoji, into
 engine/fonts/font_data.cpp.
 

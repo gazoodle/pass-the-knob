@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The engine's drawing. A Canvas draws into a Frame, which the board only shows, so a host
 // test sees exactly the pixels the knob will. Anything that falls outside the frame is left

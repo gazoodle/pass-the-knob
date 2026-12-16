@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // What the engine reads off the card: the games' packs and what they say of themselves, the
 // pictures behind the pages, the welcome a knob was given, and the dev page's pictures. It

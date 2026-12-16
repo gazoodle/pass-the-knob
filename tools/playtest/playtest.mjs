@@ -1,6 +1,6 @@
 // NEVER TEST THIS
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // tools/playtest: a table of invented people, each played by Claude, plays a game on the knob in
 // tools/sim, with their own phones and the big screen, and says afterwards what confused or

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A pack: everything one game needs, in one file on the card, so it is fetched, replaced and
 // removed as one thing. storage/README.md says what goes in it. The file is a tar archive in

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 idf_component_register(
     SRCS main.cpp link.cpp pads.cpp diag.cpp wifi.cpp config.cpp settings.cpp files.cpp packs.cpp update.cpp board.cpp phones.cpp battery.cpp screen.cpp panel_init.c knob.cpp haptic.cpp
          ../../engine/canvas.cpp ../../engine/navigator/navigator.cpp ../../engine/navigator/drawing.cpp ../../engine/wasm_game.cpp ../../engine/fonts/font_data.cpp

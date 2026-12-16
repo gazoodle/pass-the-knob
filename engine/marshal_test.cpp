@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The marshal on the knob: the question the knob asks, the joining codes shown over a game,
 // and what the role does to the pick and the medals, played on the fake board. The table has

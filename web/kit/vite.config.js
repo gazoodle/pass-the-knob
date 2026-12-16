@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Builds the kit, with React inside it, into dist/kit, which the knob serves at /kit/ from
 // the console's pack (os/main/settings.cpp). The built files have names that change when they

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The table: who is sitting at it, and which phones are theirs. It belongs to the console, not
 // to a game, so the same people stay in their seats from one game to the next.

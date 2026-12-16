@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A nudge, in every game and between games: a button that gives one to whoever keeps the
 // table waiting, and what their phone does about it, which is a rude noise and a line of

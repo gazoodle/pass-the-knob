@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // A game that is a WebAssembly module, run by WAMR. The module's imports are the Console and
 // the Canvas, and its exports are the Game: games/sdk/knob.h is the list as a module sees it,

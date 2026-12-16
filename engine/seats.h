@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The seats at the table, and what can be asked of them alone. table.h builds the table on
 // these, with the phones that sit in them, the marshal and the go-ahead.

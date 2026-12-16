@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The engine's fonts: Roboto, with a few emoji from Noto Emoji, drawn once on a computer by
 // tools/make_font.py into fonts/font_data.cpp, so the knob needs no font file and draws the same

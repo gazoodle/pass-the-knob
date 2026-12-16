@@ -1,6 +1,7 @@
 {
   "name": "pass-the-knob-playtest",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "Players driven by Claude, each with a persona, playing the games in tools/sim (tools/playtest/README.md)",
   "dependencies": {

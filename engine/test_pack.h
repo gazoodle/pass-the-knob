@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // For tests and the tools that stand in for a knob: makes a pack (pack.h) from files, as
 // tools/pack does with tar, and reads a file from this computer.

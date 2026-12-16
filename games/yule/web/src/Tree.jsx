@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Table } from 'kit';
 import Train from './Train.jsx';

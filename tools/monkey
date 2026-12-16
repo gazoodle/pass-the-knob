@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copyright (c) 2026 Gazoodle
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Plays every game at random with the packs in build/packs/ (tools/pack), checking what must
 # always hold, and lists what didn't, each with the seed that plays it again. tools/monkey.cpp

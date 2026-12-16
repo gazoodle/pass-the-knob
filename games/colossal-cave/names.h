@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The words the dial builds commands from. Each must be a word the game itself knows, and
 // cave_test.cpp asks the game's own vocabulary about every one of them.

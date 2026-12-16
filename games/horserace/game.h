@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The rules of the horse race. Everyone at the table has a horse, and so has whoever holds the
 // knob, who needs no phone. A horse moves a stride at a time, and a stride counts only if it is

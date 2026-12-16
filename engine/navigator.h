@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The navigator: the game the knob runs when no other is running. It is compiled into the
 // firmware, so a knob with a blank card still shows its welcome. It gets a phone to the knob's

@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Ravenous Raptors on a big screen and on a phone (../../main.cpp says what each is told).
 // The game is watched on the big screen, which shows the pen with the knob's raptor at the

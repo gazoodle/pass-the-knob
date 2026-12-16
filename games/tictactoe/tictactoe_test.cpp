@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Gazoodle
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Noughts and crosses played as the knob plays it: the real module (main.cpp) in a pack, started from
 // the navigator on the fake board. The rules have their own test (game_test.cpp). This one is
