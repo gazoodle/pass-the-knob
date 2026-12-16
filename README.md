@@ -1,32 +1,190 @@
 # Pass the Knob
 
-A games console built on the Waveshare ESP32-S3-Knob-Touch-LCD-1.8. People at a table join the
-knob from their phones and the knob runs the game. It grew out of one game, Would I Lie to Yule.
+**Using tech to get off tech.**
 
-It holds the firmware's lower layer, which runs the board and shows a test screen, the first
-game, brought over from the prototype, and the design notes.
+## “Look at that lot. They’ve come out together and they’re all on their phones.”
 
-## Layout
+What you can’t see from the next table is that one of them has just been told to lie
+to the others.
 
-- `os/`: Knob OS, the firmware layer, on ESP-IDF.
-- `engine/`: the game engine, portable C++ that is tested on a computer. So far it draws the
-  screen and runs the navigator, which is the welcome and the codes that bring a phone to the
-  knob.
-- `tools/`: `test` runs every test that needs no knob, and `screens` draws the knob's screens
-  as pictures.
-- `games/`: one directory per game. Games are WebAssembly modules that live on the SD card.
-- `storage/`: the format of a game pack on the SD card. Not started.
-- `web/`: the phone pages that belong to the console, not to one game. Not started.
-- `docs/`: design notes.
+**Pass the Knob** is a little games console that sits between the drinks at the pub
+or next to the teapot at home. The phones are out anyway. Why not give everyone a
+reason to look up?
+
+![Two phones show the same question in Would I Lie to Yule? One says “Tell the truth”, the other “You are the bluffer”. Between them is the round Pass the Knob dial.](docs/pass-the-knob.jpg)
+
+> **What went wrong the last time you tried to impress someone with food?**
+>
+> “I made a cheesecake with salt instead of sugar. Everyone politely ate a slice.”
+>
+> “The cheesecake I believe. Your mum keeping quiet? No chance.”
+
+That’s **Would I Lie to Yule?**, the game that started all this. Everyone gets the same
+question. One of you bluffs. The Knob calls on you in turn to tell your stories, then
+you vote on your phones. The best bit is finding out the story nobody believed was true.
+
+It takes a few seconds to read the question on your phone. You can spend the rest
+of the evening laughing about the answer.
+
+## A day at the races from your favourite armchair
+
+There were five of us playing **Horse Race** in the lounge. Four adults tapping left,
+right, left, right on our phones. One six-year-old rocking the Knob from side to side
+to make a horse gallop.
+
+![Five horses race across the telly. Mum’s phone lights up Left and Dad’s lights up Right. The Knob shows the lead rider which way to twist next.](docs/horse-race.jpg)
+
+We’d dug an old iPad out of a drawer, joined it to the game as the **Big Screen** and
+mirrored it to the 60-inch telly. All five of us could see the race as it happened.
+
+Everyone gets to stay in their favourite chair, cup of tea on the table beside them.
+Nobody has to rearrange the lounge in case a flying nunchuck takes out the vase.
+
+**At home, one scan gets you in.** Once you’ve [set the Knob up on your Wi-Fi](#setting-up-at-home),
+the family’s phones are already on the right network. Even the telly’s optional.
+
+## “Hand me your Knob.”
+
+Perfectly reasonable thing to say to a mate over dinner. Perhaps wait until the
+waiter’s put the soup down.
+
+In **Round the Houses**, your phone has one last instruction for you.
+
+![Dad’s phone says “Take the knob”. Suzie’s says “Put your phone down”. The dial shows Christmas pudding. Dad says “Mum sets fire to it every Christmas!” Suzie guesses “The turkey?”](docs/round-the-houses.jpg)
+
+You’ve got a minute to get your partner to guess as many words as you can.
+Describe what’s on the dial without saying it. Tap for a correct guess, swipe to
+skip one. When time’s up, pass the Knob and swap roles.
+
+And there you are. Both phones down, talking to each other.
+
+## “Who’s the Knob?”
+
+> “I knew it was a hummingbird.”
+>
+> “Then why’s your name under Swallow?”
+
+![Trivia asks which bird can fly backwards. Dad picks B on the dial. The reveal puts Dad, Mum and Gran under Swallow. Suzie and Alex get a point each for Hummingbird.](docs/trivia.jpg)
+
+In **Trivia**, even the person running the quiz gets to play. You take turns picking
+a category. Whoever’s holding the Knob can play almost the whole game on the dial,
+twisting through the answers and tapping to choose. Everyone else answers on their
+phones. The Knob keeps time, does the marking and shows who picked what.
+
+Which is how Dad finds out that Mum and Gran were absolutely certain it was B too.
+
+## Why take a Knob to the pub?
+
+You’re in the pub. Someone suggests a game. Who’s got the Wi-Fi password? Has anyone got a
+signal down here? Can we wait for Dave? His phone’s still loading.
+
+By the time Dave gets in, you’ve lost the table.
+
+**The Knob runs the whole game and can bring its own Wi-Fi.** Your phone opens a page
+straight from the Knob. You can squeeze in a round while you wait for your food, even
+if the restaurant’s internet is crawling and nobody’s got a signal.
+
+Still waiting for Dave? In **Would I Lie to Yule?** you can give him a **Nudge**.
+It makes his phone fart.
+
+Naturally, that was the favourite feature on
+[the first evening we played](docs/design-notes.md#what-the-first-evening-showed).
+
+## Pull up a chair
+
+**No app to install, no account to create, no internet needed to play.**
+
+- **On your home Wi-Fi** — With your phone and the Knob on the same network, scan
+  the one QR code on the dial to open the Knob’s page.
+- **On the Knob’s own Wi-Fi** — Scan the first QR code to join **Pass the Knob**.
+  If your phone says there’s no internet, stay connected. Turn to the second code
+  and scan it to open the page.
+
+1. **Take a seat.** Type your name, tap **Join** and watch the others arrive.
+2. **Pick a game.** Turn to **Games** and tap the round screen. Twist to browse, tap to
+   choose and hold to go back. Everyone’s phone follows along automatically.
+3. **Pass the Knob.** When the dial names the next player, hand it over. A tap
+   tells the game it’s in the right hands.
+
+### Setting up at home
+
+To put the Knob on your home Wi-Fi for the first time, connect your phone to the
+Knob’s own Wi-Fi. Before anyone opens the game page, turn the dial to **Settings**,
+scan that code and enter your home Wi-Fi details. When the Knob restarts, make sure
+your phone is back on your home Wi-Fi, then scan the code on the dial to play.
+
+Want the view we had for Horse Race? Open the Knob’s page on a tablet, laptop or TV
+with a browser and choose **Use this as the big screen**. It shows the game without
+taking a player’s place. Set it up first and everyone can scan the code from across
+the room.
+
+## What’s on your Knob?
+
+| Game | Players | How it goes |
+| --- | --- | --- |
+| [Horse Race](games/horserace/) | 1 on the Knob + up to 12 on phones | Gallop for the line. From the second race, tap to jump the hurdles. |
+| [Would I Lie to Yule?](games/yule/) | 3–12 | Tell a true story, bluff your way through a made-up one or catch a friend out. |
+| [Round the Houses](games/describe/) | 2–12 | Describe it without saying it. Play in pairs or take turns as quizmaster. |
+| [Starts With…](games/startswith/) | 2–12 | Spin a letter and write answers nobody else will think of. Then argue about whether “badger” counts as a reason to be late. |
+| [Trivia](games/trivia/) | 2–12 | Take turns picking a category. Everyone answers at once, then you see who picked what. |
+| [Ravenous Raptors](games/raptors/) | 1–6 | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
+| [Noughts and crosses](games/tictactoe/) | 1 | Just you against the Knob while everyone else reads the menu. |
+
+## Coming next — Pub Quiz
+
+**One phone per team. One Knob for the room. Everyone plays.**
+
+Picture the family round the table at Christmas. Grandad knows his history, Mum’s got
+the music covered and the eight-year-old hasn’t got a phone.
+
+> “It’s a *stegosaurus*, Grandad. Give it here.”
+
+That’s the idea behind **Pub Quiz**. Pick a ridiculous team name, huddle over one
+phone and agree on one answer. Pass the phone round so everyone gets a turn having
+the final say.
+
+The quizmaster reads the question aloud from the Knob. Get it right and you earn
+two points. Stuck? The Knob lets the quizmaster in on the answer. Now they’ve got
+to describe it without saying it, and you can still pick up a point. Then it’s
+someone else’s turn with the Knob.
+
+## Have a look without a Knob
+
+With Node.js and npm installed, run these commands from the root of a fresh checkout.
+
+```sh
+npm ci
+npm run dev --prefix games/yule/web
+```
+
+Open the local address it prints in two tabs. Add `?mock=briefing` to the end of one address
+and `?mock=bluffer` to the other. You’ll see the two sides of the cheesecake story pictured
+above. These are sample screens. For a playable table on a computer, [the simulator](tools/sim)
+uses one browser tab for the dial and one per phone.
+
+## How it’s made
+
+Pass the Knob is a working prototype built around a Waveshare ESP32-S3-Knob-Touch-LCD-1.8.
+The [firmware](os/) runs the [game engine](engine/). Each [game](games/) travels on the SD
+card in a [pack](storage/README.md) containing its rules and the pages your phones see.
+
+AI helps behind the scenes. We use it to [draft quiz questions](games/trivia/questions-brief.md)
+for people to check and to [play through games with a table of simulated newcomers](tools/playtest/README.md)
+so we can spot confusing instructions. Once you sit down to play, the only people you need
+are the ones around the table.
+
+## Where can I get a knob?
+
+- [The Pi Hut](https://thepihut.com/products/esp32-s3-1-8-knob-display-development-board)
+- [Waveshare](https://www.waveshare.com/esp32-s3-knob-touch-lcd-1.8.htm)
+
+Other online stores are also available to get them from
 
 ## Licence
 
-Copyright (c) 2026 Gazoodle.
+Copyright © 2026 Gazoodle.
 
-The code in this repository is under the GNU General Public License, version 3 (`LICENSE`),
-because the firmware may include code from ESPHome, whose C++ is GPLv3. Some parts keep their own
-licence:
-
-- The three pictures in `games/yule/web/src/` (`christmas-room`, `christmas-train` and
-  `christmas-sleigh`) are MIT licensed (`LICENSE-MIT`).
-- Third-party code keeps the licence and notice it came with.
+The code is licensed under the [GNU General Public License, version 3](LICENSE).
+The three Christmas pictures in [the Yule game](games/yule/web/src/) (`christmas-room`,
+`christmas-train` and `christmas-sleigh`) are [MIT licensed](LICENSE-MIT).
+Third-party code retains its own licences and notices.
