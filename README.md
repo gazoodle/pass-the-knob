@@ -84,7 +84,7 @@ By the time Dave gets in, you’ve lost the table.
 straight from the Knob. You can squeeze in a round while you wait for your food, even
 if the restaurant’s internet is crawling and nobody’s got a signal.
 
-Still waiting for Dave? In **Would I Lie to Yule?** you can give him a **Nudge**.
+Still waiting for Dave? Give him a **Nudge**, in any game.
 It makes his phone fart.
 
 Naturally, that was the favourite feature on
@@ -103,8 +103,8 @@ Naturally, that was the favourite feature on
 1. **Take a seat.** Type your name, tap **Join** and watch the others arrive.
 2. **Pick a game.** Turn to **Games** and tap the round screen. Twist to browse, tap to
    choose and hold to go back. Everyone’s phone follows along automatically.
-3. **Pass the Knob.** When the dial names the next player, hand it over. A tap
-   tells the game it’s in the right hands.
+3. **Pass the Knob.** When the dial names the next player, hand it over. They
+   hold a finger on the glass until the ring fills, so the game knows it’s in the right hands.
 
 ### Setting up at home
 
@@ -127,7 +127,7 @@ the room.
 | [Round the Houses](games/describe/) | 2–12 | Describe it without saying it. Play in pairs or take turns as quizmaster. |
 | [Starts With…](games/startswith/) | 2–12 | Spin a letter and write answers nobody else will think of. Then argue about whether “badger” counts as a reason to be late. |
 | [Trivia](games/trivia/) | 2–12 | Take turns picking a category. Everyone answers at once, then you see who picked what. |
-| [Ravenous Raptors](games/raptors/) | 1–6 | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
+| [Ravenous Raptors](games/raptors/) | 1 on the Knob + up to 5 on phones | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
 | [Noughts and crosses](games/tictactoe/) | 1 | Just you against the Knob while everyone else reads the menu. |
 
 ## Coming next — Pub Quiz
@@ -148,19 +148,13 @@ two points. Stuck? The Knob lets the quizmaster in on the answer. Now they’ve 
 to describe it without saying it, and you can still pick up a point. Then it’s
 someone else’s turn with the Knob.
 
-## Have a look without a Knob
+## From an idea to the pub in five hours
 
-With Node.js and npm installed, run these commands from the root of a fresh checkout.
+**Friday 11 December 2026**
 
-```sh
-npm ci
-npm run dev --prefix games/yule/web
-```
-
-Open the local address it prints in two tabs. Add `?mock=briefing` to the end of one address
-and `?mock=bluffer` to the other. You’ll see the two sides of the cheesecake story pictured
-above. These are sample screens. For a playable table on a computer, [the simulator](tools/sim)
-uses one browser tab for the dial and one per phone.
+- **13:00** — We had the idea for what became Pass the Knob.
+- **16:00** — We had a working prototype of **Would I Lie to Yule?**
+- **18:00** — We were in the pub playing our first round with eight friends.
 
 ## How it’s made
 
@@ -178,7 +172,17 @@ are the ones around the table.
 - [The Pi Hut](https://thepihut.com/products/esp32-s3-1-8-knob-display-development-board)
 - [Waveshare](https://www.waveshare.com/esp32-s3-knob-touch-lcd-1.8.htm)
 
-Other online stores are also available to get them from
+Other online stores are available too.
+
+## A round of thanks
+
+While getting ready to share Pass the Knob, we found two other people who’d also
+worked out how to get a tableful of friends playing together without the internet.
+
+Have a look at [Tarik Caramanico’s Hotspot Arcade](https://github.com/tarikbc/hotspot-arcade),
+especially **Spectrum** and **Draw a Monster**, and
+[mareklarek’s CYD-Trivia](https://github.com/mareklarek/CYD-Trivia).
+Between them they’ve inspired [a few ideas for our next games night](docs/game-ideas.md).
 
 ## Licence
 

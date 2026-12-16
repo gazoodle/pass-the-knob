@@ -299,6 +299,12 @@ sections. Remove an item when it is done.
     two families, two phones and one knob, including a round where a child takes over
     the team phone. The best bit to listen for is "I told you it was that one!"
 
+- **Try a round before building a game** (2026-12-16). After Pub Quiz, try
+  [How Much of a Knob?](docs/game-ideas.md#how-much-of-a-knob) with a beer mat,
+  a pen and a few friends. Does the argument start before the scores come out?
+  The same notes have a family drawing game, a secret ballot and a rematch idea
+  for Pub Quiz, with credit to Hotspot Arcade and CYD-Trivia.
+
 - **The horse race** (`games/horserace/`; feedback, section 7, for the faces and the oval).
   - Power-ups and hazards (owner, 2026-12-13): a power-up makes each left-and-right pair a
     double or a treble stride, and a dog may run across the track. None in the first race of
