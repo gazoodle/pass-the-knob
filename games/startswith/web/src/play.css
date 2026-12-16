@@ -5,14 +5,35 @@
   Starts With…'s own play. Every rule is inside .startswith, so nothing here reaches the kit.
 */
 
-/* The letter the round's answers start with: the one thing that is this game's alone. */
+/* The letter the round's answers start with: the one thing that is this game's alone. It is
+   on an ivory tile, as in a word game, so that an "O" beside the bar of the time is not
+   taken for a clock (owner, 2026-12-15). */
 .startswith .letter {
-  min-width: 1.1em;
+  width: 1.25em;
   font-size: 3em;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.25;
   text-align: center;
-  color: var(--gold);
+  background: #f3ead3;
+  border-radius: 0.14em;
+  box-shadow: 0 0.07em 0 #b0a07c;
+  margin-bottom: 0.07em;
+}
+/* The letter is cut into the tile and painted a glossy black: a sheen runs across the
+   paint, the cut's upper edge is in shadow and its lower edge catches the light (owner,
+   2026-12-16). The edges are a filter, because a shadow of the text would lie over paint
+   that is a background clipped to the text. */
+.startswith .letter b {
+  display: block;
+  font-weight: inherit;
+  color: transparent;
+  background: linear-gradient(155deg, #000 0%, #0c0c10 36%, #6e6e78 42%, #18181c 46%, #000 54%, #000 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0.035em 0 #fffcf0) drop-shadow(0 -0.03em 0.01em #8d7f5e);
+}
+.startswith .letter.whirling b {
+  opacity: 0.45;
 }
 
 /* The side a person is in, beside them. */

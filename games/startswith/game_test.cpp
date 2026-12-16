@@ -68,6 +68,41 @@ void a_round_is_spun_written_and_marked() {
   assert(game.spin(0, 0) && game.round() == 2 && game.filled() == 0 && game.points(0) == 1);
 }
 
+void a_round_everyone_has_finished_ends_early() {
+  Game game;
+  game.join(), game.join();
+  assert(game.start() && game.spin(0, 0));
+  game.tick(game.go_at());
+  const int64_t whole = game.ends_at(), start = game.go_at();
+  const int boxes = game.length().questions;
+
+  // Every box but one is filled, and the round has its whole time.
+  for (int player = 0; player < 2; ++player)
+    for (int question = 0; question < boxes; ++question)
+      if (player + question > 0) assert(game.answer(player, question, "Apple"));
+  game.settle(start + 1000);
+  assert(!game.all_done() && game.ends_at() == whole);
+
+  // The last box is filled, and each change after it starts the wait again.
+  assert(game.answer(0, 0, "A"));
+  game.settle(start + 2000);
+  assert(game.all_done() && game.ends_at() == start + 2000 + all_done_ms);
+  assert(game.answer(0, 0, "Ant"));
+  game.settle(start + 3000);
+  assert(game.ends_at() == start + 3000 + all_done_ms);
+
+  // A box emptied gives the time back, and filling it near the end never adds any.
+  assert(game.answer(0, 0, ""));
+  game.settle(start + 4000);
+  assert(!game.all_done() && game.ends_at() == whole);
+  assert(game.answer(0, 0, "Ant"));
+  game.settle(whole - 1000);
+  assert(game.ends_at() == whole);
+
+  game.tick(whole);
+  assert(game.phase() == Phase::marking && !game.all_done());
+}
+
 void a_letter_never_comes_twice() {
   Game game(10);
   game.join(), game.join();
@@ -254,6 +289,7 @@ void someone_may_sit_down_part_way() {
 
 int main() {
   a_round_is_spun_written_and_marked();
+  a_round_everyone_has_finished_ends_early();
   a_letter_never_comes_twice();
   a_short_game_has_fewer_rounds_of_fewer_questions();
   an_answer_is_tidied_and_hinted_at();

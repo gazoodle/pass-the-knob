@@ -502,7 +502,7 @@ void startswith(const std::string &folder, const std::string &built) {
   const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
 
   // Everyone has a phone, which is the seat's number and one more.
-  const char *const names[] = {"Bartholomew Fotheringay-Phipps", "Hazel", "Ash", "Bramble", "Cedar", "Elder", "Fern", "Gorse", "Holly", "Ivy", "Rowan", "Maximilian-Alexander"};
+  const char *const names[] = {"Bartholomew Fogg", "Hazel", "Ash", "Bramble", "Cedar", "Elder", "Fern", "Gorse", "Holly", "Ivy", "Rowan", "Maximilian Smyth"};
   for (const char *name : names) {
     const int phone = board.connect();
     board.say(phone, "hello");

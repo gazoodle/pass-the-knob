@@ -100,7 +100,7 @@ point is always on (`BACKLOG.md`).
 
 **Recommended.**
 - 5a: the ivory tile, on the dial too, where an "O" inside the countdown ring has the same
-  problem.
+  problem. **Built 2026-12-16**, with the whirl made random (`games/startswith/DECISIONS.md`).
 - 5b and 5c: take the knob out of marking. A challenge becomes a vote on the phones:
   everyone but the answer's writer taps Allow or Disallow, and the majority decides; the
   big screen shows the challenge and the count. This overrules the owner's ruling of

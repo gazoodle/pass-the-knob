@@ -39,6 +39,8 @@ export const mocks = {
   // Writing, with most of the time left and with the last seconds, and one answer off the letter.
   writing: { ...written, phase: 'writing', round: 4, countdown: { starts: 0, left: 150000, total: 180000 } },
   ending: { ...written, phase: 'writing', round: 4, countdown: { starts: 0, left: 9000, total: 180000 } },
+  // Every box is filled, so the round is ending early.
+  done: { ...written, phase: 'writing', round: 4, done: true, countdown: { starts: 0, left: 60000, total: 180000 } },
   // Marking, with nothing in dispute, a challenge, and a claim that two answers are the same.
   marking: marking,
   challenge: { ...marking, dispute: { same: false, by: 9, about: 7 } },

@@ -42,6 +42,7 @@ inline constexpr int most_questions = 18;            // In a set, and so in a ro
 inline constexpr int sets = 12;                      // Of questions. A round uses one.
 inline constexpr int64_t countdown_ms = 5000;        // The letters whirling, and "3, 2, 1".
 inline constexpr int64_t writing_ms = 180 * 1000;    // How long a round is written for.
+inline constexpr int64_t all_done_ms = 3000;         // And how long after the last change, once every box is filled.
 inline constexpr size_t longest_answer = 40;         // Bytes of an answer that are kept.
 inline constexpr int fewest_players = 2;             // A point needs someone else to differ from.
 // Q, U, V, X, Y and Z are left out: too few answers start with them.
@@ -210,6 +211,17 @@ class Game {
     if (phase_ != Phase::writing || !is_player(player) || question < 0 || question >= length_.questions) return false;
     players_[player].answers[question] = tidy(text);
     return true;
+  }
+
+  // Whether every box is filled, so that the round is ending early.
+  bool all_done() const { return phase_ == Phase::writing && filled() == count() * length_.questions; }
+
+  // After an answer: when everyone has filled every box the round ends shortly, and not
+  // at once, because the last box is filled by its first letter and the rest of the word is
+  // still being typed. Each change starts the wait again, and an emptied box gives the
+  // round its whole time back. (owner, 2026-12-16)
+  void settle(int64_t now) {
+    if (phase_ == Phase::writing) ends_at_ = all_done() ? std::min(go_at_ + writing_ms, now + all_done_ms) : go_at_ + writing_ms;
   }
 
   // Ends the writing now, for a table that has had enough of the round.

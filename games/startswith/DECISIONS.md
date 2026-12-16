@@ -35,6 +35,18 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
     with the time. The big screen shows the questions in two columns, with the names of those
     who have typed anything against each and never an answer, a bar that shortens with the
     time, and a tick for the last seconds (to be tried on a television).
+  - **The letter is on an ivory tile, on the dial and on every page** (owner, 2026-12-15;
+    built 2026-12-16): a slightly rounded off-white square with a dark letter, as in a word
+    game. Why: an "O" beside the bar of the time looked like the time remaining.
+  - **A round everyone has finished ends early** (owner, 2026-12-16; built the same day):
+    once every box at the table is filled, the writing ends 3 seconds after the last
+    change, and the time on every page flashes "Everyone has finished. Ending in 3" (the
+    kit's `Countdown`, `notice`). The dial says "Everyone has finished". The builder's
+    choices: each change starts the 3 seconds again, because the last box is filled by its
+    first letter while the rest of the word is still being typed, and an emptied box gives
+    the round its time back. `all_done_ms` in `game.h` is the number to tune.
+  - **The whirl before a letter is in no order** (owner, 2026-12-16), and never the same
+    letter twice running. Why: it went through the letters in order, and the owner saw A to Z.
   - During the game a player sees their own total and nobody else's. The leaderboard is shown
     at the end only. Why: so nobody gives up part way. The evening's medals go to people, not
     sides, and the sides' table is shown beside them.

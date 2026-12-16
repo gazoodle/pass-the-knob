@@ -39,7 +39,8 @@ using namespace startswith;
 namespace {
 
 constexpr Colour ground = rgb(8, 44, 66), gold = rgb(255, 196, 64), faint = rgb(160, 198, 216), urgent = rgb(255, 110, 90),
-                 dim = rgb(34, 82, 108), good = rgb(120, 224, 146);
+                 dim = rgb(34, 82, 108), good = rgb(120, 224, 146),
+                 ivory = rgb(243, 234, 211), ivory_edge = rgb(176, 160, 124), ink = rgb(8, 8, 10), ink_faint = rgb(170, 158, 132), ivory_lit = rgb(255, 252, 240);
 constexpr int middle = screen_size / 2;
 // The countdown is the letters whirling, a new one this often, and then the last three seconds
 // with the letter standing still.
@@ -72,6 +73,41 @@ void read_questions() {
 
 const std::string &ask(int question) { return asks[game.set() * most_questions + question]; }
 bool marking() { return game.phase() == Phase::marking; }
+// The letter the whirl shows at one of its steps: in no order, and never the same twice
+// running. It was the letters in order, which the owner saw as A to Z (2026-12-16).
+char whirled(int64_t step) {
+  const auto at = [](int64_t of) {
+    uint32_t mixed = static_cast<uint32_t>(of) * 2654435761u;
+    mixed ^= mixed >> 15;
+    return (mixed * 2246822519u >> 16) % letters.size();
+  };
+  const size_t here = at(step);
+  return letters[here == at(step - 1) ? (here + 1) % letters.size() : here];
+}
+
+// The round's letter on an ivory tile, as in a word game, so that an "O" inside the ring of
+// the time is not taken for a clock (owner, 2026-12-15). The whirl's letters are fainter.
+// ponytail: the paint is flat black, because text is drawn in one colour. A sheen across it,
+// as the pages have, needs the letter handed over as pixels.
+void tile(char letter, bool settled) {
+  constexpr int size = 124, left = middle - size / 2, top = 96, corner = 14;
+  const auto rounded = [&](int down, Colour colour) {
+    rect(left + corner, top + down, size - 2 * corner, size, colour);
+    rect(left, top + down + corner, size, size - 2 * corner, colour);
+    for (const int x : {left + corner, left + size - corner - 1})
+      for (const int y : {top + down + corner, top + down + size - corner - 1}) disc(x, y, corner, colour);
+  };
+  rounded(5, ivory_edge);  // The tile's thickness, below it.
+  rounded(0, ivory);
+  // The letter is cut into the tile and painted: the cut's upper edge is in shadow and its
+  // lower edge catches the light, with the paint between them (owner, 2026-12-16).
+  const std::string cut(1, letter);
+  constexpr int baseline = top + size / 2 + 34;
+  text(Font::poster, cut, middle - 1, baseline - 2, ivory_edge);
+  text(Font::poster, cut, middle + 1, baseline + 2, ivory_lit);
+  text(Font::poster, cut, middle, baseline, settled ? ink : ink_faint);
+}
+
 // During the countdown, whether the letters have stopped whirling.
 bool settled() { return game.phase() != Phase::countdown || now() >= game.go_at() - settled_ms; }
 Mark mark(int seat) { return game.mark(seat); }
@@ -122,6 +158,8 @@ std::string state(int seat) {
       marked += phase == Phase::marked || question < game.marked() ? marks[static_cast<int>(who.marks[question])] : 'w';
     root.close(']').key("marks").value(marked);
   }
+
+  if (game.all_done()) root.key("done").value(true);  // The round is ending early.
 
   // The big screen's table while everyone writes: who has put anything against each question.
   if (seat == -2 && phase == Phase::writing) {
@@ -251,7 +289,17 @@ std::vector<Item> items() {
 // False if it was not for them to say, or couldn't be done now.
 using Act = bool (*)(int seat, int first, int second, std::string_view rest);
 const std::pair<std::string_view, Act> acts[] = {
-    {"answer", [](int seat, int question, int, std::string_view words) { return game.answer(seat, question, words); }},
+    {"answer", [](int seat, int question, int, std::string_view words) {
+       const bool was = game.all_done();
+       if (!game.answer(seat, question, words)) return false;
+       game.settle(now());
+       clock();
+       if (game.all_done() != was) {
+         log(was ? "A box was emptied, so the round has its time back" : "Every box is filled, so the round ends early");
+         update();  // Everyone is told that the round is ending, or that it isn't after all.
+       }
+       return true;
+     }},
     {"challenge", [](int seat, int question, int about, std::string_view) { return question == game.question() && game.challenge(seat, about); }},
     {"same", [](int seat, int question, int about, std::string_view) { return question == game.question() && game.claim(seat, about); }},
     {"side", [](int seat, int who, int side, std::string_view) { return (seat == who || seat == marshal()) && game.phase() != Phase::finished && game.side(who, side); }},
@@ -472,9 +520,8 @@ KNOB_EXPORT(draw) void draw() {
     case Phase::countdown: {
       // The letters whirl past, and then the round's own stands for the last three seconds.
       const bool still = settled();
-      const char letter = still ? game.letter() : letters[static_cast<size_t>(now() / whirl_ms) % letters.size()];
       text(Font::small, "Starts with", middle, 74, faint);
-      text(Font::poster, std::string(1, letter), middle, 216, still ? gold : faint);
+      tile(still ? game.letter() : whirled(now() / whirl_ms), still);
       if (still) text(Font::heading, std::to_string((game.go_at() - now() + 999) / 1000), middle, 292, white);
       break;
     }
@@ -484,9 +531,10 @@ KNOB_EXPORT(draw) void draw() {
       const int left = static_cast<int>((game.ends_at() - now() + 999) / 1000);
       ring(static_cast<int>((game.ends_at() - now()) * dots / writing_ms), dots, left <= 10 ? urgent : gold, dim);
       text(Font::small, "Starts with", middle, 74, faint);
-      text(Font::poster, std::string(1, game.letter()), middle, 216, gold);
+      tile(game.letter(), true);
       text(Font::body, std::to_string(left / 60) + ":" + (left % 60 < 10 ? "0" : "") + std::to_string(left % 60), middle, 268, left <= 10 ? urgent : white);
-      text(Font::note, std::to_string(game.filled()) + " of " + std::to_string(game.count() * game.length().questions) + " answered", middle, 300, faint);
+      if (game.all_done()) text(Font::note, "Everyone has finished", middle, 300, left % 2 ? good : white);
+      else text(Font::note, std::to_string(game.filled()) + " of " + std::to_string(game.count() * game.length().questions) + " answered", middle, 300, faint);
       text(Font::fine, "Hold for the menu", middle, 326, faint);
       break;
     }

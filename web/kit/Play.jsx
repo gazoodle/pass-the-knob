@@ -92,8 +92,9 @@ function useClock(time) {
 // shows a time of its own making, as the specimen does. The last ten seconds are marked, and
 // with `tick` they tick, if <Sound> was pressed. `onEnding` is called once, half a second
 // before the end, for a page to send what it still holds. `children` go before the bar: the
-// thing the time is for, such as a letter.
-export function Countdown({ time, tick = false, onEnding, children }) {
+// thing the time is for, such as a letter. `notice` is for a time that has been cut short: it
+// is given the seconds left, and what it says flashes under the bar.
+export function Countdown({ time, tick = false, onEnding, notice, children }) {
   const said = useContext(Table).countdown;
   time ??= said;
   const { now, begins, ends } = useClock(time);
@@ -124,6 +125,7 @@ export function Countdown({ time, tick = false, onEnding, children }) {
         <i style={{ width: `${(running ? Math.min(remaining / total, 1) : 1) * 100}%` }} />
       </div>
       <span className="time">{running ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : Math.ceil((begins - now) / 1000)}</span>
+      {notice && running && <p className="hurry">{notice(seconds)}</p>}
     </div>
   );
 }

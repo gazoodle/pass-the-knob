@@ -77,6 +77,23 @@
   line-height: 1;
   color: var(--gold);
 }
+/* A time cut short says why, under the bar, and flashes. */
+.countdown:has(.hurry) {
+  flex-wrap: wrap;
+}
+.countdown .hurry {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+  color: var(--gold);
+  animation: hurry 0.5s ease-in-out infinite alternate;
+}
+@keyframes hurry {
+  to {
+    opacity: 0.35;
+  }
+}
 .countdown.urgent .bar i {
   background: var(--bad);
 }

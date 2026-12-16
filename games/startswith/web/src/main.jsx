@@ -18,15 +18,22 @@ import './play.css';
 const marks = { w: ['', ''], n: ['nothing', ''], v: ['✓ a point', 'good'], i: ['✗ not allowed', 'bad'], s: ['the same', ''] };
 const points = count => `${count} ${count === 1 ? 'point' : 'points'}`;
 
-// The round's letter. Until the knob has spun to one, the letters whirl.
+// The round's letter, on its tile. Until the knob has spun to one, the letters whirl in no
+// order, and never the same twice running.
+const letters = 'ABCDEFGHIJKLMNOPRSTW';
 function Letter({ letter }) {
   const [whirl, setWhirl] = useState(0);
   useEffect(() => {
     if (letter) return undefined;
-    const timer = setInterval(() => setWhirl(at => at + 1), 90);
+    const other = at => (at + 1 + Math.floor(Math.random() * (letters.length - 1))) % letters.length;
+    const timer = setInterval(() => setWhirl(other), 90);
     return () => clearInterval(timer);
   }, [letter]);
-  return <span className="letter">{letter || 'ABCDEFGHIJKLMNOPRSTW'[whirl % 20]}</span>;
+  return (
+    <span className={letter ? 'letter' : 'letter whirling'}>
+      <b>{letter || letters[whirl]}</b>
+    </span>
+  );
 }
 
 // Before the game: each person and their side. Anyone puts themselves in one, and the
@@ -217,7 +224,11 @@ function Play({ now, act }) {
     <div className="startswith">
       <Context round={round} points={me >= 0 && phase !== 'sides' ? now.points : undefined} />
       {timed && (
-        <Countdown tick={big} onEnding={() => flush.current()}>
+        <Countdown
+          tick={big}
+          onEnding={() => flush.current()}
+          notice={now.done && (seconds => `Everyone has finished. Ending in ${seconds}`)}
+        >
           <Letter letter={now.letter} />
         </Countdown>
       )}
