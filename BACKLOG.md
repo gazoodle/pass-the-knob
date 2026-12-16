@@ -59,6 +59,8 @@ sections. Remove an item when it is done.
 
 ## Knob OS
 
+- **The Eye and other things that live in the dial**. Explore a character that reacts to the
+  table, interactive screensavers and little toys. See [the ideas and first experiment](docs/the-eye.md).
 - **The finger-lifting time is close to the frame time**: 80 ms of silence is taken for a finger
   lifting (`os/main/board.cpp`) and a frame takes 23 to 47 ms to send. A slower frame could
   split one touch into two.

@@ -21,6 +21,10 @@ The look and feel (`docs/look-and-feel.md`) has steps 1 to 5 built: every page i
 Steps 6 to 8 are not started; step 6 is the dial's kit. Which comes first, the feedback or
 step 6, is the owner's to say.
 
+The owner wants to revisit [The Eye and other things that live in the dial](docs/the-eye.md)
+on the Mac. Add the earlier Eye ideas and any decisions there. The sketches are open for
+discussion, including how a player gets back to the game.
+
 ## Where things stand
 
 - The knob runs Knob OS 2026.12.1-b14 (`tools/version`), a development build, on the home network,
