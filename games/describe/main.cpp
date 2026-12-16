@@ -3,19 +3,25 @@
 //
 // Round the Houses as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the rules in
 // game.h. The game is played on the knob alone. Whoever describes holds it: the dial shows
-// them the word, a tap says their partner got it, and a swipe skips the one word they may.
-// The engine moves the knob from hand to hand (knob::pass()), and the points are its
+// them the word, a tap says their partner got it, and a swipe skips a word for no points.
+// The engine moves the knob from hand to hand (knob::pass()), and between turns that is all
+// it takes: whoever is next holds the glass to take the knob, and no go-ahead is asked for
+// (owner, 2026-12-16). The points are its
 // leaderboard: a pair's, or each person's when the game is each for themselves, which it is
 // unless everyone has a partner (game.h). The phones are for choosing partners before the
-// game, and for whoever adjudicates a turn, who is the only one but the describer to see the
-// word. Every phone and big screen is told the rest: who is describing to whom and the scores
-// (web/), and the engine tells them the time left (knob::countdown()). A hold leaves for the knob's menu, except during a turn, when
+// game, and for whoever adjudicates a turn. Everyone with a seat but whoever guesses is told
+// the word, which their page keeps covered until it is tapped (owner, 2026-12-15: for the
+// humour). Whoever guesses, a phone with no seat and a big screen never are while it is
+// described. Every phone and big screen is told the rest: who is describing to whom, the
+// words guessed so far and the scores (web/), and the engine tells them the time left (knob::countdown()). A hold leaves for the knob's menu, except during a turn, when
 // a hand gripping the glass must not end it.
 //
 // The words are the lists in the pack (lists/), one to a line: people, places and things, and
 // an easier set of each for a pair with a child in it. Each set is dealt in a shuffled order
 // that is kept on the card, so an evening doesn't meet the same word twice and nor does the
-// next, until every word has been out.
+// next, until every word has been out. A word that was skipped, or was showing when the time
+// ran out, goes back among those still to come (owner, 2026-12-16), and no page says what it
+// was once the turn is over.
 //
 // What a phone says:
 //   ask <seat>            Asks that seat to be its partner. They are a pair when both have asked.
@@ -63,7 +69,10 @@ int set_now = 0;         // Which set this turn's words come from.
 std::string word;        // The word that is showing, or was when the turn ended.
 int word_kind = 0;
 int word_number = -1;    // Game::word() when it was dealt.
+int64_t dealt_at = 0;    // And when, for a tap that comes too soon and a word that has shown too long.
+std::vector<std::string> got;  // The words guessed in this turn, for the room to see.
 bool finishing = false;  // After a turn, the dial's choice: go on, or finish the game.
+bool handed = false;     // After a turn, the knob is already on its way to whoever describes next.
 // The describer has started the turn, and it begins at this time, after its Get Ready (owner,
 // 2026-12-15: whoever guesses had no notice of the first word). Negative when none is on.
 int64_t starting_at = -1;
@@ -131,6 +140,16 @@ void deal() {
   word = set.words[which];
   word_kind = set.kind[which];
   word_number = game.word();
+  dealt_at = now();
+}
+
+// The word that is showing goes back among those still to come, anywhere but next if there
+// is anywhere else.
+void put_back() {
+  Set &set = sets[set_now];
+  if (set.dealt == 0) return;
+  const size_t at = --set.dealt, left = set.order.size() - at;
+  std::swap(set.order[at], set.order[at + (left > 1 ? 1 + knob::random() % (left - 1) : 0)]);
 }
 
 std::string names(const Pair &pair) { return seat_name(pair.one) + " & " + seat_name(pair.other); }
@@ -156,6 +175,12 @@ int an_adjudicator() {
   return able.empty() ? nobody : able[knob::random() % able.size()];
 }
 
+// Who describes next, after the turn that is over, without moving on to it.
+int next_describer() {
+  Game peek = game;
+  return peek.next() ? peek.describer() : nobody;
+}
+
 // The points, for the engine's leaderboards: each person's, or each pair's.
 void report(bool final) {
   if (game.solo()) for (const Player &player : game.players()) score(player.seat, player.points);
@@ -171,7 +196,8 @@ bool playing(int seat) {
 
 // What a seat's phones are told. web/table.js gives the page this and the phone's place at the
 // table as one object, so no name here may be one of the table's (page, count, you, name,
-// table, knob, ages). Only whoever adjudicates is told the word while it is being described.
+// table, knob, ages). While a word is described it is told to seats only, and never to
+// whoever guesses it.
 std::string state(int seat) {
   static const char *const phases[] = {"pairing", "passing", "ready", "playing", "over", "finished"};
   const Phase phase = game.phase();
@@ -197,9 +223,13 @@ std::string state(int seat) {
   }
   if (phase == Phase::playing || phase == Phase::over) {
     root.key("adjudicator").value(game.adjudicator());
-    root.key("right").value(game.right()).key("fouls").value(game.fouls()).key("skip").value(game.can_skip());
+    root.key("right").value(game.right()).key("fouls").value(game.fouls()).key("skipped").value(game.skipped());
+    if (phase == Phase::over) root.key("next").value(next_describer());
+    root.key("got").open('[');
+    for (const std::string &one : got) root.value(one);
+    root.close(']');
   }
-  const bool sees = phase == Phase::over || (phase == Phase::playing && seat >= 0 && seat == game.adjudicator());
+  const bool sees = phase == Phase::playing && seat >= 0 && seat != game.guesser();
   if (sees) root.key("word").value(word).key("kind").value(kinds[word_kind]).key("number").value(word_number);
   return root.close('}').text;
 }
@@ -226,12 +256,12 @@ void update() {
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
   redraw();
 
-  // What the table gives its go-ahead for (knob.h): the start, with everyone ready, and what
-  // comes after each turn. A turn can be taken back until its points are given.
+  // What the table gives its go-ahead for (knob.h): the start, with everyone ready, and
+  // playing again. Between turns the knob moves the game on. A turn can be taken back until
+  // its points are given.
   const Phase phase = game.phase();
   if (phase == Phase::pairing || phase == Phase::over || phase == Phase::finished) before.forget();
   go_ahead(phase == Phase::pairing ? (game.can_start(seats()) && !no_words() ? "Start the game" : "")
-           : phase == Phase::over ? (finishing ? "Finish the game" : "Next turn")
            : phase == Phase::finished ? "Play again" : "",
            phase == Phase::pairing, before.kept());
   clock();
@@ -248,14 +278,23 @@ bool begin() {
 }
 bool correct() {
   if (!game.correct()) return false;
+  got.push_back(word);
   click(Click::tap);
   report(false);  // The big screen's scores go up as the points are won.
   return true;
 }
 bool finish() {
   if (!game.finish()) return false;
+  if (std::exchange(handed, false)) pass(nobody);
   log("The game was finished after " + std::to_string(game.turn() + 1) + " turns");
   report(true);
+  return true;
+}
+// The next turn, with the game as it was kept for the marshal to take that turn back to.
+bool next_turn() {
+  const Kept was{game, word, word_kind, word_number};
+  if (!game.next()) return false;
+  before.keep(was);
   return true;
 }
 bool judged(int seat, int number) { return seat == game.adjudicator() && number == game.word(); }
@@ -324,26 +363,19 @@ KNOB_EXPORT(seated) int seated(int) {
   return 1;
 }
 
+// Whoever describes next has taken the knob: at the start of the game, or after a turn, which
+// is the turn moving on.
 KNOB_EXPORT(passed) void passed(int) {
+  if (std::exchange(handed, false)) next_turn();
   game.passed();
   update();
 }
 
-// The go-ahead: the game starts, the next turn comes or the game is finished, or it is
-// played again.
+// The go-ahead: the game starts, or it is played again.
 KNOB_EXPORT(go) void go() {
   const Kept was{game, word, word_kind, word_number};
-  bool turn = false;
-  if (game.phase() == Phase::pairing) {
-    turn = begin();
-  } else if (game.phase() == Phase::over) {
-    if (finishing) finish();
-    else if ((turn = game.next()) && game.phase() == Phase::passing) pass(game.describer());  // A quizmaster keeps it.
-    finishing = false;
-  } else if (game.phase() == Phase::finished) {
-    game.again();
-  }
-  if (turn) before.keep(was);
+  if (game.phase() == Phase::pairing && begin()) before.keep(was);
+  else if (game.phase() == Phase::finished) game.again();
   update();
 }
 
@@ -354,7 +386,7 @@ KNOB_EXPORT(back) int back() {
   if (!before.restore(kept)) return 0;
   game = kept.game, word = kept.word, word_kind = kept.word_kind, word_number = kept.word_number;
   pass(nobody);
-  finishing = false;
+  finishing = handed = false;
   log("The turn was taken back");
   update();
   return 1;
@@ -373,8 +405,8 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   const bool swipe = gesture >= static_cast<int>(Gesture::north) && gesture <= static_cast<int>(Gesture::west);
   if (game.phase() != Phase::playing && left_on_hold(gesture)) return;
 
-  // The taps that started the game, went on after a turn and played again are now the
-  // table's go-ahead, which the engine takes (go()).
+  // The taps that started the game and played again are now the table's go-ahead, which the
+  // engine takes (go()).
   switch (game.phase()) {
     // The describer's tap starts the Get Ready, and the turn begins when it is over (woke()).
     case Phase::ready:
@@ -383,8 +415,21 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
       click(Click::tap);
       break;
     case Phase::playing:
-      if (is_tap(gesture)) correct();
-      else if (swipe && game.skip()) click(Click::tick);
+      if (is_tap(gesture)) {
+        if (now() - dealt_at >= dead_ms) correct();
+      } else if (swipe && game.skip()) {
+        put_back();
+        click(Click::tick);
+      }
+      break;
+    // After a turn, where the knob is not already on its way: a tap goes on, or finishes the
+    // game if that was twisted to. A quizmaster keeps the knob for the next turn.
+    case Phase::over:
+      if (!is_tap(gesture)) break;
+      click(Click::tap);
+      if (finishing) finish();
+      else if (next_turn() && game.phase() == Phase::passing) pass(game.describer());
+      finishing = false;
       break;
     default:
       break;
@@ -413,6 +458,7 @@ KNOB_EXPORT(woke) void woke() {
   if (game.phase() == Phase::ready && starting_at >= 0) {
     if (now() < starting_at) return clock();
     set_now = easier();
+    got.clear();
     // From when it was to begin, so that the time the engine was told is the turn's.
     if (game.start(starting_at, an_adjudicator())) log(seat_name(game.describer()) + " describes to " + seat_name(game.guesser()) + (set_now ? ", with the easier words" : ""));
     return update();
@@ -426,9 +472,16 @@ KNOB_EXPORT(woke) void woke() {
   }
 
   finishing = false;
+  put_back();
   log((game.solo() ? seat_name(game.guesser()) : names(game.playing())) + " got " + std::to_string(game.right()) + " in " + seat_name(game.describer()) + "'s turn");
   for (const Set &set : sets) keep(set);
   report(false);
+  // With a marshal about, who can finish the game from their phone, the knob goes straight
+  // to whoever describes next. Otherwise the dial waits, for a tap to go on or a twist to finish.
+  if (const int next = next_describer(); marshalled() && next != game.describer()) {
+    handed = true;
+    pass(next, std::to_string(game.right()) + " right this turn");
+  }
   update();
 }
 
@@ -461,7 +514,7 @@ KNOB_EXPORT(draw) void draw() {
       // What a tap would start, which depends on whether everyone has a partner.
       if (can_start && !game.pairs().empty()) text(Font::note, in_pairs ? "In pairs" : "Each for themselves", middle, 266, gold);
       if (can_start) text(Font::body, go_words("Tap to start"), middle, 294, white);
-      else text(Font::small, "It takes three to play", middle, 290, faint);
+      else text(Font::small, "It takes two to play", middle, 290, faint);
       text(Font::fine, "Hold to leave", middle, 326, faint);
       break;
     }
@@ -477,20 +530,24 @@ KNOB_EXPORT(draw) void draw() {
       text(font, fit(font, describer, 290), middle, 122, gold);
       text(Font::small, "describes to", middle, 156, faint);
       text(second, fit(second, guesser, 300), middle, 196, white);
-      if (easier()) text(Font::note, "with the easier words", middle, 230, faint);
-      text(Font::body, "Tap to start", middle, 286, white);
-      text(Font::fine, std::to_string(turn_ms / 1000) + " seconds", middle, 320, faint);
+      text(Font::note, "Tap for each one they get", middle, 232, white);
+      text(Font::note, "Swipe to skip one, for no points", middle, 254, white);
+      text(Font::body, "Tap to start", middle, 296, gold);
+      text(Font::fine, std::to_string(turn_ms / 1000) + " seconds" + (easier() ? ", easier words" : ""), middle, 324, faint);
       break;
     }
 
     case Phase::playing: {
       const int left = game.left(now());
       draw_ring(left);
-      text(Font::small, kinds[word_kind], middle, 62, faint);
+      text(Font::small, std::string(kinds[word_kind]) + " · " + std::to_string(game.right()) + " right", middle, 62, faint);
       draw_word();
-      text(Font::small, std::to_string(game.right()) + " right", middle, 272, white);
-      text(Font::body, std::to_string(left), middle, 310, left <= 10 ? urgent : gold);
-      if (game.can_skip()) text(Font::fine, "Swipe to skip", middle, 334, faint);
+      // The two things to do. A word that has shown a while has the skip pointed out, larger
+      // and changing colour each second (owner, 2026-12-16).
+      const bool stuck = now() - dealt_at >= stuck_ms;
+      text(Font::note, "✔ Tap: got it", middle, 262, white);
+      text(stuck ? Font::body : Font::note, "❌ Swipe: skip", middle, stuck ? 292 : 286, !stuck ? white : left % 2 ? gold : urgent);
+      text(Font::body, std::to_string(left), middle, 328, left <= 10 ? urgent : gold);
       break;
     }
 
@@ -499,9 +556,8 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::small, "Time's up", middle, 52, faint);
       text(Font::giant, std::to_string(game.right()), middle, 126, gold);
       text(Font::small, "right this turn", middle, 156, faint);
-      text(Font::plain, side + "  " + std::to_string(game.points()), middle, 196, white);
-      text(Font::note, fit(Font::note, "It was " + word, 300), middle, 228, faint);
-      text(Font::body, go_words(finishing ? "Tap to finish" : "Tap to go on"), middle, 282, white);
+      text(Font::plain, side + "  " + std::to_string(game.points()), middle, 204, white);
+      text(Font::body, finishing ? "Tap to finish" : next_describer() != game.describer() ? "Tap to pass it on" : "Tap to go on", middle, 282, white);
       if (!marshalled()) text(Font::fine, finishing ? "Twist back to go on" : "Twist to finish the game", middle, 314, faint);
       break;
     }

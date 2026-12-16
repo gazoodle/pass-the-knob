@@ -23,7 +23,7 @@ namespace {
 
 std::map<std::string, std::vector<uint8_t>> pack;  // The game's pack, file by file.
 std::string every_question;                         // The questions' files, one after another.
-constexpr uint64_t ready_ms = 3000, answer_ms = 20000, reveal_ms = 6000;  // As game.h has them.
+constexpr uint64_t ready_ms = 3000, answer_ms = 20000, reveal_ms = 8000;  // As game.h has them.
 
 struct Knob {
   FakeBoard board;
@@ -170,12 +170,17 @@ void nobody_is_told_the_answer_until_the_time_is_up() {
   assert(knob.told(knob.screen, R"("answered":[0,1])") && knob.told(knob.rowan, "\"mine\":" + std::to_string(right)));
   assert(knob.told(knob.hazel, "\"mine\":" + std::to_string(wrong)) && knob.told(knob.ash, R"("mine":-1)"));
   for (const int phone : {knob.rowan, knob.hazel, knob.ash, knob.screen})
-    assert(knob.last(phone, "game").find("\"right\"") == std::string::npos && knob.last(phone, "game").find("\"got\"") == std::string::npos);
+    assert(knob.last(phone, "game").find("\"right\"") == std::string::npos && knob.last(phone, "game").find("\"chose\"") == std::string::npos);
 
   // The last one waited for ends the time early, and then everyone is told.
   knob.board.advance(4000);
   knob.answer(knob.ash, right);
-  assert(knob.phase("reveal") && knob.told(knob.screen, "\"right\":" + std::to_string(right) + ",\"got\":[0,2]"));
+  // Everyone is under the answer they chose.
+  std::vector<std::string> under(knob.answers().size(), "[]");
+  under[right] = "[0,2]", under[wrong] = "[1]";
+  std::string chose = "\"right\":" + std::to_string(right) + ",\"chose\":[";
+  for (size_t which = 0; which < under.size(); ++which) chose += (which ? "," : "") + under[which];
+  assert(knob.phase("reveal") && knob.told(knob.screen, chose + "]"));
   assert(knob.told(knob.rowan, R"("points":1)") && knob.told(knob.hazel, R"("points":0)") && knob.last(knob.screen, "countdown") == R"({"countdown":null})");
   assert(knob.last(knob.screen, "leaderboard").find(R"("final":false)") != std::string::npos);
 
@@ -188,7 +193,7 @@ void nobody_is_told_the_answer_until_the_time_is_up() {
   knob.board.advance(answer_ms - 1);
   assert(knob.asking());
   knob.board.advance(1);
-  assert(knob.phase("reveal") && knob.told(knob.screen, R"("got":[])"));
+  assert(knob.phase("reveal") && knob.told(knob.screen, R"("chose":[[],[])") && !knob.told(knob.screen, "[0"));
 }
 
 void the_dial_and_a_controller_answer_too() {
@@ -217,7 +222,7 @@ void the_dial_and_a_controller_answer_too() {
   knob.board.pad(0, pressed);
   assert(knob.asking() && knob.told(knob.screen, R"("answered":[-1,2])"));
   knob.answer(knob.rowan, right), knob.answer(knob.hazel, right);
-  assert(knob.phase("reveal") && knob.told(knob.screen, R"("got":[-1,0,1,2])"));
+  assert(knob.phase("reveal") && knob.told(knob.screen, R"("chose":[)") && knob.told(knob.screen, R"([-1,0,1,2])"));
   assert(knob.last(knob.screen, "leaderboard").find("The Knob") != std::string::npos);
 
   // The next question waits for the dial too, as it answered the last. It lets this one go,

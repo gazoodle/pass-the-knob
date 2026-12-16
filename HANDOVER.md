@@ -7,10 +7,15 @@ changing it.
 
 ## What comes next
 
+**Before handout**, complete the mandatory battery work and record the bench results
+listed in `BACKLOG.md` under "Before a knob leaves the house" (feedback 5e).
+
 **`docs/user-feedback-2026-12-15.md` is the work list**: what the owner found playing the knob
 with one other adult on 2026-12-15, with a recommendation for each, six decisions still owed
 by the owner, and a suggested order (the horse race's hurdles first, then updates from a
-release). Take it a section at a time.
+release). Take it a section at a time. The hurdles, updates, the Trivia
+reveal and Round the Houses (sections 7, 8, 3 and 6) are done, but for 6d: whether the
+adjudicator and the asking for partners go is the owner's to say. Sections 1, 2, 5 and 9 are left.
 
 The look and feel (`docs/look-and-feel.md`) has steps 1 to 5 built: every page is on the kit.
 Steps 6 to 8 are not started; step 6 is the dial's kit. Which comes first, the feedback or
@@ -18,7 +23,7 @@ step 6, is the owner's to say.
 
 ## Where things stand
 
-- The knob runs Knob OS 2026.12.1-b5 (`tools/version`), a development build, on the home network,
+- The knob runs Knob OS 2026.12.1-b10 (`tools/version`), a development build, on the home network,
   so `tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own
   Wi-Fi only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`.
   Its second chip runs 2026.12.1-b1, and its card has `console.pack` and the seven games
@@ -35,6 +40,15 @@ step 6, is the owner's to say.
 - The Update page's gesture, and the hold on the About page that looks again (`BACKLOG.md`).
 - A long hold on the glass to stop a game, and the board's timer for it (`os/main/board.cpp`).
 - The marshal's "Abandon game" (0.29.1).
+- Trivia's reveal with real players: the faces flying to the answers (`?mock=bigfamily` shows
+  it with a made-up table).
+- Round the Houses for two, the cards that tell the two in a turn to put their phones down,
+  and the covered word on everyone else's phone (2026-12-16; `?mock=twoplaying`, `watching`).
+  Its skips without limit, the dial's tap and swipe labels, and the big screen's stage with
+  the watchers shouting (`?mock=bigplaying`). The owner wants the same boldness on the big
+  screen in other games (`games/describe/DECISIONS.md`).
+- The locked pass screen and its hold with a ring (2026-12-16, Knob OS 2026.12.1-b10): whether
+  a gripping palm takes the knob in transit can only be judged on the knob.
 - Yule on its kit page, and noughts and crosses' new page.
 - In the lobby: a shout, a nudge or a new selfie, anyone asleep, a real television. The Nudge
   buttons in the go-ahead's bar.
@@ -72,6 +86,10 @@ for themselves.
   about twenty minutes into a run of 0.23.0 on 2026-12-15.
 - **"There was no memory for big pieces: the card is written 4 KB at a time"**, logged when
   Starts With…'s pack was fetched.
+- **Knob OS 2026.12.1-b9 said it had "started because the firmware crashed" (reason 4)** on
+  2026-12-15, at its first start after b8 installed it as an update with four packs. b8's saved
+  log ends "update: Restarting", so the crash was in that restart or in b9's first start, and
+  the log doesn't say which. b9 has run since.
 - **Knob OS 0.20.0 said it had "started because the firmware crashed"**, and 0.21.0 restarted
   the knob while a horse race was played on it.
 

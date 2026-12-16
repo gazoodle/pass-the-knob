@@ -5,8 +5,8 @@
 //
 // The table plays in pairs. One of a pair holds the knob, which shows a famous person, a place
 // or a thing, and describes it to their partner without saying it. Every one the partner
-// guesses in the time is a point for the pair, and the describer may skip one a turn that is
-// going nowhere. Then the knob goes to the partner, who describes while the first one guesses,
+// guesses in the time is a point for the pair, and the describer may skip any that is going
+// nowhere, for no points (owner, 2026-12-16; it was one a turn). Then the knob goes to the partner, who describes while the first one guesses,
 // and then to the next pair. A round is a turn for everyone, and the rounds go on until the
 // table has had enough and finishes the game.
 //
@@ -22,8 +22,11 @@
 // quizmaster for a round: they keep the knob and describe to each of the others in turn, a
 // turn apiece. Whoever guesses scores what they get, and the quizmaster scores the average
 // of the round's turns, to the nearest point, so that describing well is worth as much as
-// guessing well. Then the next is quizmaster. Three can play this way, and two can't play at
-// all.
+// guessing well. Then the next is quizmaster.
+//
+// Two play this way too (owner, 2026-12-15): each describes to the other in turn. With two
+// the describer is paid nothing, because their average would be what the other had just
+// scored, and the two would be level for ever.
 //
 // Anyone may sit a game out, and the marshal may sit anyone out, which is what
 // becomes of someone seated by mistake or gone home.
@@ -40,9 +43,10 @@ namespace describe {
 // The numbers to tune.
 inline constexpr int64_t turn_ms = 60 * 1000;  // How long a turn lasts.
 inline constexpr int64_t ready_ms = 5000;      // The Get Ready before it, which main.cpp keeps.
-inline constexpr int skips = 1;                // How many words a describer may skip in a turn.
+inline constexpr int64_t dead_ms = 700;        // A tap this soon after a new word is a slip, and counts for nothing (main.cpp).
+inline constexpr int64_t stuck_ms = 10 * 1000; // A word showing this long has the dial point out the skip (main.cpp).
 inline constexpr int fewest_pairs = 2;         // A game needs someone to play against.
-inline constexpr int fewest_alone = 3;         // Each for themselves: a quizmaster and two to guess.
+inline constexpr int fewest_alone = 2;         // Each for themselves: a quizmaster and someone to guess.
 inline constexpr int child_under = 12;         // The easier words are for a pair with anyone younger.
 
 inline constexpr int nobody = -1;
@@ -166,7 +170,7 @@ class Game {
   int word() const { return word_; }      // Goes up each time a new word is wanted.
   int right() const { return right_; }    // This turn's points.
   int fouls() const { return fouls_; }
-  bool can_skip() const { return skipped_ < skips; }
+  int skipped() const { return skipped_; }  // This turn's, for the room to see who swipes.
   // The seconds left of the turn, rounded up, so the last second reads 1.
   int left(int64_t now) const { return phase_ == Phase::playing ? static_cast<int>(std::max<int64_t>(0, ends_at_ - now + 999) / 1000) : 0; }
   int64_t ends_at() const { return ends_at_; }
@@ -205,7 +209,7 @@ class Game {
     return true;
   }
   bool skip() {
-    if (phase_ != Phase::playing || !can_skip()) return false;
+    if (phase_ != Phase::playing) return false;
     ++skipped_;
     ++word_;
     return true;
@@ -254,9 +258,10 @@ class Game {
   Player &guessing() { return const_cast<Player &>(std::as_const(*this).guessing()); }
   bool last_of_round() const { return turn_ % turns() == turns() - 1; }
   // The average of the round's turns so far, to the nearest point, and the round starts again.
+  // Not with two, who would always be level (above).
   void pay_quizmaster() {
     const int played = turn_ % turns() + 1;
-    players_[quizmaster()].points += (2 * round_right_ + played) / (2 * played);
+    if (alone() > 2) players_[quizmaster()].points += (2 * round_right_ + played) / (2 * played);
     round_right_ = 0;
   }
   bool may_pair(int one, int other, int seats) const {

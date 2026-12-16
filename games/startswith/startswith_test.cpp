@@ -84,7 +84,9 @@ struct Knob {
   }
   // What moves the game on: the go-ahead, from Rowan, the marshal, with the others ready,
   // where the game waits for one, and a tap on the knob where it does not.
+  // A passed knob is taken by holding the glass until its ring is full (engine/passing.h).
   void tap() {
+    if (told(ash, "\"passing\":true")) return board.touch(Gesture::hold, {180, 180}, {180, 180}), board.advance(700);
     if (awaited().empty()) return board.tap(180, 180);
     board.say(hazel, "ready 1"), board.say(ash, "ready 1");
     board.say(rowan, "go");

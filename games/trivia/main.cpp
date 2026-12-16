@@ -241,9 +241,14 @@ std::string state(int seat) {
     if (player) root.key("mine").value(game.answer(seat));
   }
   if (phase == Phase::reveal) {
-    root.key("right").value(game.right()).key("got").open('[');
-    for (int who = on_knob; who < game.count(); ++who)
-      if (game.answer(who) == game.right()) root.value(who);
+    // Who chose each answer, so that a page can put everyone by theirs (owner, 2026-12-15).
+    root.key("right").value(game.right()).key("chose").open('[');
+    for (int which = 0; which < game.answers(); ++which) {
+      root.open('[');
+      for (int who = on_knob; who < game.count(); ++who)
+        if (game.answer(who) == which) root.value(who);
+      root.close(']');
+    }
     root.close(']');
   }
   return root.close('}').text;

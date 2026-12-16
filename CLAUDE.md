@@ -750,6 +750,23 @@ with `esptool.py write_flash 0 <that file>`.
   - Yule is still moved on by its quizmaster on the dial, and the marshal has only its step
     back. That was the builder's choice, because of the rule that Yule feels as the prototype
     did, and it is the owner's to overrule (`BACKLOG.md`).
+- **A passed knob is locked until whoever it is for holds the glass** (owner, 2026-12-16;
+  built the same day, engine 2026.12.1-b5, `engine/passing.h`). While a game has asked for
+  the knob to be passed, a tap, a twist and a swipe do nothing and the game hears none of
+  them. A finger held still for half a second starts a ring filling, which takes 0.7 seconds
+  more, and the knob is theirs when it is full. Letting go sooner empties it. The game may
+  give the screen a line of its own (`knob::pass(seat, words)`). Why: on 2026-12-15 the
+  owner twisted the knob while passing it and the game acted on it, and a pass taken with a
+  tap "is going to get enacted by handing it over".
+  - A board says when a held finger lets go (`Gesture::released`), which only the engine
+    hears. Leaving a game from the pass screen with a hold is gone: the knob is taken first.
+  - The times are the builder's, to be tuned on the knob. Hold-then-twist is the fallback
+    if a gripping palm takes it.
+  - **Where passing the knob is all a game waits for, the pass is the go-ahead** (owner,
+    2026-12-16, for Round the Houses between turns: `games/describe/DECISIONS.md`). Why: the
+    go-ahead rule above was made because whoever tapped quickest drove a game on, and here
+    only whoever takes the knob and whoever they describe to need be ready. The owner had to
+    put the knob down and press a button on a phone between every turn.
 - **A knob that loses its power offers to carry on** (owner, 2026-12-14, not built,
   `BACKLOG.md`). Why: the owner's knob is powered by USB, and the plug can fall out as the
   knob is passed.

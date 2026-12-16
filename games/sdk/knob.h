@@ -75,6 +75,8 @@ KNOB_IMPORT(seat_present) int knob_seat_present(int seat);
 KNOB_IMPORT(marshal) int knob_marshal();
 KNOB_IMPORT(pass) void knob_pass(int seat);
 KNOB_IMPORT(score_pair) void knob_score_pair(int one, int other, int points);
+// From the engine of 2026.12.1-b5.
+KNOB_IMPORT(pass_saying) void knob_pass_saying(int seat, const char *words, uint32_t size);
 // From engine 0.8.0.
 KNOB_IMPORT(go_ahead) void knob_go_ahead(const char *what, uint32_t size, int everyone, int back);
 // From engine 0.12.0.
@@ -190,6 +192,8 @@ inline bool seat_present(int seat) { return knob_seat_present(seat) != 0; }
 // is for until they tap to say they have it, and then the game is told passed(seat). Until
 // then the game hears nothing from the knob but a hold. A negative seat takes the asking back.
 inline void pass(int seat) { knob_pass(seat); }
+// And with a line of the game's for the top of that screen, such as what a turn scored.
+inline void pass(int seat, std::string_view words) { knob_pass_saying(seat, words.data(), static_cast<uint32_t>(words.size())); }
 // What the phones in a seat are to show: a JSON object, which the game's page is given as it
 // is. Seat -1 is every phone with no seat, and seat -2 every big screen: a television or an
 // iPad for the room to watch, which has no seat. The big screens are shown what seat -1 is

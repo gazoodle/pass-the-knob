@@ -193,6 +193,7 @@ void scored(wasm_exec_env_t env, int32_t final) { WasmGame::of(env).console().sc
 int32_t seat_age(wasm_exec_env_t env, int32_t seat) { return WasmGame::of(env).console().seat_age(seat); }
 int32_t seat_present(wasm_exec_env_t env, int32_t seat) { return WasmGame::of(env).console().seat_present(seat); }
 void pass(wasm_exec_env_t env, int32_t seat) { WasmGame::of(env).console().pass(seat); }
+void pass_saying(wasm_exec_env_t env, int32_t seat, const char *words, uint32_t size) { WasmGame::of(env).console().pass(seat, text(words, size)); }
 int32_t marshal(wasm_exec_env_t env) { return WasmGame::of(env).console().marshal(); }
 void go_ahead(wasm_exec_env_t env, const char *what, uint32_t size, int32_t everyone, int32_t back) {
   WasmGame::of(env).console().go_ahead(text(what, size), everyone != 0, back != 0);
@@ -317,6 +318,7 @@ NativeSymbol console[] = {
     NATIVE("seat_age", seat_age, "(i)i"),
     NATIVE("seat_present", seat_present, "(i)i"),
     NATIVE("pass", pass, "(i)"),
+    NATIVE("pass_saying", pass_saying, "(i*~)"),
     NATIVE("score_pair", score_pair, "(iii)"),
     // Engine 0.7.0.
     NATIVE("marshal", marshal, "()i"),

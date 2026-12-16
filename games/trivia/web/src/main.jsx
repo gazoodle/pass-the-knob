@@ -4,11 +4,12 @@
 // Trivia on a phone and on a big screen (../../main.cpp says what each is told). A phone is
 // where a player answers, with one press that can't be taken back, picks the round's category
 // when it is their pick, and asks for a break. A big screen shows the room the question, its
-// answers and the clock, and who has answered and never what. It ticks for the last ten
-// seconds, once someone has touched it. The four answers are named A, B, X and Y, as a
+// answers and the clock, and who has answered and never what until the time is up, when
+// every page shows who chose each answer. It ticks for the last ten seconds, once someone has
+// touched it. The four answers are named A, B, X and Y, as a
 // controller's buttons are, for whoever answers with one.
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, giver, Leaderboard, Page, Pause, Person, Sound, Turn, useTable } from 'kit';
+import { Context, Countdown, giver, Leaderboard, Page, Pause, Person, Sound, Turn, useEffect, useLayoutEffect, useRef, useState, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -21,25 +22,76 @@ const Who = ({ seats, knob, me }) => (
   </div>
 );
 
+// How long the faces take to reach the answers their owners chose, and how long the room is
+// left looking at them before the right answer is shown. Both are to be tuned on a television.
+const FLIGHT = 1100;
+const BEAT = 1200;
+
 // The answers, two by two. While the question is asked a player presses one, and it is
-// theirs. Once the time is up the right one is marked, and the phone's own if it was wrong.
-function Answers({ now, me, act }) {
-  const over = now.phase === 'reveal';
+// theirs.
+//
+// Once the time is up the game says who chose what (`chose`, the seats for each answer), and
+// the reveal is a sequence, so that everyone is watching when the answer comes (owner,
+// 2026-12-15): each person's face flies to the answer they chose, there is a beat, and then
+// the right answer grows and fills while the others shrink. `told` is that last step, and
+// `onTold` tells the page it has come.
+function Answers({ now, me, act, onTold }) {
+  const flying = now.phase === 'reveal';
+  const chose = flying ? now.chose : undefined;
+  const [told, setTold] = useState(false);
+  const grid = useRef(null);
+
+  // Each face starts below the answers, at the middle of the screen's foot, one after another.
+  useLayoutEffect(() => {
+    if (!flying || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const people = [...grid.current.querySelectorAll('.person')];
+    const apart = Math.min(70, 300 / people.length);
+    people.forEach((person, nth) => {
+      const at = person.getBoundingClientRect();
+      const across = innerWidth / 2 - (at.left + at.width / 2);
+      const down = innerHeight - at.top;
+      person.animate(
+        [{ transform: `translate(${across}px, ${down}px) scale(1.8)`, opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'none', opacity: 1 }],
+        { duration: FLIGHT - 300, delay: nth * apart, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)', fill: 'backwards' },
+      );
+    });
+  }, [flying]);
+
+  useEffect(() => {
+    if (!flying) return undefined;
+    const wait = setTimeout(() => (setTold(true), onTold()), FLIGHT + BEAT);
+    return () => clearTimeout(wait);
+  }, [flying]);
+
+  const side = told ? ` told won${now.right % 2}` : '';
   return (
-    <div className="answers">
+    <div className={`answers${side}`} ref={grid}>
       {now.answers.map((words, which) => {
-        const became = !over ? '' : which === now.right ? ' right' : which === now.mine ? ' wrong' : ' other';
+        const became = !told ? '' : which === now.right ? ' right' : which === now.mine ? ' wrong' : ' other';
         return (
           <button
             key={which}
             type="button"
             className={`choice answer${became}`}
             aria-pressed={which === now.mine}
-            disabled={me < 0 || over || now.mine >= 0}
+            disabled={me < 0 || flying || now.mine >= 0}
             onClick={() => act.say(`answer ${now.number} ${which}`)}
           >
             <b className={`letter letter${which}`}>{'ABXY'[which]}</b>
             <span>{words}</span>
+            {chose && (
+              <span className="everyone voters">
+                {chose[which].map(seat => (
+                  <Person
+                    key={seat}
+                    seat={seat}
+                    name={seat < 0 ? now.knob : undefined}
+                    mine={me >= 0 && seat === me}
+                    note={told && which === now.right ? '+1' : ''}
+                  />
+                ))}
+              </span>
+            )}
           </button>
         );
       })}
@@ -53,10 +105,12 @@ function Play({ now, act }) {
   const me = big ? -1 : now.you;
   const playing = phase !== 'lobby' && phase !== 'finished';
   const shown = phase === 'asking' || phase === 'reveal';
+  // Nothing says which answer was right until the reveal's sequence does (Answers).
+  const [told, setTold] = useState(0);
+  const revealed = phase === 'reveal' && told === now.number;
 
   // What became of the phone's own answer, once the time is up.
   const mine = phase !== 'reveal' || me < 0 ? '' : now.mine === now.right ? 'Right!' : now.mine >= 0 ? 'Not this time.' : 'No answer from you.';
-  const got = phase === 'reveal' ? now.got : [];
   const note = {
     lobby: now.missing ? 'This game’s questions are missing from its pack.' : `A game of ${now.length} questions. ${giver(now)} starts it.`,
     picking: me === now.picker ? 'Your pick. The round’s questions all come from it.' : '',
@@ -108,20 +162,15 @@ function Play({ now, act }) {
         </section>
       )}
 
-      {shown && <Answers now={now} me={me} act={act} />}
+      {shown && <Answers key={now.number} now={now} me={me} act={act} onTold={() => setTold(now.number)} />}
       {phase === 'asking' && (big || now.mine >= 0) && now.answered.length > 0 && (
         <section className="card">
           <p className="note">Answered</p>
           <Who seats={now.answered} knob={now.knob} me={me} />
         </section>
       )}
-      {phase === 'reveal' && (
-        <section className="card">
-          <h2 className="headline">{mine || (got.length ? 'They got it' : 'Nobody got it')}</h2>
-          {mine && <p className="note">{got.length ? 'Who got it:' : 'Nobody got it.'}</p>}
-          <Who seats={got} knob={now.knob} me={me} />
-        </section>
-      )}
+      {/* The faces on the right answer say who got it. */}
+      {revealed && (mine || !now.chose[now.right].length) && <h2 className="headline verdict">{mine || 'Nobody got it'}</h2>}
 
       {(phase === 'finished' || (big && (phase === 'picking' || phase === 'resting'))) && now.leaderboard.board.length > 0 && (
         <section className="card">

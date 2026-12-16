@@ -42,7 +42,9 @@ struct Point {
 //               hold_drag or swipe that ends the drag still follows.
 // A long hold is the engine's own, for stopping a game (stopping.h), and no game is told one.
 // It comes after the hold it began as.
-enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving, long_hold };
+// `released` is a finger lifting after a hold without having been dragged. Only the engine
+// hears it, for the taking of a passed knob (passing.h), and no game is told.
+enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving, long_hold, released };
 
 struct Touch {
   Gesture gesture;

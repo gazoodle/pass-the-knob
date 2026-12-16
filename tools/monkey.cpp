@@ -147,9 +147,10 @@ class Monkey {
     phase_ = phase;
 
     if (game() == "describe" && message.find("\"word\":") != std::string_view::npos) {
-      const bool adjudicator = !it.display && it.seat >= 0 && number_at(message, "adjudicator") == it.seat;
-      if (phase != "over" && !(phase == "playing" && adjudicator))
-        find("Round the Houses told the word to " + std::string(it.display ? "a big screen" : "a player"), phase);
+      // Everyone with a seat may see it but whoever guesses (owner, 2026-12-15).
+      const bool may = !it.display && it.seat >= 0 && number_at(message, "guesser") != it.seat;
+      if (!(phase == "playing" && may))
+        find("Round the Houses told the word to " + std::string(it.display ? "a big screen" : it.seat < 0 ? "a phone with no seat" : "whoever guesses"), phase);
     }
     if (game() == "trivia" && phase == "asking" && message.find("\"right\":") != std::string_view::npos)
       find(std::string("Trivia told ") + (it.display ? "a big screen" : "a player") + " the right answer before the time was up", phase);

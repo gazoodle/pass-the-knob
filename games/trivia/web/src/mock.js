@@ -21,7 +21,11 @@ const long = {
 const short = { category: 'Sport', question: 'True or false: a spider is an insect.', answers: ['True', 'False'] };
 const time = left => ({ countdown: { starts: 0, left, total: 20000 } });
 const asking = { ...game, ...long, phase: 'asking', answered: [-1, 0, 3, 7, 9, 11], mine: -1, ...time(14000) };
-const reveal = { ...game, ...long, phase: 'reveal', answered: [-1, ...everyone], mine: 2, right: 2, got: [-1, 1, 2, 8, 9, 10] };
+// The time is up, and everyone is under the answer they chose. `family` is a table of six,
+// which is what the reveal is judged with on a television.
+const reveal = { ...game, ...long, phase: 'reveal', answered: [-1, ...everyone], mine: 2, right: 2, chose: [[0, 3, 4], [5, 6], [-1, 1, 2, 8, 9, 10], [7, 11]] };
+const few = { table: worst.table.slice(0, 6), faces: worst.faces.slice(0, 6), away: [], count: 6, you: 2, name: worst.table[2] };
+const family = { ...reveal, ...few, answered: [0, 1, 2, 3, 4, 5], chose: [[0], [3, 4], [1, 2, 5], []] };
 // Every category, as a game's first pick is offered them, in no order.
 const offer = [
   'History',
@@ -65,10 +69,12 @@ export const mocks = {
   truefalse: { ...asking, ...short },
   // One a child can answer, as someone who is no child is told it.
   young: { ...asking, ...short, young: true },
-  // The time is up: right, wrong, and no answer given.
+  // The time is up: right, wrong, no answer given, a family, and nobody right.
   right: reveal,
-  wrong: { ...reveal, mine: 0, got: [] },
-  silent: { ...reveal, mine: -1 },
+  wrong: { ...reveal, mine: 0, chose: [[0, 3, 4, 8], [5, 6], [-1, 1, 2, 9, 10], [7, 11]] },
+  silent: { ...reveal, mine: -1, chose: [[0, 3, 4], [5, 6], [-1, 1, 2, 9, 10], [7, 11]] },
+  family,
+  nobody: { ...family, mine: 0, chose: [[0, 2], [3, 4], [], [1, 5]] },
   // A break, and the end.
   ready: { ...game, phase: 'ready', category: 'Sport', countdown: { starts: 3000, left: 23000, total: 20000, ready: 3000 } },
   resting: { ...game, phase: 'resting', category: 'Sport', gate: gate('Carry on') },
@@ -80,6 +86,8 @@ export const mocks = {
   bigasking: { ...asking, ...big },
   bigtruefalse: { ...asking, ...short, ...big },
   bigreveal: { ...reveal, ...big },
+  bigfamily: { ...family, ...big },
+  bigrevealtruefalse: { ...family, ...short, ...big, right: 1, chose: [[0, 3, 4], [1, 2, 5]] },
   bigresting: { ...game, ...big, phase: 'resting', category: 'Sport', leaderboard: board },
   bigfinished: { ...game, ...big, phase: 'finished', number: 20, leaderboard: { ...board, final: true } },
 };

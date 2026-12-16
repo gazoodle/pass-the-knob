@@ -90,6 +90,12 @@
     --side: min(100cqw / (var(--across) + 3), 100cqh / (var(--down) + 2));
   }
 }
+/* One a game has stood somewhere of its own (Portrait with no `spots`). */
+.wanderer.standing {
+  position: relative;
+  left: auto;
+  top: auto;
+}
 /* A picture in a frame, not the round face of a chip. */
 .wanderer .face {
   font-size: calc(var(--side) / 1.7);

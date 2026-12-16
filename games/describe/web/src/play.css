@@ -16,7 +16,118 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Whoever adjudicates sees the word, which nobody else's page ever has while it is described. */
+/* The one card of someone in the turn, tall enough that nothing else is on the screen with it. */
+.describe .listen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: 70vh;
+  text-align: center;
+  font-size: 1.3em;
+}
+.describe .listen .person {
+  max-width: 100%;
+}
+
+/* The words guessed in the turn, each arriving with a pop. */
+.describe .got {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin: 0.6em 0;
+  padding: 0;
+  list-style: none;
+}
+.describe .got li {
+  padding: 0.2em 0.7em;
+  border-radius: 1em;
+  background: var(--chip);
+  color: var(--words);
+  animation: describe-got 0.4s ease-out;
+}
+@keyframes describe-got {
+  from {
+    transform: scale(1.6);
+    background: var(--good);
+  }
+}
+.big .describe .got {
+  justify-content: center;
+  font-size: 1.8em;
+}
+
+/* A turn on a big screen: the two in it large in the middle, with room above them for what
+   they say, and the turn's score between them. Everyone else has the floor below. */
+.describe.stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 80vh;
+}
+.describe .duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5vw;
+  margin-top: 11vh;
+}
+.describe .duo .wanderer {
+  --side: 15vh;
+}
+/* The watchers' floor has what the screen has left. */
+.describe.stage .floor {
+  flex-basis: 30vh;
+}
+.describe .between {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  font-size: 1.8em;
+  font-weight: 800;
+}
+.describe .between b {
+  font-size: 3.6em;
+  line-height: 1;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+  animation: describe-point 0.7s ease-out;
+}
+@keyframes describe-point {
+  from {
+    transform: scale(2.2);
+    color: var(--good);
+    text-shadow: 0 0 0.4em var(--good);
+  }
+}
+.describe .between small {
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--bad);
+  animation: describe-point 0.7s ease-out;
+}
+.describe.stage .got {
+  min-height: 2.2em;
+  font-size: 1.3em;
+}
+.describe.stage .card {
+  margin-top: 1em;
+}
+/* With the turn over nobody is saying anything, so the room above the two is given up. */
+.describe.stage.over .duo {
+  margin-top: 0;
+}
+.describe.stage.over {
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .describe .between b,
+  .describe .got li {
+    animation: none;
+  }
+}
+
+/* The word, for whoever adjudicates and for anyone not in the turn who asks to see it. */
 .describe .judge {
   text-align: center;
 }

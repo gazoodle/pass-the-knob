@@ -93,8 +93,8 @@ void a_still_finger_holds() {
   assert(is(gestures.held(1000 + Gestures::long_hold_ms), Gesture::long_hold, middle, middle));
   assert(gestures.hold_at() == Board::never);
 
-  // Letting go where it held is no more news, and is not a tap.
-  assert(!gestures.up(3000));
+  // Letting go where it held is told as that, for a passed knob's taking, and is not a tap.
+  assert(gestures.up(3000)->gesture == Gesture::released);
   assert(gestures.hold_at() == Board::never);
 
   // The tap before a hold doesn't make the next tap a double.
@@ -114,7 +114,7 @@ void a_hold_can_be_dragged() {
   assert(gestures.held(3000 + Gestures::hold_ms));
   gestures.moved({60, 300});
   gestures.moved({185, 175});
-  assert(!gestures.up(5000));
+  assert(gestures.up(5000)->gesture == Gesture::released);
 }
 
 void a_drag_is_told_as_it_goes() {

@@ -76,6 +76,13 @@ class Engine : public Events, private Console {
   }
   void touched(const Touch &touch) override {
     const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
+    // A finger that lets go, or is dragged off, before a passed knob's ring has filled has not
+    // taken it (passing.h). No game is told of a finger letting go. One still held after
+    // taking the knob is not a long hold, which would ask whether to stop the game.
+    if ((touch.gesture == Gesture::released || touch.gesture == Gesture::hold_drag) && take_at_ != Board::never) take_at_ = Board::never, stale_ = true, arm();
+    if (touch.gesture == Gesture::released) return took_ = false, settle();
+    if (touch.gesture == Gesture::long_hold && std::exchange(took_, false)) return;
+    if (touch.gesture != Gesture::moving) took_ = false;
     // Stopping the game comes before everything (stopping.h): a long hold asks, on any screen
     // of a game from the card, and then only a tap on "Stop the game" stops it. No game is
     // told a long hold.
@@ -108,16 +115,15 @@ class Engine : public Events, private Console {
       else give_go(true);
       return settle();
     }
-    // While the knob is changing hands, a tap says it has, and nothing else reaches the game
-    // but a hold, which is how a game is left.
-    if (passing_ == Table::nobody || touch.gesture == Gesture::hold) {
+    // While the knob is changing hands it is locked: nothing reaches the game, and only a
+    // hold does anything, which starts the ring that takes it (passing.h, woke()).
+    if (passing_ == Table::nobody) {
       game().touched(touch);
-    } else if (tap) {
-      const int seat = std::exchange(passing_, Table::nobody);
-      board_.click(Click::tap);
-      board_.log(table_.name(seat) + " has the knob");
+    } else if (touch.gesture == Gesture::hold && take_at_ == Board::never) {
+      take_at_ = board_.now() + take_ms;
+      board_.click(Click::tick);
       stale_ = true;
-      game().passed(seat);
+      arm();
     }
     settle();
   }
@@ -173,6 +179,18 @@ class Engine : public Events, private Console {
     if (game_wake_ <= now) {
       game_wake_ = Board::never;
       game().woke();
+    }
+    // A passed knob's ring is drawn as it fills, and the knob is taken when it is full.
+    if (take_at_ != Board::never) {
+      stale_ = true;
+      if (take_at_ <= now) {
+        take_at_ = Board::never;
+        took_ = true;
+        const int seat = std::exchange(passing_, Table::nobody);
+        board_.click(Click::tap);
+        board_.log(table_.name(seat) + " has the knob");
+        game().passed(seat);
+      }
     }
     arm();
     settle();
@@ -304,9 +322,11 @@ class Engine : public Events, private Console {
   }
   void pause() override { table_.pause(Table::nobody); }
   bool paused() override { return table_.paused(); }
-  void pass(int seat) override {
+  void pass(int seat, std::string_view words) override {
     if (seat >= table_.seats()) return board_.log("The knob was not passed: the game named a seat nobody is in");
     passing_ = std::max(seat, Table::nobody);
+    passing_words_ = words;
+    take_at_ = Board::never;
     stale_ = true;
     if (seat >= 0) board_.log("The knob is to go to " + table_.name(seat));
   }
@@ -434,7 +454,7 @@ class Engine : public Events, private Console {
       draw_ready(canvas_, countdown_.count(now), countdown_.left(now), pulse);
     }
     else if (passing_ == Table::nobody) game().draw(canvas_);
-    else draw_passing(canvas_, table_.name(passing_));
+    else draw_passing(canvas_, table_.name(passing_), passing_words_, take_at_ == Board::never ? 0 : 1000 - static_cast<int>(std::min<uint64_t>(take_at_ - std::min(take_at_, board_.now()), take_ms) * 1000 / take_ms));
     board_.show(*frame_);
   }
 
@@ -443,6 +463,7 @@ class Engine : public Events, private Console {
       board_.log(playing_.title + " has ended");
       loaded_.reset();
       passing_ = Table::nobody;
+      take_at_ = Board::never;
       codes_ = Codes::none;
       waiting_ = nudged_ = stopping_ = false;
       gated_ = false;
@@ -465,7 +486,10 @@ class Engine : public Events, private Console {
     navigator_.table_changed();
   }
 
-  void arm() { board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, frame_at_, pulse_at_, table_.due()})); }
+  void arm() {
+    const uint64_t ring = take_at_ == Board::never ? Board::never : std::min(take_at_, board_.now() + take_frame_ms);
+    board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, frame_at_, pulse_at_, table_.due(), ring}));
+  }
 
   // Starts the ten minutes after which the table empties, if nobody has a page open.
   void count_down() {
@@ -551,6 +575,9 @@ class Engine : public Events, private Console {
   bool stopping_ = false;         // Whether to stop the game is asked on the screen (stopping.h).
   bool stop_ = false;             // And "Stop the game" is the choice a tap would make.
   int passing_ = Table::nobody;   // The seat the knob is being passed to, at the game's asking.
+  std::string passing_words_;     // The game's line for that screen.
+  uint64_t take_at_ = Board::never;  // When the ring that takes a passed knob will be full, while a finger holds.
+  bool took_ = false;             // The finger that took it is still down.
   bool gated_ = false;            // The game that is running has asked for a go-ahead (asked()).
   // The joining codes are showing, at the marshal's asking: the first, or the page's after the
   // Wi-Fi's on the knob's own Wi-Fi.

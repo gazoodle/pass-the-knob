@@ -67,16 +67,16 @@ void the_first_at_the_table_pairs_any_two() {
 
 void a_game_in_pairs_needs_two_and_keeps_them_once_started() {
   Game game;
-  // Two people can't play, as a pair or not.
-  assert(!game.can_start(2) && !game.begin(2));
-  assert(game.pair(0, 1, 2) && !game.in_pairs(2) && !game.can_start(2) && !game.begin(2));
+  // One pair is not a game in pairs, and nor is one person a game.
+  assert(!game.can_start(1) && !game.begin(1));
+  assert(game.pair(0, 1, 2) && !game.in_pairs(2) && game.can_start(2));
   assert(game.pair(2, 3, 4) && game.in_pairs(4) && game.begin(4) && !game.solo() && game.phase() == Phase::passing);
   assert(!game.pair(0, 2, 4) && !game.ask(0, 2, 4) && !game.split(0) && !game.sit_out(0, true, 4) && game.pairs().size() == 2);
 }
 
 void it_is_each_for_themselves_unless_everyone_has_a_partner() {
   Game game;
-  // Three is the fewest. Five can't all have partners, however many pairs they make.
+  // Five can't all have partners, however many pairs they make.
   assert(game.can_start(3) && !game.in_pairs(3));
   assert(game.pair(0, 1, 5) && game.pair(2, 3, 5) && game.can_start(5) && !game.in_pairs(5));
   // With the fifth sitting out, they can, and the game would be in pairs.
@@ -134,6 +134,18 @@ void a_guesser_scores_their_own_and_the_quizmaster_the_average() {
   assert(whole.again() && whole.begin(4) && whole.players()[0].points == 0 && whole.players()[1].points == 0);
 }
 
+void two_describe_to_each_other_and_only_the_guesser_scores() {
+  Game game;
+  assert(game.begin(2) && game.solo() && game.describer() == 0 && game.guesser() == 1 && game.passed());
+  turn(game, 3);
+  assert(game.players()[0].points == 0 && game.players()[1].points == 3);
+
+  // The knob goes to the other, and a round is the one turn.
+  assert(game.next() && game.phase() == Phase::passing && game.describer() == 1 && game.guesser() == 0 && game.round() == 2 && game.passed());
+  turn(game, 1);
+  assert(game.finish() && game.players()[0].points == 1 && game.players()[1].points == 3);
+}
+
 void the_knob_goes_to_each_of_a_pair_and_then_to_the_next() {
   Game game = paired();
   assert(game.begin(6) && !game.solo());
@@ -151,25 +163,25 @@ void the_knob_goes_to_each_of_a_pair_and_then_to_the_next() {
   }
 }
 
-void a_turn_is_a_minute_of_points_with_one_skip() {
+void a_turn_is_a_minute_of_points_and_skips() {
   Game game = playing();
   assert(game.left(1000) == 60 && game.left(1001) == 60 && game.left(2000) == 59 && game.left(60001) == 1 && game.left(61000) == 0);
-  assert(game.right() == 0 && game.can_skip() && game.adjudicator() == nobody);
+  assert(game.right() == 0 && game.adjudicator() == nobody);
 
-  // Each right answer is a point and a new word. One word may be skipped, and only one.
+  // Each right answer is a point and a new word. Any word may be skipped, for no points.
   const int word = game.word();
   assert(game.correct() && game.correct() && game.right() == 2 && game.pairs()[0].points == 2 && game.word() == word + 2);
-  assert(game.skip() && !game.can_skip() && !game.skip() && game.right() == 2 && game.word() == word + 3);
+  assert(game.skip() && game.skip() && game.right() == 2 && game.word() == word + 4);
   // A foul loses the word and nothing else.
-  assert(game.foul() && game.fouls() == 1 && game.right() == 2 && game.word() == word + 4);
+  assert(game.foul() && game.fouls() == 1 && game.right() == 2 && game.word() == word + 5);
 
   // The clock ends the turn, and nothing counts after it.
   assert(!game.tick(60999) && game.tick(61000) && game.phase() == Phase::over && game.left(61000) == 0);
   assert(!game.correct() && !game.skip() && !game.foul() && game.pairs()[0].points == 2);
 
-  // The partner's turn starts afresh, with a skip of its own, and adds to the pair's points.
+  // The partner's turn starts afresh, and adds to the pair's points.
   assert(game.next() && game.passed() && game.start(70000, nobody));
-  assert(game.right() == 0 && game.fouls() == 0 && game.can_skip() && game.correct() && game.pairs()[0].points == 3);
+  assert(game.right() == 0 && game.fouls() == 0 && game.correct() && game.pairs()[0].points == 3);
 }
 
 void an_adjudicator_is_only_for_a_table_that_wants_one() {
@@ -198,8 +210,9 @@ int main() {
   it_is_each_for_themselves_unless_everyone_has_a_partner();
   a_quizmaster_describes_to_each_of_the_others_and_then_the_next_does();
   a_guesser_scores_their_own_and_the_quizmaster_the_average();
+  two_describe_to_each_other_and_only_the_guesser_scores();
   the_knob_goes_to_each_of_a_pair_and_then_to_the_next();
-  a_turn_is_a_minute_of_points_with_one_skip();
+  a_turn_is_a_minute_of_points_and_skips();
   an_adjudicator_is_only_for_a_table_that_wants_one();
   the_table_finishes_when_it_likes_and_may_play_again();
 }

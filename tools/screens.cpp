@@ -25,6 +25,12 @@ void go(FakeBoard &board, int phones) {
   board.say(1, "go");
 }
 
+// Takes a passed knob: a hold on the glass until its ring is full (engine/passing.h).
+void take(FakeBoard &board) {
+  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.advance(700);
+}
+
 // The navigator's pages for a game and for passing the knob on, then an evening of Yule with
 // each of its screens saved as it comes.
 void yule(const std::string &folder, const std::string &built) {
@@ -254,39 +260,43 @@ void describe(const std::string &folder, const std::string &built) {
   shot("six-pairs");
 
   go(board, 6), shot("pass-longest-name");
-  board.tap(180, 180), shot("ready-longest-name");
+  board.touch(Gesture::hold, {180, 180}, {180, 180}), board.advance(400), shot("pass-taking");
+  board.advance(300), shot("ready-longest-name");
   board.tap(180, 180), shot("get-ready"), board.advance(5500);  // The turn begins after its Get Ready.
   // Every word in the lists, and the clock as it runs down.
   for (int word = 0; word < 9; ++word) {
     shot("word");
+    board.advance(4000);  // A tap at once after a new word counts for nothing.
     board.tap(180, 180);
-    board.advance(word == 6 ? 20000 : 5000);
   }
   board.touch(Gesture::west, {250, 180}, {100, 180}), shot("skipped");
-  board.advance(5000), shot("last-seconds");
-  board.advance(60000), shot("over");
-  go(board, 6), shot("pass");
-  board.tap(180, 180), shot("ready");
+  // A word that has shown for ten seconds has its skip pointed out, in two colours by turns.
+  board.advance(11000), shot("stuck");
+  board.advance(6000), shot("stuck-last-seconds");
+  // With a marshal about, the turn's end sends the knob straight on, with what was scored.
+  board.advance(60000), shot("over-pass");
+  take(board), shot("ready");
   board.say(2, "age 1 7");
   board.tap(180, 180), board.advance(65500);
-  go(board, 6), board.tap(180, 180), shot("ready-easier");
+  take(board), shot("ready-easier");
   board.tap(180, 180), board.advance(5500), shot("word-easier");
   board.advance(60000), board.say(1, "game finish"), shot("final-scores");
 
   // One sits out, which leaves the longest name with no partner, so it is each for themselves.
   go(board, 6);
   board.say(1, "game out 11 1"), shot("five-pairs-one-alone");
-  // With only two left in, there is no game.
+  // Two left in play each for themselves, and with one there is no game.
   for (int seat = 2; seat < 11; ++seat) board.say(1, "game out " + std::to_string(seat) + " 1");
-  shot("too-few");
-  for (int seat = 2; seat < 11; ++seat) board.say(1, "game out " + std::to_string(seat) + " 0");
+  shot("two");
+  board.say(1, "game out 1 1"), shot("too-few");
+  for (int seat = 1; seat < 11; ++seat) board.say(1, "game out " + std::to_string(seat) + " 0");
 
   // The marshal's page closes, so the knob gives the go-ahead. Nobody has said they are
   // ready, and the first tap says who.
   board.disconnect(1);
   shot("knob-gives-the-go-ahead");
   board.tap(180, 180), shot("not-ready");
-  board.tap(180, 180), board.tap(180, 180), shot("ready-quizmaster");
+  board.tap(180, 180), take(board), shot("ready-quizmaster");
   board.tap(180, 180), board.tap(180, 180), board.tap(180, 180);
   board.advance(65500), shot("over-alone");
   board.turn(1), shot("over-finishing"), board.turn(-1);
@@ -508,7 +518,7 @@ void startswith(const std::string &folder, const std::string &built) {
   shot("sides-long");
   go(board, 12);
   shot("passing");
-  tap();
+  take(board);
   shot("spin");
   board.turn(2);
   shot("whirl");

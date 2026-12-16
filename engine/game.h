@@ -78,7 +78,7 @@ class Console {
   // Asks for the knob to be passed to whoever is in a seat. The engine shows who it is for
   // until they tap to say they have it, and then tells the game with Game::passed(). Until
   // then the game hears nothing from the knob but a hold. A negative seat takes the asking back.
-  virtual void pass(int seat) = 0;
+  virtual void pass(int seat, std::string_view words = {}) = 0;
   // What the phones in a seat are to show: a JSON object, which the game's page is given as
   // it is. Seat -1 is every phone that has no seat, and seat -2 every big screen (table.h),
   // which are shown what seat -1 is until they are told something of their own. The table

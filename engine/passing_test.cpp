@@ -60,24 +60,39 @@ void the_knob_is_passed_and_the_game_is_told_when_it_has_been() {
   Knob knob;
   assert(knob.games_screen());
 
-  // The engine's own screen says who the knob is for. The game hears nothing of the knob
-  // meanwhile but a hold, which is how a game is left.
+  // The engine's own screen says who the knob is for. The knob is locked while it is in the
+  // air: the game hears nothing of a twist, a swipe or a tap, and a tap does not take it.
   knob.board.say(knob.rowan, "game pass 1");
   assert(!knob.games_screen() && knob.logged("The knob is to go to Hazel"));
   knob.board.turn(1);
   knob.board.touch(Gesture::west, {200, 180}, {100, 180});
-  assert(knob.game.heard.empty() && !knob.games_screen());
-  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
-  assert(knob.game.heard == "held " && !knob.games_screen());
-
-  // A tap says they have it: it is felt, the game is told, and its screen is back.
-  const size_t clicks = knob.board.clicks.size();
   knob.board.tap(180, 180);
-  assert(knob.game.heard == "held passed 1 " && knob.games_screen() && knob.logged("Hazel has the knob"));
-  assert(knob.board.clicks.size() == clicks + 1 && knob.board.clicks.back() == Click::tap);
+  assert(knob.game.heard.empty() && !knob.games_screen());
+
+  // A hold starts the ring filling, and letting go before it is full takes nothing.
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.advance(take_ms - 100);
+  knob.board.touch(Gesture::released, {180, 180}, {180, 180});
+  knob.board.advance(take_ms);
+  assert(knob.game.heard.empty() && !knob.games_screen());
+
+  // Held until it is full, they have it: it is felt, the game is told, and its screen is back.
+  const size_t clicks = knob.board.clicks.size();
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.advance(take_ms - 1);
+  assert(knob.game.heard.empty());
+  knob.board.advance(1);
+  assert(knob.game.heard == "passed 1 " && knob.games_screen() && knob.logged("Hazel has the knob"));
+  assert(knob.board.clicks.size() == clicks + 2 && knob.board.clicks.back() == Click::tap);
+
+  // The finger that took it may still be down: that is not the long hold that stops a game,
+  // and the game is never told of a finger letting go.
+  knob.board.touch(Gesture::long_hold, {180, 180}, {180, 180});
+  knob.board.touch(Gesture::released, {180, 180}, {180, 180});
+  assert(knob.games_screen() && knob.game.heard == "passed 1 ");
   knob.board.tap(180, 180);
   knob.board.turn(1);
-  assert(knob.game.heard == "held passed 1 touched turned ");
+  assert(knob.game.heard == "passed 1 touched turned ");
 }
 
 void an_asking_can_be_taken_back_and_a_seat_must_be_there() {

@@ -31,7 +31,7 @@ namespace trivia {
 // The numbers to tune.
 inline constexpr int64_t ready_ms = 3000;    // The Get Ready before each question.
 inline constexpr int64_t answer_ms = 20000;  // To answer in.
-inline constexpr int64_t reveal_ms = 6000;   // The right answer is shown for this long.
+inline constexpr int64_t reveal_ms = 8000;   // The right answer is shown for this long, with the faces flying to it first.
 inline constexpr int round_size = 5;         // Questions to a category picked.
 inline constexpr std::array<int, 3> lengths{10, 20, 40};  // What a game may be, in questions.
 inline constexpr int most_answers = 4;

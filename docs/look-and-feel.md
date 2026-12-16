@@ -81,6 +81,9 @@ What step 1 settled in the building, which the rest must keep to:
   their own, where the horse race had its lanes in order of points and Raptors its pen with
   crowns. Their seconds to the off and Raptors' round are the engine's countdown.
 - What Yule added (step 5, 2026-12-15): `Choice` and `Lobby`. Its page is `games/yule/web/`.
+- What Round the Houses added (2026-12-16): the lobby's `Floor`, for some of the table or all
+  of it, and `Portrait`, which a game may stand where it likes, for a big screen that shows
+  the room watching a turn.
   Its play is the tree with a bauble for each seat, the snow, the part that folds away, its
   own taunts for a nudge, the confetti and the keepsake picture (`play.css`,
   `tree.css`). The meter went: who is waited for is people, as in every game. Its scores are

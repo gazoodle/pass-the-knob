@@ -6,6 +6,28 @@ sections. Remove an item when it is done.
 
 ## Before a knob leaves the house
 
+- **Battery life is mandatory before handout** (owner, 2026-12-15, feedback section 5e).
+  Do not hand out a knob until the changes below have been tested on battery and the
+  results recorded. Aim for three hours of continuous Trivia on 600 mAh and four hours
+  on the supplied 800 mAh cell. These are estimates. Record any shortfall for review.
+  - Keep the S3's player network and the TV working. Leave the second ESP32's update
+    access point off during play. Start it on request for maintenance and retain a way
+    to recover it if the serial link fails. Check updates through the S3 and Bluetooth
+    controller pairing and reconnection with the second access point off.
+  - Default to 50% backlight on battery and respect the player's brightness choice.
+    Keep the countdown taps. Let the knob sleep between sessions and test waking it.
+    A quiet dial during a game on phones is still in use.
+  - Check the charger and its status signals against the schematic. Check GPIO 1
+    against a meter with a cell fitted. Without one it has read 4.6 to 4.8 V.
+    Verify the assumed divider in `os/main/battery.cpp`, replace the straight-line
+    estimate with a measured discharge curve and check the low-voltage update limit.
+    Warn on the dial and the marshal's phone in time to plug in and carry on playing.
+  - Measure average battery current waiting for players, playing Trivia with six
+    phones and a TV at full brightness, then at 50%, then with the second access
+    point off, and finally asleep. Compare dimmed idle with sleep. Time a full
+    play session from full charge to warning and safe shutdown on each cell size.
+    Record the firmware versions, settings, currents and runtimes in the repo.
+
 - **The firmware is a development build** (`CONFIG_KNOB_DEV=y` in `os/sdkconfig.defaults`): its
   settings, its update and its pack fetch need no key. Turn it off before the knob leaves the
   house.
@@ -49,12 +71,6 @@ sections. Remove an item when it is done.
   to the card as it goes if that isn't enough. Knob OS 0.20.0 restarted once with a panic on
   its first start after an update, and the knob keeps no core dump (the owner chose on
   2026-12-14 not to add one then).
-- **The battery** (feedback, section 5e). `os/main/battery.cpp` takes the board to halve the
-  voltage, from a community project, and its percentage is a straight line. It has read 4.6 to
-  4.8 V, which is the charger's voltage with no cell fitted. Check it against a meter once a
-  cell is in.
-- **Idle only dims the screen.** The knob does not sleep, and the second chip runs its access
-  point all the time, so the battery drains while nothing is happening.
 - **The knob's own page is built into the firmware** (`own_page()` in `os/main/phones.cpp`),
   for a card with no `console.pack`. It only says that the card has no pages, and is still
   plain: it should look like the settings and About pages.
@@ -263,6 +279,26 @@ sections. Remove an item when it is done.
 
 ## The games
 
+- **Pub Quiz — Claude's next task** (owner, 2026-12-16). A new game in its own right,
+  somewhere between Trivia and Round the Houses. Keep Trivia as a separate game.
+  - **One phone per team. One knob for the room. Everyone plays.** At Christmas the
+    eight-year-old who knows all about dinosaurs should be able to win the family a
+    point without ever having to join on a device of their own.
+  - Each team picks a suitably ridiculous name and joins once. The team shares one
+    answer and one score. Let them pass the phone to a different teammate each round
+    without having to rejoin or change the team name.
+  - The quizmaster reads the question aloud from the knob. Give the teams time to
+    huddle, argue and settle on an answer. Each team submits it on their shared phone.
+  - The twist to try in play is a live clue. Once the unaided answers are locked in,
+    show the answer privately to the quizmaster on the knob. They describe it without
+    saying it. A right answer unaided earns two points, a right answer after the clue
+    earns one. Then reveal the answer and the team scores. Pass the knob on so everyone
+    gets a turn as quizmaster.
+  - Work out how to mark answers, who can still answer after the clue and how to keep
+    the quizmaster's team in the game without giving them an advantage. Try it with
+    two families, two phones and one knob, including a round where a child takes over
+    the team phone. The best bit to listen for is "I told you it was that one!"
+
 - **The horse race** (`games/horserace/`; feedback, section 7, for the faces and the oval).
   - Power-ups and hazards (owner, 2026-12-13): a power-up makes each left-and-right pair a
     double or a treble stride, and a dog may run across the track. None in the first race of
@@ -284,7 +320,13 @@ sections. Remove an item when it is done.
   - The page has not been looked at when a spare horse gives way to someone who sits down
     between races. The rules' test covers it.
 - **Round the Houses** (`games/describe/`; feedback, section 6).
-  - Its numbers (`game.h`) await a real table: 60 seconds, one skip, the easier words under 12.
+  - Its numbers (`game.h`) await a real table: 60 seconds, the easier words under 12, the
+    0.7 seconds after a new word in which a tap counts for nothing, and the 10 seconds
+    before the dial points out the skip. If describers fish for easy words with skips that
+    cost nothing, a pause of a second or two on each is the fix.
+  - The big screen's stage is a first cut, looked at with made-up tables only. A bubble on
+    the watchers' top row can lie over the words guessed, and "Tap for the clock's tick"
+    over a watcher.
   - Who plays is settled before a game and not during it. Someone who sits down late plays
     from the next game.
   - A quizmaster's average is rounded to a whole point, because the engine's scores are whole

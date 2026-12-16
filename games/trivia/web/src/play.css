@@ -25,12 +25,14 @@
    phone's short screen shows them all. */
 .trivia .answers {
   display: grid;
+  /* Never narrower than nothing, so that a long name is cut and the columns can be moved. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5em;
   margin: 0.8em 0;
 }
 .big .trivia .answers,
 .panes .trivia .answers {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .big .trivia .answers {
   gap: 0.8em 1.2em;
@@ -69,17 +71,78 @@
 .trivia .letter3 {
   background: #facc46;
 }
-/* Once the time is up: the right answer, the phone's own if it was wrong, and the rest. */
+
+
+/* The reveal (main.jsx: Answers). Whoever chose an answer is under it, and flies there. Then the right answer grows to about twice the others and fills with colour,
+   and its column takes two thirds of the width, which pushes the others aside. */
+.trivia .answer {
+  flex-wrap: wrap;
+  align-content: center;
+  transition:
+    font-size 0.7s cubic-bezier(0.3, 1.4, 0.5, 1),
+    background-color 0.5s,
+    color 0.5s,
+    opacity 0.5s;
+}
+.trivia .answer > span:not(.voters) {
+  flex: 1;
+  min-width: 0;
+}
+.trivia .voters {
+  flex-basis: 100%;
+  min-width: 0;
+  margin: 0;
+  /* A chip is the page's, whatever the answer it is on has become. */
+  color: var(--words);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+.trivia .voters:empty {
+  display: none;
+}
+.trivia .answers {
+  transition: grid-template-columns 0.7s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.big .trivia .told.won0,
+.panes .trivia .told.won0 {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+.big .trivia .told.won1,
+.panes .trivia .told.won1 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+/* The right answer, the phone's own if it was wrong, and the rest, which are not so dim
+   that who chose them can't be read. */
 .trivia .answer.right {
   border-color: var(--good);
-  box-shadow: inset 0 0 0 2px var(--good);
+  background: var(--good);
+  color: var(--ink);
+  font-size: 1.4em;
+}
+.trivia .answer.other,
+.trivia .answer.wrong {
+  font-size: 0.8em;
 }
 .trivia .answer.wrong {
   border-color: var(--bad);
   box-shadow: inset 0 0 0 2px var(--bad);
 }
 .trivia .answer.other {
-  opacity: 0.45;
+  opacity: 0.65;
+}
+/* The point each of them won, which pops up beside their name. */
+.trivia .answer.right .aside {
+  color: var(--good);
+  font-weight: 700;
+  animation: trivia-point 0.5s 0.5s backwards cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+@keyframes trivia-point {
+  from {
+    transform: scale(0);
+  }
+}
+.trivia .verdict {
+  text-align: center;
 }
 
 /* The categories a round is picked from: buttons for whoever picks, and a list for the rest. */
@@ -107,6 +170,13 @@
 .big .trivia .answer {
   min-height: 3.4em;
   font-size: 1.5em;
+}
+.big .trivia .answer.right {
+  font-size: 2.4em;
+}
+.big .trivia .answer.other,
+.big .trivia .answer.wrong {
+  font-size: 1.1em;
 }
 .big .trivia .offer {
   flex-direction: row;

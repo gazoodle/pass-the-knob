@@ -56,11 +56,8 @@ class Gestures {
     if (!finger_) return std::nullopt;
     finger_ = false;
 
-    // After a hold, only a drag is news: the hold itself has been told.
-    if (holding_) {
-      if (!far(down_, last_)) return std::nullopt;
-      return Touch{Gesture::hold_drag, down_, last_};
-    }
+    // The hold itself has been told. What is left to tell is how it ended: dragged, or let go.
+    if (holding_) return Touch{far(down_, last_) ? Gesture::hold_drag : Gesture::released, down_, last_};
 
     // A swipe goes towards the edge the finger ended furthest towards.
     if (far(down_, last_)) {

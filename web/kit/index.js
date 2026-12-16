@@ -29,7 +29,7 @@ export { Face, People, Person, Table } from './Person.jsx';
 export { Leaderboard } from './Leaderboard.jsx';
 export { GoAhead, Sure } from './GoAhead.jsx';
 export { Join } from './Join.jsx';
-export { Lobby, Shout } from './Lobby.jsx';
+export { Floor, Lobby, Portrait, Shout } from './Lobby.jsx';
 export { Marshal } from './Marshal.jsx';
 export { Nudge, Nudges } from './Nudge.jsx';
 export { Page } from './Page.jsx';

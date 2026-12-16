@@ -10,7 +10,7 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
   and not objected to, so it is the owner's to overrule.
   - Everyone is asked the same question at once, on the phones, the big screen and the dial,
     and has 20 seconds (to be tuned), which ends early when everyone has answered. The big
-    screen shows who has answered and never what.
+    screen shows who has answered and never what, until the time is up (the reveal, below).
   - Four answers, one right. Why: a controller's A, B, X and Y are the four, a phone has them
     in a 2 by 2 grid, and the dial shows one at a time to twist through. Five wrong answers to
     a question would mostly be filler that gives the right one away. True or false is a
@@ -48,7 +48,7 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
     game would be a game of its own reading the same files. Its name, look and questions are
     our own, after no television quiz.
   - **As built, the builder's choices, which are the owner's to overrule:** a pick is for a
-    round of 5 questions, so a game of 20 has four pickers. The right answer shows for 6
+    round of 5 questions, so a game of 20 has four pickers. The right answer shows for 8
     seconds. A game is 20 questions unless the marshal chooses. A phone's answer is one press
     and can't be changed. Whoever holds the knob plays on the dial with no phone, is in the
     game from their first answer, and a question waits for the dial only if it answered the
@@ -78,3 +78,12 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
     categories the brief called later ones (books, Britain, space, stories, inventions).
     `make-questions` keeps an answer to 24 characters, a question to 120, every character to
     what the dial's fonts have, and no question asked twice. `tools/test` runs it.
+  - **The reveal is a sequence, and says who chose what** (owner, 2026-12-15, who asked for it
+    after playing and approved a mock-up the same day: "much better"). When the time is up,
+    every page puts each person's face and name under the answer they chose, flying there, so
+    that everyone is watching. After a beat the right answer grows to about twice the others,
+    fills with green and pushes them aside, with "+1" by each person on it. Why: neither the
+    big screen nor a phone made clear which answer was right, or who had voted for what. The
+    flight is about a second and the beat 1.2 (`FLIGHT` and `BEAT` in `web/src/main.jsx`), and
+    the reveal went from 6 seconds to 8 to make room: those three were the builder's choices.
+    The dial is as it was.

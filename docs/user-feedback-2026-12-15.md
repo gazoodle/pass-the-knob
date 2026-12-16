@@ -23,6 +23,9 @@ live while it is in the air. What the pass screen does with a twist was not chec
 The table already survives a restart (`tmp/table`); carrying a game on does not
 (`BACKLOG.md`, "Carrying on after the power is lost").
 
+**1a was built on 2026-12-16** (`CLAUDE.md`, "A passed knob is locked"), and not yet tried on
+the knob. Games that hand the knob over without asking the engine for a pass are as they were.
+
 **Recommended.**
 - The engine's pass screen ignores everything but a hold of about a second, shown by a ring
   filling, and every game uses it wherever the knob changes hands. A hold is one action a
@@ -63,6 +66,9 @@ beat, then the right answer grows and fills while the others shrink and dim, wit
 those who got it. The reveal shows for 6 seconds now and may need 8. The mock-up is a
 made-up state in `games/trivia/web/src/mock.js` with the animation, to be judged on a
 television before the real page is changed.
+
+**Done on 2026-12-15** (`games/trivia/DECISIONS.md`): the owner judged the mock-up "much
+better", and it is now the reveal. Not yet played by people.
 
 ## 4. The Get Ready
 
@@ -126,8 +132,12 @@ point is always on (`BACKLOG.md`).
 (`fewest_alone = 3`), in `games/describe/game.h`.
 
 **Recommended.**
+**6a, 6b, 6c and 6e were built on 2026-12-16** (`games/describe/DECISIONS.md`), and not yet
+played by people. The same day the owner asked for skips without limit and a livelier big
+screen, which are built and recorded there too. 6d is still the owner's to decide.
 - 6a and 6b: two people play as one pair, taking turns to describe, against a shared
-  score to beat.
+  score to beat. **Overruled by the owner on 2026-12-15** (`games/describe/DECISIONS.md`):
+  two play each for themselves, and whoever describes marks the guesser.
 - 6c: the pair's phones show one full-screen card each during a turn, with no controls.
 - 6e: the word behind a tap on everyone else's phone, covered again for each new word. The
   big screen can't show it, because the guesser can see the big screen; it shows the pair's
@@ -229,18 +239,20 @@ the second chip's own `/about` and `/update`. `CLAUDE.md` is 994 lines and `HAND
 ## Decisions owed by the owner
 
 1. Do the Christmas knobs have batteries? With them, recovery (1b) can follow updates;
-   on USB alone, it comes sooner.
+   on USB alone, it comes sooner. The owner, 2026-12-15: they might, and is working on it.
 2. Answered on 2026-12-15: never by themselves. An update is a page in the knob's round,
    installed by two taps, a twist left and a twist right (`CLAUDE.md`, Releases).
 3. Starts With… challenges decided by a vote on the phones, or kept on the knob with a
-   clearer screen?
-4. Round the Houses for two as one pair with a shared score, without the adjudicator and the
-   asking for partners?
+   clearer screen? Still owed: the owner doesn't know yet (2026-12-15).
+4. Answered on 2026-12-15: no. Two play each for themselves, and whoever describes marks
+   the guesser (`games/describe/DECISIONS.md`). Whether the adjudicator and the asking for
+   partners go was not said.
 5. Answered on 2026-12-15: this repository goes public.
-6. The oval track: `BACKLOG.md`, or now?
+6. Answered on 2026-12-15: `BACKLOG.md`.
 
 ## Suggested order
 
-The hurdle fix (done); updates and the release build (8, with 9a); the Trivia reveal's mock-up
-(3); Round the Houses (6); Starts With… (5a to 5c); the pass lock (1a); the battery (5e)
+The hurdle fix (done); updates and the release build (8, built, with a real GitHub release
+and 9a still to do); the Trivia reveal (3, done); Round the
+Houses (6); Starts With… (5a to 5c); the pass lock (1a); the battery (5e)
 once the connectors arrive.

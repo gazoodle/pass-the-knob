@@ -42,14 +42,19 @@ function somewhere(spots, seat) {
 // wander about the floor while they wait. What they shout or think for the room, or the nudge
 // they gave, is a bubble that goes about with them (`shout`, web/table.js). Someone whose
 // phone has no page open has fallen asleep where they stood.
-function Portrait({ seat, shout, spots }) {
-  const { table, faces, away = [], taunts = plain } = useContext(Table);
+//
+// A game may stand one somewhere of its own, such as whoever's turn it is, by giving no
+// `spots`: they then stay where the page puts them, at the size its `--side` says. `saying`
+// is the game's own bubble for them, which a real shout takes the place of.
+export function Portrait({ seat, saying, spots }) {
+  const { table, faces, away = [], shouts = {}, taunts = plain } = useContext(Table);
   const asleep = away.includes(seat);
+  const shout = shouts[seat] ?? saying;
 
   // Where on the floor they are, each way from 0 to 1, and how long the walk there takes.
-  const [at, setAt] = useState(() => ({ ...somewhere(spots, seat), secs: 0 }));
+  const [at, setAt] = useState(() => (spots ? { ...somewhere(spots, seat), secs: 0 } : null));
   useEffect(() => {
-    if (asleep || still) return undefined;
+    if (!spots || asleep || still) return undefined;
     let timer = null;
     let from = at;
     // A stroll to somewhere else, at an amble that would cross the floor in about half a
@@ -69,7 +74,7 @@ function Portrait({ seat, shout, spots }) {
   const words = shout ? (shout.nudged === undefined ? shout.words : taunts[shout.line % taunts.length](table[shout.nudged] ?? '')) : asleep ? 'Zzz' : '';
   const thinking = shout ? shout.think : asleep;
   return (
-    <div className={asleep ? 'wanderer asleep' : 'wanderer'} style={{ '--x': at.x, '--y': at.y, '--secs': `${at.secs}s` }}>
+    <div className={`wanderer${asleep ? ' asleep' : ''}${at ? '' : ' standing'}`} style={at ? { '--x': at.x, '--y': at.y, '--secs': `${at.secs}s` } : undefined}>
       {words && <p className={thinking ? 'bubble think' : 'bubble'}>{words}</p>}
       {large ? <img className="face" src={large} alt="" /> : <Face seat={seat} />}
       <span className="name">{table[seat]}</span>
@@ -77,18 +82,19 @@ function Portrait({ seat, shout, spots }) {
   );
 }
 
-// The lobby's floor, with everyone at the table on it. The portraits are as large as leaves
-// them room to wander, which the stylesheet works out from how many across and down they
-// would stand in rows.
-function Floor() {
-  const { table, shouts = {} } = useContext(Table);
+// The lobby's floor, with everyone at the table on it, or only `seats`, for a game that has
+// the room watch a turn. The portraits are as large as leaves them room to wander, which the
+// stylesheet works out from how many across and down they would stand in rows.
+export function Floor({ seats }) {
+  const { table } = useContext(Table);
   const spots = useRef({ at: {}, floor: null }); // Where each seat is, or is walking to, and the floor itself.
-  if (table.length === 0) return null;
-  const across = Math.ceil(Math.sqrt(table.length * 1.5));
+  const who = seats ?? table.map((_, seat) => seat);
+  if (who.length === 0) return null;
+  const across = Math.ceil(Math.sqrt(who.length * 1.5));
   return (
-    <div className="floor" ref={floor => void (spots.current.floor = floor)} style={{ '--across': across, '--down': Math.ceil(table.length / across) }}>
-      {table.map((_, seat) => (
-        <Portrait key={seat} seat={seat} shout={shouts[seat]} spots={spots.current} />
+    <div className="floor" ref={floor => void (spots.current.floor = floor)} style={{ '--across': across, '--down': Math.ceil(who.length / across) }}>
+      {who.map(seat => (
+        <Portrait key={seat} seat={seat} spots={spots.current} />
       ))}
     </div>
   );
