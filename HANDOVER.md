@@ -29,7 +29,7 @@ discussion, including how a player gets back to the game.
 
 **Going public** (2026-12-17): the tracked files and the history were searched for private
 material and none was found. `tools/release build` and `tools/release publish` are written;
-the release builds compile and have never run on a knob, and `publish` has never been run.
+the owner's knob runs the release builds since that day, so `tools/push` no longer reaches it, and `publish` has never been run.
 What is left is in `BACKLOG.md`, under "Updates from a release" and the item before it.
 
 ## Where things stand

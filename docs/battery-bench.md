@@ -49,3 +49,18 @@ pending confirmation. No paired meter reading was reported at switch-off.
 
 The meter reading fell by 50 mV on restart. At the same 3.61 V meter reading
 the dial showed 3.57 V at 400 s in the previous run.
+
+### 2026-12-17 — battery icon diagnostic, 600 mAh
+
+The owner confirmed the dial switched between the USB bolt and battery icon.
+
+| Power source | Meter across battery pads | Dial (GPIO 1 × 2) | Dial minus meter |
+| --- | ---: | ---: | ---: |
+| Battery after unplugging | 3.85 V | 3.74 V | −110 mV |
+| USB | 4.03 V | 4.53 V | +500 mV |
+
+The 4.35 V USB threshold distinguished these two states. Exclude the USB
+reading from cell calibration because the dial measures the supply rail.
+The owner saw two bars after unplugging. The reported 3.74 V would select
+one bar under the diagnostic's thresholds. Whether the icon and voltage
+were observed on the same refresh is unknown.

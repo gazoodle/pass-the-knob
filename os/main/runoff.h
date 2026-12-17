@@ -49,10 +49,12 @@ class Runoff {
     if (frame<first || frame>=clear) return;
     const int step = std::min(frame, swept)-first;
     const auto *at = positions + step*(lanes+2);
-    const int sn = std::min(at[0],4096u);
-    const int cs = std::clamp(int(at[1]),-4096,4096);
+    // Release from the last visible blade position when it leaves the glass.
+    const auto *blade = frame==swept ? at-(lanes+2) : at;
+    const int sn = std::min<uint32_t>(blade[0],4096u);
+    const int cs = std::clamp(int(blade[1]),-4096,4096);
     if (moved && frame<=swept) {
-      for (int i=0;i<lanes;++i) add(i,std::min(1024u,at[2+i]));
+      for (int i=0;i<lanes;++i) add(i,std::min<uint32_t>(1024u,at[2+i]));
     }
     if (frame>=parked && frame<swept) {
       age = elapsed;
@@ -61,14 +63,13 @@ class Runoff {
         const int index = std::clamp((age-i*14)/3,0,samples-1);
         const auto *point = paths + 2*(i*samples+index);
         const unsigned xy = point[0];
-        const int radius = std::min(12u,point[1]);
+        const int radius = std::min<uint32_t>(12u,point[1]);
         if (unsigned(step)>=((xy>>18)&127)) {
           const unsigned lane = xy>>25;
           if (lane<lanes) add(lane,radius*radius*4);
           collected[i] = true;
         } else if (radius) stamp(pane,xy&511,(xy>>9)&511,radius,0);
       }
-
     }
     attached = 0;
     for (int i=0;i<lanes;++i) {
@@ -81,7 +82,7 @@ class Runoff {
       const int y = 360 - (sn*length+cs*edge)/4096;
       if (++pool.ticks>=grip || length<18 || frame==swept) {
         // A released bead keeps its own origin even when the blade moves again.
-        if (falling < std::size(drops)) drops[falling++] = {x,y,radius,0};
+        if (falling < lanes*flight) drops[falling++] = {x,y,radius,0};
         pool = {};
       } else {
         ++attached;

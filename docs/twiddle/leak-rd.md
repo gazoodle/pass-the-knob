@@ -262,3 +262,27 @@ Rebuild with the WebKit command above and copy the checked result to
 web/steam.bin before packaging the console. A new browser render may
 vary slightly at antialiased blade edges. Preserve the existing binary
 when only changing controls or firmware.
+
+### 17 December 2026 — independent runoff (b16)
+
+The old frame index drove the blade and all the water together. A pause
+froze even drops that had already left the blade. The new export retains
+the static glass and blade deltas. Only records 208–276 changed. After
+record 360 a 91,448-byte WAT1 trailer supplies blade geometry, water
+collected per section, radius and fall tables, six slow condensation paths
+and the optical masks. The complete SD asset shrank from 2,892,700 to
+2,256,720 bytes (22%). Install the matching console pack and firmware together.
+
+A new blade step adds water once. A parked blade adds none. Pools slide
+for up to seven ticks, then fall from their release positions over 14
+ticks at 24 Hz. The renderer restores only the moving drops' footprints.
+When runoff finishes, slower condensation updates and LED deadlines
+replace the 24 Hz timer until the next twist or the automatic wipe.
+
+The host check uses Trivia and the Well House, with a 36-tick stop on
+Trivia at frame 242 and an uninterrupted sweep on the Well House.
+It checks continued motion, drainage, creep, resumed collection, exact
+footprint restoration and return to the captured page. ASan and UBSan
+passed. For on-device timings, finish or exit the effect and look for
+the steam Water line in /log. It includes display time and paused ticks,
+so the mean is work per tick, not a measurement of panel frame rate.

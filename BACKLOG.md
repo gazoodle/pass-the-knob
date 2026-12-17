@@ -32,14 +32,17 @@ sections. Remove an item when it is done.
   `os/sdkconfig.defaults`): its settings, its update and its pack fetch need no key, and it
   fetches over plain HTTP. A knob that leaves the house takes a release build
   (`tools/release build`), never that one.
-- **A release build has been compiled and has never run on a knob** (built 2026-12-17,
-  `os/sdkconfig.release`, `os/esp32/sdkconfig.release`). To try before the first release, on
-  a knob that is not the development one or with USB to hand to put it back:
-  - Settings, an update and a pack fetch with the key from the settings code, and refused
-    without it.
-  - A plain HTTP address refused, in words on `/config`.
-  - The second chip with no access point: its log through the S3, controllers pairing, and
-    its firmware replaced by an update from a release.
+- **The owner's knob has run a release build since 2026-12-17** (`os/sdkconfig.release`,
+  `os/esp32/sdkconfig.release`; Knob OS 2026.12.1-b17 and the second chip's 2026.12.1-b3,
+  both sent over Wi-Fi while it was still a development build). `tools/push` no longer
+  reaches it: a development build goes back on by USB, or from `/config` with the key.
+  Tried from the computer that day: `/card` is gone, a change to `/config` and an update
+  from it are refused without the key, the plain HTTP release address is refused in words,
+  and the second chip has no Wi-Fi, answers for its log and what it is, and is passed
+  nothing else. Still to try:
+  - Settings, an update and a pack fetch with the key from the settings code.
+  - Controllers pairing on the second chip's release build, and its firmware replaced by an
+    update from a release.
   - `knob-os-factory.bin` and `knob-esp32-factory.bin`, the whole flashes, written to a
     knob at address 0.
 - **Updates from a release are built, and nothing has been released** (feedback, section 8;

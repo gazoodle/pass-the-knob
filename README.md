@@ -128,6 +128,8 @@ the room.
 | [Starts With…](games/startswith/) | 2–12 | Spin a letter and write answers nobody else will think of. Then argue about whether “badger” counts as a reason to be late. |
 | [Trivia](games/trivia/) | 2–12 | Take turns picking a category. Everyone answers at once, then you see who picked what. |
 | [Pub Quiz](games/pubquiz/) | 2–12 teams, a phone each | Read the question out from the Knob. Teams type an answer, then get a clue for half the points. |
+| [How Much of a Knob?](games/howmuch/) | 2–12 | Putting your seat back on a plane. Perfectly reasonable (0) or absolute knob (10)? Give it a score in secret. Can the others guess what you gave it? |
+| [Hot Potato](games/hotpotato/) | 1–12 | Do what the Knob asks and pass it on before the fuse goes off. On your own? See how many you can do before the bang. |
 | [Ravenous Raptors](games/raptors/) | 1 on the Knob + up to 5 on phones | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
 | [Noughts and crosses](games/tictactoe/) | 1 | Just you against the Knob while everyone else reads the menu. |
 
@@ -180,6 +182,15 @@ are the ones around the table.
 
 Other online stores are available too.
 
+### I’ve bought a knob. Now what?
+
+The games don’t come with it. The plan is to put Knob OS on it over USB, then
+[connect it to your home Wi-Fi](#setting-up-at-home). The **Update** page on the
+dial will fetch the games and put them on the microSD card.
+
+**First-time setup instructions — TBD.** We’ll put the steps here once we’ve
+tried them on a knob straight out of the box.
+
 ## A round of thanks
 
 While getting ready to share Pass the Knob, we found two other people who’d also
@@ -189,6 +200,10 @@ Have a look at [Tarik Caramanico’s Hotspot Arcade](https://github.com/tarikbc/
 especially **Spectrum** and **Draw a Monster**, and
 [mareklarek’s CYD-Trivia](https://github.com/mareklarek/CYD-Trivia).
 Between them they’ve inspired [a few ideas for our next games night](docs/game-ideas.md).
+
+The [photograph of the Knob’s circuit board](docs/twiddle/waveshare.png) is
+[Waveshare’s](https://www.waveshare.com/esp32-s3-knob-touch-lcd-1.8.htm).
+We used AI to remove the labels for the blue board artwork.
 
 ## Licence
 
