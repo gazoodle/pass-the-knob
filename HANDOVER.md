@@ -61,6 +61,9 @@ discussion, including how a player gets back to the game.
   for the owner to overrule after a table has played it.
 - Trivia's pad of four big buttons on a phone while a big screen is open (2026-12-16,
   feedback 2a; `?mock=pad`).
+- Trivia's second set of questions, 1,302 in the 18 categories that aren't fan ones
+  (2026-12-17, `games/trivia/questions-brief.md`): each looked up on the web, but the owner
+  has read only a few. Nothing has been played with them yet, and the pack on the knob is older.
 - Round the Houses for two, the cards that tell the two in a turn to put their phones down,
   and the covered word on everyone else's phone (2026-12-16; `?mock=twoplaying`, `watching`).
   Its skips without limit, the dial's tap and swipe labels, and the big screen's stage with

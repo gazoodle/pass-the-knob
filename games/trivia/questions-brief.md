@@ -82,6 +82,9 @@ The category:
 Each entry is pasted after the prompt as it stands. Those marked "first" are proposed for the
 Christmas 2026 knobs, and the rest for later. The owner chooses. All eighteen were written by
 2026-12-15 and are in `questions/`, so a new question is an addition to one of those files.
+A second set of each, 1,302 in all at about 15% level 1, 50% level 2 and 35% level 3, was
+added on 2026-12-17: drafted by Claude Fable, then looked up question by question on the web
+by Claude Opus, whose `check` names the page it read. The fan categories have no second set.
 
 **general** (first). General knowledge. Topics: numbers and calendars, colours and shapes,
 everyday things, how things are measured, famous firsts, the odd fact everyone half knows.

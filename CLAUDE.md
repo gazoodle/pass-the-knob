@@ -86,7 +86,7 @@ What is here:
   knob.
 - `games/trivia/`: Trivia, the eighth game: a multiple-choice quiz the whole table answers at
   once, on phones, the dial and controllers. `game.h` is the rules, with the numbers to tune
-  at its top, `main.cpp` the module, `questions/` the 1,173 questions in twenty-four categories
+  at its top, `main.cpp` the module, `questions/` the 2,475 questions in twenty-four categories
   (a `.jsonl` file each, listed in `categories`), `make-questions` what checks them and writes
   them into the pack (and into Pub Quiz's, with `--open`), `questions-brief.md` the brief they were drafted to, and `web/` the
   page, on the kit. Played through in `tools/sim` and not yet by people on a knob.
