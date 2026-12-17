@@ -31,6 +31,8 @@ discussion, including how a player gets back to the game.
 material and none was found. `tools/release build` and `tools/release publish` are written;
 the owner's knob runs the release builds since that day, so `tools/push` no longer reaches it, and `publish` has never been run.
 What is left is in `BACKLOG.md`, under "Updates from a release" and the item before it.
+A new knob is flashed by `tools/flasher/`, one line from a release (`flash.py`'s header).
+The Emit Machine's film, `web/emit.bin`, is not in git: keep the file.
 
 ## Where things stand
 

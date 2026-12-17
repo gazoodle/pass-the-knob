@@ -50,8 +50,11 @@ sections. Remove an item when it is done.
   - Settings, an update and a pack fetch with the key from the settings code.
   - Controllers pairing on the second chip's release build, and its firmware replaced by an
     update from a release.
-  - `knob-os-factory.bin` and `knob-esp32-factory.bin`, the whole flashes, written to a
-    knob at address 0.
+  - The flasher (`tools/flasher/`) on a knob. It has run on a Mac through `curl | sh` as far
+    as finding no knob plugged in, and never with one, nor on Windows (`flash.ps1` has not
+    been run at all) or Linux. Which serial bridge the second chip is behind isn't known, so
+    whether Windows needs a driver for it isn't either: the flasher prints the port's
+    description, which will say.
 - **A page that stays blank on one phone or tablet, and how to recover it** (owner,
   2026-12-17: "it needs documenting on how to recover"). The owner's iPad, a big screen
   opened from its Home Screen icon, showed a blank blue page from the update at 12:55 on,
@@ -91,8 +94,9 @@ sections. Remove an item when it is done.
     there, and no `sdkconfig.secrets`, which a release build doesn't read.
   - `docs/licensing-plan.md`, "Still to check": the owner confirming where the pictures and
     questions came from, and the pages tried on a knob with no internet.
-  - The README doesn't say how to put Pass the Knob on a knob someone has bought: the whole
-    flash over USB, then the Update page for the games. Its table of games has no How Much
+  - The README doesn't say how to put Pass the Knob on a knob someone has bought: the
+    flasher's one line (`tools/flasher/flash.py` has both), then the Update page for the
+    games. Its table of games has no How Much
     of a Knob? or Hot Potato.
   - A release's notes on GitHub are a table of the parts and GitHub's list of commits.
     There is no changelog.

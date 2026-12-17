@@ -94,6 +94,8 @@ def make(release=False):
     for notice in ("LICENSE", "PRELOADED-KNOBS.md"):
         shutil.copy(root / notice, folder / notice)
     shutil.copy(root / "LICENSES/Apache-2.0.txt", folder / "Apache-2.0.txt")
+    for flasher in (root / "tools/flasher").iterdir():  # The first flash of a knob, over USB (flash.py).
+        shutil.copy(flasher, folder / flasher.name)
 
     lines = []
     for part, version in versions.items():
@@ -153,8 +155,12 @@ def publish():
         versions = make(release=True)
         notes.write_text(f"Pass the Knob {version}.\n\n| Part | Version |\n| --- | --- |\n"
                          + "".join(f"| {part} | {has}{' (new)' if has == version else ''} |\n" for part, has in versions.items())
-                         + "\nA new knob takes `knob-os-factory.bin` over USB, at address 0. A knob that has a"
-                           " release already finds this one itself, on its Update page.\n")
+                         + "\nA new knob is given its firmware over USB. On a Mac or Linux, in a terminal:\n\n"
+                           f"    curl -fsSL https://github.com/{repository}/releases/latest/download/flash.sh | sh\n\n"
+                           "On Windows, in PowerShell:\n\n"
+                           f"    irm https://github.com/{repository}/releases/latest/download/flash.ps1 | iex\n\n"
+                           "It offers to back the knob up first. A knob that has a release already finds this"
+                           " one itself, on its Update page.\n")
         print(f"\nThe notes are in {notes}. Read them, and edit them if you like.")
         go = input(f"Publish {version} to {repository}? It is offered to every knob that looks. [y/N] ").strip().lower() == "y"
     except BaseException:

@@ -919,8 +919,19 @@ with `esptool.py write_flash 0 <that file>`.
   - The home network's password is typed over the knob's open Wi-Fi, and that is accepted.
     Why: the exposure is a minute per knob, and anyone that worried can build their own.
   - The owner's private games go on from a file, not from a second release address.
-  - No browser flasher yet. Updating must need no downloaded tool, with short instructions
-    that work on a Mac, Windows and Linux.
+  - **A new knob's first flash is a one-line command** (owner, 2026-12-17), `curl … | sh` on a
+    Mac or Linux and `irm … | iex` in PowerShell on Windows, fetched from the release
+    (`tools/flasher/`). It puts uv in the temporary folder, which brings its own Python and
+    esptool, so nothing needs installing, and `flash.py` asks for the knob to be plugged in,
+    checks it is one of the knob's chips, offers a backup, puts a backup back or installs
+    both chips' firmware, the plug turned over between them. Why: the second chip as
+    Waveshare ships it doesn't speak to Knob OS, so a first flash must do both chips, and
+    updating must need no downloaded tool. uv in place of a virtual environment was the
+    builder's, which the owner took: a Mac or Windows may have no Python but a stub that
+    opens an installer. No browser flasher.
+  - **The Emit Machine's film is kept out of git** (owner, 2026-12-17): `web/emit.bin` is
+    86 MB, made from `docs/emit/`, and a release refuses to go without it. Why: every cut
+    would have added 86 MB to a public repository's history.
   - Christmas 2026 presents: flash the release build, then give each knob its own welcome
     and any private games. The personal welcome matters most.
 - **Order:** build the OS and engine against two target games, Would I Lie to Yule and
