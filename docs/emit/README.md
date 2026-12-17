@@ -8,18 +8,22 @@ b18 or newer in the 2026.12.1 series.
 ## Rebuild the film
 
 The numbered PNGs are the six approved concept plates, in order. The opening
-also uses the Steam Room Waveshare photograph. Run from the repository root
+also uses the Steam Room Waveshare photograph. The revised cut uses
+`boiler.png` in place of the painting of the steam engine. It is the same
+setting with the foreground machinery removed so the new moving parts
+never reveal a stationary piston behind them. Run from the repository root
 with C++17, Python (OpenCV, Pillow and NumPy) and FFmpeg with libx264 on macOS.
 
 ```sh
-mkdir -p build/emit/screens
-c++ -std=c++17 -O3 -ffast-math -dynamiclib docs/emit/camera.cpp -o build/emit/render.dylib
-python3 docs/emit/film.py build/emit master
-python3 docs/emit/film.py build/emit sample
-c++ -std=c++17 -O2 docs/emit/check.cpp -o build/emit/check
-build/emit/check build/emit/emit.bin
-tools/screens build/emit/screens
-python3 docs/emit/film.py build/emit preview
+mkdir -p build/emit/v2/screens
+c++ -std=c++17 -O3 -ffast-math -dynamiclib docs/emit/camera.cpp -o build/emit/v2/render.dylib
+python3 docs/emit/film.py build/emit/v2 check
+python3 docs/emit/film.py build/emit/v2 master
+python3 docs/emit/film.py build/emit/v2 sample
+c++ -std=c++17 -O2 docs/emit/check.cpp -o build/emit/v2/check
+build/emit/v2/check build/emit/v2/emit.bin
+tools/screens build/emit/v2/screens
+python3 docs/emit/film.py build/emit/v2 preview
 ```
 
 The master is inside.mp4 (1080 square, 48 fps). Knob.mp4 wraps the 360px
@@ -28,11 +32,34 @@ emit.bin to web/emit.bin and run `tools/pack console`. The pack contains
 no high-resolution artwork. The installed player pivots the live About
 frame over the first and last pictures.
 
-The camera traces rays through successively smaller turned openings.
-The aperture reveals the next set underneath. The return retraces the
-camera path faster while the engine keeps running forwards. The shaft
-register marked 42 has a jammed pawl. The machinery mixes concept artwork,
-procedural geometry and articulated cutouts. It is a silent film.
+## Second cut
+
+For a quick 540px motion check, use `draft` instead of `master`. The
+full render supersamples fine edges, then exports 1,680 frames. Keep
+the preview separate from the installed movie until it has been reviewed.
+
+The camera follows the die, conductors, curved slit and glowing winding.
+Each surface occludes the next scene. The camera takes the same route
+out faster while the machinery continues forwards. The film is silent.
+
+The last two sets mix the backdrop plates with 3D geometry rendered
+in `workshop.h`. A single eccentric pin drives a 430-unit connecting
+rod. Its other end is constrained to the crosshead at y = 731. Time
+the wheel against the two camera crossings so the lens travels between
+the spokes. The geared counter loads up three times over the five-second
+hold. The relief valve vents on the last attempt.
+
+| Master time | Review cue |
+| --- | --- |
+| 0–3 s | The caretaker opens the processor |
+| 3–10.2 s | Die and conductors |
+| 10.2–13.8 s | Pass through the open transistor seam |
+| 13.8–17.4 s | Pass between hot turns of the valve heater |
+| 17.4–21 s | Crankshaft and flywheel |
+| 21–26 s | Jammed counter and puff of steam |
+| 26–35 s | Return and close the lid |
+
+The simulated LCD adds one second before and after these timings.
 
 ## SD format and measurement
 

@@ -36,68 +36,63 @@ struct Map {
   return (get(i)*(1-x)+get(i+1)*x)*(1-y)+(get(i+W)*(1-x)+get(i+W+1)*x)*y;
  }
 };
-constexpr V targets[]={{381,624},{833,274},{715,368},{625,506},{814,666},{627,627}};
-constexpr F radii[]={53,49,35,46,59,1};
 constexpr F pi=3.14159265f;
+#include "workshop.h"
+#include <memory>
+#include <cstring>
+
+constexpr V targets[]={{381,624},{834,273},{715,367},{626,509},{793,427},{627,627}};
+constexpr F clearance[]={22,12,8,2.8f,27,1};
+constexpr V middle={627,627};
+Camera view(int i,F phase,F time){
+  F arc=phase*2*pi;
+  F orbit=sinf(.5f*arc);
+  F move=ease((phase-(i==4?.22f:.15f))/(i==4?.77f:.84f));
+  F roll=(.213f*sinf(arc)+.25f*orbit*orbit)*(i==4?.29f:1)*ease((1-phase)*5)*ease(phase*6);
+  if(i==3)roll+=.32f*sinf(arc*1.5f)*orbit;
+  V shift=V{cosf(arc),sinf(arc)}*(.23f*orbit);
+  V target=targets[i];
+  if(i==5){
+    F t=ease(phase);
+    F radius=590-153*sinf(pi*t);
+    V centre=middle+V{28*sinf(2*pi*t),-57*sinf(pi*t)};
+    V delta={-.107f*sinf(2*pi*t),.044f*sinf(pi*t)};
+    return {centre,delta,radius,1,0};
+  }
+  F span=594*powf(clearance[i]/594,move);
+  F aim=ease((phase-.14f)/.458f);
+  V centre=middle+(target-middle)*aim;
+  if(i==4){
+    // Aim between the moving spokes as the lens crosses the wheel plane.
+    F crossing=time<23?19.8f:26.467f;
+    F a=(time-crossing)*4*pi/6.667f;
+    F lock=a>0?1-ease(a/.55f):1-ease((-a-.41f)/1.26f);
+    centre=centre+V{sinf(a),1-cosf(a)}*(224*lock);
+    shift=V{-.205f,-.04f}*(1-ease((phase-.17f)/.37f));
+  }else{
+    F sway=sin(pi*aim)*min(span*.21f,73.f);
+    centre=centre+V{-sinf(arc),cosf(arc)}*sway;
+  }
+  span=min(span,619-(centre-middle).len());
+  return {centre,shift,span,cosf(roll),sinf(roll)};
+}
+
 struct Scene {
  Map art[7];
  F time,journey;
- // The crankpin drives a finite length connecting rod and horizontal crosshead.
- C engine(V p,C bg)const{
-  V q=p-targets[4];q.x/=0.805f;
-  F d=q.len(),a=time*1.95f,c=cosf(a),s=sinf(a);
-  V pin={119*c,119*s},piston={pin.x-sqrtf(493*493-(117-pin.y)*(117-pin.y)),117};
-  V axis=(pin-piston)*(1.f/493), u=q-piston;
-  F along=u.dot(axis),side=abs(u.x*axis.y-u.y*axis.x);
-  if(d<405){
-   // Furnace viewed through the spokes, behind the crank.
-   V w={984+fract((p.x-520)/144)*77,555+sat((p.y-485)/390)*195};
-   F vertical=sat(1-abs(p.y-674)/193);
-   bg=art[4].sample(w)*(.09f+vertical*(.58f+.12f*sinf(time*15+p.x*.06f)));
-   if(p.y<480 || p.y>876) bg=art[4].sample({297+(p.x-410)*.33f,317+abs(p.y-680)*.3f})*.53f;
-   V z=q.rotate(c,-s);
-   F edge=min(abs(z.y),abs(abs(z.x)*.8660254f-abs(z.y)*.5f));
-   F metal=min({edge-23-530/max(d,30.f)-max(0.f,d-340)*.35f,370-d,d-121});
-   if(metal<0){
-    F shine=.7f+.38f*sinf(.011f*q.x-.006f*q.y)+.09f*cosf(d*2);
-    bg=C{112,12,12}*shine+gold*(glow((metal+4)*.68f)*shine)+steel*(.45f*glow((metal+9)*.6f));
-    if(d<105)bg=art[4].sample(V{943,681}+z*.56f);
-   }
-  }
-  if(d>=395&&d<428)bg=gold*(.41f+.33f*cosf(atan2f(q.y,q.x)*5)+.12f*sinf(d*2)+glow((d-399)*.6f)+glow((d-425)*.4f));
-  if(p.x<820&&p.x>395&&abs(p.y-795)<37&&d>405)bg=art[4].sample({415,p.y-90})*.6f;
-  if(q.x<piston.x&&abs(u.y)<20&&p.x>158)bg=steel*(.4f+glow((u.y+8)/4)*2)+gold*(.3f*glow(u.y/12));
-  if(along>0&&along<493&&side<27)bg=(gold*.48f+steel*.42f)*(.5f+glow((side-21)*.6f)+.3f*glow(side-9));
-
-  if((q-pin).len()<47)bg=art[4].sample(V{889,755}+(q-pin).rotate(c,-s)*.81f);
-  if(u.len()<47) bg=art[4].sample(V{407,805}+u*.72f);
-  if(p.y<320 && p.x<410){
-   F t=(320-p.y)/310, dx=(p.x-162-t*160-18*t*sinf(t*12-time*4))/(9+39*t);
-   bg=bg+C{180,196,226}*(glow(dx*1.5f)*(.5f+.4f*sinf(t*29-time*10))*sat(1-t));
-  }
-  return bg;
- }
+ int current;
+ Camera cam;
+ unique_ptr<Workshop> fly,gears;
  C drums(V p,C bg)const{
   // Cylindrical carries: unwrap a strip of the engraved digits around each shaft.
   const F shafts[][5]={{449,66,54,43,9},{679,151,43,34,9},{838,242,35,28,9},{956,312,28,22,9},{1041,359,24,17,9},{1107,395,21,14,9},{144,237,70,47,7},{1150,415,19,11,9},{1184,433,17,10,9}};
   for(int i=0;i<9;i++){
    auto h=shafts[i];F x=(p.x-h[0])/h[3],n=(p.y-h[1])/h[2];int row=int(floorf(n+.5f));
-   if(abs(x)>1||row<0||row>h[4]||(abs(n-row)>.47f && !(i==0 && abs(p.y-309)<41)))continue;
+   if(abs(x)>1||row<0||row>h[4]||abs(n-row)>.47f)continue;
    int seed=(row+11*i+7)*(row*17+i*7+19);
    F phase=time*(.57f+(seed%173)*.012f)+seed*.127f;
    F travel=sat(fract(phase)*3.5f);
    F turn=floorf(phase)+ease(travel)+.052f*sinf(travel*pi*3)*sinf(travel*pi);
-   // One two-place counter is jammed, its pawl still tries to advance.
-   if(i==0 && (row==4 || row==5)){
-    F kick=1.8f*glow(fract(time*1.8f)*20);
-    V w={p.x-449-kick,p.y-309};
-    if(abs(w.y)<40){
-     if(abs(w.y)>33||abs(w.x)>40)return gold*(.57f+.26f*sinf(w.y*.2f));
-     F u=(abs(w.x)-20)*(w.x>0?1:-1);
-     C ink=art[5].sample({449+u*.85f,(w.x>0?174.f:282.f)+w.y*.79f});
-     return ink*(.83f+.16f*cosf(u*.12f));
-    }
-   }
    F u=asinf(x)*.66f+turn,step=floorf(u+.5f);
    int digit=(row+int(step)%10+10)%10;
    if(i>=6){h=shafts[0];x=clamp(x,-1.f,1.f);}
@@ -115,81 +110,146 @@ struct Scene {
   }
   return bg;
  }
- C surface(int i,V p)const{
-  C col=art[i].sample(p);
-  if(i==1){
-   F track=833-(p.y-274)*.416f;
-   F t=fract(time*.63f),dy=p.y-274-970*(1-t);
-   col=col+gold*(glow((p.x-track)/12)*glow(dy/58)*2);
+ void prepare(int n){
+  current=min(5,int(journey));
+  cam=view(current,journey-current,time);
+  if(current>=2&&current<=4){
+    fly=make_unique<Workshop>(current==4?n:max(280,int(n*ease((journey-3.08f)*2.18f))),current==4?cam:view(4,0,time),time,art[4]);
+    fly->steam();
   }
-  if(i==2)col=col+flame*(glow((p.x-712)/93)*glow((p.y-371)/19)*(.4f+.31f*sinf(time*6)));
-  if(i==3){
-   F k=glow((p.x-627)/61)*glow((p.y-505)/155);
-   col=col+flame*(k*(.42f+.27f*sinf(time*8)+.13f*cosf(time*19)));
+  if(current>=2){
+    int k=current==5?n:current<=3?max(240,n/4):max(n/3,int(n*ease((journey-4.14f)*2.45f)));
+    gears=make_unique<Workshop>(k,current==5?cam:view(5,0,time),time,art[4]);
+    gears->counter();
   }
-  if(i==4)col=engine(p,col);
-  if(i==5)col=drums(p,col);
-  return col;
  }
- // Each camera ray traverses a sequence of solid turned rims. Occlusion
- // exposes the next miniature through the bore even before the descent.
- C trace(int i,V ray,F phase)const{
-  F move=ease((phase-.26f)/.74f);
-  F approach=ease(sqrtf(move)*1.72f);
-  F open=ease((phase-.13f)/.46f);
-  F r=radii[i];
-  F z=expf(logf(594.f)*(1-move)+logf(.68f*r)*move);
-  F arc=phase*pi*2;
-  F roll=.22f*sinf(arc)+.36f*sinf(arc*.5f)*sinf(arc*.5f);
-  V target=targets[i],middle={627,627};
-  V origin=middle+(target-middle)*approach;
-  F orbit=sinf(arc*.5f);
-  V offset={cosf(arc)*orbit,sinf(arc)*orbit};
-  if(i==1)offset=offset*(-1);
-  if(i==5){
-   F t=sat(journey-5);
-   z=594-72*ease(t);origin.y+=59*ease(t);
-   offset={-.54f*sinf(pi*t),.26f*sinf(2*pi*t)};
-   roll=-.055f*sinf(2*pi*t);
-  }
-  z=min(z, (620-(origin-middle).len())/(1+.15f*offset.len()));
-  V eye=origin+offset*(z*.24f);
-  V dir=ray.rotate(cosf(roll),sinf(roll))-offset*.19f;
-  dir=dir*(1+.09f*offset.dot(dir));
-  V p=eye+dir*z;
-  if(i==5)return surface(i,p);
-  V q=p-target;
-  if(open>0 && q.dot(q)<r*r*1.18f){
-   F d=q.len()/r;
-   if(d>open)return surface(i,p)+gold*(glow((d-open)*55)*.6f);
-   for(int n=0;n<9;n++){
-    F depth=n*.04f;
-    V wall=q+dir*(depth*r);
-    F b=atan2f(wall.y,wall.x);
-    F angle=b*float(24+n*2)+(n%2?time:-time)*3;
-    F tooth=n%3==1?.062f*sat(5*sinf(angle)):0;
-    F edge=open*(1-.026f*n-tooth);
-    F v=wall.len()/r-edge;
-    if(v>0){
-     F light=.42f+.27f*cosf(3*b+time*.7f)+.18f*cosf(7*b);
-     return ((n%3==1?gold:steel)*light+flame*.11f)*(.7f+.83f*glow(v*140)+.16f*cosf(v*630));
-    }
+ C machinery(int i,V ray)const{
+   const Workshop &w=i==4?*fly:*gears;
+   int x=clamp(int((ray.x+1)*w.side*.5f),0,w.side-1);
+   int y=clamp(int((ray.y+1)*w.side*.5f),0,w.side-1);
+   V p=w.camera.plane(ray);
+   if(i==5){
+    C rear=drums(p,art[5].sample(p));
+    rear=rear*(1-.5f*ease((784-p.y)/132)*ease((p.y-150)/144)*ease((p.x-155)/139)*ease((1090-p.x)/180));
+    return w.relief(ray,w.number(x,y,ray,art[5],w.shade(x,y,ray,rear)));
    }
-   V next=(q+dir*(.32f*r))*(1/(r*open));
-   // Radial field stop keeps the whole nested field within the inner lens.
-   return trace(i+1,next,0);
+   V q=p-targets[4];
+   C rear=art[4].sample(p);
+   // The back room is visible between the pipes before the wheel is passed.
+   F wall=max(abs(q.x)-181,abs(q.y)-131);
+   if(wall<0){
+    F h=ease((266-cam.span)/232)*(current==4);
+    V inner=q*((1-h)/237)+ray.rotate(w.camera.c,w.camera.s)*h;
+    inner=inner*(1/max(1.f,inner.len()*1.005f));
+    rear=machinery(5,inner)*(.45f+.55f*h);
+   }
+   if(abs(wall)<8)rear=gold*(.24f+.41f*glow(wall+4)+.23f*glow(wall-6));
+   if(p.x>939 && p.x<1125 && p.y>510 && p.y<864){
+    F light=sat((rear.r-rear.b)/180);
+    rear=rear+flame*(light*(.22f+.14f*sinf(time*14+p.x*.04f)));
+   }
+   // The original leaking coupling lives on the stationary boiler wall.
+   if(p.x<400&&p.y<320){
+    F t=(320-p.y)/310,dx=(p.x-162-134*t-19*t*sinf(12*t-time*4))/(7+38*t);
+    rear=rear+C{174,189,222}*(glow(dx*1.4f)*(.51f+.4f*sinf(29*t-time*10))*sat(1-t));
+   }
+   return w.shade(x,y,ray,rear);
+ }
+ // The child stays behind the actual die, gold bus, can seam or hot filament.
+ // A ray hits one surface only. The lens straightens as it clears the opening.
+ C trace(int i,V ray,F phase)const{
+  if(i>=4)return machinery(i,ray);
+  const Camera lens=i==current?cam:view(i,0,time);
+  V p=lens.plane(ray),q=p-targets[i];
+  C skin=art[i].sample(p);
+  F edge=0,width=1,heat=0;
+  if(i==0){
+    if(time<2.83f || time>33.1f){
+     int k=clamp(int(p.y)*W+int(p.x),0,W*W-1);
+     if(memcmp(art[0].p+k*3,art[6].p+k*3,3))return skin;
+    }
+    // Rectangular die in the diamond socket.
+    V die=q.rotate(.736f,.677f);
+    edge=max(abs(die.x)-40,abs(die.y)-38);
+    width=58;
+    if(edge>=0)return skin+gold*(glow(edge*1.7f)*.6f);
+  }else if(i==1){
+    F track=833-(p.y-274)*.416f;
+    F pulse=glow((p.x-track)/12)*glow((p.y-274-970*(1-fract(time*.63f)))/58);
+    F lead=q.x+.157f*q.y;
+    edge=max(abs(lead)-52-.20f*q.y,abs(q.y-.044f*lead)-19);
+    width=62;
+    if(edge>=0)return skin+gold*(pulse*2+glow(edge)*.76f);
+    // Fine raised conductors run the length of the pad.
+    F line=abs(fract((lead+6)/12)-.5f)*12;
+    if(line<.75f && abs(lead)>18)return gold*(1.4f-.9f*line);
+    heat=.41f;
+  }else if(i==2){
+    // Curved lips of the metal can, measured in the original photograph.
+    F top=351-.394f*q.x-.00086f*q.x*q.x;
+    F bottom=387-.289f*q.x-.00255f*q.x*q.x;
+    F centre=(bottom+top)*.5f;
+    F h=min((bottom-top)*.5f,min((p.x-570)*.26f,(820-p.x)*.25f));
+    edge=abs(p.y-centre)-h;
+    width=128;
+    if(edge>0){
+      F spill=glow(edge/3)*glow(q.x/115);
+      F lathe=sin((q.y+.31f*q.x)*24+3*sinf(q.x*.2f));
+      F brushed=.92f+.08f*fract(sinf(p.x*24+p.y*36)*3456)+.046f*lathe;
+      return skin*brushed+flame*(spill*(.65f+.13f*sinf(time*6)))+gold*(glow((edge-.4f)*5)*.9f);
+    }
+    heat=.81f;
+  }else{
+    // The turns of the coil have different depths on the near and far sides.
+    edge=max(abs(q.x)-43,abs(q.y)-91);
+    width=108;
+    if(edge>0||!fly){
+     F k=glow(q.x/58)*glow(q.y/144);
+     return skin+flame*(k*(.41f+.24f*sinf(time*8)));
+    }
+    heat=.67f;
   }
-  return surface(i,p);
+  F straight=ease((phase-.51f)/.47f);
+  V inner=q*((1-straight)/width)+ray.rotate(lens.c,lens.s)*straight;
+  if(i==3){
+   F heatwave=.004f*(1-straight);
+   inner.x+=heatwave*sinf(time*9+p.y*.68f);
+   inner.y+=heatwave*cosf(time*11+p.x*.47f);
+  }
+  inner=inner*(1/max(1.f,inner.len()*1.007f));
+  C next=trace(i+1,inner,0);
+  F occlusion=1-ease((phase-.46f)/.49f);
+  C result=next*(1-occlusion*(i==3?.78f:.43f));
+  if(i==3){
+    F closest=999;
+    for(F side:{1.f,-1.f}){
+     F x=q.x/33;
+     if(abs(x)>1.1f)continue;
+     F arc=asinf(clamp(x,-1.f,1.f));
+     F dz=side*sqrtf(max(0.f,1-x*x))*26;
+     F y=q.y-6.5f*side-arc*side*13/pi;
+     y+=dz*(lens.shift.y+.08f*ray.y)*ease((lens.span-5)/29);
+     F d=hypotf((y-26*roundf(y/26)),max(0.f,abs(q.x)-33));
+     closest=min(closest,d);
+     if(d<2.45f)return C{255,108,6}+C{0,143,140}*glow(d*.93f);
+    }
+    // The front grid casts a row of dark vertical shadows.
+    if(abs(q.x)>18 && abs(fract((q.x+3)/25)-.5f)<.043f)
+      return C{57,24,10}+gold*(.43f*glow(q.y/58));
+    result=result+flame*(occlusion*glow(closest/4)*1.5f);
+  }
+  return result+flame*(occlusion*heat*(.52f+.82f*glow(edge/3)));
  }
 };
+
 extern "C" void render(B **maps,B *out,int size,F time,F journey){
  Scene scene;
  for(int i=0;i<7;i++)scene.art[i]={maps[i]};
  scene.time=time;scene.journey=journey;
- int i=min(5,int(journey));
+ scene.prepare(size);
  for(int y=0;y<size;y++)for(int x=0;x<size;x++){
   V ray={(2*x+1.f)/size-1,(2*y+1.f)/size-1};
-  C pixel=ray.dot(ray)>1?C{}:scene.trace(i,ray,journey-i);
+  C pixel=ray.dot(ray)>1?C{}:scene.trace(scene.current,ray,journey-scene.current);
   *out++=clamp(pixel.b,0.f,255.f);*out++=clamp(pixel.g,0.f,255.f);*out++=clamp(pixel.r,0.f,255.f);
  }
 }

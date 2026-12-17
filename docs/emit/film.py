@@ -14,6 +14,7 @@ render=ct.CDLL(str(out/'render.dylib')).render
 render.argtypes=[ct.POINTER(ct.c_void_p),ct.c_void_p,ct.c_int,ct.c_float,ct.c_float]
 render.restype=None
 art=[cv.imread(f'{i}.png') for i in range(6)]+[cv.imread('../twiddle/waveshare.png')]
+art[4]=cv.imread("boiler.png")
 assert all(im.shape==(1254,1254,3) for im in art)
 def ease(x):
     x=min(1,max(0,x))
@@ -24,13 +25,15 @@ def pose(t):
     if t<26:return 5+(t-21)/5
     if t<33:return 5-(t-26)*5/7
     return 0
-def draw(t,size):
+def draw(t,size,journey=None):
+    if journey is None:journey=pose(t)
     frame=np.empty((size,size,3),np.uint8)
     maps=art.copy()
+    maps[6]=art[0]  # Exposed die reference for occlusion by the lid and gripper.
     if t<3 or t>33:maps[0]=robot(min(t,(35-t)*1.5))
-    elif pose(t)<1:maps[0]=rest
+    elif journey<1:maps[0]=rest
     pointers=(ct.c_void_p*7)(*[a.ctypes.data for a in maps])
-    render(pointers,frame.ctypes.data,size,t,pose(t))
+    render(pointers,frame.ctypes.data,size,t,journey)
     return frame
 def mask(poly):
     m=np.zeros((1254,1254),np.uint8)
@@ -93,19 +96,33 @@ visible=(2*x-359)**2+(2*y-359)**2<360**2
 record=200*512
 assert visible.sum()+512<=record
 rest=robot(3)
-if sys.argv[2]=='proof':
+if sys.argv[2]=='check':
+    # At fixed mechanical time both sides of each camera handoff must agree.
+    for boundary in range(1,6):
+        for t in [3+boundary*3.6,26+(5-boundary)*1.4]:
+            a=draw(t,540,boundary-.00001)
+            b=draw(t,540,boundary+.00001)
+            assert cv.absdiff(a,b).mean()<2, (boundary,t)
+elif sys.argv[2]=='proof':
     times=[float(i) for i in sys.argv[3:]]
     with ThreadPoolExecutor(8) as pool:
         frames=list(pool.map(lambda t:draw(t,240),times))
     cv.imwrite(str(out/'sheet.jpg'),np.vstack([np.hstack(frames[i:i+5]) for i in range(0,len(times),5)]))
-elif sys.argv[2]=='master':
+elif sys.argv[2] in ('master','draft'):
     # Bound the queue so a slow encoder cannot accumulate a film in RAM.
     import subprocess
-    size=1080
-    process=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{size}x{size}','-r','48','-i','-','-c:v','libx264','-threads','5','-preset','veryfast','-crf','15','-pix_fmt','yuv420p','-movflags','+faststart',str(out/'inside.mp4')],stdin=subprocess.PIPE)
+    draft=sys.argv[2]=='draft'
+    size=540 if draft else 1080
+    rate=24 if draft else 48
+    def render_frame(n):
+        # Spatial supersampling on the machined edges and microscopic wires.
+        t=n/rate
+        raw=draw(t,size if draft else (size*2 if pose(t)>=2 else 1440))
+        return cv.resize(raw,(size,size),interpolation=cv.INTER_AREA)
+    process=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','bgr24','-s',f'{size}x{size}','-r',str(rate),'-i','-','-c:v','libx264','-threads','5','-preset','veryfast','-crf','15','-pix_fmt','yuv420p','-movflags','+faststart',str(out/('draft.mp4' if draft else 'inside.mp4'))],stdin=subprocess.PIPE)
     with ThreadPoolExecutor(6) as pool:
-        for base in range(0,35*48,24):
-            for frame in pool.map(lambda n:draw(n/48,size),range(base,base+24)):
+        for base in range(0,35*rate,24):
+            for frame in pool.map(render_frame,range(base,base+24)):
                 process.stdin.write(frame)
     process.stdin.close()
     assert process.wait()==0
