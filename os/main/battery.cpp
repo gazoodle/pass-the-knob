@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #include "battery.h"
 
-#include <algorithm>
+#include <atomic>
 #include <cstdio>
+#include "../../engine/power.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
@@ -19,13 +20,41 @@ const char *const tag = "battery";
 // a community project (pins.h) and has not been checked against a meter: if the voltage here
 // disagrees with one, this is the number to change.
 constexpr int divider = 2;
-// ponytail: a straight line from flat to full. A lithium cell doesn't discharge in one, so the
-// middle of the range reads a little off. Use the cell's curve if the percentage has to be right.
-constexpr int flat_mv = 3300, full_mv = 4200;
 constexpr int samples = 8;
-// Calibration: below this a firmware is not started on. About a third left by the straight line
-// above, chosen without a cell to try: the first cells arrive after 2026-12-15.
-constexpr int low_mv = 3600;
+
+// Calibration: the factory firmware's picture has a bar above each of these, as measured on
+// the bench (docs/battery-bench.md).
+constexpr int edges_mv[] = {3600, 3750, 3900, 4000};
+// Calibration: a bar that is shown stays until the reading is this far under its edge. Why: on
+// the bench at 4.0 V the reading wandered either side of the edge and the picture flicked
+// between three bars and four. The figure is the builder's and hasn't been tried on a cell.
+constexpr int slack_mv = 30;
+// Calibration: below this a firmware is not started on. It is where the last bar goes.
+constexpr int low_mv = edges_mv[0];
+
+// How many bars a reading is, given how many were shown before it.
+constexpr int quarters(int mv, int shown) {
+  int bars = 0;
+  for (const int edge : edges_mv) bars += mv > edge - (bars < shown ? slack_mv : 0);
+  return bars;
+}
+static_assert(quarters(3600, 0) == 0 && quarters(3680, 0) == 1 && quarters(3900, 0) == 2 && quarters(3902, 0) == 3 &&
+              quarters(4200, 0) == 4);
+// A falling cell keeps its bar for the slack, a rising one gains it only above the edge, and
+// only the bar at the edge is kept.
+static_assert(quarters(3980, 4) == 4 && quarters(3980, 3) == 3 && quarters(3969, 4) == 3 && quarters(3580, 4) == 1 &&
+              quarters(3560, 1) == 0);
+
+std::atomic<int> shown{0};
+
+// What a reading says of the knob's power.
+engine::Power read(int mv) {
+  if (mv == 0) return {};
+  // On USB the supply is the charger's, so nothing is known of the cell, and the bars start
+  // again when the plug comes out.
+  if (mv > charger_mv) return shown = 0, engine::Power{engine::Power::Source::usb, 0};
+  return {engine::Power::Source::battery, shown = quarters(mv, shown)};
+}
 
 adc_oneshot_unit_handle_t unit = nullptr;
 adc_cali_handle_t calibration = nullptr;
@@ -80,17 +109,12 @@ std::string report() {
   if (mv == 0) return "Battery: its voltage can't be read.";
 
   char text[96];
-  snprintf(text, sizeof text, "Battery: %d.%02d V, about %d%% if the knob is not on USB power.", mv / 1000, mv % 1000 / 10,
-           std::clamp((mv - flat_mv) * 100 / (full_mv - flat_mv), 0, 100));
+  snprintf(text, sizeof text, "Battery: %d.%02d V at the supply. %s.", mv / 1000, mv % 1000 / 10,
+           engine::power_words(read(mv)).c_str());
   return text;
 }
 
-std::string power() {
-  const int mv = millivolts();
-  if (mv == 0) return "Not known";
-  if (mv > charger_mv) return "USB power";
-  return "Battery " + std::to_string(std::clamp((mv - flat_mv) * 100 / (full_mv - flat_mv), 0, 100)) + "%";
-}
+engine::Power level() { return read(millivolts()); }
 
 bool low() {
   const int mv = millivolts();

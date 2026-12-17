@@ -598,6 +598,16 @@ with `esptool.py write_flash 0 <that file>`.
   the About page's words (`engine::About`, `config::card()`, `battery::power()`), and the
   knob's screen and the browser both show them. Why: the two About pages were built
   separately and disagreed.
+- **The knob's About page has a picture of its battery, in bars** (owner, 2026-12-17; built the
+  same day, engine 2026.12.1-b12, Knob OS 2026.12.1-b23, `engine/power.h`,
+  `os/main/battery.cpp`): four bars at the factory firmware's bands of voltage
+  (`docs/battery-bench.md`), the last one amber, a red empty case, and a bolt on USB power,
+  where the cell can't be read. The words follow the bars ("Battery half"), and the
+  percentage has gone from both About pages (owner: "Bars"). The browser's pages have the
+  words alone (owner: the dial is enough for today). Why: the percentage was a straight line
+  that the bench didn't support, and without the picture a knob on its battery gives no
+  warning that it is about to stop. The words for each number of bars and the 30 mV a bar
+  is kept for on the way down were the builder's.
 - **The knob's own Wi-Fi takes twelve phones** (owner, 2026-12-13), as many as the table seats.
   The chip allows 15. The web server's sockets are the tighter limit (`BACKLOG.md`).
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
@@ -717,6 +727,15 @@ with `esptool.py write_flash 0 <that file>`.
   pack arrives, and a page that hears a different number from its first loads itself again.
   Why: a knob that restarts closes no connection, and pages sat on a game that was gone until
   they were loaded again by hand. The heartbeat is the board's, so `tools/sim` has its own.
+  - **A page loads itself again only when it can finish** (2026-12-17, after the owner's
+    iPad big screen was left a blank blue page by an update, which he confirmed it showed).
+    It waits until the new number has stood for four seconds and is heard again
+    (`web/table.js`), and every page's head has a check that loads the page again, once the
+    knob answers, if its scripts haven't started in 20 seconds (`vite.page.js`). Why: an
+    update's packs arrive one after another, each with a new number, and the knob restarts
+    1.2 seconds after the last, so a page that loaded itself at the first was half loaded
+    with nothing in it to try again, and a page on a Home Screen has no reload button. The
+    four seconds and the twenty were the builder's.
 - **The table is kept on the card and comes back at a start** (owner, 2026-12-15; built the
   same day, engine 0.14.0, `engine/table.h`, the file `tmp/table`): seats, names, ages,
   tokens, selfies and who holds the knob. A phone that connects again is in its seat with

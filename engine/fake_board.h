@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 #include "board.h"
+#include "power.h"
 
 namespace engine {
 
@@ -128,7 +129,10 @@ class FakeBoard : public Board {
     updates = update;
     events().update_changed();
   }
-  About about() override { return {"2026.12.10-b100 (development)", "84% free of 499 MB", "Battery 100%", "2026.12.10-b100", "http://192.168.4.1 on its own Wi-Fi"}; }
+  Power power{Power::Source::battery, 4};  // What a test says the power is.
+  About about() override {
+    return {"2026.12.10-b100 (development)", "84% free of 499 MB", power_words(power), "2026.12.10-b100", "http://192.168.4.1 on its own Wi-Fi", power};
+  }
   void log(std::string_view sentence) override { logged.emplace_back(sentence); }
   uint32_t random() override { return next_random++; }
 

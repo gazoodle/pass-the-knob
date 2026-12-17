@@ -8,6 +8,7 @@
 #include <memory>
 #include <mutex>
 #include "../../engine/picture.h"
+#include "../../engine/power.h"
 #include "../../engine/version.h"
 #include "battery.h"
 #include "board.h"
@@ -217,7 +218,7 @@ std::string state(std::string_view with) {
   text("version", esp_app_get_description()->version);
   text("where", wifi::where());
   cJSON_AddBoolToObject(json.get(), "own_wifi", wifi::own());
-  text("power", battery::power());
+  text("power", engine::power_words(battery::level()));
   text("update", update::words());
   text("card", card());
   text("engine", engine::version);

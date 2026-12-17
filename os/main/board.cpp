@@ -18,6 +18,7 @@
 #include <set>
 #include <sys/stat.h>
 #include "../../engine/gestures.h"
+#include "../../engine/power.h"
 #include "battery.h"
 #include "config.h"
 #include "esp_log.h"
@@ -34,6 +35,7 @@
 #include "phones.h"
 #include "screen.h"
 #include "steam.h"
+#include "emit.h"
 #include "update.h"
 #include "wifi.h"
 
@@ -146,17 +148,19 @@ class Knob : public engine::Board {
   }
 
   bool steam_available() const override { return !screen::introducing() && !dimmed_ && !update::state().installing; }
-  bool steaming() const override { return steam::active(); }
+  bool steaming() const override { return steam::active() || emit::active(); }
+  bool start_emit(const engine::Frame &page) override { return emit::start(page); }
   void start_steam(const engine::Frame &page) override { steam::start(page); }
   void wipe(int steps) override { steam::turn(steps); }
   void stop_steam() override {
+    emit::stop();
     steam::stop();
     if (shown_) screen::show(shown_->data());
   }
 
   int animate() {
     if (steaming()) {
-      const int wait = steam::animate();
+      const int wait = emit::active() ? emit::animate() : steam::animate();
       if (wait >= 0) return wait;
       stop_steam();
     }
@@ -296,7 +300,9 @@ class Knob : public engine::Board {
     const char *kind = "";
 #endif
     const link_to_esp32::About second = link_to_esp32::about();
-    return {std::string(esp_app_get_description()->version) + kind, config::card(), battery::power(), second.version, second.address};
+    const engine::Power level = battery::level();
+    return {std::string(esp_app_get_description()->version) + kind, config::card(), engine::power_words(level), second.version,
+            second.address, level};
   }
 
   void factory_reset() override { config::forget_everything(); }

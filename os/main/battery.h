@@ -4,6 +4,7 @@
 // The battery's voltage, read when asked for. Shown at /log and /config.
 #pragma once
 #include <string>
+#include "../../engine/board.h"
 
 namespace battery {
 
@@ -19,8 +20,10 @@ int millivolts();
 // The same, in a sentence, for the log.
 std::string report();
 
-// Where the knob's power comes from, as the About pages say it: "USB power", "Battery 80%".
-std::string power();
+// Where the knob's power comes from and, on its battery, how many of the picture's four bars
+// are left (engine/power.h has the words and the picture). The bars are the factory
+// firmware's bands of voltage (docs/battery-bench.md).
+engine::Power level();
 
 // The knob is on its battery and that is low: too low to start writing a firmware on.
 bool low();

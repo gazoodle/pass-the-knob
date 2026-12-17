@@ -20,6 +20,46 @@ const kit = '/kit/kit.js';
 const fromTheKnob = ['react', 'react/jsx-runtime', 'react-dom/client', 'kit'];
 const knob = process.env.KNOB || 'http://192.168.4.1';
 
+const stalled = `(function check(wait) {
+  setTimeout(function () {
+    if (window.knobPage) return;
+    var again = function () { check(5000); };
+    fetch(location.href, { cache: 'no-store' }).then(function (answer) { answer.ok ? location.reload() : again(); }, again);
+  }, wait);
+})(20000);`;
+
+// What a page says of itself when it is blank because something failed: a script or a
+// stylesheet that didn't arrive, or an error that stopped it. It is said only while the
+// page shows nothing, a second after the failure, so an error in a page that goes on working
+// puts nothing on the screen. Its styles are its own because the kit's stylesheet may be
+// what didn't arrive. Why: the owner's iPad showed a blank blue page on 2026-12-17 and
+// nothing said what had failed.
+const faults = `(function () {
+  var said = [];
+  function show() {
+    var root = document.getElementById('root');
+    if (root && root.firstChild) return;
+    var note = document.getElementById('knob-fault') || document.body.appendChild(document.createElement('pre'));
+    note.id = 'knob-fault';
+    note.setAttribute('role', 'alert');
+    note.style.cssText = 'margin:1em;padding:1em;border-radius:0.5em;background:#7a1020;color:#fff;font:1rem/1.4 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere';
+    note.textContent = 'This page could not start. Close it and open it again.\\n\\nWhat went wrong:\\n' + said.join('\\n');
+  }
+  function say(what) {
+    if (said.indexOf(what) < 0 && said.length < 8) said.push(what);
+    setTimeout(show, 1000);
+  }
+  addEventListener('error', function (event) {
+    var from = event.target;
+    if (from && from !== window) {
+      if (from.tagName === 'SCRIPT' || from.tagName === 'LINK') say((from.src || from.href) + ' did not arrive');
+    } else say((event.message || 'An error') + (event.filename ? ' (' + event.filename.replace(/^.*\\//, '') + ' line ' + event.lineno + ')' : ''));
+  }, true);
+  addEventListener('unhandledrejection', function (event) {
+    say(String((event.reason && (event.reason.stack || event.reason.message)) || event.reason));
+  });
+})();`;
+
 export const page = (more = {}) =>
   defineConfig(({ command }) =>
     mergeConfig(
@@ -38,9 +78,20 @@ export const page = (more = {}) =>
                 // Screen, from whatever game it was showing: the knob's icon, and the manifest
                 // (web/kit/public/), which opens the icon as the big screen, on its own with no
                 // Safari round it (Lobby.jsx: HomeScreen).
+                //
+                // First, what a blank page says of itself (faults, above). Then a check on the
+                // page itself. A page whose scripts didn't all arrive is
+                // blank and has nothing in it to try again, and one on a Home Screen has no
+                // reload button either: an iPad big screen was left so by an update on
+                // 2026-12-17. So a page that hasn't started in 20 seconds (web/table.js says
+                // when it has) loads itself again, once the knob answers, and asks every 5
+                // seconds until it does. It is 20 because a reload on a slow connection
+                // throws away what has arrived.
                 name: 'kit-head',
                 transformIndexHtml: () =>
                   [
+                    { tag: 'script', children: faults },
+                    { tag: 'script', children: stalled },
                     { tag: 'link', attrs: { rel: 'stylesheet', href: '/kit/kit.css' } },
                     { tag: 'link', attrs: { rel: 'manifest', href: '/kit/manifest.json' } },
                     { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/kit/icon.png' } },

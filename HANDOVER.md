@@ -99,12 +99,26 @@ What is left is in `BACKLOG.md`, under "Updates from a release" and the item bef
   impossible or sets off taps; and how the ticks and the rumble feel.
 - Noughts and crosses last among the games (owner, 2026-12-17: its `order` is 90). The pack
   went onto the knob from the stand-in (`tools/release serve`) with Knob OS 2026.12.1-b19.
+- A page that an update leaves half loaded (2026-12-17, the lease's ruling in `CLAUDE.md`).
+  Tried in `tools/sim` with a browser: three packs a second apart gave one reload, 4.4
+  seconds after the last, and a page whose kit was refused once started by itself at 20
+  seconds. Not tried on a knob through an update, nor in Safari, which is what the iPad
+  has: the browser here was Chromium, as the installed WebKit doesn't match Playwright's.
 - The pages' dots in two rows from eight, the upper always the longer (owner, 2026-12-17;
   engine 2026.12.1-b11, Knob OS 2026.12.1-b20). Tested and drawn here (`tools/screens`: 8,
   9, 10, 11, 12 and 14 pages, and the ring at 15). The owner saw b19's rows on the knob,
   where the upper was longer only for an odd count, and asked for this. b20 is in the
   stand-in, the knob has found it, and it is not installed. The
   help's sentence about the ring was changed for it, and that page was not photographed.
+- The battery's picture on the knob's About page (2026-12-17, the ruling in `CLAUDE.md`).
+  Tested and drawn here (`tools/screens`: `about-power-*` for USB, each number of bars and
+  a power that isn't known), and the browser's About page photographed with its new words.
+  The battery diagnostic draws the same picture: that was compiled and not run. Knob OS
+  2026.12.1-b23 is in the stand-in, built by the session making the About page's film, with
+  that work in it. The owner installed it and saw the picture on the knob the same day. The
+  slack that stops the bars flicking has not been tried on a cell. The picture is on the
+  About page alone, which is in the round only with nobody at the table, so nothing warns
+  of a low battery during a game (`BACKLOG.md`, "Warn on the dial and the marshal's phone").
 
 ## Changed without the owner's say, for the owner to overrule
 

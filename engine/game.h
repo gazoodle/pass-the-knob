@@ -166,6 +166,7 @@ class Console {
 class Game {
  public:
   // Only ordinary navigator pages can opt into the Steam Room.
+  virtual bool emit_at(Point) const { return false; }
   virtual bool allows_steam() const { return false; }
   virtual ~Game() = default;
 

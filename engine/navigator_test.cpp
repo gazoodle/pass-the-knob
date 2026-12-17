@@ -3,6 +3,7 @@
 //
 // What the navigator's round of pages does, played on the fake board through the engine. Prints nothing and
 // exits 0 when it passes. Run it with tools/test.
+#include "power.h"
 #include "test_knob.h"
 
 using namespace engine;
@@ -335,7 +336,33 @@ void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
   assert(about.board->looks == 1);
 }
 
+// The About page has the picture of the knob's power beside the words for it (power.h).
+void the_about_page_draws_the_power_it_is_told() {
+  Knob knob(at_home);
+  for (int twist = 0; twist < 5; ++twist) knob.board->turn(1);
+  assert(knob.navigator.page() == Page::about);
+  // How many of the screen's pixels are a colour, once the page has been drawn again.
+  const auto count = [&](Power power, Colour colour) {
+    knob.board->power = power;
+    knob.board->turn(-1), knob.board->turn(1);
+    int found = 0;
+    for (int y = 0; y < screen_size; ++y) for (int x = 0; x < screen_size; ++x) found += knob.pixel(x, y) == colour;
+    return found;
+  };
+
+  // A bar for each quarter, five pixels by nine, and the last one left is amber.
+  for (int bars = 2; bars <= 4; ++bars) assert(count({Power::Source::battery, bars}, power_fill) == bars * 45);
+  assert(count({Power::Source::battery, 1}, power_last) == 45 && count({Power::Source::battery, 1}, power_fill) == 0);
+  // Empty is a red case with nothing in it, USB power a bolt and no bars, and a power that
+  // isn't known no picture at all.
+  assert(count({Power::Source::battery, 0}, power_empty) > 0 && count({Power::Source::battery, 0}, power_last) == 0);
+  assert(count({Power::Source::usb, 3}, power_bolt) > 0 && count({Power::Source::usb, 3}, power_fill) == 0);
+  assert(count({}, power_bolt) == 0 && count({}, power_fill) == 0 && count({}, power_empty) == 0);
+  knob.fits_the_round_screen();
+}
+
 int main() {
+  the_about_page_draws_the_power_it_is_told();
   the_dial_keeps_the_welcome_while_the_lobby_changes();
   an_update_has_a_page_and_is_installed_with_the_careful_gesture();
   a_clean_knob_brings_a_phone_to_its_page();

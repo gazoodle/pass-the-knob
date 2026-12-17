@@ -53,13 +53,21 @@ struct Touch {
 
 // How the knob is reached.
 // What a board says of itself on the About page, already in words.
+// Where a knob's power comes from and, on its battery, how full that is in quarters. A board
+// reads it, and the words and the picture are both made from it (power.h), so they agree.
+struct Power {
+  enum class Source { unknown, usb, battery } source = Source::unknown;
+  int bars = 0;  // On its battery: 0 for empty to 4 for full.
+};
+
 struct About {
   std::string version;  // Its firmware's: "2026.12.1", or "2026.12.1-b4 (development)".
   std::string card;     // How much of the card is free: "84% free of 499 MB", "No card".
-  std::string power;    // "USB power", "Battery 80%".
+  std::string power;    // power_words(level): "USB power", "Battery half".
   // A board with a second chip says its firmware's version, or "Not answering", and where its
   // own pages are, or nothing. A board with one chip leaves both empty.
   std::string second, second_address;
+  Power level;  // What `power` says, for the picture beside it.
 };
 
 // An update for the knob, as its board has found it (release.h), already in words.
@@ -188,6 +196,7 @@ class Board {
 
   virtual bool steam_available() const { return false; }
   virtual bool steaming() const { return false; }
+  virtual bool start_emit(const Frame &) { return false; }
   virtual void start_steam(const Frame &) {}
   virtual void wipe(int) {}
   virtual void stop_steam() {}

@@ -221,6 +221,10 @@ void the_network_is_told_when_it_changes() {
   // has. This one has a second chip as well.
   const About about = board.about();
   assert(!about.version.empty() && !about.card.empty() && !about.power.empty());
+  // Its power in words is what it read, so the words and the picture can't disagree.
+  assert(about.power == power_words(about.level) && about.power == "Battery full");
+  assert(power_words({Power::Source::usb, 0}) == "USB power" && power_words({Power::Source::battery, 1}) == "Battery low");
+  assert(power_words({}) == "Not known" && power_words({Power::Source::battery, 0}) == "Battery empty");
   assert(!about.second.empty() && !about.second_address.empty());
   assert(first != second);
   assert(first.rfind(network.address + "/config?k=", 0) == 0);

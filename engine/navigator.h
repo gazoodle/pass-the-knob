@@ -122,6 +122,11 @@ class Navigator : public Game {
   // The dial zooms into this page even when the lobby has already moved on.
   void hold_welcome() { holding_welcome_ = true; }
 
+  bool emit_at(Point p) const override {
+    return page() == Page::about && p.y >= 78 && p.y <= 104 &&
+           p.x >= os_left_ - 6 && p.x < os_right_ + 6;
+  }
+
   bool allows_steam() const override {
     if (holding_welcome_) return true;  // The board blocks entry until the zoom ends.
     switch (page()) {
@@ -159,6 +164,7 @@ class Navigator : public Game {
   static std::string at_the_table(int seats, const char *nobody);
 
   Console *console_ = nullptr;
+  int os_left_ = 0, os_right_ = 0;
   bool holding_welcome_ = false;
   Network network_{};
   std::vector<Page> pages_;  // The pages of the round there are now, in order.

@@ -29,6 +29,25 @@ void walk(const std::string &folder, const std::string &name, const Network &net
   board.tap(180, 180), step("4-cancelled");
 }
 
+// The About page with each thing a board can say of its power.
+void powers(const std::string &folder) {
+  FakeBoard board;
+  board.net = {false, "", "http://192.168.1.50", 0, true};
+  Navigator navigator;
+  Engine engine(board, navigator);
+  for (int shown = -1; board.shown != shown;) shown = board.shown, board.turn(1);
+
+  const std::pair<const char *, Power> cases[] = {{"usb", {Power::Source::usb, 0}},     {"4", {Power::Source::battery, 4}},
+                                                  {"3", {Power::Source::battery, 3}},   {"2", {Power::Source::battery, 2}},
+                                                  {"1", {Power::Source::battery, 1}},   {"0", {Power::Source::battery, 0}},
+                                                  {"unknown", {}}};
+  for (const auto &[called, power] : cases) {
+    board.power = power;
+    board.turn(-1), board.turn(1);
+    save(*board.frame, folder + "/about-power-" + called + ".bmp");
+  }
+}
+
 // An update's page (board.h's Update), with the most the board can say is new, then its steps,
 // an install under way, and one that failed.
 void update(const std::string &folder) {

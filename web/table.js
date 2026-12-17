@@ -16,6 +16,10 @@
 // with its own seat, selfie and choice of being a big screen: for trying a table of several
 // on one computer, or two children sharing a tablet. The tab remembers it, through a reload
 // and from one game's page to the next.
+// That this has run says the page's scripts all arrived: the check in every page's head
+// (vite.page.js) loads the page again if they haven't.
+window.knobPage = true;
+
 const asked = new URLSearchParams(location.search);
 if (asked.has('player')) sessionStorage.knobPlayer = asked.get('player');
 const mine = name => (sessionStorage.knobPlayer ? `${name}:${sessionStorage.knobPlayer}` : name);
@@ -222,6 +226,9 @@ export function connect(page, show) {
   let lost = false;
   let quiet = null; // The wait for the knob's next word.
   let first = ''; // The number in the first beat heard: this run of the knob, and its packs.
+  let latest = ''; // The number in the last beat heard,
+  let since = 0; // and when it was first heard.
+  const settled = 4000; // How long a new number must have stood before the page acts on it.
   const wait = () => {
     clearTimeout(quiet);
     quiet = setTimeout(() => {
@@ -255,9 +262,15 @@ export function connect(page, show) {
       wait();
       if (lost) lost = false, publish();
       if (message.beat) {
-        // A number other than the first is a knob that has restarted, or has new pages.
-        if (first && message.beat !== first) location.reload();
-        first = message.beat;
+        // A number other than the first is a knob that has restarted, or has new pages, and
+        // the page loads itself again for it, but only once that number has been heard again
+        // after standing for four seconds. An update's packs arrive one after another, each
+        // with a new number, and the knob then restarts: a page that loaded itself again at
+        // the first of them was left half loaded, a blank page with nothing in it to try
+        // again (an iPad big screen, 2026-12-17).
+        if (message.beat !== latest) latest = message.beat, since = Date.now();
+        else if (latest !== first && Date.now() - since >= settled) location.reload();
+        first ||= message.beat;
         return;
       }
       if (message.table) {

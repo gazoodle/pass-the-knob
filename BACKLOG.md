@@ -20,8 +20,8 @@ sections. Remove an item when it is done.
     A quiet dial during a game on phones is still in use.
   - Check the charger and its status signals against the schematic. Check GPIO 1
     against a meter with a cell fitted. Without one it has read 4.6 to 4.8 V.
-    Verify the assumed divider in `os/main/battery.cpp`, replace the straight-line
-    estimate with a measured discharge curve and check the low-voltage update limit.
+    Verify the assumed divider in `os/main/battery.cpp`, check the bars' bands and
+    their slack against a measured discharge curve, and check the low-voltage update limit.
     Warn on the dial and the marshal's phone in time to plug in and carry on playing.
   - Measure average battery current waiting for players, playing Trivia with six
     phones and a TV at full brightness, then at 50%, then with the second access
@@ -52,6 +52,35 @@ sections. Remove an item when it is done.
     update from a release.
   - `knob-os-factory.bin` and `knob-esp32-factory.bin`, the whole flashes, written to a
     knob at address 0.
+- **A page that stays blank on one phone or tablet, and how to recover it** (owner,
+  2026-12-17: "it needs documenting on how to recover"). The owner's iPad, a big screen
+  opened from its Home Screen icon, showed a blank blue page from the update at 12:55 on,
+  through restarts of the knob and of the icon, while the same address worked from a
+  computer. Deleting what the iPad kept for the knob cured it. Which of the two steps did
+  it was not noted: deleting the icon and adding it again, which deletes the icon's own
+  data, or Settings, Safari, Advanced, Website Data.
+  - Document the recovery: in Help, both the firmware's and the card's, and in the
+    README. The fault note every page now has (`faults` in `vite.page.js`) says "Close it
+    and open it again", which would not have cured this, so it should say this too.
+  - Find the cause and fix it. The likely one, not proven: the knob has a browser keep a
+    page's own files for a year without asking again (`immutable`, `send_entry()` in
+    `os/main/phones.cpp`), and the iPad kept a copy that was cut off when the knob
+    restarted during that update. The knob logged no file asked for and not found, and the
+    iPad's page never connected. A send that breaks off should not leave a browser with a
+    copy it trusts: a length the browser can check, or no year-long keeping.
+  - A knob's log doesn't say which pages were asked for, so it could not show whether the
+    iPad had asked for anything.
+- **A knob with a seat kept from before a restart hides its About and Update pages, and
+  nothing says why** (owner, 2026-12-17: "That wasn't obvious"). The table comes back from
+  the card at every start, and with anyone at the table the round has no About page, no
+  settings code, no reset and no Update page (`engine/navigator/navigator.cpp`, `resting`).
+  So a knob switched off with one seat taken can't be updated, nor held on its About page to
+  look for an update, until ten minutes have passed with no page open, or the marshal has
+  taken the seat away. The owner closed every page and restarted the knob and still
+  couldn't reach them. Whether each restart begins the ten minutes again has not been
+  checked. Things to weigh: a table brought back from the card with no page open for it
+  counting as nobody about; the knob saying on its screen that pages are held back, and
+  for how long; and a way to empty the table from the knob.
 - **Updates from a release are built, and nothing has been released** (feedback, section 8;
   the rulings are in `CLAUDE.md`, Releases; built 2026-12-15, `os/main/update.h`). Still to do:
   - `tools/release publish` has never been run: it needs the repository on GitHub. The
@@ -200,6 +229,10 @@ sections. Remove an item when it is done.
   reusable coverage where possible and measure frame time and memory on the
   Knob before extending the approach to other shapes.
 
+- **The knob's About page shows its power as it was when the page was drawn** (owner,
+  2026-12-17, who saw it and said it is fine for now): the picture and the words don't
+  change when the plug goes in or comes out, or when a bar is lost, until the page is left
+  and come back to. Nothing tells the engine that a board's power has changed.
 - **Carrying on after the power is lost** (owner, 2026-12-14; feedback, section 1b). Half of it
   is built (2026-12-15): the table is kept on the card and comes back, and every page finds the
   knob again and loads itself afresh (`CLAUDE.md`). What is left: at power-up, if a game was

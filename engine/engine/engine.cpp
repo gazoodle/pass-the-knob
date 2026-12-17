@@ -37,6 +37,7 @@ bool Engine::steam_touch(const Touch &touch) {
     return true;
   }
   if (touch.gesture == Gesture::hold && steam_allowed()) {
+    if (navigator_.emit_at(touch.down)) return combination_ = emit_held, true;
     const int x = touch.down.x - screen_size/2, y = touch.down.y - screen_size/2;
     if (x*x + y*y <= 48*48) return combination_ = 0, true;
   }
@@ -45,7 +46,9 @@ bool Engine::steam_touch(const Touch &touch) {
     const int steps = std::exchange(combination_, -1);
     if (!steam_allowed()) return true;
     if (steps == 9 && touch.gesture == Gesture::released) board_.start_steam(*frame_);
-    else if (!steps) {
+    else if (steps == emit_held && touch.gesture == Gesture::released &&
+             navigator_.emit_at(touch.down) && board_.start_emit(*frame_)) return true;
+    else if (!steps || steps == emit_held) {
       // A plain centre hold still goes back or checks for an update on About.
       navigator_.touched({Gesture::hold, touch.down, touch.down});
       settle();

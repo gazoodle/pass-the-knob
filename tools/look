@@ -33,7 +33,7 @@ pages = {"about": "/about", "settings": "/config", "help": "/help"}
 steps = [{"heading": heading, "words": words}
          for heading, words in re.findall(r'\{"([^"]+)", "([^"]+)"\},', (root / "engine/guide.h").read_text())]
 usual = {
-    "version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 2, "power": "Battery 80%",
+    "version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 2, "power": "Battery three quarters",
     "card": "84% free of 499 MB", "card_bytes": 499000000, "card_free": 419000000,
     "address": "http://192.168.4.1", "second": "2026.12.1", "second_address": "http://192.168.4.1 on its own Wi-Fi",
     "where": "On its own Wi-Fi, Pass the Knob.", "own_wifi": True, "allowed": True, "key": "abcd2345", "ssid": "", "has_password": False,

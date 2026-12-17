@@ -10,6 +10,7 @@
 #include "../guide.h"
 #include "../marshal.h"
 #include "../picture.h"
+#include "../power.h"
 #include "../ready.h"
 #include "../version.h"
 
@@ -296,11 +297,19 @@ void Navigator::draw(Canvas &canvas) {
       // and what it is, with the pair centred.
       const About about = console_->about();
       int baseline = 98;
-      const auto row = [&](const std::string &name, const std::string &value) {
+      // The power has its picture between the two (power.h).
+      const auto row = [&](const std::string &name, const std::string &value, const Power *picture = nullptr) {
         // At 14 pixels, so that an address with its words fits across the glass (owner, 2026-12-14).
-        const int named = Canvas::width(reading_font, name), gap = 8, left = middle - (named + gap + Canvas::width(reading_font, value)) / 2;
+        const int named = Canvas::width(reading_font, name), gap = 8;
+        const int drawn = picture && picture->source != Power::Source::unknown ? power_width + gap : 0;
+        const int left = middle - (named + gap + drawn + Canvas::width(reading_font, value)) / 2;
+        if (name == "Knob OS") {
+          os_left_ = left;
+          os_right_ = left + named;
+        }
         canvas.text(reading_font, name, left + named / 2, baseline, soft);
-        canvas.text(reading_font, value, left + named + gap + Canvas::width(reading_font, value) / 2, baseline, white);
+        if (drawn) draw_power(canvas, left + named + gap, baseline - 12, 1, *picture);
+        canvas.text(reading_font, value, left + named + gap + drawn + Canvas::width(reading_font, value) / 2, baseline, white);
         baseline += 21;
       };
       canvas.text(body_font, "Pass the Knob", middle, 66, white);
@@ -311,7 +320,7 @@ void Navigator::draw(Canvas &canvas) {
       row("Game engine", version);
       row("Games", std::to_string(console_->games().size()));
       row("Card", about.card);
-      row("Power", about.power);
+      row("Power", about.power, &about.level);
 
       // "Made with [a heart] by @gazoodle": the font has no heart, so one is drawn in the gap.
       const std::string before = "Made with", after = "by @gazoodle";

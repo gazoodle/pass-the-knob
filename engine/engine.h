@@ -353,6 +353,7 @@ class Engine : public Events, private Console {
 
 
 
+  static constexpr int emit_held = 11;
   // -1 idle, 0 held, 1..9 completed detents, 10 failed until release.
   int combination_ = -1;
   bool steam_allowed();

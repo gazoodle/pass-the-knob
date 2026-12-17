@@ -439,6 +439,7 @@ int main(int count, char **arguments) {
   walk(arguments[1], "own", {true, "Pass the Knob", "http://192.168.4.1", 0, false});
   walk(arguments[1], "own-joined", {true, "Pass the Knob", "http://192.168.4.1", 3, false});
   walk(arguments[1], "home", {false, "", "http://192.168.1.50", 0, true});
+  powers(arguments[1]);
   update(arguments[1]);
   yule(arguments[1], arguments[2]);
   tictactoe(arguments[1], arguments[2]);

@@ -27,6 +27,7 @@ std::vector<uint8_t> probe_pack() {
 // A knob on a home network, so the games are two twists from the welcome, or from the pass-on page.
 struct SteamBoard : FakeBoard {
   bool active = false;
+  bool start_emit(const Frame &page) override { return active = page == *frame; }
   int wiped = 0;
   bool steam_available() const override { return true; }
   bool steaming() const override { return active; }
@@ -69,6 +70,25 @@ struct Knob {
   const std::string &last(int phone) { return board->sent.at(phone).back(); }
   uint16_t pixel(int x, int y) const { return (*board->frame)[y * screen_size + x]; }
 };
+
+void emit_on_about() {
+  Knob knob;
+  auto &b = *knob.board;
+  for (int n=0;n<10 && knob.navigator.page()!=Page::about;++n) b.turn(1);
+  assert(knob.navigator.page() == Page::about);
+  Point label{20,92};
+  while (label.x<180 && !knob.navigator.emit_at(label)) ++label.x;
+  assert(label.x<180 && !knob.navigator.emit_at({250,92}));
+  label.x+=24;
+  b.touch(Gesture::hold,label,label);
+  assert(!b.active);
+  b.touch(Gesture::released,label,label);
+  assert(b.active);
+  b.touch(Gesture::long_hold,label,label);
+  assert(!b.active && knob.navigator.page()==Page::about);
+  b.turn(-1);
+  assert(!knob.navigator.emit_at(label));
+}
 
 void steam_is_only_between_games() {
   Knob knob;
@@ -491,6 +511,7 @@ int main(int count, char **arguments) {
   probe_module = file_bytes(std::string(arguments[1]) + "/probe.wasm");
   assert(!probe_module.empty());
 
+  emit_on_about();
   steam_is_only_between_games();
   the_navigator_starts_a_game_from_the_card();
   a_game_hears_the_knob_the_screen_and_the_clock();
