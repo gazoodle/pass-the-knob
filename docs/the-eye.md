@@ -71,10 +71,27 @@ someone needs to read or scan in view whenever they matter.
 - **An update.** A tiny mechanism takes itself apart and reassembles in step with
   real progress. If the update fails, make the reason easy to read.
 
-## Things to fiddle with
+## Twiddle
 
-These could be toys people deliberately open, so a good spin can do something
-ridiculous without changing a game setting.
+[Visit the workshop](twiddle/README.md) for the story, concept art and
+[playable browser prototype](twiddle/index.html).
+
+A collection of toys to open on the Knob. No phones, no points, just something
+satisfying to do with your hands. Occasionally irritating, too.
+
+### Casa Mia’s Bakelite meter
+
+Bring over the 1950s moving-coil meter from Casa Mia. Start with its original
+artwork and motion in `integration/cards/src/dash-bored/console/bakelite/kit.ts`.
+Keep the black case, the amber light spilling onto the rim, the pivot hidden
+behind the face and especially that little waver of the needle.
+
+One idea to try is to measure **twiddles per minute**. Turn either way to build
+up a reading. Spin hard enough and feel the needle knock against the end stop.
+Stop and watch it fall back. Tap the glass to unstick a reluctant needle.
+The trick is seeing how long you can hold it dead on a mark.
+
+### More things to fiddle with
 
 - **Combination safe.** Feel each tumbler click. Find the secret combination by touch.
 - **Roulette wheel.** Give it a flick and watch the ball and wheel lose speed separately.

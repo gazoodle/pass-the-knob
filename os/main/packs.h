@@ -16,6 +16,11 @@ namespace packs {
 // with "Out of buffer". The address must outlive what is returned.
 esp_http_client_config_t request(const char *url);
 
+// Whether this build may fetch from an address at all: a release build only from an https
+// one, and a development build from anywhere (sdkconfig.release). It is the address asked
+// for that is checked, and not one its server sends the knob on to.
+bool allowed(const std::string &url);
+
 // Downloads what is at an address into a file, going on to wherever its server says it is
 // instead. False, with why, if it didn't all arrive, and then the file is not to be used.
 // `arrived` is told the size of each piece as it comes.

@@ -47,7 +47,16 @@ esp_http_client_config_t request(const char *url) {
   return config;
 }
 
+bool allowed(const std::string &url) {
+#ifdef CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP
+  return true;
+#else
+  return url.rfind("https://", 0) == 0;
+#endif
+}
+
 bool download(const std::string &url, const char *into, std::string &why, const std::function<void(size_t)> &arrived) {
+  if (!allowed(url)) return why = "this knob fetches only from an https address", false;
   const esp_http_client_config_t config = request(url.c_str());
   const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> client(esp_http_client_init(&config), esp_http_client_cleanup);
   if (!client) return why = "the address isn't one the knob can fetch", false;

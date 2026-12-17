@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring a leak · Trivia</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at center,#1c2228,#090b0e 64%,#030405);color:#eee;display:grid;place-items:center;text-align:center;font:16px system-ui}
+canvas{display:block;width:min(91vw,79svh,740px);border-radius:50%;box-shadow:0 0 0 2px #07090a,0 0 0 4px #485057,0 0 0 8px #11151a,0 0 0 9px #636568,0 20px 55px #000;touch-action:none;-webkit-touch-callout:none;user-select:none}
+canvas:focus-visible{outline:2px solid gold}
+footer{height:56px;margin-top:22px;color:#edd8aa;display:grid;place-items:center}
+button,a{font:inherit;color:inherit;background:none;border:0;text-decoration:underline;padding:12px;cursor:pointer}
+[hidden]{display:none}
+</style>
+<main>
+<canvas width="720" height="720" tabindex="0" aria-label="Trivia steam leak. When the wiper appears, turn round the glass or use the arrow keys."></canvas>
+<footer aria-live="polite"><span id="hint"></span><div hidden id="again"><button>Replay</button><a></a></div></footer>
+</main>
+<script type="module">
+const display=document.querySelector('canvas'), c=display.getContext('2d')
+const hint=document.querySelector('#hint'),again=document.querySelector('#again')
+const options=new URLSearchParams(location.search)
+const cave=options.has('cave'), copper=options.has('copper')
+const game=cave?'Colossal Cave':'Trivia'
+document.title='Spring a leak · '+game
+display.setAttribute('aria-label',game+' steam leak. When the wiper appears, turn round the glass or use the arrow keys.')
+const link=again.querySelector('a')
+if(cave)options.delete('cave')
+else options.set('cave','1')
+link.href='leak.html?'+options
+link.textContent=cave?'Try Trivia':'Try Colossal Cave'
+const W=720,R=W/2,pi=Math.PI,clamp=x=>Math.max(0,Math.min(1,x))
+const ease=x=>clamp(x)**2*(3-2*clamp(x))
+function layer(width=W){
+  const el=document.createElement('canvas')
+  el.width=el.height=width
+  return el.getContext('2d',{willReadFrequently:true})
+}
+const [lcd,board]=await Promise.all([cave?'well-house.png':'trivia.png',copper?'copper.png':'waveshare.png'].map(async src=>{
+  const img=new Image();img.src=src
+  try{await img.decode()}catch(e){hint.textContent='Missing artwork. Reload to retry.';throw e}
+  return img
+}))
+const scene=layer(), blur=layer(64), mist=layer()
+const drain=copper?[360,674]:[287,593]
+function circle(g,x,y,r,color){
+  g.beginPath();g.arc(x,y,r,0,2*pi);g.fillStyle=color;g.fill()
+}
+function ribbon(g,open){
+  const bend=80*open
+  g.save()
+  g.shadowColor='#000a';g.shadowBlur=12;g.shadowOffsetY=8
+  const foil=g.createLinearGradient(0,190,0,350)
+  ;['#5a1a04','#e67411','#ffcb69','#ac4106','#e98d27','#7e2900'].forEach((v,i)=>foil.addColorStop(i/5,v))
+  for(let j=-1;j<9;j++){
+    const x=j<0?0:(j-4)*4
+    g.beginPath();g.moveTo(60+x,346)
+    g.bezierCurveTo(60+x,245,160-bend+x,230,55-bend+x,145)
+    g.lineWidth=j<0?44:1.5
+    g.strokeStyle=j<0?foil:'#693413ad';g.stroke()
+    g.shadowColor='transparent'
+  }
+  g.fillStyle='#141418';g.fillRect(32,337,56,16)
+  g.fillStyle='#c3b6a2';g.fillRect(32,338,56,4)
+  g.restore()
+}
+let lastOpen=-1,source,frost,lamp,indicator,flashTimer,idleAt
+function backing(open,wetGlass){
+  if(lastOpen===open)return
+  lastOpen=open
+  const g=scene
+  g.fillStyle='#070c12';g.fillRect(0,0,W,W)
+  g.drawImage(board,0,0,W,W)
+  g.fillStyle='rgba(0,8,20,.16)';g.fillRect(0,0,W,W)
+  ribbon(g,open)
+  if(lamp)lamp(g)
+  // Rotate the complete framebuffer about a pin outside the case. The glass stays still.
+  if(open<1){
+    const edge=g.createLinearGradient(0,0,W,W)
+    ;['#29262a','#f7eee0','#676775','#26252a','#c5c1b5','#494443'].forEach((v,i)=>edge.addColorStop(i/5,v))
+    g.save();g.translate(800,-80);g.rotate(1.39*open);g.translate(-800,80)
+    g.shadowColor='#000';g.shadowBlur=32;g.shadowOffsetY=18
+    circle(g,R,R,R+13,'#101118')
+    g.shadowColor='transparent'
+    circle(g,R,R,R+11,edge)
+    circle(g,R,R,R+6,'#060609')
+    g.beginPath();g.arc(R,R,R-1,0,2*pi);g.clip()
+    g.drawImage(lcd,0,0,W,W)
+    g.restore()
+  }
+  if(!wetGlass)return
+  source=g.getImageData(0,0,W,W).data
+  blur.drawImage(g.canvas,0,0,64,64)
+  mist.drawImage(blur.canvas,0,0,W,W)
+  frost=mist.getImageData(0,0,W,W).data
+}
+let seed=491
+function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+const field=()=>new Float32Array(W*W)
+const wet=field(),sweep=field(),h=field(),speck=field()
+const angle=(x,y)=>Math.atan2(x-R,W-y)+pi/2
+for(let y=0,i=0;y<W;y++)for(let x=0;x<W;x++,i++){
+  sweep[i]=angle(x,y)
+  wet[i]=1.2+Math.hypot(x-66,y-167)/195+.19*Math.sin(x*.027+y*.011)+.15*Math.sin(y*.035-x*.016)+rand()*.22
+  speck[i]=rand()
+}
+const drops=[]
+// Surface tension keeps most beads pinned. A few heavy ones creep down the pane.
+function add(x,y,r,fall=0){
+  const time=wet[Math.floor(y)*W+Math.floor(x)]
+  drops.push({x,y,r,fall,time,bias:rand()-.5})
+}
+for(let i=0;i<3100;i++){
+  const x=rand()*W,y=rand()*W
+  if(Math.hypot(x-R,y-R)<R-4)add(x,y,1+rand()**5*6)
+}
+for(let i=0;i<170;i++){
+  const x=rand()*W,y=rand()*W
+  if(Math.hypot(x-R,y-R)<R-28)add(x,y,5+rand()**2*11,i%10===0?30+rand()*72:0)
+}
+add(276,114,24,93);add(421,402,19,75);add(506,257,21,107)
+function bead(x,y,r,stretch=1) {
+  if(r<.65)return
+  const y0=Math.max(1,Math.floor(y-r*stretch)),y1=Math.min(W-2,y+r*stretch)
+  const x0=Math.max(1,Math.floor(x-r)),x1=Math.min(W-2,x+r)
+  for(let v=y0;v<=y1;v++){
+    const dy=(v-y)/stretch
+    const r2=r*r-dy*dy
+    const centre=x+.06*dy*Math.sin(x+y*.03)
+    for(let u=x0,i=v*W+u;u<=x1;u++,i++){
+      const s=r2-(u-centre)**2
+      if(s<=0)continue
+      const cap=s/r
+      // A smooth union softens the neck as two beads join.
+      const k=Math.max(0,1-Math.abs(h[i]-cap)/2)
+      h[i]=Math.max(h[i],cap)+.5*k*k
+    }
+  }
+}
+const water=c.createImageData(W,W)
+function refract(time,cleared,record){
+  const o=water.data
+  for(let i=0,j=0;i<h.length;i++,j+=4){
+    const depth=h[i]
+    const damp=time-wet[i]
+    const fog=sweep[i]>cleared && damp>0 ? Math.min(.84,damp*.52)*(.84+.12*speck[i]):0
+    if(depth<=0 && !fog){
+      o[j]=source[j];o[j+1]=source[j+1];o[j+2]=source[j+2]
+    }else if(depth<=0){
+      const a=.66*fog,b=.34*fog
+      o[j]=source[j]*(1-fog)+frost[j]*a+188*b
+      o[j+1]=source[j+1]*(1-fog)+frost[j+1]*a+210*b
+      o[j+2]=source[j+2]*(1-fog)+frost[j+2]*a+224*b
+    }else{
+      // Sample the current scene through the curved cap, including the printed type.
+      const nx=(h[i-1]-h[i+1])*.5,ny=(h[i-W]-h[i+W])*.5
+      const norm=1/Math.sqrt(1+nx*nx+ny*ny)
+      const bend=(11+1.3*depth)*norm
+      const x=Math.min(W-1,Math.max(0,Math.round(i%W-nx*bend)))
+      const y=Math.min(W-1,Math.max(0,Math.round(Math.floor(i/W)-ny*bend)))
+      const q=(y*W+x)*4
+      const light=(-.45*nx-.66*ny+.60)*norm
+      const shine=310*Math.max(0,light)**44+155*Math.max(0,(.29*nx+.91*ny+.31)*norm)**12
+      const trans=.45+.62*norm-.1*light
+      if(record)record(i,x,y,trans,shine)
+      o[j]=source[q]*trans+shine+5
+      o[j+1]=source[q+1]*trans+shine+9
+      o[j+2]=source[q+2]*trans+shine+12
+    }
+    o[j+3]=255
+  }
+  c.putImageData(water,0,0)
+}
+const puff=layer(128),smoke=puff.createRadialGradient(64,64,0,64,64,64)
+smoke.addColorStop(0,'#dde8f5');smoke.addColorStop(.42,'#cee2ee80');smoke.addColorStop(1,'#def5ff00')
+circle(puff,64,64,64,smoke)
+function steam(t){
+  if(t<.85||t>6.2)return
+  c.save();c.globalCompositeOperation='screen'
+  for(let i=0;i<118;i++){
+    const a=(t-.85-i*.029)/1.8
+    if(a<0||a>1)continue
+    const x=57+370*a+83*a*Math.sin(i*.19+9*a)
+    const y=168+240*a-253*a*a+120*a*Math.sin(i*.15+13*a)
+    const r=6+96*a*(1+.34*Math.sin(i*.42+7*a))
+    c.globalAlpha=(1-a)**2*.26
+    c.drawImage(puff.canvas,x-r,y-r,r*2,r*2)
+  }
+  c.restore()
+}
+function blade(s){
+  // The rubber strip rides the chord from the bottom pivot to the circular rim.
+  const len=720*Math.sin(s)
+  if(len<3)return
+  c.save();c.translate(R,W);c.rotate(s-pi)
+  c.shadowColor='#02060bd0';c.shadowBlur=10;c.shadowOffsetY=9
+  const rubber=c.createLinearGradient(0,-9,0,9)
+  ;['#020609','#485052','#0a1015','#111820','#020303'].forEach((v,i)=>rubber.addColorStop(i/4,v))
+  c.fillStyle=rubber;c.beginPath();c.roundRect(-10,-9,len+10,18,5);c.fill()
+  c.shadowBlur=0;c.shadowOffsetY=0
+  const metal=c.createLinearGradient(0,-6,0,6)
+  ;['#412311','#efc67f','#fff6ce','#b28343','#614120','#ca9450','#2d1a09'].forEach((v,i)=>metal.addColorStop(i/6,v))
+  c.fillStyle=metal;c.fillRect(0,-5,len-4,10)
+  c.fillStyle='#291c0e';c.fillRect(0,-1,len-5,2)
+  for(let x=len-14;x>18;x-=92){
+    c.fillStyle=metal;c.fillRect(x-6,-7,12,14)
+    circle(c,x,0,4,'#301908');circle(c,x,0,2.8,'#e9c484')
+    c.fillStyle='#442a13';c.fillRect(x-2,-.8,4,1.6)
+  }
+  circle(c,0,0,27,'#080908');circle(c,0,0,24,metal);circle(c,0,0,17,'#141518')
+  c.restore()
+}
+let start,previous,amount,goal,finish,ready,drag,runoff,raf
+function render(t,dt,record){
+  const returning=finish===null?0:clamp((t-finish-.45)/2)
+  const settle=returning===1?0:.009*Math.sin(pi*clamp((returning-.9)*10))**2
+  const open=ease((t-5.9)/2.25)*(1-ease(returning/.9))+settle
+  if(indicator){
+    const state=finish!==null?2:t>=8.2&&Math.floor((t-8.2)/.4)%2===0?1:0
+    if(state!==indicator.state){
+      indicator.state=state
+      lastOpen=-1
+    }
+    if(ready&&t-idleAt>=12)goal=1
+    else if(ready&&t-idleAt>=5)hint.textContent='Twist to wipe'
+  }
+  if(!record)backing(open,finish===null)
+  if(t<1.15 || finish!==null){
+    if(record)return record(open,null)
+    c.drawImage(scene.canvas,0,0)
+    if(finish===null)steam(t)
+    if(returning===1){
+      again.hidden=false
+      hint.textContent=''
+      return false
+    }
+    return true
+  }
+  const intro=ease((t-8.2)/.85)
+  amount=Math.min(goal,amount+dt*.56)
+  const s=.39*intro+(pi-.39)*amount
+  if(intro===1&&!ready) {
+    ready=true
+    idleAt=t
+    if(!indicator)hint.textContent='Twist around the glass to wipe'
+    display.style.cursor='grab'
+  }
+  h.fill(0)
+  for(const drop of drops){
+    if(drop.swept)continue
+    const age=t-drop.time
+    if(age<=0)continue
+    const fall=ease((age-1)/2.5)*drop.fall
+    const y=drop.y+fall,x=drop.x+drop.bias*fall*.18
+    if(Math.hypot(x-R,y-R)>R)continue
+    const r=drop.r*ease(age/(.7+drop.r*.072))
+    if(sweep[Math.floor(y)*W+Math.floor(x)]<=s){
+      drop.swept=true
+      const length=Math.hypot(x-R,W-y)
+      if(record)record.collect(length/2,r/2)
+      // Neighbouring beads pool along the rubber before running down it.
+      const pool=runoff.find(b=>!b.free&&Math.abs(b.length-length)<19)
+      if(pool)pool.volume+=r*r
+      else runoff.push({length,volume:r*r,age:0})
+    } else bead(x,y,r,1+.18*Math.sin(pi*fall/(drop.fall||1)))
+  }
+  for(const b of runoff){
+    b.age+=dt
+    const r=Math.min(24,Math.sqrt(b.volume)*.75)
+    if(!b.free){
+      b.length=Math.min(b.length,720*Math.sin(s)-8)
+      b.length-=(22+4*r+260*b.age)*dt
+      b.x=R-Math.cos(s)*b.length+Math.sin(s)*(8+r*.4)
+      b.y=W-Math.sin(s)*b.length-Math.cos(s)*(8+r*.4)
+      if(b.age>.29 || b.length<35 || amount===1){
+        b.free=true;b.x0=b.x;b.y0=b.y;b.age=0
+        b.span=.42+.001*Math.abs(b.y-drain[1])
+      }
+    }
+    if(b.free){
+      const a=clamp(b.age/b.span)
+      b.x=b.x0+(drain[0]-b.x0)*ease(a)
+      b.y=b.y0+(drain[1]-b.y0)*a*a
+      b.done=a===1
+      if(!record)bead(b.x,b.y,r*(1-ease((a-.76)/.24)),1+.6*Math.sin(pi*a))
+    }else if(!record)bead(b.x,b.y,r)
+  }
+  runoff=runoff.filter(b=>!b.done)
+  if(record)record(open,s)
+  else {
+    refract(t,s)
+    steam(t)
+    if(s>0)blade(s)
+  }
+  if(amount===1&&!runoff.length){
+    finish=t;ready=false;hint.textContent='';display.style.cursor='default'
+  }
+  return t<9.5 || runoff.length>0 || finish!==null || amount<goal
+}
+function tick(now){
+  raf=0
+  const dt=Math.min(.05,(now-previous)/1000)
+  previous=now
+  if(render((now-start)/1000,dt))raf=requestAnimationFrame(tick)
+  else if(indicator&&ready)flashTimer=setTimeout(()=>{raf=requestAnimationFrame(tick)},400)
+}
+function reset(){
+  clearTimeout(flashTimer)
+  cancelAnimationFrame(raf)
+  lastOpen=-1
+  start=previous=performance.now();amount=goal=0;finish=null;ready=false;drag=null;runoff=[]
+  for(const drop of drops)drop.swept=false
+  again.hidden=true;hint.textContent=''
+  raf=requestAnimationFrame(tick)
+}
+function wind(n){
+  if(!ready||n<=0)return
+  clearTimeout(flashTimer)
+  idleAt=(performance.now()-start)/1000
+  goal=clamp(goal+n/(pi*1.45))
+  hint.textContent=''
+  if(!raf)raf=requestAnimationFrame(tick)
+}
+function pointer(e){
+  const b=display.getBoundingClientRect()
+  return Math.atan2(e.clientY-b.top-b.height/2,e.clientX-b.left-b.width/2)
+}
+display.onpointerdown=e=>{
+  if(!ready||!e.isPrimary)return
+  display.setPointerCapture(e.pointerId)
+  drag=pointer(e)
+}
+display.onpointermove=e=>{
+  if(drag===null||!e.isPrimary)return
+  const a=pointer(e),delta=a-drag
+  wind(Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta))))
+  drag=a
+}
+display.onlostpointercapture=()=>drag=null
+display.onwheel=e=>{e.preventDefault();wind(Math.min(.26,Math.abs(e.deltaY||e.deltaX)*.005))}
+document.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')wind(.24)
+}
+again.querySelector('button').onclick=reset
+if(options.has('lamps')){
+  reset()
+  cancelAnimationFrame(raf)
+  const {compare}=await import('./lamps.js')
+  compare(draw=>{
+    lamp=draw
+    lastOpen=-1
+    backing(1,true)
+    const clear=scene.canvas
+    render(9.2,1/24)
+    return [display,clear]
+  })
+}else{
+  if(!copper&&!options.has('export')){
+    const {emitter,selected}=await import('./lamps.js')
+    const [x,y,angle]=options.has('led')?options.get('led').split(',').map(Number):[selected.x,selected.y,selected.angle]
+    if([x,y,angle].every(Number.isFinite)&&Math.hypot(x-180,y-180)<=160){
+      indicator={x,y,angle}
+      lamp=g=>emitter(g,indicator,indicator.state)
+    }
+  }
+  reset()
+}
+</script>
+</html>

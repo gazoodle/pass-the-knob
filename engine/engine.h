@@ -66,6 +66,7 @@ class Engine : public Events, private Console {
 
   // Events.
   void turned(int detents) override {
+    if (steam_turn(detents)) return;
     if (stopping_) stop_ = detents > 0, stale_ = true, board_.click(Click::tick);
     else if (asked()) answer(false);
     else if (codes_ != Codes::none) codes_ = detents > 0 && board_.network().own ? Codes::second : Codes::first, stale_ = true;
@@ -351,6 +352,12 @@ class Engine : public Events, private Console {
 
 
 
+
+  // -1 idle, 0 held, 1..9 completed detents, 10 failed until release.
+  int combination_ = -1;
+  bool steam_allowed();
+  bool steam_turn(int detents);
+  bool steam_touch(const Touch &touch);
 
   Board &board_;
   Game &navigator_;

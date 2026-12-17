@@ -23,11 +23,6 @@ constexpr int divider = 2;
 // middle of the range reads a little off. Use the cell's curve if the percentage has to be right.
 constexpr int flat_mv = 3300, full_mv = 4200;
 constexpr int samples = 8;
-// More than a cell can hold: the charger's own voltage, seen when the knob is on USB power
-// with no cell fitted (4.8 V measured, 2026-12-13).
-// ponytail: a cell being charged reads as a cell, so the knob then says "Battery". Read the
-// charger's status pin, if the board brings one out, to say "charging".
-constexpr int charger_mv = 4350;
 // Calibration: below this a firmware is not started on. About a third left by the straight line
 // above, chosen without a cell to try: the first cells arrive after 2026-12-15.
 constexpr int low_mv = 3600;

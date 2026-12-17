@@ -12,6 +12,7 @@
 #include "../engine/fake_board.h"
 #include "../engine/navigator.h"
 #include "../engine/test_pack.h"
+#include "../games/hotpotato/game.h"
 #include "picture.h"
 
 using namespace engine;
@@ -418,6 +419,8 @@ void modes(const std::string &folder) {
 #include "screens_startswith.h"
 #include "screens_trivia.h"
 #include "screens_pubquiz.h"
+#include "screens_howmuch.h"
+#include "screens_hotpotato.h"
 
 }  // namespace
 
@@ -435,6 +438,8 @@ int main(int count, char **arguments) {
   startswith(arguments[1], arguments[2]);
   trivia(arguments[1], arguments[2]);
   pubquiz(arguments[1], arguments[2]);
+  howmuch(arguments[1], arguments[2]);
+  hotpotato_screens(arguments[1], arguments[2]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);

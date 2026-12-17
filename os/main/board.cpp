@@ -5,6 +5,7 @@
 // whichever task or interrupt saw it, and run() takes them off one at a time. That is how the
 // contract's promise of one thread is kept, and why nothing here or in the engine needs a lock.
 #include "board.h"
+#include "card_read.h"
 
 #include <algorithm>
 #include <atomic>
@@ -32,6 +33,7 @@
 #include "link.h"
 #include "phones.h"
 #include "screen.h"
+#include "steam.h"
 #include "update.h"
 #include "wifi.h"
 
@@ -139,16 +141,32 @@ class Knob : public engine::Board {
   // held while the knob waits, and the card's files can be replaced and removed then.
   void let_go() {
     kept_.reset();
+    kept_size_ = 0;
     kept_path_.clear();
   }
 
+  bool steam_available() const override { return !screen::introducing() && !dimmed_ && !update::state().installing; }
+  bool steaming() const override { return steam::active(); }
+  void start_steam(const engine::Frame &page) override { steam::start(page); }
+  void wipe(int steps) override { steam::turn(steps); }
+  void stop_steam() override {
+    steam::stop();
+    if (shown_) screen::show(shown_->data());
+  }
+
   int animate() {
+    if (steaming()) {
+      const int wait = steam::animate();
+      if (wait >= 0) return wait;
+      stop_steam();
+    }
     return shown_ && screen::introducing() ? screen::animate(shown_->data(), dimmed_) : 1000;
   }
 
   void show(const engine::Frame &frame) override {
     static_assert(engine::screen_size == screen::size);
     shown_ = &frame;
+    if (steaming()) return;
     if (screen::introducing()) {
       screen::refresh_intro();
       return;
@@ -189,15 +207,16 @@ class Knob : public engine::Board {
       // A write() that the power cut off between its two steps left the whole new file here.
       if (!kept_) kept_.reset(open(std::string(path) + fresh));
       if (!kept_) return false;
+      struct stat about {};
+      if (fstat(fileno(kept_.get()), &about) != 0 || about.st_size < 0) return let_go(), false;
+      kept_size_ = about.st_size;
       kept_path_ = path;
     }
-    struct stat about {};
-    if (fstat(fileno(kept_.get()), &about) != 0) return let_go(), false;
-    const uint64_t length = about.st_size;
+    const uint64_t length = kept_size_;
 
     if (offset >= length) return true;  // Nothing there to read.
     into.resize(std::min<uint64_t>(size, length - offset));
-    if (fseek(kept_.get(), static_cast<long>(offset), SEEK_SET) != 0 || fread(into.data(), 1, into.size(), kept_.get()) != into.size()) {
+    if (!read_at(kept_.get(), offset, into.data(), into.size())) {
       ESP_LOGE(tag, "Couldn't read all that was asked of %.*s", static_cast<int>(path.size()), path.data());
       into.clear();
       let_go();
@@ -424,6 +443,7 @@ class Knob : public engine::Board {
 
   std::unique_ptr<FILE, int (*)(FILE *)> kept_{nullptr, fclose};  // The file read() last read from.
   std::string kept_path_;
+  uint64_t kept_size_ = 0;
 
   // Opens a file on the card for reading, or says why not and returns nullptr.
   static FILE *open(std::string_view path) {

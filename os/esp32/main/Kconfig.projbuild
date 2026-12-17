@@ -2,6 +2,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 menu "Knob ESP32"
+    config UPDATE_AP
+        bool "Take new firmware over an access point of its own"
+        default y
+        help
+            The WPA2 access point "Pass the Knob ESP32" and its update page. A release build
+            has neither (sdkconfig.release), because its password could be read out of a
+            published firmware, and is updated only through the S3.
     config UPDATE_AP_PASSWORD
         string "Password of the update access point"
         default ""

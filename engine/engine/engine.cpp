@@ -7,7 +7,55 @@
 
 namespace engine {
 
+bool Engine::steam_allowed() {
+  return !loaded_ && !leaving_ && next_.name.empty() && !stopping_ && !asked() &&
+         codes_ == Codes::none && !waiting_ && !nudged_ && passing_ == Table::nobody &&
+         !table_.awaited() && navigator_.allows_steam() && board_.steam_available();
+}
+
+bool Engine::steam_turn(int detents) {
+  if (board_.steaming()) {
+    board_.wipe(detents);
+    return true;
+  }
+  if (combination_ < 0) return false;
+  while (detents) {
+    const int direction = combination_ >= 3 && combination_ < 6 ? -1 : 1;
+    if (combination_ >= 9 || (detents > 0) != (direction > 0)) {
+      combination_ = 10;
+      break;
+    }
+    detents -= direction;
+    if (++combination_ % 3 == 0) board_.click(Click::tick);
+  }
+  return true;
+}
+
+bool Engine::steam_touch(const Touch &touch) {
+  if (board_.steaming()) {
+    if (touch.gesture == Gesture::long_hold) board_.stop_steam();
+    return true;
+  }
+  if (touch.gesture == Gesture::hold && steam_allowed()) {
+    const int x = touch.down.x - screen_size/2, y = touch.down.y - screen_size/2;
+    if (x*x + y*y <= 48*48) return combination_ = 0, true;
+  }
+  if (combination_ < 0) return false;
+  if (touch.gesture == Gesture::released || touch.gesture == Gesture::hold_drag) {
+    const int steps = std::exchange(combination_, -1);
+    if (!steam_allowed()) return true;
+    if (steps == 9 && touch.gesture == Gesture::released) board_.start_steam(*frame_);
+    else if (!steps) {
+      // A plain centre hold still goes back or checks for an update on About.
+      navigator_.touched({Gesture::hold, touch.down, touch.down});
+      settle();
+    }
+  }
+  return true;
+}
+
 void Engine::touched(const Touch &touch) {
+  if (steam_touch(touch)) return;
   const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
   // A finger that lets go, or is dragged off, before a passed knob's ring has filled has not
   // taken it (passing.h). No game is told of a finger letting go. One still held after
@@ -116,6 +164,10 @@ void Engine::table_heard(int marshal, int asking) {
     stopping_ = false;
     quit("");
   }
+  if (table_.take_steam() && !board_.steaming() && steam_allowed()) {
+    combination_ = -1;
+    board_.start_steam(*frame_);
+  }
   const bool codes = table_.take_codes();
   if (codes) {
     codes_ = Codes::first;
@@ -190,6 +242,10 @@ void Engine::change_game() {
 void Engine::settle() {
   // A game's module is not left, or thrown away, while it is still running: that is why
   // quit() and play() only ask.
+  if ((combination_ >= 0 || board_.steaming()) && !steam_allowed()) {
+    combination_ = -1;
+    if (board_.steaming()) board_.stop_steam();
+  }
   while (leaving_ || !next_.name.empty()) change_game();
   if (scores_.take_changed()) table_.leaderboard(scores_.json());
   // An asking for the marshal's role has times of its own to be woken at (role.h).

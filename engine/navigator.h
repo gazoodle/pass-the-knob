@@ -122,6 +122,15 @@ class Navigator : public Game {
   // The dial zooms into this page even when the lobby has already moved on.
   void hold_welcome() { holding_welcome_ = true; }
 
+  bool allows_steam() const override {
+    if (holding_welcome_) return true;  // The board blocks entry until the zoom ends.
+    switch (page()) {
+      case Page::welcome: case Page::wifi: case Page::joined: case Page::page:
+      case Page::directory: case Page::picked: case Page::game: case Page::about: return true;
+      default: return false;
+    }
+  }
+
   Page page() const { return passed_ ? Page::passed : objecting_ ? Page::objection : browsing_ ? Page::game : pages_[at_]; }
   // What the code on this page says to a phone, or nothing if the page has no code.
   std::string code() const;

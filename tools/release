@@ -2,10 +2,12 @@
 # NEVER TEST THIS
 # Copyright (c) 2026 Gazoodle
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Makes a release as a knob reads one (engine/release.h), and serves it.
+"""Makes a release as a knob reads one (engine/release.h), and serves it or publishes it.
 
     tools/release              makes build/release/ from what is built
     tools/release serve [port] serves that folder, on port 8000 unless another is given
+    tools/release build        builds both firmwares as a release has them, in build/firmware/
+    tools/release publish      publishes a release on GitHub, a step at a time
 
 A release is a folder: Knob OS, the second chip's firmware, the console's pack, every game's
 pack, and `release`, the list of them with their versions (tools/version) and sizes. The firmwares are
@@ -14,9 +16,31 @@ tools/version gives them. The packs are made again. A game with a `hidden` file 
 
 Served, the folder stands in for a GitHub release: give a knob the address this prints as
 its release address at /config, and it looks there each time it is switched on at home.
+
+A release build (os/sdkconfig.release, os/esp32/sdkconfig.release) is for a knob that leaves
+the house: no development build's open settings, HTTPS only, GitHub's releases as its release
+address, and no access point on the second chip. It is built apart from the development
+builds, which it leaves as they were. Beside each firmware it makes a whole flash,
+`-factory.bin`, which is what goes on a new knob over USB at address 0.
+
+`publish` is the same every time, and can be stopped at its question and run again:
+
+  1. The checkout: on main, nothing uncommitted, nothing on GitHub that isn't here.
+  2. tools/test.
+  3. tools/version release, unless the versions are a release's already (a run again).
+  4. Both firmwares built as a release has them, and every pack made again.
+  5. The notes, in build/release-notes.md, to read and to edit. Then it asks. "No" puts the
+     versions back, and nothing has left this computer.
+  6. "Release <version>" committed and tagged, main and the tag pushed, and the release made
+     on GitHub with the files a knob fetches.
+
+Needs ESP-IDF (IDF_PATH, or ~/esp/esp-idf), wasi-sdk, and the GitHub CLI, `gh`, logged in.
+A knob's release build looks at the newest release, so a published release is offered to
+every knob on a home network the next time it is switched on.
 """
 import functools
 import http.server
+import os
 import shutil
 import socket
 import subprocess
@@ -25,10 +49,35 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 folder = root / "build/release"
-firmwares = {"os": root / "os/build/knob-os.bin", "esp32": root / "os/esp32/build/knob-esp32.bin"}
+# Each firmware's part, with its source's folder and its file's name.
+firmwares = {"os": ("os", "knob-os"), "esp32": ("os/esp32", "knob-esp32")}
+released = root / "build/firmware"  # Where release builds go, a folder for each part.
+notes = root / "build/release-notes.md"
 
 
-def make():
+def run(*command):
+    subprocess.run(command, check=True, cwd=root)
+
+
+def said(*command):
+    return subprocess.run(command, check=True, cwd=root, capture_output=True, text=True).stdout.strip()
+
+
+def build():
+    idf = Path(os.environ.get("IDF_PATH", Path.home() / "esp/esp-idf"))
+    for part, (source, name) in firmwares.items():
+        into = released / part
+        # Absolute, because ESP-IDF reads these from wherever cmake happens to be.
+        defaults = ";".join(str(root / source / file) for file in ("sdkconfig.defaults", "sdkconfig.release"))
+        print(f"Building {name} as a release has it, in {into}.", flush=True)
+        # Its own folder and its own sdkconfig, so the development build is left as it was.
+        subprocess.run(["bash", "-c", '. "$1/export.sh" > /dev/null && shift && idf.py "$@"', "idf", idf,
+                        "-C", root / source, "-B", into, "-D", f"SDKCONFIG={into}/sdkconfig",
+                        "-D", f"SDKCONFIG_DEFAULTS={defaults}", "build", "merge-bin", "-o", f"{name}-factory.bin"],
+                       check=True, stdout=subprocess.DEVNULL)
+
+
+def make(release=False):
     listed = subprocess.run([root / "tools/version"], check=True, capture_output=True, text=True).stdout
     versions = dict(line.split() for line in listed.splitlines())
     shutil.rmtree(folder, ignore_errors=True)
@@ -42,7 +91,8 @@ def make():
         if part == "engine":  # It is in Knob OS, and has no file of its own.
             continue
         if part in firmwares:
-            built = firmwares[part]
+            source, name = firmwares[part]
+            built = (released / part if release else root / source / "build") / f"{name}.bin"
             if not built.is_file():
                 sys.exit(f"tools/release: there is no {built}. Build it first.")
             if version.encode() + b"\0" not in built.read_bytes():
@@ -53,10 +103,66 @@ def make():
             subprocess.run([root / "tools/pack", part], check=True, stdout=subprocess.DEVNULL)
             built = root / "build/packs" / f"{part}.pack"
         shutil.copy(built, folder / built.name)
+        if release and part in firmwares:  # The whole flash, which no knob fetches, so it is not in the list.
+            shutil.copy(built.with_name(f"{built.stem}-factory.bin"), folder)
         lines.append(f"{part} {version} {built.name} {built.stat().st_size}")
         print(lines[-1])
     (folder / "release").write_text("\n".join(lines) + "\n")
     print(f"The release is in {folder}.")
+    return {part: version for part, version in versions.items() if not (root / "games" / part / "hidden").exists()}
+
+
+def publish():
+    # The checkout.
+    if said("git", "status", "--porcelain"):
+        sys.exit("tools/release: there is uncommitted work. Commit it first.")
+    if said("git", "rev-parse", "--abbrev-ref", "HEAD") != "main":
+        sys.exit("tools/release: a release is made from main.")
+    repository = said("gh", "repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner")
+    run("git", "fetch", "--tags", "origin")
+    if said("git", "rev-list", "--count", "HEAD..origin/main") != "0":
+        sys.exit("tools/release: origin/main has commits that are not here. Pull them first.")
+
+    run(root / "tools/test")
+
+    # The versions. A run that got as far as its commit and no further finds them a release's already.
+    listed = dict(line.split() for line in said(root / "tools/version").splitlines())
+    prepared = any("-b" in version for version in listed.values())
+    if prepared:
+        version = said(root / "tools/version", "release")
+    else:
+        version = max(listed.values(), key=lambda v: [int(n) for n in v.split(".")])
+    if subprocess.run(["gh", "release", "view", version], cwd=root, capture_output=True).returncode == 0:
+        if prepared:
+            run("git", "checkout", "--", ".")
+        sys.exit(f"tools/release: {version} is on GitHub already.")
+
+    try:
+        build()
+        versions = make(release=True)
+        notes.write_text(f"Pass the Knob {version}.\n\n| Part | Version |\n| --- | --- |\n"
+                         + "".join(f"| {part} | {has}{' (new)' if has == version else ''} |\n" for part, has in versions.items())
+                         + "\nA new knob takes `knob-os-factory.bin` over USB, at address 0. A knob that has a"
+                           " release already finds this one itself, on its Update page.\n")
+        print(f"\nThe notes are in {notes}. Read them, and edit them if you like.")
+        go = input(f"Publish {version} to {repository}? It is offered to every knob that looks. [y/N] ").strip().lower() == "y"
+    except BaseException:
+        go = False
+        raise
+    finally:
+        if not go and prepared:  # Only the versions changed, in a checkout that had nothing uncommitted.
+            run("git", "checkout", "--", ".")
+    if not go:
+        sys.exit("Not published. The versions are as they were.")
+
+    if prepared:
+        run("git", "commit", "--all", "--message", f"Release {version}")
+    if not said("git", "tag", "--list", version):
+        run("git", "tag", version)
+    run("git", "push", "origin", "main", version)
+    run("gh", "release", "create", version, "--verify-tag", "--title", version, "--notes-file", notes, "--generate-notes",
+        *sorted(file for file in folder.iterdir()))
+    print(f"Published: https://github.com/{repository}/releases/tag/{version}")
 
 
 def serve(port):
@@ -74,6 +180,10 @@ def serve(port):
 
 if sys.argv[1:] == []:
     make()
+elif sys.argv[1:] == ["build"]:
+    build()
+elif sys.argv[1:] == ["publish"]:
+    publish()
 elif sys.argv[1] == "serve" and len(sys.argv) <= 3:
     serve(int(sys.argv[2]) if len(sys.argv) == 3 else 8000)
 else:

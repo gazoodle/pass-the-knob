@@ -1,0 +1,10 @@
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+# What a release build changes from sdkconfig.defaults. tools/release publish builds with both
+# files, and without sdkconfig.secrets.
+
+# No access point and no password: anyone could read the password out of a published firmware
+# and replace the second chip's firmware on any knob in range. A release reaches this chip
+# through the S3.
+CONFIG_UPDATE_AP=n

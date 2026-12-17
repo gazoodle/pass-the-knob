@@ -186,6 +186,12 @@ class Board {
   // Events go to this listener from now on. Called once, before anything else.
   virtual void listen(Events &events) = 0;
 
+  virtual bool steam_available() const { return false; }
+  virtual bool steaming() const { return false; }
+  virtual void start_steam(const Frame &) {}
+  virtual void wipe(int) {}
+  virtual void stop_steam() {}
+
   virtual void show(const Frame &frame) = 0;
   virtual void click(Click click) = 0;
 

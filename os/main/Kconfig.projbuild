@@ -19,4 +19,13 @@ menu "Knob OS"
             It lets a computer send a new firmware or game with nobody scanning a code.
             A knob with this on must not leave the house.
 
+    config KNOB_RELEASES
+        string "Where a knob looks for releases until it is told somewhere else"
+        default ""
+        help
+            The release address (main/update.h) of a knob that has none saved, so that one
+            straight after a factory reset still finds its updates. A release build names the
+            repository's releases on GitHub (sdkconfig.release). Empty in a development build,
+            whose knob is told its address at /config.
+
 endmenu

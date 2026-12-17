@@ -55,6 +55,7 @@
 //   unseat <seat>        From the marshal: takes a seat away, if the game will give it up
 //                        (Game::unseated()). The seats after it move down by one.
 //   codes                From the marshal: the knob shows its joining codes again, over a game.
+//   steam                From the marshal: request the Steam Room between games.
 //   abandon              From the marshal: the game is stopped where it is, as a long hold on
 //                        the knob stops it (stopping.h), and the knob goes back to its games.
 //   pad <seat> <n>       From the marshal: gives the seat controller n, 0 to 3, which then plays
@@ -221,6 +222,7 @@ class Table : public Role {
 
   // The marshal asked for the joining codes since this was last asked.
   bool take_codes() { return std::exchange(codes_, false); }
+  bool take_steam() { return std::exchange(steam_, false); }
   // The marshal asked for the game to be abandoned since this was last asked.
   bool take_abandon() { return std::exchange(abandon_, false); }
   // The seat the marshal took away since this was last asked, or nobody.
@@ -381,6 +383,7 @@ class Table : public Role {
   std::string displayed_;      // And the big screens, if anything.
   std::string knob_name_ = unnamed_knob;
   bool codes_ = false;         // The marshal asked for the joining codes.
+  bool steam_ = false;
   bool abandon_ = false;       // The marshal asked for the game to be abandoned.
   int unseated_ = nobody;      // The seat the marshal took away, until the engine has heard.
   int renamed_ = nobody;       // And the seat it renamed.

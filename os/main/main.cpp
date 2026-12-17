@@ -86,6 +86,34 @@ void start_sd() {
 }
 
 #ifdef CONFIG_KNOB_BATTERY_DIAGNOSTIC
+// The factory dial advances only above each threshold.
+constexpr int battery_bars(int mv) {
+  return (mv > 3600) + (mv > 3750) + (mv > 3900) + (mv > 4000);
+}
+static_assert(battery_bars(3600) == 0 && battery_bars(3680) == 1 && battery_bars(3900) == 2 &&
+              battery_bars(3902) == 3 && battery_bars(4200) == 4);
+
+void draw_battery(engine::Canvas &dial, int mv) {
+  const bool usb = mv > battery::charger_mv;
+  const int bars = battery_bars(mv);
+  const auto outline = bars == 0 ? engine::rgb(255, 92, 80) : engine::white;
+  dial.rect(133, 55, 88, 44, outline);
+  dial.rect(221, 68, 6, 18, outline);
+  dial.rect(137, 59, 80, 36, engine::black);
+  if (usb) {
+    // USB masks the cell voltage, so show the bolt alone.
+    constexpr auto gold = engine::rgb(255, 204, 52);
+    for (int row = 0; row < 16; ++row) {
+      dial.rect(179 - row, 62 + row, 3 + row * 3 / 4, 1, gold);
+      dial.rect(173 + row / 4, 76 + row, 16 - row, 1, gold);
+    }
+  } else {
+    const auto fill = bars == 1 ? engine::rgb(255, 174, 48) : engine::rgb(78, 222, 148);
+    for (int bar = 0; bar < bars; ++bar) dial.rect(141 + bar * 19, 63, 15, 28, fill);
+  }
+  dial.text(engine::small_font, usb ? "USB power" : "Battery", 180, 128, engine::white);
+}
+
 // Compare the rail at the top of the divider with a meter across the cell.
 // The two can differ on USB. Keep the card and saved settings untouched.
 [[noreturn]] void battery_diagnostic() {
@@ -97,14 +125,15 @@ void start_sd() {
   while (true) {
     const int mv = battery::millivolts();
     dial.fill(engine::black);
-    dial.text(engine::body_font, "GPIO 1 x 2", 180, 105, engine::rgb(114, 216, 255));
     char text[32];
     if (mv > 0) {
+      draw_battery(dial, mv);
       std::snprintf(text, sizeof text, "%d.%03d V", mv / 1000, mv % 1000);
       dial.text(engine::giant_font, text, 180, 201, engine::white);
     } else {
       dial.text(engine::large_font, "ADC unavailable", 180, 191, engine::white);
     }
+    dial.text(engine::small_font, "GPIO 1 x 2", 180, 238, engine::rgb(114, 216, 255));
     std::snprintf(text, sizeof text, "%lld s", esp_timer_get_time() / 1000000);
     dial.text(engine::small_font, text, 180, 266, engine::white);
     screen::show(frame->data());

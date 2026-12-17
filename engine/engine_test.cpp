@@ -25,16 +25,26 @@ std::vector<uint8_t> probe_pack() {
 }
 
 // A knob on a home network, so the games are two twists from the welcome, or from the pass-on page.
+struct SteamBoard : FakeBoard {
+  bool active = false;
+  int wiped = 0;
+  bool steam_available() const override { return true; }
+  bool steaming() const override { return active; }
+  void start_steam(const Frame &page) override { assert(!active && page == *frame); active = true; }
+  void wipe(int by) override { wiped += by; }
+  void stop_steam() override { active = false; }
+};
+
 struct Knob {
   explicit Knob(std::map<std::string, std::vector<uint8_t>> card) : board(with(std::move(card))), engine(*board, navigator) {}
   Knob() : Knob({{"games/probe.pack", probe_pack()}}) {}
-  static std::unique_ptr<FakeBoard> with(std::map<std::string, std::vector<uint8_t>> card) {
-    auto fake = std::make_unique<FakeBoard>();
+  static std::unique_ptr<SteamBoard> with(std::map<std::string, std::vector<uint8_t>> card) {
+    auto fake = std::make_unique<SteamBoard>();
     fake->net = at_home;
     for (auto &[path, bytes] : card) fake->files[path] = std::move(bytes);
     return fake;
   }
-  std::unique_ptr<FakeBoard> board;
+  std::unique_ptr<SteamBoard> board;
   Navigator navigator;
   Engine engine;
 
@@ -59,6 +69,50 @@ struct Knob {
   const std::string &last(int phone) { return board->sent.at(phone).back(); }
   uint16_t pixel(int x, int y) const { return (*board->frame)[y * screen_size + x]; }
 };
+
+void steam_is_only_between_games() {
+  Knob knob;
+  auto &b = *knob.board;
+  const auto centre = [&](Gesture g) { b.touch(g,{180,180},{180,180}); };
+  const auto combination = [&](int last) {
+    centre(Gesture::hold);
+    b.turn(3);
+    b.turn(-3);
+    centre(Gesture::long_hold);
+    b.turn(last);
+    centre(Gesture::released);
+  };
+  const auto page = knob.navigator.page();
+  combination(4);
+  assert(!b.active && knob.navigator.page() == page);
+  combination(3);
+  assert(b.active);
+  b.turn(-2);
+  assert(b.wiped == -2 && knob.navigator.page() == page);
+  centre(Gesture::hold);
+  centre(Gesture::long_hold);
+  centre(Gesture::released);
+  assert(!b.active);
+  const int rowan = knob.player("Rowan"), hazel = knob.player("Hazel");
+  b.say(rowan, "marshal");
+  b.tap(180,180);
+  for (int i=0; i<20 && knob.navigator.page()!=Page::directory; ++i) b.turn(1);
+  assert(knob.navigator.page()==Page::directory);
+  b.say(hazel, "steam");
+  assert(!b.active && knob.logged("Only the marshal may say \"steam\""));
+  b.say(rowan, "steam");
+  assert(b.active);
+  centre(Gesture::long_hold);
+  b.tap(180,180);
+  assert(knob.navigator.page()==Page::game);
+  centre(Gesture::hold);
+  centre(Gesture::released);
+  assert(knob.navigator.page()==Page::directory);
+  knob.play();
+  assert(b.serving == "games/probe.pack");
+  b.say(rowan, "steam");
+  assert(!b.active);
+}
 
 void the_navigator_starts_a_game_from_the_card() {
   Knob knob;
@@ -218,6 +272,7 @@ void a_game_that_fails_is_stopped_and_the_navigator_says_so() {
 
   // The knob goes on working.
   knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board->touch(Gesture::released, {180, 180}, {180, 180});
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::settings);
 }
@@ -376,6 +431,7 @@ void a_game_keeps_score_and_the_evening_gets_its_medals() {
   knob.board->turn(9);
   assert(knob.last(rowan).find("{\"leaderboard\":{\"board\":[],\"final\":false," + evening) == 0);
   knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board->touch(Gesture::released, {180, 180}, {180, 180});
   assert(knob.navigator.page() == Page::directory);
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::evening);
@@ -435,6 +491,7 @@ int main(int count, char **arguments) {
   probe_module = file_bytes(std::string(arguments[1]) + "/probe.wasm");
   assert(!probe_module.empty());
 
+  steam_is_only_between_games();
   the_navigator_starts_a_game_from_the_card();
   a_game_hears_the_knob_the_screen_and_the_clock();
   a_game_is_given_seats_and_talks_to_them();

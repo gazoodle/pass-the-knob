@@ -17,6 +17,8 @@
 //     never to a big screen until it is over. Starts With… tells nobody another's answer
 //     while the table writes. Trivia tells nobody the right answer while a question is open.
 //     Pub Quiz tells nobody the answer, or another team's, until the reveal.
+//     How Much of a Knob? tells nobody what was set until both scores are shown.
+//     Hot Potato tells nobody anything of its fuse.
 //   - From any moment of any game, a hold, then perhaps a twist and a tap, leaves it.
 //   - Nothing takes more than 5 seconds, and nothing crashes.
 //   - A phone that had a seat has it again after a power cut: the table is kept on the card
@@ -163,6 +165,10 @@ class Monkey {
           if (seat != it.seat && message.find(answer) != std::string_view::npos)
             find(std::string("Pub Quiz told ") + (it.display ? "a big screen" : "a team") + " another's answer before the reveal", answer);
     }
+    if (game() == "howmuch" && phase != "reveal" && message.find("\"secret\":") != std::string_view::npos)
+      find(std::string("How Much of a Knob? told ") + (it.display ? "a big screen" : "a phone") + " what was set before the reveal", phase);
+    if (game() == "hotpotato" && message.find("fuse") != std::string_view::npos)
+      find(std::string("Hot Potato told ") + (it.display ? "a big screen" : "a phone") + " of its fuse", phase);
     if (game() == "startswith" && phase == "writing")
       for (const auto &[seat, theirs] : written_)
         for (const std::string &answer : theirs)
@@ -260,7 +266,7 @@ class Monkey {
       if (kind == 'n') out += std::to_string(pick(10) == 0 ? any(std::vector<int>{-1, 12, 99}) : static_cast<int>(pick(static_cast<uint32_t>(seats_ + 1))));
       if (kind == 'q') out += std::to_string(pick(19));
       if (kind == 'b') out += std::to_string(pick(2));
-      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "pubquiz", "colossal-cave", "nonesuch"});
+      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "pubquiz", "howmuch", "hotpotato", "colossal-cave", "nonesuch"});
       if (kind == 's') for (uint32_t n = 1 + pick(6); n > 0; --n) out += "lrj"[pick(3)];
       if (kind == 'c') out += any(commands);
       if (kind == 'p') out += any(names);

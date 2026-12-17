@@ -28,18 +28,36 @@ sections. Remove an item when it is done.
     play session from full charge to warning and safe shutdown on each cell size.
     Record the firmware versions, settings, currents and runtimes in the repo.
 
-- **The firmware is a development build** (`CONFIG_KNOB_DEV=y` in `os/sdkconfig.defaults`): its
-  settings, its update and its pack fetch need no key. Turn it off before the knob leaves the
-  house.
-- **Firmware and packs may be fetched over plain HTTP.** A development build keeps that
-  (owner, 2026-12-15): the owner's knob takes its builds from a stand-in for GitHub on the
-  owner's computer, which is plain HTTP. A release build should fetch over HTTPS only.
+- **The owner's knob runs a development build** (`CONFIG_KNOB_DEV=y` in
+  `os/sdkconfig.defaults`): its settings, its update and its pack fetch need no key, and it
+  fetches over plain HTTP. A knob that leaves the house takes a release build
+  (`tools/release build`), never that one.
+- **A release build has been compiled and has never run on a knob** (built 2026-12-17,
+  `os/sdkconfig.release`, `os/esp32/sdkconfig.release`). To try before the first release, on
+  a knob that is not the development one or with USB to hand to put it back:
+  - Settings, an update and a pack fetch with the key from the settings code, and refused
+    without it.
+  - A plain HTTP address refused, in words on `/config`.
+  - The second chip with no access point: its log through the S3, controllers pairing, and
+    its firmware replaced by an update from a release.
+  - `knob-os-factory.bin` and `knob-esp32-factory.bin`, the whole flashes, written to a
+    knob at address 0.
 - **Updates from a release are built, and nothing has been released** (feedback, section 8;
   the rulings are in `CLAUDE.md`, Releases; built 2026-12-15, `os/main/update.h`). Still to do:
-  - The knob has no release address until it is typed at `/config`, and a reset forgets it.
-    It wants a default: the releases of the public repository, which doesn't exist yet.
-  - `tools/release` takes the firmwares as built, which are development builds. A release for
-    other people's knobs needs a build with `CONFIG_KNOB_DEV` off, that fetches over HTTPS only.
+  - `tools/release publish` has never been run: it needs the repository on GitHub. The
+    release build's address for releases is `gazoodle/pass-the-knob` on GitHub
+    (`os/sdkconfig.release`), which is the builder's guess at the repository's name.
+  - A release is built on the owner's Mac. A workflow that builds it on GitHub from the tag,
+    as Casa Mia's does, is for later (owner, 2026-12-17). It needs ESP-IDF, wasi-sdk and npm
+    there, and no `sdkconfig.secrets`, which a release build doesn't read.
+  - The four checks in `docs/licensing-plan.md`, "Before publishing downloads", have not
+    been made: the notices for ESP-IDF, WAMR, React and the WebAssembly runtime's libraries
+    that go with the firmwares and the packs.
+  - The README doesn't say how to put Pass the Knob on a knob someone has bought: the whole
+    flash over USB, then the Update page for the games. Its table of games has no How Much
+    of a Knob? or Hot Potato.
+  - A release's notes on GitHub are a table of the parts and GitHub's list of commits.
+    There is no changelog.
   - A pack has not come from GitHub itself over HTTPS, only from the stand-in and from a
     redirecting server on the bench.
   - A pack doesn't say which engine it needs, so a new pack may reach an old Knob OS when
@@ -51,8 +69,6 @@ sections. Remove an item when it is done.
     made with no cell to try.
   - The knob's own About page doesn't say whether there is an update. The browser's does.
 - **`os/main/board.cpp` is 595 lines** and must be split before its next change.
-- **The maker's line links to the maker's GitHub home** (`web/table.js`, `os/main/about.html`,
-  `os/main/settings.html`). Point it at the console's repository once that is public.
 - **A fetched pack is not checked beyond its shape**: it must be a whole tar with a title and
   a module, and nothing says who made it. Nor does it say which engine it needs, so a pack
   for a newer engine fails to load on an older one.
@@ -147,6 +163,34 @@ sections. Remove an item when it is done.
 
 ## The engine and the table
 
+- **The loose LCD and the micro-bot** (owner, 2026-12-17). Outside gameplay,
+  an extraordinarily fast spin loosens the screen. It twists and tilts just
+  enough to show a sliver of the real PCB, then swings fully away. The red
+  SMD flashes throughout the repair. A tiny mechanic climbs out of a hole
+  and fetches a spanner twice its size. It leans into each turn of a nut just
+  beyond the rim. Show the effort through its stance, the spanner's travel
+  and the reset between strokes. It puts the spanner back, disappears down
+  the hole and the LCD rotates home. Try fetching the tool from offscreen
+  or lifting a surface-mounted chip to reveal a fitted tool chest underneath.
+  Calibrate the spin on hardware so ordinary browsing never sets it off.
+- **Inside Knob OS** (owner, 2026-12-17). Try the “Knob OS” label on About
+  as a secret entrance. The LCD slides aside. The same mechanic emerges and
+  opens the main CPU like a lid. The closer the camera gets, the older the
+  machinery becomes. Zoom into silicon until its transistors resolve into
+  discrete components on a circuit board. Inside one transistor a 1950s
+  valve glows with unreleased heat and intent. Go deeper to a steam engine
+  (source of the Steam Room leak), then a vast Babbage Difference Engine
+  with ranks of turning cogs and spinners. Stay there for five seconds.
+  Retrace the journey much faster, return to PCB scale and swing the LCD
+  back into place. Keep both effects off the gameplay path.
+
+- **Improve the game engine and kit graphics on the dial** (owner, 2026-12-17).
+  Start with the visibly stair-stepped circles on Trivia's King Midas question.
+  Add anti-aliased edges to shared drawing primitives so games benefit together.
+  Compare the same scene before and after on the 360 × 360 panel. Precompute
+  reusable coverage where possible and measure frame time and memory on the
+  Knob before extending the approach to other shapes.
+
 - **Carrying on after the power is lost** (owner, 2026-12-14; feedback, section 1b). Half of it
   is built (2026-12-15): the table is kept on the card and comes back, and every page finds the
   knob again and loads itself afresh (`CLAUDE.md`). What is left: at power-up, if a game was
@@ -162,7 +206,9 @@ sections. Remove an item when it is done.
   where its picture goes. Add the call and the event to the games' contract with that game.
 - **The games say little in the knob's log** (2026-12-14). Yule logs nothing. Each game should
   log what it does and why: a deal, a round starting, whose turn, a go-ahead, the end.
-- **Text wrapped for the round screen is still each game's own** (2026-12-13). Yule wraps by
+- **Text wrapped for the round screen is still each game's own** (2026-12-13). `games/sdk/words.h`
+  has had a shared `wrapped()` since 2026-12-17, which How Much of a Knob? uses. Trivia and
+  Pub Quiz each still have a copy of the same function, to be taken out for it. Yule wraps by
   counting characters, as the prototype did, and Colossal Cave by measuring its own text in
   pixels. Sharing one in `games/sdk/knob.h` would change where Yule's lines break, so it needs
   the owner's eye on Yule's screens. Colossal Cave doesn't use `knob.h`'s shared helpers yet
@@ -315,11 +361,22 @@ sections. Remove an item when it is done.
   - Reuse the 16 sounds in `web/kit/farts.js`. Allow time for the 9-second Standing
     Ovation to finish. Especially the bit after everyone thinks it's finished.
 
-- **Try a round before building a game** (2026-12-16). After Pub Quiz, try
-  [How Much of a Knob?](docs/game-ideas.md#how-much-of-a-knob) with a beer mat,
-  a pen and a few friends. Does the argument start before the scores come out?
-  The same notes have a family drawing game and a secret ballot, with credit to
-  Hotspot Arcade and CYD-Trivia.
+- **How Much of a Knob?** (2026-12-17, `games/howmuch/DECISIONS.md`). It was built without
+  the round on a beer mat that this list asked for first, because the owner wanted it for
+  that night. Still to do: the owner reads its 179 behaviours; the children's scale; a ruder
+  list as a second file; and whether three places out of eleven scoring is too few.
+  The same notes (`docs/game-ideas.md`) have a family drawing game and a secret ballot, with
+  credit to Hotspot Arcade and CYD-Trivia.
+
+- **Hot Potato** (2026-12-17, `games/hotpotato/DECISIONS.md`). Built in a morning for that
+  night and not yet played by people. Still to do: tune the numbers at the top of `game.h`
+  once it has been played (the count's beats, the fuse, the two seconds of "Hands off!",
+  how near a spot a tap must land); tasks that get harder as a game goes on; and carrying a
+  game on after the power is lost, which this game and How Much of a Knob? would be the
+  first to use (the item on carrying on, above).
+- **The spin for who goes first** (2026-12-17, `games/sdk/spinner.h`) is code two games
+  include. It belongs in the dial's kit when that is built (`docs/look-and-feel.md`), and
+  Round the Houses and Starts With… could then begin with it too.
 
 - **The horse race** (`games/horserace/`; feedback, section 7, for the faces and the oval).
   - Power-ups and hazards (owner, 2026-12-13): a power-up makes each left-and-right pair a

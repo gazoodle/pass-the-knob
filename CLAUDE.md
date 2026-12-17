@@ -95,8 +95,27 @@ What is here:
   are in. `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module,
   and `web/` the page for phones and big screens, on the kit (`web/src/main.jsx`, with its
   made-up states in `mock.js`). Played through in `tools/sim` and not yet on a knob.
+- `games/howmuch/`: How Much of a Knob?, the tenth game, played on the knob alone as it is
+  passed round: whoever holds it scores a piece of behaviour in secret, from perfectly
+  reasonable to absolute knob, and the table guesses what they gave it. `game.h` is the
+  rules, `main.cpp` the module, `behaviours` what it ships with, one to a line,
+  `prepare-pack` what checks them and `web/` the page, on the kit
+  (`web/src/main.jsx`, with its made-up states in `mock.js`). On the knob since 2026-12-17
+  and not yet played by people.
+- `games/hotpotato/`: Hot Potato, the eleventh game, played on the knob alone as it is passed
+  round against a fuse nobody can see: whoever holds it does a small task and it is counted
+  across to the next person, and whoever has it when the fuse goes off loses a life. One
+  person alone plays against the clock. `game.h` is the rules, with the numbers to tune at
+  its top, `main.cpp` the module and `web/` the page, on the kit (`web/src/main.jsx`, with
+  its made-up states in `mock.js`). Played through in `tools/sim` on 2026-12-17 and not yet
+  by people.
+- `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?
+  and Hot Potato use it.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
-  kept on the card. Trivia and Pub Quiz use it. Round the Houses still has its own (`BACKLOG.md`).
+  kept on the card. Trivia, Pub Quiz and How Much of a Knob? use it. Round the Houses still
+  has its own (`BACKLOG.md`).
+- `games/sdk/words.h`: words wrapped for the dial, and in the largest font a space takes.
+  How Much of a Knob? uses it. Trivia and Pub Quiz still have their own (`BACKLOG.md`).
 - `games/colossal-cave/`: Colossal Cave, the fifth game, hidden for now: the original 350-point adventure
   (`runtime/`, BSD Games' C, stopped for its input with Binaryen's Asyncify) behind a dial of
   paintings. `main.cpp` is the dial, and its header says how it is worked. `view.h` chooses the
@@ -158,7 +177,9 @@ random, with phones, big screens and power cuts, checks what must always hold
 (`--seed <n> --trace`). Twenty runs take about 40 seconds. `tools/playtest/run --game <name>`
 has a table of invented people, each played by Claude, meet a game on phones and the knob in
 `tools/sim`, and writes a report of what confused or pleased them (`tools/playtest/README.md`). `tools/release` makes a release in `build/release/` from the firmwares as built and the packs
-made again, and `tools/release serve` serves it, which is the stand-in for GitHub that the
+made again, `tools/release build` builds both firmwares as a release has them, in
+`build/firmware/` and apart from the development builds, `tools/release publish` publishes a
+release on GitHub a step at a time (its header says the steps), and `tools/release serve` serves it, which is the stand-in for GitHub that the
 owner's knob takes its updates from: the address it prints is the knob's release address at
 `/config`. `tools/push <game>`, `tools/push console` and
 `tools/push firmware` send one to a knob on the home network that runs a development build.
@@ -568,7 +589,7 @@ with `esptool.py write_flash 0 <that file>`.
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
   `/config` and kept in `welcome/` on the card, so a factory reset keeps them. Why: knobs given
   to friends as presents.
-- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
+- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
   the evening across games. The engine draws a standard one on the dial and `web/table.js`
@@ -784,6 +805,18 @@ with `esptool.py write_flash 0 <that file>`.
     go-ahead rule above was made because whoever tapped quickest drove a game on, and here
     only whoever takes the knob and whoever they describe to need be ready. The owner had to
     put the knob down and press a button on a phone between every turn.
+- **Who has the knob first, in a game that is passed round, is chosen by spinning it**
+  (owner, 2026-12-17; built the same day, `games/sdk/spinner.h`): "The knob is put in the
+  middle of the table, someone spins it and where the arrow stops is who goes first. All
+  they have to do is choose their name from the list." A pointer runs round the edge of the
+  glass and slows, and whoever it stops at picks the knob up and finds their name with a
+  twist and a tap. They then hold the knob, so the first turn has no pass. Why: the knob
+  naming someone at random could name whoever was at the bar.
+  - Where it stops is the knob's choice, at random, and not how hard it was spun, which
+    could be learnt and aimed. It only chooses who is first: the knob then goes round in
+    the order people sat down. It is code each game includes, so it needed no new firmware,
+    and it moves to the engine when the dial's kit is built. These were the builder's.
+    The owner tried it on a table the same day: "works perfectly".
 - **A knob that loses its power offers to carry on** (owner, 2026-12-14, not built,
   `BACKLOG.md`). Why: the owner's knob is powered by USB, and the plug can fall out as the
   knob is passed.
@@ -823,6 +856,15 @@ with `esptool.py write_flash 0 <that file>`.
     The release address is therefore something a knob can be told.
   - **The second chip's firmware is part of a release, and reaches it through the S3**
     (owner, 2026-12-15), over the link between the chips, which was made fast for that.
+  - **A release build of the second chip has no access point** (owner, 2026-12-17;
+    `CONFIG_UPDATE_AP`, `os/esp32/sdkconfig.release`). Why: its password is compiled in, so
+    anyone could read it out of a published firmware and replace the second chip's firmware
+    on any knob in range. A development build keeps the access point.
+  - **A release is built on the owner's Mac and published by `tools/release publish`**
+    (owner, 2026-12-17), with a workflow on GitHub for later (`BACKLOG.md`). A release build
+    (`os/sdkconfig.release`) has the development build's open settings off, fetches over
+    HTTPS only, and looks at the repository's newest release on GitHub until it is told
+    somewhere else, after a factory reset too.
   - **A pack has a version** (owner, 2026-12-15).
   - **Knob OS, the second chip's firmware, the engine and every game each have a version in
     the dated style below** (owner, 2026-12-15; built the same day as `tools/version`), in

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Locksmith</title>
+<style>
+body { margin:0; background:#080706; min-height:100svh; display:grid; place-items:center; color:#efd5a6 }
+canvas { width:min(92vw,92svh,720px); height:auto; touch-action:none; -webkit-touch-callout:none;
+  border-radius:50%; box-shadow:0 14px 34px #000; cursor:grab }
+canvas:active { cursor:grabbing }
+canvas:focus-visible { outline:2px solid #efc77d }
+</style>
+<canvas width="360" height="360" tabindex="0" role="slider" aria-label="Turn the dial under the ruby"
+ aria-valuemin="0" aria-valuemax="99" aria-valuenow="0"></canvas>
+<script type="module">
+const face = document.querySelector('canvas')
+const ctx = face.getContext('2d')
+const engine = new URLSearchParams(location.search).has('engine')
+const size = face.width
+const image = ctx.createImageData(size,size)
+const bytes = await fetch(engine ? 'engine.rgb565' : 'lock.rgb565').then(r => r.arrayBuffer())
+if (bytes.byteLength !== size*size*2) {
+  face.replaceWith('Could not load the instrument. Reload to try again.')
+  throw Error('Bad RGB565 frame')
+}
+const pixels = new DataView(bytes)
+for (let i=0; i<size*size; ++i) {
+  const p = pixels.getUint16(i*2,true)
+  image.data[4*i] = (p>>11)*255/31
+  image.data[4*i+1] = ((p>>5)&63)*255/63
+  image.data[4*i+2] = (p&31)*255/31
+  image.data[4*i+3] = 255
+}
+const base=document.createElement('canvas')
+base.width=base.height=size
+const plate=base.getContext('2d')
+plate.putImageData(image,0,0)
+const tau=2*Math.PI, step=tau/100
+
+function locksmith() {
+  // The hub is eccentric. Keep the case, ruby, knurl and their shadows on the fixed plate.
+  // Rebuild the entire engraved band against the same worn brass under steady lighting.
+  const data=image.data
+  for(let y=0;y<size;y++) for(let x=0;x<size;x++) {
+    const dx=x-179,dy=y-178,r=Math.hypot(dx,dy)
+    if(r>138 || Math.hypot(dx/86,(y-175)/88)<1 || y<49 && Math.abs(x-179)<(49-y)*.68) continue
+    const i=(y*size+x)*4
+    const u=dx/r,v=dy/r
+    const grain=(Math.sin(i*i*.000017)*Math.cos(i*1.39))*15+Math.sin(r*6.1)*3
+    const lum=205-33*u-22*v+24*Math.sin(3*u+v)-70*Math.exp((r-138)/3)
+      -85*Math.exp((91-r)/5)+grain
+    const blend=Math.min(1,Math.max(0,(Math.hypot(dx/86,(y-175)/88)-1)*62))
+    for(let j=0;j<3;j++) data[i+j]+=blend*(lum*[1,.795,.53][j]-data[i+j])
+  }
+  plate.putImageData(image,0,0)
+  return angle=>{
+    ctx.drawImage(base,0,0)
+    ctx.save()
+    ctx.translate(179.5,178.5)
+    ctx.rotate(angle)
+    ctx.fillStyle='#130c06'
+    ctx.font='bold 26px "Times New Roman",serif'
+    ctx.textAlign='center'
+    for(let n=0;n<100;n++) {
+      const major=n%10===0
+      ctx.fillRect(major?-1:-.55,-135,major?2:1.1,major?15:n%5===0?12:8)
+      if(major) ctx.fillText(n,0,-98)
+      ctx.rotate(step)
+    }
+    ctx.restore()
+    ctx.save()
+    ctx.beginPath();ctx.moveTo(168,26);ctx.lineTo(192,26);ctx.lineTo(180,49);ctx.closePath()
+    ctx.clip();ctx.drawImage(base,0,0);ctx.restore()
+    face.setAttribute('aria-valuenow',String((Math.round(-angle/step)%100+100)%100))
+  }
+}
+
+function mechanism() {
+  document.title='The Difference Engine'
+  face.setAttribute('aria-label','Wind the engine. Tap to spin or stop.')
+  face.setAttribute('role','button')
+  for(const key of ['aria-valuemin','aria-valuemax','aria-valuenow']) face.removeAttribute(key)
+  // Clear the swept volumes, retaining the original bridges, cylinder and bearings in front.
+  const brass=['#44210d','#e7a74b','#fff0b3','#99551a','#5c300f','#edb763','#fff6ca','#99561e']
+  const steel=['#13111c','#76738a','#fffef1','#585469','#252332','#af9b8e','#eee8ec','#322936']
+  function metal(x,y,u,v,colors) {
+    const g=ctx.createLinearGradient(x,y,u,v)
+    colors.forEach((s,i)=>g.addColorStop(i/(colors.length-1),s))
+    return g
+  }
+  function disc(x,y,r,fill) {
+    ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=fill;ctx.fill()
+  }
+  function rim(x,y,r,w,color) {
+    ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()
+  }
+  function pin(x,y,r) {
+    disc(x,y,r+1,'#160b08');disc(x,y,r,metal(x-r,y-r,x+r,y+r,brass))
+    disc(x,y,r*.68,metal(x,y-r,x,y+r,steel))
+    ctx.fillStyle='#16121a';ctx.fillRect(x-r*.5,y-1,r,2)
+  }
+  function wheel(x,y,r,teeth,arms,a,colors) {
+    ctx.save();ctx.translate(x,y)
+    const surface=metal(-r,-r,r,r,colors),bevel=metal(0,r,0,-r,colors)
+    ctx.rotate(a)
+    const part=new Path2D()
+    if(teeth) {
+      for(let i=0;i<teeth;i++) for(const [p,h] of [[-.5,-2],[-.32,-2],[-.14,2],[.14,2],[.32,-2]]) {
+        const t=(i+p)*tau/teeth
+        part.lineTo(Math.cos(t)*(r+h),Math.sin(t)*(r+h))
+      }
+      part.closePath()
+    } else part.arc(0,0,r,0,tau)
+    const inner=r-10, hub=r*.25
+    for(let i=0;i<arms;i++) {
+      const t=i*tau/arms, end=t+tau/arms
+      const cut=new Path2D()
+      cut.arc(0,0,inner,t+.12,end-.12)
+      cut.arc(0,0,hub,end-.38,t+.38,true)
+      cut.closePath();part.addPath(cut)
+    }
+    ctx.shadowColor='#000c';ctx.shadowBlur=4;ctx.shadowOffsetY=5
+    ctx.fillStyle=surface;ctx.fill(part,'evenodd');ctx.shadowColor='transparent'
+    ctx.lineJoin='round';ctx.strokeStyle=bevel;ctx.lineWidth=2.2;ctx.stroke(part)
+    ctx.strokeStyle='#ffdda899';ctx.lineWidth=.6;ctx.stroke(part)
+    rim(0,0,r-6,.75,'#3e1d0c99')
+    rim(0,0,r-5,.6,'#fff3ca99')
+    if(!teeth) {
+      rim(0,0,r-2,1,bevel)
+      rim(0,0,hub-2,1,bevel)
+    }
+    ctx.restore()
+  }
+  const fixed=new Path2D('M0 0H360V360H0Z M180 17A163 163 0 1 1 179.99 17Z')
+  const bridge=new Path2D('M249 93 Q255 66 294 56 L309 66 Q266 68 259 106 L254 109 L245 103Z M261 145 Q279 126 307 119 L326 116 L328 138 Q302 123 276 147 L272 154 L262 151Z M261 169 H345 V246 H260 V225 H290 V193 H261Z M126 0H235V89H126Z')
+  const holes=[[110,230,81],[175,146,32],[233,133,42],[275,90,28]]
+  return a=>{
+    ctx.drawImage(base,0,0)
+    ctx.save()
+    const recess=metal(0,100,120,320,['#130f11','#241f1e','#0b090a','#181414'])
+    for(const [x,y,r] of holes) disc(x,y,r,recess)
+    ctx.fillStyle=recess;ctx.fillRect(172,197,89,26)
+    const t=a*3
+    wheel(275,90,25,25,0,t,brass)
+    wheel(233,133,35,35,5,Math.PI/35-t*25/35,brass)
+    wheel(175,146,25,25,0,t,steel)
+    wheel(110,230,78,0,5,a,brass)
+    pin(110,230,14)
+    // A rigid 143 px rod with the slider constrained to the cylinder axis.
+    const x=110+23*Math.cos(a), y=230+23*Math.sin(a)
+    const piston=x+Math.sqrt(143**2-(210-y)**2)
+    ctx.fillStyle=metal(0,205,0,215,steel);ctx.fillRect(piston,205,316-piston,10)
+    ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(210-y,piston-x))
+    ctx.fillStyle=metal(0,-7,0,7,steel);ctx.fillRect(0,-7,143,14)
+    ctx.restore()
+    pin(x,y,10);pin(piston,210,9)
+    ctx.clip(bridge);ctx.drawImage(base,0,0);ctx.restore()
+    ctx.save();ctx.clip(fixed,'evenodd');ctx.drawImage(base,0,0);ctx.restore()
+    for(const [x,y,r] of [[175,146,11],[233,133,10],[275,90,7]]) {
+      ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.clip();ctx.drawImage(base,0,0);ctx.restore()
+    }
+    const count=42+a/tau*4
+    ctx.textAlign='center';ctx.font='bold 23px Georgia,serif'
+    for(let i=0;i<4;i++) {
+      const left=137+22*i,unit=10**(3-i)
+      const digit=Math.floor(count/unit)
+      const fraction=Math.max(0,count-digit*unit-unit+1)
+      ctx.save();ctx.beginPath();ctx.rect(left,47,19,30);ctx.clip()
+      ctx.fillStyle=metal(0,47,0,77,['#6b4527','#f8e2be','#fff5d7','#dfc197','#95633a'])
+      ctx.fillRect(left,47,19,30)
+      ctx.fillStyle='#29190c'
+      for(let j=0;j<2;j++) ctx.fillText(((digit+j)%10+10)%10,left+9.5,70+30*(j-fraction))
+      ctx.restore()
+    }
+  }
+}
+
+const draw=engine?mechanism():locksmith()
+let angle=0, speed=0, last=0, frame=0, drag
+function coast(now) {
+  const dt=Math.max(0,Math.min(.05,(now-last)/1000))
+  last=now
+  angle+=speed*dt
+  speed*=Math.exp(-dt*1.1)
+  draw(angle)
+  if(Math.abs(speed)>.04) frame=requestAnimationFrame(coast)
+  else speed=0
+}
+function spin(v) {
+  cancelAnimationFrame(frame)
+  speed=v
+  last=performance.now()
+  if(speed) frame=requestAnimationFrame(coast)
+}
+function point(e) {
+  const b=face.getBoundingClientRect()
+  const x=(e.clientX-b.left)*size/b.width-(engine?110:180)
+  const y=(e.clientY-b.top)*size/b.height-(engine?230:180)
+  return {x,y,a:Math.atan2(y,x),time:e.timeStamp}
+}
+face.onpointerdown=e=>{
+  if(!e.isPrimary) return
+  face.setPointerCapture(e.pointerId)
+  const p=point(e)
+  drag={prev:p,linear:Math.hypot(p.x,p.y)<34 || (engine&&Math.hypot(p.x,p.y)>90),running:!!speed}
+  spin(0)
+}
+face.onpointermove=e=>{
+  if(!drag||!e.isPrimary) return
+  const p=point(e),q=drag.prev
+  if(!drag.moved&&Math.hypot(p.x-q.x,p.y-q.y)<2) return
+  const delta=drag.linear?(p.x-q.x-p.y+q.y)/60:Math.atan2(Math.sin(p.a-q.a),Math.cos(p.a-q.a))
+  angle+=delta
+  drag.v=Math.max(-12,Math.min(12,delta*1000/Math.max(8,p.time-q.time)))
+  drag.prev=p;drag.moved=true
+  draw(angle)
+}
+face.onpointerup=e=>{
+  if(!drag||!e.isPrimary) return
+  if(engine) {
+    if(!drag.moved) spin(drag.running?0:9)
+    else if(e.timeStamp-drag.prev.time<110) spin(drag.v)
+  } else {
+    angle=Math.round(angle/step)*step+(!drag.moved?step:0)
+    draw(angle)
+  }
+  drag=null
+}
+face.onpointercancel=()=>drag=null
+function turn(sign) {
+  if(engine) spin(sign*6)
+  else draw(angle=(Math.round(angle/step)+sign)*step)
+}
+face.onwheel=e=>{e.preventDefault();turn(Math.sign(e.deltaY||e.deltaX))}
+document.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight') turn(e.key==='ArrowLeft'?1:-1)
+  if(engine&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat) spin(speed?0:9)}
+}
+draw(0)
+</script>
+</html>

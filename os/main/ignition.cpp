@@ -12,6 +12,7 @@
 
 #include "../../engine/card.h"
 #include "board.h"
+#include "card_read.h"
 
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -139,8 +140,7 @@ void ignition() {
   const auto path = std::string(board::card_root) + "/" + engine::Card::own_pages;
   const std::unique_ptr<FILE, decltype(&fclose)> file(fopen(path.c_str(), "rb"), fclose);
   const auto read = [&](uint64_t offset, size_t bytes, uint8_t *into) {
-    return offset <= LONG_MAX && fseek(file.get(), static_cast<long>(offset), SEEK_SET) == 0 &&
-           fread(into, 1, bytes, file.get()) == bytes;
+    return board::read_at(file.get(), offset, into, bytes);
   };
   engine::Pack pack;
   const auto *movie = file && pack.open(read) ? pack.find("ignition.bin") : nullptr;

@@ -1,0 +1,34 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+  Hot Potato's own play. Every rule is inside .hotpotato, so nothing here reaches the kit.
+*/
+
+/* What the knob has asked for, which the room reads to heckle by. */
+.hotpotato .task {
+  margin: 0.4em 0 0.8em;
+  font-size: 1.8em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.big .hotpotato .task {
+  font-size: 2.6em;
+}
+
+.hotpotato .bang {
+  color: var(--bad);
+  font-size: 2.4em;
+}
+
+.hotpotato .tally {
+  margin: 0.2em 0;
+  font-size: 2em;
+  font-weight: 700;
+}
+.hotpotato .verdict {
+  margin: 0.4em 0;
+  color: var(--gold);
+  font-size: 1.2em;
+  font-weight: 700;
+}

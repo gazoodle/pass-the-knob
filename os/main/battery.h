@@ -7,6 +7,9 @@
 
 namespace battery {
 
+// GPIO 1 tracks the supply rail. We measured 4.76 V on USB with a cell fitted.
+inline constexpr int charger_mv = 4350;
+
 void start();
 
 // The battery's voltage in millivolts, or 0 if it couldn't be read. On USB power this is the

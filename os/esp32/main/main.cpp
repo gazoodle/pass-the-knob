@@ -8,7 +8,8 @@
 // for when the S3 can't help, or from a computer:
 //   curl --data-binary @build/knob-esp32.bin http://192.168.4.1/update
 // A firmware put on this way must carry this update page on, or the next change needs the USB
-// plug turned over again.
+// plug turned over again. A release build has no access point (CONFIG_UPDATE_AP), because its
+// password could be read out of a published firmware, and is updated only through the S3.
 #include <algorithm>
 #include <atomic>
 #include <cstdarg>
@@ -76,9 +77,13 @@ void start_settings() {
   ESP_ERROR_CHECK(err);
 }
 
-void start_access_point() {
+// What the web server and the link to the S3 stand on, and the access point where there is one.
+void start_network() {
   ESP_ERROR_CHECK(esp_netif_init());
   ESP_ERROR_CHECK(esp_event_loop_create_default());
+
+#ifdef CONFIG_UPDATE_AP
+  static_assert(sizeof(CONFIG_UPDATE_AP_PASSWORD) > 8, "sdkconfig.secrets needs a password of eight characters or more");
   esp_netif_create_default_wifi_ap();
   wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
   ESP_ERROR_CHECK(esp_wifi_init(&init));
@@ -93,6 +98,9 @@ void start_access_point() {
   ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &config));
   ESP_ERROR_CHECK(esp_wifi_start());
   ESP_LOGI(tag, "Access point \"%s\" is up", ssid);
+#else
+  ESP_LOGI(tag, "A release build, with no access point");
+#endif
 }
 
 esp_err_t page(httpd_req_t *req) {
@@ -125,7 +133,12 @@ esp_err_t log_page(httpd_req_t *req) {
 // What the S3 shows of this chip on the About pages (os/main/link.h): its version on one line
 // and where its own pages are on the next, in the words to be shown.
 esp_err_t about_page(httpd_req_t *req) {
-  const std::string words = std::string(esp_app_get_description()->version) + "\nhttp://192.168.4.1 on its own Wi-Fi\n";
+#ifdef CONFIG_UPDATE_AP
+  const char *const pages = "http://192.168.4.1 on its own Wi-Fi";
+#else
+  const char *const pages = "No Wi-Fi of its own";
+#endif
+  const std::string words = std::string(esp_app_get_description()->version) + "\n" + pages + "\n";
   httpd_resp_set_type(req, "text/plain; charset=utf-8");
   return httpd_resp_send(req, words.data(), words.size());
 }
@@ -309,10 +322,9 @@ extern "C" void app_main() {
   console = esp_log_set_vprintf(keep_log);
   const esp_app_desc_t *app = esp_app_get_description();
   ESP_LOGI(tag, "%s %s, running from %s", app->project_name, app->version, esp_ota_get_running_partition()->label);
-  static_assert(sizeof(CONFIG_UPDATE_AP_PASSWORD) > 8, "sdkconfig.secrets needs a password of eight characters or more");
 
   start_settings();
-  start_access_point();
+  start_network();
   start_server();
 
   // The link and the controllers are the newest parts, so they get five seconds to stop the chip before this firmware
@@ -322,5 +334,9 @@ extern "C" void app_main() {
   vTaskDelay(pdMS_TO_TICKS(5000));
   const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
   if (err != ESP_OK) ESP_LOGE(tag, "Couldn't keep this firmware past a restart: %s", esp_err_to_name(err));
+#ifdef CONFIG_UPDATE_AP
   ESP_LOGI(tag, "Ready for updates at http://192.168.4.1/, and through the S3 at /esp32/");
+#else
+  ESP_LOGI(tag, "Ready for updates through the S3 at /esp32/");
+#endif
 }

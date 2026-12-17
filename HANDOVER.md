@@ -27,6 +27,11 @@ The owner wants to revisit [The Eye and other things that live in the dial](docs
 on the Mac. Add the earlier Eye ideas and any decisions there. The sketches are open for
 discussion, including how a player gets back to the game.
 
+**Going public** (2026-12-17): the tracked files and the history were searched for private
+material and none was found. `tools/release build` and `tools/release publish` are written;
+the release builds compile and have never run on a knob, and `publish` has never been run.
+What is left is in `BACKLOG.md`, under "Updates from a release" and the item before it.
+
 ## Where things stand
 
 - The knob runs Knob OS 2026.12.1-b14 (`tools/version`), a development build, on the home network,
@@ -80,6 +85,18 @@ discussion, including how a player gets back to the game.
   buttons in the go-ahead's bar.
 - The big screen's tick before a Get Ready and in Round the Houses' last ten seconds. The Get
   Ready itself was played and liked (feedback, section 4).
+- How Much of a Knob? (2026-12-17, `games/howmuch/DECISIONS.md`): its pack is on the knob
+  and nobody has played it there. On this computer its tests pass, `tools/monkey` finds
+  nothing in 20 runs, and one turn was played through `tools/sim` with the real page on a
+  big screen. Carrying it on after the power is lost is not built. Since then its first
+  round begins with the spin.
+- Hot Potato (2026-12-17, `games/hotpotato/DECISIONS.md`) and the spin for who goes first
+  (`games/sdk/spinner.h`). On this computer the tests pass, `tools/monkey` finds nothing in
+  20 runs, and a fuse was played through `tools/sim` from the spin to the bang with the real
+  page on a big screen. The owner tried the spin with the knob on a table on 2026-12-17:
+  "works perfectly". What only a knob can still say: whether three beats of 0.8 seconds is
+  the right time to hand it over; whether a gripping palm makes "Hands off!"
+  impossible or sets off taps; and how the ticks and the rumble feel.
 
 ## Changed without the owner's say, for the owner to overrule
 
@@ -92,6 +109,9 @@ discussion, including how a player gets back to the game.
 - Round the Houses' big screen ticks for a turn's last ten seconds, and "Finish the game" asks
   twice.
 - A refused name says "That didn't work. Try another name."
+- How Much of a Knob?: everything under "The builder's choices" in its `DECISIONS.md`.
+- Hot Potato: the same in its `DECISIONS.md`, and the count as the knob changes hands, which
+  the owner offered as one of two ways and asked to discuss.
 
 ## Words the owner has not read
 
@@ -101,7 +121,10 @@ new rules. The marshal's card and the knob's marshal question. The go-ahead's wo
 ready", "Not ready after all", "Back a step", "Not ready yet", "Ask the marshal" and each
 go-ahead's name). The selfie words ("Take a selfie", "Change your selfie", "Remove it", "Their
 selfie"). The kit's eight plain taunts. Round the Houses' description and its words for each
-for themselves.
+for themselves. How Much of a Knob?'s 179 behaviours (`games/howmuch/behaviours`), its
+description and every word on its dial and page. Hot Potato's description, its tasks' words
+and every word on its dial and page, and the spinner's ("Who goes first?", "Put me in the
+middle of the table and spin me", "Is that you?", "Pick me up, twist to your name and tap").
 
 ## Open faults nobody has looked into
 

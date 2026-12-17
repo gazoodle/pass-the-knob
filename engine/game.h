@@ -165,6 +165,8 @@ class Console {
 
 class Game {
  public:
+  // Only ordinary navigator pages can opt into the Steam Room.
+  virtual bool allows_steam() const { return false; }
   virtual ~Game() = default;
 
   // Called once, before anything else. The console outlasts the game. The table may have

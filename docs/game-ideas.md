@@ -1,11 +1,15 @@
 # What shall we play after Pub Quiz?
 
-Ideas for the next games night, 16 December 2026. None of these games has been built yet.
+Ideas for the next games night, 16 December 2026. Only How Much of a Knob? has been built.
 Each one should give someone a good reason to put their phone down.
 
 ## How Much of a Knob?
 
 **Try this one first.** Three or more people, one Knob. Nobody needs a phone.
+
+*Built on 17 December 2026 as `games/howmuch/`, with one change: the Knob supplies the
+behaviour and whoever holds it scores it in secret (`games/howmuch/DECISIONS.md`). What
+follows is the idea as it was first written.*
 
 > “You’ve taken the last roast potato.”
 >

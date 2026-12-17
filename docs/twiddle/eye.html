@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Inspector · Twiddle</title>
+<style>
+body { margin:0; background:#080503; display:grid; place-items:center; min-height:100svh }
+canvas { width:min(94vw,94svh,740px); border-radius:50%; touch-action:none;
+  -webkit-touch-callout:none; cursor:pointer; box-shadow:0 14px 34px #000 }
+</style>
+<canvas width="512" height="512" tabindex="0" role="button"
+ aria-label="The Inspector. Drag to look around. Tap to blink. Tap three times for a suspicious look."></canvas>
+<script type="module">
+const face=document.querySelector('canvas'), ctx=face.getContext('2d')
+const sheet=new Image()
+sheet.src='workshop.png'
+await sheet.decode()
+const poses=[0,512].map(y=>{
+  ctx.drawImage(sheet,512,y,512,512,0,0,512,512)
+  return ctx.getImageData(0,0,512,512)
+})
+const frame=ctx.createImageData(512,512), out=new Uint32Array(frame.data.buffer)
+const texture=poses.map(p=>new Uint32Array(p.data.buffer))
+const clamp=x=>Math.max(0,Math.min(1,x))
+const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+const index=(x,y)=>Math.round(y)*512+Math.round(x)
+function mix(a,b,f) {
+  if(f<=0) return a
+  if(f>=1) return b
+  const k=Math.round(f*256),j=256-k
+  return 0xff000000 | ((((a&0xff00ff)*j+(b&0xff00ff)*k)>>>8)&0xff00ff) |
+    ((((a&0xff00)*j+(b&0xff00)*k)>>>8)&0xff00)
+}
+// The open eye has a spherical cornea behind stationary lids. Precompute surface depth
+// and a strip of exposed ivory to sample as the iris reveals more of the globe.
+const globe=[]
+for(let y=131;y<=349;y++) for(let x=94;x<=404;x++) {
+  const u=x-255,v=y-241,d=Math.hypot(u,v)
+  const top=132+.00265*u*u+.000000036*u**4
+  const bottom=349-.0019*u*u
+  const edge=clamp(Math.min(y-top,bottom-y,154-Math.abs(u))/9)
+  if(edge<=0||d>167) continue
+  const i=index(x,y)
+  // Reconstruct the hidden sclera from the light falling across the two visible sides.
+  const L=texture[0][index(128+Math.round(13*Math.sin(x*.088)),240+Math.round(26*Math.sin(y*.038)))]
+  const R=texture[0][index(375+Math.round(7*Math.sin(x*.095)),240+Math.round(24*Math.sin(y*.035)))]
+  const shade=1-.63*Math.exp((top-y)/18)-.39*Math.exp((y-bottom)/18)
+  const ivory=mix(0xff130b05,mix(L,R,smooth((u+114)/228)),shade)
+  globe.push({i,u,v,z:Math.sqrt(168**2-u*u-v*v),edge,
+    white:mix(ivory,texture[0][i],smooth((d-104)/14))})
+}
+function look(ax,ay) {
+  if(Math.abs(ax)+Math.abs(ay)<.001) return
+  const cx=Math.cos(ax),sx=Math.sin(ax),cy=Math.cos(ay),sy=Math.sin(ay)
+  for(const {i,u,v,z,edge,white} of globe) {
+    const x=cx*u-sx*z,y=cy*v-sy*(sx*u+cx*z)
+    const d=x*x+y*y
+    if(d>108**2 && u*u+v*v>118**2) continue
+    const iris=texture[0][index(255+x,241+y)]
+    out[i]=mix(out[i],mix(iris,white,(d-99**2)/1300),edge)
+  }
+}
+// Each shutter travels on a spherical track. Keep the metal lips at their original
+// thickness and use the extra enamel exposed in the second pose behind the upper lip.
+function blink(amount,pose) {
+  const src=texture[pose]
+  for(let x=80;x<=424;x++) {
+    const u=x-252, h=Math.sqrt(175**2-u*u), side=smooth((h-36)/48)
+    const top=pose?211-.187*u:126+.00265*u*u+.000000036*u**4
+    const bottom=pose?335-.0018*u*u:351-.0019*u*u
+    const seam=262-.0005*u*u
+    const a=side*amount
+    const upper=top+(seam-top+4)*a, lower=bottom+(seam-bottom-4)*a
+    const topEdge=251-h, foot=251+h
+    if(a<=0 || top>=bottom || topEdge>=top || foot<=bottom) continue
+    for(let y=Math.ceil(topEdge);y<foot;y++) {
+      const i=index(x,y)
+      if(y<=upper) {
+        const gap=upper-y
+        const lip=src[index(x,top-gap)]
+        const edge2=211-.187*u
+        const extent=upper-topEdge
+        const progress=gap/extent
+        const surface=1-Math.cos(progress*Math.PI/2)
+        const mapping=progress+(surface-progress)*.24*a
+        const shell=texture[1][index(x,edge2-mapping*(edge2-topEdge))]
+        const open=src[index(x,top-mapping*(top-topEdge))]
+        const paint=mix(open,shell,pose?1:smooth((a-.12)/.25)*smooth((edge2-topEdge)/50))
+        out[i]=mix(lip,paint,smooth((gap-7)/8))
+      } else if(y>=lower) {
+        const gap=y-lower
+        const q=gap/(foot-lower)
+        const depth=q+.8*a*q*(1-q)
+        const sy=bottom+depth*(foot-bottom), k=Math.floor(sy)*512+x
+        out[i]=mix(src[k],src[k+512],sy%1)
+      } else {
+        out[i]=mix(out[i],0xff090603,.68*smooth((upper+19-y)/19)*smooth(amount*6))
+      }
+    }
+  }
+}
+function render(pose,ax,ay,shut) {
+  out.set(texture[pose])
+  if(!pose) look(ax,ay)
+  if(shut>0) blink(shut,pose)
+  ctx.putImageData(frame,0,0)
+}
+let pose=0, nextPose=0, start=-1000, taps=0, lastTap=-2000, down
+let ax=0,ay=0,tx=0,ty=0,until=0,rest=0,last=performance.now(),idle=last+2400
+function close(now,to) {
+  start=now;nextPose=to;idle=now+2500+Math.random()*2000
+}
+function tap() {
+  const now=performance.now()
+  taps=now-lastTap<1300?taps+1:1;lastTap=now
+  close(now,taps===3?1:0)
+  if(taps===3) taps=0
+  rest=now+2600
+}
+function follow(e) {
+  const b=face.getBoundingClientRect()
+  tx=.43*(2*(e.clientX-b.left)/b.width-1)
+  ty=.28*(2*(e.clientY-b.top)/b.height-1)
+  until=performance.now()+750
+  if(pose&&nextPose) close(performance.now(),0)
+}
+face.onpointerdown=e=>{
+  if(!e.isPrimary) return
+  face.setPointerCapture(e.pointerId);down={x:e.clientX,y:e.clientY}
+}
+face.onpointermove=e=>{
+  if(!e.isPrimary||!down) return
+  if(Math.hypot(e.clientX-down.x,e.clientY-down.y)>4) down.moved=true
+  if(down.moved) follow(e)
+}
+face.onpointerup=e=>{
+  if(!down||!e.isPrimary) return
+  if(!down.moved) tap()
+  down=null
+}
+face.onpointercancel=()=>down=null
+document.onkeydown=e=>{
+  if(e.key===' '||e.key==='Enter') {e.preventDefault();if(!e.repeat)tap()}
+  if(e.key.startsWith('Arrow')) {
+    e.preventDefault()
+    tx=e.key==='ArrowLeft'?-.37:e.key==='ArrowRight'?.37:0
+    ty=e.key==='ArrowUp'?-.25:e.key==='ArrowDown'?.25:0
+    until=performance.now()+850
+  }
+}
+function tick(now) {
+  if(pose&&nextPose&&now>rest) close(now,0)
+  if(now>idle&&!down&&!pose) {
+    close(now,0)
+    tx=(Math.random()-.5)*.54;ty=(Math.random()-.5)*.22;until=now+700
+  }
+  if(now>until&&!down) tx=ty=0
+  const f=1-Math.exp(-Math.max(0,now-last)/58)
+  ax+=(tx-ax)*f;ay+=(ty-ay)*f
+  const age=now-start
+  if(age>=115) pose=nextPose
+  const shut=age<115?smooth(age/100):1-smooth((age-132)/210)
+  if(shut || last-start<360 || Math.abs(ax)+Math.abs(ay)>.0001) render(pose,ax,ay,shut)
+  last=now;requestAnimationFrame(tick)
+}
+render(0,0,0,0)
+requestAnimationFrame(tick)
+</script>
+</html>

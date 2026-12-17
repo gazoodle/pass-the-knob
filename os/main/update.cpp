@@ -41,7 +41,7 @@ using File = std::unique_ptr<FILE, int (*)(FILE *)>;
 
 // Read by the engine's task and the web server's, and written by the task that looks or installs.
 std::mutex lock;
-std::string where;                 // The release's address.
+std::string where = CONFIG_KNOB_RELEASES;  // The release's address: the build's, until one is saved.
 engine::Update now;                // What the engine is told.
 std::vector<release::Part> fetch;  // What the last look found to fetch.
 std::string looked = "Not looked for since the knob started.";
@@ -189,6 +189,8 @@ struct Slot {
 
   // Fetches the firmware at the address into the slot and checks it arrived whole.
   esp_err_t fetch(const std::string &url, const std::function<void(size_t)> &arrived = {}) {
+    // ESP-IDF's own refusal of plain HTTP only asks that a certificate is named, which it is.
+    if (!packs::allowed(url)) return ESP_ERR_NOT_ALLOWED;
     esp_http_client_config_t http = packs::request(url.c_str());
     http.keep_alive_enable = true;
     esp_https_ota_config_t ota{};
@@ -412,7 +414,8 @@ bool remember(std::string address) {
   }
 
   const std::lock_guard<std::mutex> guard(lock);
-  where = std::move(address);
+  // None saved is the build's own, now as it will be at the next start.
+  where = address.empty() ? CONFIG_KNOB_RELEASES : std::move(address);
   return true;
 }
 

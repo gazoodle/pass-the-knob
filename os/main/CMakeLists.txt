@@ -3,7 +3,7 @@
 
 idf_component_register(
     SRCS main.cpp link.cpp pads.cpp diag.cpp wifi.cpp config.cpp settings.cpp files.cpp packs.cpp update.cpp board.cpp board/card.cpp phones.cpp battery.cpp screen.cpp panel_init.c knob.cpp haptic.cpp
-         ignition.cpp
+         ignition.cpp steam.cpp
          ../../engine/canvas.cpp ../../engine/navigator/navigator.cpp ../../engine/navigator/drawing.cpp ../../engine/table/table.cpp ../../engine/engine/engine.cpp ../../engine/wasm_game.cpp ../../engine/fonts/font_data.cpp
          ../../engine/third_party/qrcodegen/qrcodegen.c
     INCLUDE_DIRS . ../../engine

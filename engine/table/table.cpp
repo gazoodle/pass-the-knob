@@ -39,7 +39,7 @@ void Table::said(int phone, std::string_view message, Game &game) {
     selfie(phone, found->second, rest);
   } else if (word == "shout" || word == "think") {
     shout(found->second, word == "think", rest);
-  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "go" || word == "back" || word == "pad") {
+  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad") {
     // What only the marshal may say.
     if (!has(found->second) || found->second != marshal_) return board_.log("Only the marshal may say \"" + std::string(word) + "\"");
     if (word == "knob") name_knob(rest);
@@ -47,6 +47,7 @@ void Table::said(int phone, std::string_view message, Game &game) {
     else if (word == "rename") rename(phone, rest);
     else if (word == "unseat") unseat(rest, game);
     else if (word == "codes") codes_ = true;
+    else if (word == "steam") steam_ = true;
     else if (word == "abandon") abandon_ = true;
     else if (word == "pad") give_pad(rest);
     else (word == "go" ? go_ : back_) = true;

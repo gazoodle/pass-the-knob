@@ -17,3 +17,35 @@ unplug time are unknown, and this run used the diagnostic rather than Trivia.
 
 Check the last digit on the next reading. The diagnostic doubles a whole
 number of millivolts, so the reported 3.665 V needs confirmation.
+
+## 2026-12-17 — 600 mAh, interrupted observation
+
+The knob was switched on at about 07:30 and the screen was blank when checked
+at 10:40. The 3 h 10 min observation window gives an upper bound on how long
+the display stayed on. The time and cause of the blank screen are unknown.
+
+USB charging began before the cell voltage was measured. Record subsequent
+readings separately. The cell voltage when the screen went blank is unknown.
+
+### After charging, USB disconnected
+
+| State | Meter across battery pads | Dial | Dial minus meter |
+| --- | ---: | ---: | ---: |
+| Switched off | 3.74 V | — | — |
+| Switched on | 3.68 V | 3.622 V | −58 mV |
+| 400 s (6 min 40 s) | 3.61 V | 3.57 V | −40 mV |
+| 506 s (8 min 26 s), just before manual switch-off | — | 3.507 V | — |
+
+The meter reading fell by 60 mV when the knob was switched on.
+The reported 3.507 V also has an odd millivolt digit. Keep it as reported
+pending confirmation. No paired meter reading was reported at switch-off.
+
+### After resting and switching back on
+
+| State | Meter across battery pads | Dial | Dial minus meter |
+| --- | ---: | ---: | ---: |
+| Switched off, rest duration unconfirmed | 3.66 V | — | — |
+| Switched back on | 3.61 V | 3.54 V | −70 mV |
+
+The meter reading fell by 50 mV on restart. At the same 3.61 V meter reading
+the dial showed 3.57 V at 400 s in the previous run.

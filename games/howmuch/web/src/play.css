@@ -1,0 +1,77 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+  How Much of a Knob?'s own play. Every rule is inside .howmuch, so nothing here reaches the kit.
+*/
+
+/* A behaviour may be 80 characters, and is what the room reads across a table. */
+.howmuch .behaviour {
+  margin: 0.7em 0;
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* On a big screen it is what the room reads, so it is the largest thing there. */
+.big .howmuch .behaviour {
+  font-size: 2.2em;
+}
+
+/* The scale: eleven places from the kit's good colour to its bad, as the dial has them. They
+   are quiet until something is marked on them. */
+.howmuch .scale ol {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 0.3em;
+  /* No wider than a phone has it, or its places fill a big screen. */
+  max-width: 26em;
+  margin: 1.2em 0 0.4em;
+  padding: 0;
+  list-style: none;
+}
+.howmuch .scale li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--good), var(--bad) calc(var(--at) * 10%));
+  color: var(--ink);
+  font-size: 0.8em;
+  font-weight: 700;
+  opacity: 0.4;
+}
+/* The score that was given is gold, and the table's guess a ring, so a bullseye is a gold
+   place in a ring. */
+.howmuch .scale .given {
+  background: var(--gold);
+  opacity: 1;
+}
+.howmuch .scale .guessed {
+  outline: 0.2em solid var(--words);
+  outline-offset: 0.12em;
+  opacity: 1;
+}
+.howmuch .ends {
+  display: flex;
+  max-width: 30.6em;
+  justify-content: space-between;
+  margin: 0;
+  color: var(--quiet);
+  font-size: 0.85em;
+}
+
+.howmuch .verdict {
+  margin: 0.4em 0;
+  color: var(--quiet);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+.howmuch .verdict.good {
+  color: var(--gold);
+}
+.howmuch .tally {
+  margin: 0.2em 0;
+  font-size: 2em;
+  font-weight: 700;
+}

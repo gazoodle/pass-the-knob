@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+tools/wasm docs/twiddle/trial/main.cpp "$stage/game.wasm"
+printf 'Spring a Leak\n' > "$stage/title"
+printf 'Well House. Hold to leave.' > "$stage/description"
+printf '0\n' > "$stage/order"
+if [ "$#" = 1 ]; then
+  cp "$1" "$stage/film"
+else
+  node docs/twiddle/trial/render.cjs "$stage/film"
+fi
+test "$(wc -c < "$stage/film")" -eq 33955200
+mkdir -p build/packs
+COPYFILE_DISABLE=1 tar --format ustar -cf build/packs/leak.pack -C "$stage" game.wasm title description order film
+tools/index-pack build/packs/leak.pack

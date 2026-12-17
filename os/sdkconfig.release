@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+# What a release build changes from sdkconfig.defaults, for a knob that leaves the house.
+# tools/release publish builds with both files.
+
+# Settings, updates and pack fetches need the key from the settings code.
+CONFIG_KNOB_DEV=n
+# Firmware, packs and the release's list are fetched over HTTPS only (packs::allowed()).
+# Nothing is signed, so HTTPS to GitHub is what says a release is ours.
+CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=n
+# The newest release of the public repository. GitHub sends each file's request on to where
+# the file is.
+CONFIG_KNOB_RELEASES="https://github.com/gazoodle/pass-the-knob/releases/latest/download"

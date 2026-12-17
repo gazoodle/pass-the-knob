@@ -77,6 +77,23 @@ function Seat({ seat }) {
 export function Marshal() {
   const told = useContext(Table);
   const { you, marshal, asking, table: names, page, act } = told;
+  const secret = useRef({ at: 0, taps: 0 });
+  const [steam, setSteam] = useState(false);
+  function uncover() {
+    const now = performance.now();
+    const key = secret.current;
+    if (now - key.at > 800) key.taps = 0;
+    key.at = now;
+    if (++key.taps === 3) {
+      setSteam(true);
+      key.taps = 0;
+    }
+  }
+  useEffect(() => {
+    setSteam(false);
+    secret.current.taps = 0;
+  }, [page, marshal, you]);
+
   const [heir, setHeir] = useState('');
 
   // This phone asked and was not made the marshal, which the page says until the table next changes.
@@ -93,7 +110,14 @@ export function Marshal() {
 
   return (
     <section className="card marshal">
-      <p className="instruction">{said.words}</p>
+      <p className="instruction" style={{ touchAction: 'manipulation' }}
+        onClick={marshal === you && page === '' ? uncover : undefined}>{said.words}</p>
+      {steam && marshal === you && page === '' && (
+        <button type="button" className="button second" onClick={() => {
+          setSteam(false);
+          act.tell('steam');
+        }}>Spring a leak</button>
+      )}
       {said.button && (
         <button type="button" className="button second" onClick={() => act.tell(said.button.say)}>
           {said.button.words}
