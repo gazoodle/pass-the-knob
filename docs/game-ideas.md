@@ -94,6 +94,9 @@ somebody takes their tea is the game here.*
 
 ## Two things to try in Pub Quiz
 
+*Both were built into Pub Quiz on 2026-12-16 (`games/pubquiz/DECISIONS.md`) and have not
+been tried at a table yet.*
+
 [CYD-Trivia](https://github.com/mareklarek/CYD-Trivia) lets the host choose a
 category on a tiny display and the players stay connected for another game.
 Its short, shuffled rounds look particularly handy when dinner might turn up.

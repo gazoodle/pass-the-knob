@@ -33,6 +33,7 @@ discussion, including how a player gets back to the game.
   Its second chip runs 2026.12.1-b1, and its card has `console.pack` and the seven games
   that are not hidden, each with its version: all of that arrived as an update from a release
   on 2026-12-15, in 39 seconds, and a second update of Knob OS and one game followed.
+  Pub Quiz, the eighth, was pushed on 2026-12-16.
 - Cold Forged lives in `console.pack` on the SD card from console 2026.12.1-b11.
   Run `tools/ignition > web/ignition.bin` to render it, then `tools/pack console && tools/push console`.
   For timing alone, edit `web/ignition.ms` (4900 ms), then rebuild and push just the console pack.
@@ -44,7 +45,7 @@ discussion, including how a player gets back to the game.
   from what is built and `tools/release serve` serves it. With nothing serving, the knob says
   at each start that it couldn't look, and carries on.
 - Colossal Cave's pack on the knob is from before the kit (`BACKLOG.md`).
-- Everything is committed. Nothing has been pushed to the remote. `.vscode/` is left out of git.
+- Nothing has been pushed to the remote. `.vscode/` is left out of git.
 
 ## Built and not yet tried on the knob
 
@@ -53,6 +54,11 @@ discussion, including how a player gets back to the game.
 - The marshal's "Abandon game" (0.29.1).
 - Trivia's reveal with real players: the faces flying to the answers (`?mock=bigfamily` shows
   it with a made-up table).
+- Pub Quiz, all of it (2026-12-16, `games/pubquiz/DECISIONS.md`): its pack is on the knob
+  and nobody has started it there. On this computer its tests pass, `tools/monkey` finds
+  nothing, and three phones and a big screen played a game through in `tools/sim`. How
+  answers are marked, who answers after the clue and the times are the builder's choices,
+  for the owner to overrule after a table has played it.
 - Trivia's pad of four big buttons on a phone while a big screen is open (2026-12-16,
   feedback 2a; `?mock=pad`).
 - Round the Houses for two, the cards that tell the two in a turn to put their phones down,

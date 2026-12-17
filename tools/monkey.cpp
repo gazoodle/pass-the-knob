@@ -16,6 +16,7 @@
 //   - Round the Houses' word goes to nobody but the adjudicator while a turn is played, and
 //     never to a big screen until it is over. Starts With… tells nobody another's answer
 //     while the table writes. Trivia tells nobody the right answer while a question is open.
+//     Pub Quiz tells nobody the answer, or another team's, until the reveal.
 //   - From any moment of any game, a hold, then perhaps a twist and a tap, leaves it.
 //   - Nothing takes more than 5 seconds, and nothing crashes.
 //   - A phone that had a seat has it again after a power cut: the table is kept on the card
@@ -80,6 +81,7 @@ const std::map<std::string, std::vector<std::string>> said = {
     {"describe", {"ask %n", "pair %n %n", "pair 0 1", "pair 2 3", "split %n", "out %n %b", "adjudicate %b", "start", "right %n", "foul %n", "finish"}},
     {"startswith", {"answer %q %a", "answer %q %a", "answer %q %a", "challenge %q %n", "same %q %n", "side %n %n", "length %b", "start"}},
     {"trivia", {"answer %q %n", "answer %q %n", "answer %q %n", "pick %q %n", "pick %q %n", "length %n", "length 10"}},
+    {"pubquiz", {"answer %q %a", "answer %q %a", "answer %q %a", "stick %q", "stick %q", "out %n %b", "length %n", "end"}},
     {"colossal-cave", {"%c"}},
 };
 // Invented, as every name in this repository is, with the awkward ones a table might type.
@@ -154,6 +156,13 @@ class Monkey {
     }
     if (game() == "trivia" && phase == "asking" && message.find("\"right\":") != std::string_view::npos)
       find(std::string("Trivia told ") + (it.display ? "a big screen" : "a player") + " the right answer before the time was up", phase);
+    if (game() == "pubquiz" && phase != "reveal") {
+      if (message.find("\"right\":") != std::string_view::npos) find(std::string("Pub Quiz told ") + (it.display ? "a big screen" : "a team") + " the answer before the reveal", phase);
+      for (const auto &[seat, theirs] : written_)
+        for (const std::string &answer : theirs)
+          if (seat != it.seat && message.find(answer) != std::string_view::npos)
+            find(std::string("Pub Quiz told ") + (it.display ? "a big screen" : "a team") + " another's answer before the reveal", answer);
+    }
     if (game() == "startswith" && phase == "writing")
       for (const auto &[seat, theirs] : written_)
         for (const std::string &answer : theirs)
@@ -251,7 +260,7 @@ class Monkey {
       if (kind == 'n') out += std::to_string(pick(10) == 0 ? any(std::vector<int>{-1, 12, 99}) : static_cast<int>(pick(static_cast<uint32_t>(seats_ + 1))));
       if (kind == 'q') out += std::to_string(pick(19));
       if (kind == 'b') out += std::to_string(pick(2));
-      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "colossal-cave", "nonesuch"});
+      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "pubquiz", "colossal-cave", "nonesuch"});
       if (kind == 's') for (uint32_t n = 1 + pick(6); n > 0; --n) out += "lrj"[pick(3)];
       if (kind == 'c') out += any(commands);
       if (kind == 'p') out += any(names);
@@ -321,7 +330,7 @@ class Monkey {
   std::unique_ptr<Engine> engine_;
   std::map<int, Phone> open_;
   std::vector<Phone> closed_;               // Pages closed, which keep their token to come back with.
-  std::map<int, std::set<std::string>> written_;  // Starts With… answers by seat, in this game.
+  std::map<int, std::set<std::string>> written_;  // Starts With… and Pub Quiz answers by seat, in this game.
   std::string was_;
   std::string phase_;  // The last phase the game told a page.
   int seats_ = 0;      // How many seats the table last said it had.

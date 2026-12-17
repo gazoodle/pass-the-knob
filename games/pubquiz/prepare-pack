@@ -1,0 +1,11 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+#
+# What tools/pack runs for this game: the module, and Trivia's questions beside it, those
+# that can be asked with no answers to choose from.
+set -eu
+game=$(cd "$(dirname "$0")" && pwd)
+"$game/../../tools/wasm" "$game/main.cpp" "$1/game.wasm"
+python3 "$game/../trivia/make-questions" --open "$1"

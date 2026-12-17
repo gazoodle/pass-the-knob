@@ -88,10 +88,15 @@ What is here:
   once, on phones, the dial and controllers. `game.h` is the rules, with the numbers to tune
   at its top, `main.cpp` the module, `questions/` the 1,173 questions in twenty-four categories
   (a `.jsonl` file each, listed in `categories`), `make-questions` what checks them and writes
-  them into the pack, `questions-brief.md` the brief they were drafted to, and `web/` the
+  them into the pack (and into Pub Quiz's, with `--open`), `questions-brief.md` the brief they were drafted to, and `web/` the
   page, on the kit. Played through in `tools/sim` and not yet by people on a knob.
+- `games/pubquiz/`: Pub Quiz, the ninth game: teams with a phone each, a quizmaster who reads
+  Trivia's questions aloud from the knob, typed answers, and a clue once the unaided answers
+  are in. `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module,
+  and `web/` the page for phones and big screens, on the kit (`web/src/main.jsx`, with its
+  made-up states in `mock.js`). Played through in `tools/sim` and not yet on a knob.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
-  kept on the card. Trivia uses it. Round the Houses still has its own (`BACKLOG.md`).
+  kept on the card. Trivia and Pub Quiz use it. Round the Houses still has its own (`BACKLOG.md`).
 - `games/colossal-cave/`: Colossal Cave, the fifth game, hidden for now: the original 350-point adventure
   (`runtime/`, BSD Games' C, stopped for its input with Binaryen's Asyncify) behind a dial of
   paintings. `main.cpp` is the dial, and its header says how it is worked. `view.h` chooses the
@@ -556,7 +561,7 @@ with `esptool.py write_flash 0 <that file>`.
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
   `/config` and kept in `welcome/` on the card, so a factory reset keeps them. Why: knobs given
   to friends as presents.
-- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
+- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
   the evening across games. The engine draws a standard one on the dial and `web/table.js`

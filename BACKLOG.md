@@ -281,25 +281,19 @@ sections. Remove an item when it is done.
 
 ## The games
 
-- **Pub Quiz — Claude's next task** (owner, 2026-12-16). A new game in its own right,
-  somewhere between Trivia and Round the Houses. Keep Trivia as a separate game.
-  - **One phone per team. One knob for the room. Everyone plays.** At Christmas the
-    eight-year-old who knows all about dinosaurs should be able to win the family a
-    point without ever having to join on a device of their own.
-  - Each team picks a suitably ridiculous name and joins once. The team shares one
-    answer and one score. Let them pass the phone to a different teammate each round
-    without having to rejoin or change the team name.
-  - The quizmaster reads the question aloud from the knob. Give the teams time to
-    huddle, argue and settle on an answer. Each team submits it on their shared phone.
-  - The twist to try in play is a live clue. Once the unaided answers are locked in,
-    show the answer privately to the quizmaster on the knob. They describe it without
-    saying it. A right answer unaided earns two points, a right answer after the clue
-    earns one. Then reveal the answer and the team scores. Pass the knob on so everyone
-    gets a turn as quizmaster.
-  - Work out how to mark answers, who can still answer after the clue and how to keep
-    the quizmaster's team in the game without giving them an advantage. Try it with
-    two families, two phones and one knob, including a round where a child takes over
-    the team phone. The best bit to listen for is "I told you it was that one!"
+- **Pub Quiz** (`games/pubquiz/`, built 2026-12-16, `DECISIONS.md` there). Not yet played
+  on a knob or by people.
+  - Try it with two families, two phones and one knob, including a round where a child
+    takes over the team's phone (owner, 2026-12-16). The best bit to listen for is "I told
+    you it was that one!" The 60 seconds to huddle and the 45 for the clue are guesses.
+  - A team's name is the name its phone joined with. A table that joined as people and
+    then plays in teams has people's names for its teams, unless the marshal renames each.
+    A name asked for in the game would mend that, if it turns out to matter.
+  - It has its own decks, so a question asked in Trivia can come up here the same evening.
+  - `tools/monkey` reaches every phase but the final scores in twenty runs. The module's
+    test plays those.
+  - `tools/screens.cpp` is 590 lines with Pub Quiz's two added: the next game's screens
+    want it split first.
 
 - **Pass the Wind** (working title, 2026-12-16). Could Nudge be a game in its own right?
   While we were trying the new farts on real phones, one player thought we were already
@@ -313,8 +307,8 @@ sections. Remove an item when it is done.
 - **Try a round before building a game** (2026-12-16). After Pub Quiz, try
   [How Much of a Knob?](docs/game-ideas.md#how-much-of-a-knob) with a beer mat,
   a pen and a few friends. Does the argument start before the scores come out?
-  The same notes have a family drawing game, a secret ballot and a rematch idea
-  for Pub Quiz, with credit to Hotspot Arcade and CYD-Trivia.
+  The same notes have a family drawing game and a secret ballot, with credit to
+  Hotspot Arcade and CYD-Trivia.
 
 - **The horse race** (`games/horserace/`; feedback, section 7, for the faces and the oval).
   - Power-ups and hazards (owner, 2026-12-13): a power-up makes each left-and-right pair a

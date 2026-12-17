@@ -127,10 +127,11 @@ the room.
 | [Round the Houses](games/describe/) | 2–12 | Describe it without saying it. Play in pairs or take turns as quizmaster. |
 | [Starts With…](games/startswith/) | 2–12 | Spin a letter and write answers nobody else will think of. Then argue about whether “badger” counts as a reason to be late. |
 | [Trivia](games/trivia/) | 2–12 | Take turns picking a category. Everyone answers at once, then you see who picked what. |
+| [Pub Quiz](games/pubquiz/) | 2–12 teams, a phone each | Read the question out from the Knob. Teams type an answer, then get a clue for half the points. |
 | [Ravenous Raptors](games/raptors/) | 1 on the Knob + up to 5 on phones | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
 | [Noughts and crosses](games/tictactoe/) | 1 | Just you against the Knob while everyone else reads the menu. |
 
-## Coming next — Pub Quiz
+## New — Pub Quiz
 
 **One phone per team. One Knob for the room. Everyone plays.**
 

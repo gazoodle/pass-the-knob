@@ -3,12 +3,16 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Checks Trivia's questions and writes them as the pack holds them.
 
-    games/trivia/make-questions [<folder to write into>]
+    games/trivia/make-questions [--open] [<folder to write into>]
 
 The questions are kept a category to a file in questions/, a JSON object to a line, as
 questions-brief.md describes them. `categories` lists the categories in the order the game
 offers them, each with its title. With no folder this only checks, and tools/test runs it that
 way: it prints what is wrong and exits 1, or prints nothing.
+
+With --open it writes only the questions that can be asked with no answers to choose from,
+which is how Pub Quiz (games/pubquiz) asks them: it leaves out those that say "of these",
+and those with two answers, such as a true or false, which are a coin toss a clue can't help.
 
 What the pack holds (main.cpp reads it):
   categories   a line for each category: its id, its title and a digit for each question's
@@ -28,6 +32,8 @@ HERE = Path(__file__).parent
 FONTS = (HERE / "../../engine/fonts/font_data.cpp").read_text(encoding="utf-8")
 DRAWN = {chr(int(code, 16)) for code in re.findall(r"\{0x([0-9A-Fa-f]+), *\d+\}", FONTS)}
 assert len(DRAWN) > 200, "engine/fonts/font_data.cpp has no table of characters"
+# A question that leans on its four answers ("Which of these is a cheese?").
+LEANS = re.compile(r"\bof these\b", re.IGNORECASE)
 
 
 def faults(question, category):
@@ -59,13 +65,15 @@ def faults(question, category):
 
 
 def main():
+    arguments = [argument for argument in sys.argv[1:] if argument != "--open"]
+    asked_open = len(arguments) < len(sys.argv) - 1
     wrong = 0
     seen = {}
     written = []
     for line in (HERE / "categories").read_text(encoding="utf-8").splitlines():
         category, title = line.split("\t")
         path = HERE / "questions" / f"{category}.jsonl"
-        levels, records = "", b""
+        levels, records, number = "", b"", 0
         for number, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             question = json.loads(text)
             found = faults(question, category)
@@ -78,17 +86,19 @@ def main():
             for fault in found:
                 print(f"{path.name}:{number}: {fault}", file=sys.stderr)
             wrong += len(found)
+            if asked_open and (LEANS.search(question["question"]) or len(question["wrong"]) < 2):
+                continue
             levels += str(question["level"])
             records += record.ljust(RECORD - 1) + b"\n"
-        if len(levels) < 40:
-            print(f"{path.name}: {len(levels)} questions, and a category has at least 40", file=sys.stderr)
+        if number < 40:
+            print(f"{path.name}: {number} questions, and a category has at least 40", file=sys.stderr)
             wrong += 1
         written.append((category, title, levels, records))
     if wrong:
         sys.exit(1)
 
-    if len(sys.argv) > 1:
-        into = Path(sys.argv[1])
+    if arguments:
+        into = Path(arguments[0])
         (into / "categories").write_text("".join(f"{category}\t{title}\t{levels}\n" for category, title, levels, _ in written), encoding="utf-8")
         for category, _, _, records in written:
             (into / f"q-{category}").write_bytes(records)

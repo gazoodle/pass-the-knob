@@ -1,0 +1,70 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+  Pub Quiz's own play. Every rule is inside .pubquiz, so nothing here reaches the kit.
+*/
+
+/* The round's category, beside the clock. */
+.pubquiz .category {
+  flex: none;
+  max-width: 45%;
+  color: var(--gold);
+  font-weight: 700;
+}
+/* A question may be 120 characters, and it and the box for its answer are to fit a phone
+   with no scrolling, so it is smaller than a headline. Where it has got to is above it. */
+.pubquiz .question {
+  margin: 0.6em 0;
+  font-size: 1.25em;
+}
+.pubquiz .question .note {
+  display: block;
+  margin: 0 0 0.2em;
+  font-size: 0.7em;
+  font-weight: 400;
+}
+.big .pubquiz .question {
+  font-size: 1.6em;
+}
+
+/* The categories a round is picked from, for the teams to argue over: quiet, as nobody
+   presses one. The quizmaster picks on the knob. */
+.pubquiz .offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 0.5em;
+}
+.pubquiz .offer span {
+  padding: 0.2em 0.7em;
+  border: 0.1em solid var(--quiet);
+  border-radius: 1em;
+}
+
+/* The answer, when it is shown at last: the page's largest words, in gold. */
+.pubquiz .answer {
+  margin: 0 0 0.3em;
+  color: var(--gold);
+  font-size: 2em;
+  overflow-wrap: anywhere;
+}
+.big .pubquiz .answer {
+  font-size: 3em;
+}
+.pubquiz .verdict {
+  margin: 0.2em 0 0.6em;
+}
+/* Each team's answers: its second, after the clue, is under its first and set in. On a big
+   screen the teams are three to a line, so that twelve fit above its foot. */
+.pubquiz .marks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.2em 1.5em;
+}
+.big .pubquiz .marks {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pubquiz .marks .saying + .saying {
+  margin-top: -0.3em;
+  padding-left: 1.6em;
+}

@@ -566,6 +566,7 @@ void startswith(const std::string &folder, const std::string &built) {
 
 #include "screens_round.h"
 #include "screens_trivia.h"
+#include "screens_pubquiz.h"
 
 }  // namespace
 
@@ -582,6 +583,7 @@ int main(int count, char **arguments) {
   describe(arguments[1], arguments[2]);
   startswith(arguments[1], arguments[2]);
   trivia(arguments[1], arguments[2]);
+  pubquiz(arguments[1], arguments[2]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);
