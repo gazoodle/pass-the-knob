@@ -67,12 +67,15 @@ release and not after it.
 4. A release folder made from the release builds: every pack has `LICENSE`,
    `PRELOADED-KNOBS.md`, `NOTICES.txt` and its version.
 
+## Where the content came from (owner, 2026-12-17)
+
+Everything original here was written for Pass the Knob. Every picture was made by the owner
+with Codex, but for [the photograph of the board](twiddle/waveshare.png), which is
+Waveshare's and is credited in the README. The questions were written by Claude Fable 5.2
+and Codex Astra 6.3, checked by Claude Opus 5.5, and some by the owner.
+
 ## Still to check
 
-- The owner's to confirm: where each picture and each question came from. The pictures are
-  the owner's, made with image generators, and the questions were drafted by AI to
-  [a brief](../games/trivia/questions-brief.md) for people to check. Nothing in the
-  repository says so for each file but [Colossal Cave's catalogue](../games/colossal-cave/README.md).
 - The TLSF allocator's source in ESP-IDF names its licence, BSD 3-clause, and its holder,
   and carries no licence text, so the notices have those words only.
 - The firmware's fallback pages and the console's pack on a knob with no internet access.

@@ -40,6 +40,12 @@ esp_err_t refuse(httpd_req_t *req, const char *why) {
 // Passes a request on to the second chip, with whatever was posted, and its answer back.
 // The web server does one thing at a time, so the phones wait while a firmware goes through.
 esp_err_t relay(httpd_req_t *req) {
+#ifndef CONFIG_KNOB_DEV
+  // A knob that has left the house shows the second chip's log and what it is, and passes on
+  // nothing else: its other pages change the link's speed and load it, for the bench.
+  const std::string_view page = req->uri + std::strlen(prefix);
+  if (page != "/log" && page != "/about") return refuse(req, "is asked only for its log on this knob");
+#endif
   const std::string url = std::string(second_chip) + (req->uri + std::strlen(prefix));
   esp_http_client_config_t config{};
   config.url = url.c_str();

@@ -288,6 +288,10 @@ with `esptool.py write_flash 0 <that file>`.
   without private detail. The prototype's README, saved builds and the knob's serial stay
   behind.
 - **Comments keep their credits** to the owner's other projects by name.
+- **Waveshare's photograph of the board is in the repository, credited** (owner, 2026-12-17:
+  `docs/twiddle/waveshare.png`). Why: the project may sell knobs for them, so they are
+  unlikely to object, and if they do the owner takes a photograph to replace it. It is the
+  one picture here that isn't the owner's.
 - **The three Christmas pictures in Yule are the owner's, made with Codex, and follow the
   same terms as the game.**
 - **This console is generic.** The owner's own old games go in a separate, small private
