@@ -98,11 +98,12 @@ What is left is in `BACKLOG.md`, under "Updates from a release" and the item bef
   the right time to hand it over; whether a gripping palm makes "Hands off!"
   impossible or sets off taps; and how the ticks and the rumble feel.
 - Noughts and crosses last among the games (owner, 2026-12-17: its `order` is 90). The pack
-  is in the stand-in (`tools/release serve`), which the knob has found, and is on the knob
-  once the owner installs the update from the knob's Update page.
+  went onto the knob from the stand-in (`tools/release serve`) with Knob OS 2026.12.1-b19.
 - The pages' dots in two rows from eight, the upper always the longer (owner, 2026-12-17;
   engine 2026.12.1-b11, Knob OS 2026.12.1-b20). Tested and drawn here (`tools/screens`: 8,
-  9, 11 and 14 pages, and the ring at 15). b20 is in the stand-in and is not installed. The
+  9, 10, 11, 12 and 14 pages, and the ring at 15). The owner saw b19's rows on the knob,
+  where the upper was longer only for an odd count, and asked for this. b20 is in the
+  stand-in, the knob has found it, and it is not installed. The
   help's sentence about the ring was changed for it, and that page was not photographed.
 
 ## Changed without the owner's say, for the owner to overrule
