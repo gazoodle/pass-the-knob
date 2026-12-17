@@ -7,6 +7,7 @@ sections. Remove an item when it is done.
 ## Before a knob leaves the house
 
 - **Battery life is mandatory before handout** (owner, 2026-12-15, feedback section 5e).
+  See the [bench readings and factory icon thresholds](docs/battery-bench.md).
   Do not hand out a knob until the changes below have been tested on battery and the
   results recorded. Aim for three hours of continuous Trivia on 600 mAh and four hours
   on the supplied 800 mAh cell. These are estimates. Record any shortfall for review.
