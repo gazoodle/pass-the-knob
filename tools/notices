@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Writes the third-party notices that go with a download (docs/licensing-plan.md).
+
+    tools/notices firmware <file>   for both firmwares, as tools/release build made them
+    tools/notices console <file>    for the console's pack
+    tools/notices game <file>       for a game's pack
+
+The texts are copied from where each library keeps its own: ESP-IDF (IDF_PATH, or
+~/esp/esp-idf), the managed components, node_modules and LICENSES/. None is written here.
+
+For the firmwares it reads the link maps in build/firmware/, so it lists what was linked and
+nothing else. A library it can't account for stops it: say whose it is in `own` below, or
+that it is ESP-IDF's by being built from there.
+"""
+import os
+import re
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+idf = Path(os.environ.get("IDF_PATH", Path.home() / "esp/esp-idf"))
+firmwares = {"Knob OS": ("os", "knob-os"), "the second chip's firmware": ("os/esp32", "knob-esp32")}
+
+
+def head(file, count=None):
+    """The comment a source file opens with, where its notice is: so many lines, or all of it."""
+    lines = Path(file).read_text(errors="replace").splitlines()
+    if count:
+        return "\n".join(lines[:count]) + "\n"
+    kept = []
+    for line in lines:
+        if not line.strip().startswith(("//", "/*", "*", "#!")) and line.strip():
+            break
+        kept.append(line)
+    return "\n".join(kept).strip() + "\n"
+
+
+# A library that is not plainly ESP-IDF's own: its title, what to say of it, and where its
+# texts are. A text is a file, or a source file's opening comment (head).
+GCC = ("GCC's runtime libraries (libgcc, libstdc++)",
+       "GPL 3 with the GCC Runtime Library Exception, which lets them be linked into a program\n"
+       "and passed on with it under the program's own terms. https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html", [])
+NEWLIB = ("Newlib", "BSD and similar licences, by many holders.", [idf / "components/newlib/COPYING.NEWLIB"])
+MBED = ("Mbed TLS", "Apache License 2.0.", [idf / "components/mbedtls/mbedtls/LICENSE"])
+own = {
+    "gcc": GCC, "stdc++": GCC, "c": NEWLIB, "m": NEWLIB, "newlib": NEWLIB,
+    "mbedtls": MBED, "mbedcrypto": MBED, "mbedx509": MBED,
+    "freertos": ("FreeRTOS", "MIT.", [idf / "components/freertos/FreeRTOS-Kernel/LICENSE.md"]),
+    "lwip": ("lwIP", "BSD.", [idf / "components/lwip/lwip/COPYING"]),
+    "wpa_supplicant": ("wpa_supplicant", "BSD.", [idf / "components/wpa_supplicant/COPYING"]),
+    "http_parser": ("HTTP Parser", "MIT.", [idf / "components/http_parser/LICENSE.txt"]),
+    "json": ("cJSON", "MIT.", [idf / "components/json/cJSON/LICENSE"]),
+    "fatfs": ("FatFs", "Its own BSD-style licence.", [head(idf / "components/fatfs/src/ff.h", 19)]),
+    "heap": ("TLSF allocator", "BSD 3-clause, as its source says in these words and no others.", [head(idf / "components/heap/tlsf/tlsf.c")]),
+    "bt": ("Apache NimBLE", "Apache License 2.0.", [idf / "components/bt/host/nimble/nimble/LICENSE", idf / "components/bt/host/nimble/nimble/NOTICE"]),
+}
+# What our own code brings into each firmware.
+imported = {
+    "os": [("ESPHome's panel table (os/main/panel_init.c)", "MIT.", [head(root / "os/main/panel_init.c")]),
+           ("Project Nayuki's QR Code generator", "MIT.", [head(root / "engine/third_party/qrcodegen/qrcodegen.c")]),
+           ("Roboto and Noto Emoji, the dial's fonts", "SIL Open Font License 1.1.", [root / "engine/fonts/OFL.txt"])],
+    "os/esp32": [],
+}
+ESP_IDF = ("ESP-IDF", "Apache License 2.0, by Espressif Systems, with the libraries it lists. This covers the\n"
+           "bootloader and Espressif's radio libraries too. What follows is ESP-IDF's licence and then its own\n"
+           "account of the third-party code in it and in the chips' ROM.", [idf / "LICENSE", idf / "docs/en/COPYRIGHT.rst"])
+
+
+def firmware():
+    sections = {}  # A section, and the firmwares it is in.
+
+    def add(section, name):
+        title, how, texts = section
+        sections.setdefault(title, (how, texts, []))[2].append(name)  # Both firmwares' copies of a component are one section.
+
+    for name, (source, binary) in firmwares.items():
+        linked = root / "build/firmware" / Path(source).name / f"{binary}.map"
+        if not linked.is_file():
+            sys.exit(f"tools/notices: there is no {linked}. Run tools/release build first.")
+        add(ESP_IDF, name)
+        for path in sorted(set(re.findall(r"(\S+/lib[A-Za-z0-9_+.-]+\.a)\(", linked.read_text(errors="replace")))):
+            library = Path(path).name[3:-2]
+            if library == "main":
+                for section in imported[source]:
+                    add(section, name)
+            elif library in own:
+                add(own[library], name)
+            elif library.startswith("espressif__"):
+                folder = root / source / "managed_components" / library
+                texts = sorted(file for file in folder.iterdir() if file.name.lower() in ("license", "license.txt", "notice", "attributions.md"))
+                if not texts:
+                    sys.exit(f"tools/notices: {folder} has no licence file.")
+                add((library.replace("espressif__", "Espressif's "), "As its own files say.", texts), name)
+            elif not (path.startswith("esp-idf/") or path.startswith(str(idf))):
+                sys.exit(f"tools/notices: {name} links {path}, and nothing here says whose it is.")
+    return "Pass the Knob's firmware", [(title, f"In {' and '.join(dict.fromkeys(names))}. {how}", texts) for title, (how, texts, names) in sections.items()]
+
+
+def pages():
+    """What building a page leaves in it: the few lines of Vite's that load a page's parts."""
+    core = (root / "node_modules/vite/LICENSE.md").read_text().split("# Licenses of bundled dependencies")[0]
+    return [("Vite and Rolldown", "MIT. The page's builder, which leaves a little of its own code in a built page.",
+             [core, root / "node_modules/rolldown/LICENSE"])]
+
+
+def console():
+    return "the pages in Pass the Knob's console pack", [
+        (name, "MIT. Built into the kit, which every page uses.", [root / "node_modules" / package / "LICENSE"])
+        for name, package in (("React", "react"), ("React DOM", "react-dom"), ("Scheduler", "scheduler"))] + pages()
+
+
+def game():
+    texts = root / "LICENSES/wasm-runtime"
+    return "a Pass the Knob game's module and its page", pages() + [
+        ("wasi-libc", "The C library, with musl and dlmalloc in it. wasi-sdk links parts of it into the module.",
+         [texts / f"wasi-libc-{name}" for name in ("LICENSE", "LICENSE-MIT", "LICENSE-APACHE", "LICENSE-APACHE-LLVM")] + [texts / "musl-COPYRIGHT"]),
+        ("LLVM's libc++, libc++abi and compiler-rt", "Apache License 2.0 with LLVM Exceptions. wasi-sdk links parts of them into the module.",
+         [texts / f"{name}-LICENSE.TXT" for name in ("libcxx", "libcxxabi", "compiler-rt")]),
+    ]
+
+
+def written(what, sections):
+    out = [f"Third-party notices for {what}", "",
+           "Pass the Knob itself is under the PolyForm Noncommercial License 1.0.0 (LICENSE, beside this",
+           "file). It is built with the work of others, which keeps its own terms. Those are below.", ""]
+    seen = {}  # A text already printed, and the heading it is under.
+    for title, how, texts in sections:
+        out += ["=" * 78, title, "=" * 78, how, ""]
+        for text in texts:
+            name, body = (text.name, text.read_text(errors="replace")) if isinstance(text, Path) else ("From its own source or licence file", text)
+            if body in seen:
+                out += [f"[{name}: the same text as under {seen[body]}, above.]", ""]
+                continue
+            seen[body] = f'"{title}"'
+            out += [f"--- {name} ---", body.rstrip(), ""]
+    return "\n".join(out) + "\n"
+
+
+makes = {"firmware": firmware, "console": console, "game": game}
+if len(sys.argv) != 3 or sys.argv[1] not in makes:
+    sys.exit(__doc__)
+Path(sys.argv[2]).write_text(written(*makes[sys.argv[1]]()))

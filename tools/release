@@ -108,6 +108,8 @@ def make(release=False):
         lines.append(f"{part} {version} {built.name} {built.stat().st_size}")
         print(lines[-1])
     (folder / "release").write_text("\n".join(lines) + "\n")
+    if release:  # What the firmwares are built with, read from their link maps. Each pack has its own.
+        subprocess.run([root / "tools/notices", "firmware", folder / "THIRD-PARTY-NOTICES.txt"], check=True)
     print(f"The release is in {folder}.")
     return {part: version for part, version in versions.items() if not (root / "games" / part / "hidden").exists()}
 

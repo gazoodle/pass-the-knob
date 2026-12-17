@@ -48,6 +48,11 @@ fi
 # Without one the engine paints its own.
 [ ! -f "$game/art.png" ] || tools/art "$game/art.png" "$stage/art"
 
+# The terms of what is built into the pack that isn't ours: React in the console's pages, and
+# the C and C++ libraries in a game's module. After the pages are built, for node_modules.
+[ -d node_modules ] || npm ci --silent
+if [ "$name" = console ]; then tools/notices console "$stage/NOTICES.txt"; else tools/notices game "$stage/NOTICES.txt"; fi
+
 # Text is kept compressed, and the knob sends it as it is. Pictures are compressed already.
 find "$stage/web" -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.svg' \) -exec gzip -9 -n {} +
 # The plain old form of tar, which engine/pack.h reads, without macOS's extra files.

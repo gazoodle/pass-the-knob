@@ -39,20 +39,42 @@ distinguishes its MIT Python model from GPL-covered C++.
 | Dial and Cave fonts | Roboto and Noto Emoji keep the [SIL Open Font License 1.1](../engine/fonts/OFL.txt). Preserve it with the generated font data. |
 | Colossal Cave | The Adventure port and data come from BSD Games 2.17. Keep the [runtime notices and source pin](../games/colossal-cave/runtime/NOTICE). The [Cave pack](../games/colossal-cave/prepare-pack) includes NOTICE and font-OFL.txt. |
 
-## Before publishing downloads
+## The notices that go with a download
 
-The project licence covers our contribution. The following checks remain part of
-preparing a distribution.
+[tools/notices](../tools/notices) writes them, from each library's own licence files, and
+writes none of the words itself.
 
-1. Rebuild both firmware images from the release revision. Check their link maps,
-   bootloaders if shipped, toolchain runtime terms, radio and Xtensa HAL archives,
-   WAMR and managed components. Include the applicable notices and upstream licence
-   texts with the images. Start with the [ESP-IDF licence inventory](https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32s3/COPYRIGHT.html).
-2. Check the [browser kit](../web/kit/vite.config.js) and [game pages](../vite.page.js)
-   for bundled React, React DOM, Scheduler, Rolldown and Vite code. Include the applicable
-   notices with the packs and make them accessible to phone browsers.
-3. Check the [WASM build](../tools/wasm) for linked [WASI libc](https://github.com/WebAssembly/wasi-libc/blob/main/LICENSE),
-   C++ runtime and [LLVM](https://llvm.org/LICENSE.txt) contributions. Include the applicable
-   texts with each game. Check the provenance of the shipped art, audio and question content.
-4. Extract the finished downloads and check their notices and versions. Check the
-   firmware fallback pages and the console pack on a device with no internet access.
+| Download | Its notices | What they cover |
+| --- | --- | --- |
+| Both firmwares, and the whole flashes with their bootloaders | `THIRD-PARTY-NOTICES.txt` beside them in a release | ESP-IDF with its own account of the third-party code in it and in the chips' ROM, Newlib, FreeRTOS, lwIP, wpa_supplicant, Mbed TLS, HTTP Parser, cJSON, FatFs, the TLSF allocator, Apache NimBLE, WAMR and Espressif's other managed components, the panel table, the QR Code generator and the fonts |
+| The console's pack | `NOTICES.txt` in the pack | React, React DOM, Scheduler, Vite and Rolldown |
+| A game's pack | `NOTICES.txt` in the pack | wasi-libc with musl, LLVM's libc++, libc++abi and compiler-rt ([the texts](../LICENSES/wasm-runtime/README.md)), Vite and Rolldown |
+
+For the firmwares it reads the link maps of the release builds, so it lists what was linked,
+and it stops at a library it can't account for. A new component is then noticed at the next
+release and not after it.
+
+## Checked on 2026-12-17
+
+1. Both firmwares' link maps: every library is ESP-IDF's, one ESP-IDF lists, a managed
+   component with its own licence file, the compiler's runtime or ours. libgcc and libstdc++
+   are under GPL 3 with the GCC Runtime Library Exception, which asks nothing of a program
+   they are linked into.
+2. The built pages: React's notice is stripped from the built kit, which is why the pack
+   carries it. Nothing else is bundled but a few lines of Vite's.
+3. The games' modules: link maps of three games showed wasi-libc, libc++, libc++abi and
+   compiler-rt's builtins. There is no audio in any pack.
+4. A release folder made from the release builds: every pack has `LICENSE`,
+   `PRELOADED-KNOBS.md`, `NOTICES.txt` and its version.
+
+## Still to check
+
+- The owner's to confirm: where each picture and each question came from. The pictures are
+  the owner's, made with image generators, and the questions were drafted by AI to
+  [a brief](../games/trivia/questions-brief.md) for people to check. Nothing in the
+  repository says so for each file but [Colossal Cave's catalogue](../games/colossal-cave/README.md).
+- The TLSF allocator's source in ESP-IDF names its licence, BSD 3-clause, and its holder,
+  and carries no licence text, so the notices have those words only.
+- The firmware's fallback pages and the console's pack on a knob with no internet access.
+- A phone can't read the notices from the knob: they are in the packs and beside the
+  downloads. The About page gives the licence's address.

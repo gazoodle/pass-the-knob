@@ -50,9 +50,8 @@ sections. Remove an item when it is done.
   - A release is built on the owner's Mac. A workflow that builds it on GitHub from the tag,
     as Casa Mia's does, is for later (owner, 2026-12-17). It needs ESP-IDF, wasi-sdk and npm
     there, and no `sdkconfig.secrets`, which a release build doesn't read.
-  - The four checks in `docs/licensing-plan.md`, "Before publishing downloads", have not
-    been made: the notices for ESP-IDF, WAMR, React and the WebAssembly runtime's libraries
-    that go with the firmwares and the packs.
+  - `docs/licensing-plan.md`, "Still to check": the owner confirming where the pictures and
+    questions came from, and the pages tried on a knob with no internet.
   - The README doesn't say how to put Pass the Knob on a knob someone has bought: the whole
     flash over USB, then the Update page for the games. Its table of games has no How Much
     of a Knob? or Hot Potato.
