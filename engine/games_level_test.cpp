@@ -125,7 +125,7 @@ void a_page_with_no_picture_is_given_one() {
   knob.fits_the_round_screen();
 }
 
-void eight_games_are_marked_by_a_ring() {
+void the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring() {
   const auto card = [](int games) {
     Knob::Card card;
     for (int game = 0; game < games; ++game) card["games/game" + std::to_string(game) + ".pack"] = game_pack("Game " + std::to_string(game));
@@ -136,11 +136,28 @@ void eight_games_are_marked_by_a_ring() {
   InGames few(card(7));
   assert(few.pixel(180 - 6 * 8, 332) == white && few.pixel(180, 10) != white);
 
-  // With eight the solid part of the ring starts at the top, and goes round with the page.
-  InGames many(card(8));
-  assert(many.pixel(180, 10) == white && many.pixel(180, 350) != white);
+  // Eight are four over four, read as writing is: the fifth is the first of the lower row.
+  InGames eight(card(8));
+  assert(eight.pixel(180 - 3 * 8, 326) == white && eight.pixel(180 - 3 * 8, 340) != white && eight.pixel(180, 10) != white);
+  for (int twist = 0; twist < 4; ++twist) eight.board->turn(1);
+  assert(eight.pixel(180 - 3 * 8, 326) != white && eight.pixel(180 - 3 * 8, 340) == white);
+  eight.fits_the_round_screen();
+
+  // Eleven are six over five, and the last is at the end of the lower row.
+  InGames eleven(card(11));
+  assert(eleven.pixel(180 - 5 * 8, 326) == white && eleven.pixel(180 + 5 * 8, 326) != white && eleven.pixel(180 + 4 * 8, 340) != white);
+  for (int twist = 0; twist < 10; ++twist) eleven.board->turn(1);
+  assert(eleven.pixel(180 - 5 * 8, 326) != white && eleven.pixel(180 + 4 * 8, 340) == white);
+  eleven.fits_the_round_screen();
+
+  // Fourteen still fit. With fifteen the solid part of a ring starts at the top, and goes
+  // round with the page.
+  InGames fourteen(card(14));
+  assert(fourteen.pixel(180 - 6 * 8, 326) == white && fourteen.pixel(180, 10) != white);
+  InGames many(card(15));
+  assert(many.pixel(180, 10) == white && many.pixel(180, 350) != white && many.pixel(180 - 6 * 8, 326) != white);
   many.fits_the_round_screen();
-  for (int twist = 0; twist < 4; ++twist) many.board->turn(1);
+  for (int twist = 0; twist < 7; ++twist) many.board->turn(1);
   assert(many.pixel(180, 10) != white && many.pixel(180, 350) == white);
   many.fits_the_round_screen();
 }
@@ -152,5 +169,5 @@ int main() {
   the_games_follow_the_card();
   the_knob_objects_when_the_table_is_the_wrong_size();
   a_page_with_no_picture_is_given_one();
-  eight_games_are_marked_by_a_ring();
+  the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring();
 }

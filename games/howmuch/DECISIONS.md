@@ -36,5 +36,6 @@ What every game shares is in `CLAUDE.md`. Read this before changing the game.
     on the Christmas knobs. A ruder list could be a second file.
   - A behaviour is at most 80 characters, which `prepare-pack` checks, and none comes again
     until all have been out (`games/sdk/deck.h`).
-  - Its pack is `howmuch`, and it comes after noughts and crosses until people have played it.
+  - Its pack is `howmuch`, and it comes after Pub Quiz, before Hot Potato and noughts and
+    crosses, which the owner put last on 2026-12-17.
 - **Not built:** the children's scale in the idea, "Easy peasy" to "Absolutely impossible".

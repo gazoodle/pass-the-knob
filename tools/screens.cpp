@@ -94,8 +94,9 @@ void yule(const std::string &folder, const std::string &built) {
   board.turn(1), shot("yule-22-new-game");
 }
 
-// The games level with tic-tac-toe on the card and then with nine games, which are marked by
-// a ring, and a game of tic-tac-toe with each of its screens.
+// The games level with tic-tac-toe on the card, then with nine games, eleven and fourteen,
+// which are marked by two rows of dots, and fifteen, by a ring, and a game of tic-tac-toe
+// with each of its screens.
 void tictactoe(const std::string &folder, const std::string &built) {
   FakeBoard board;
   board.net = {false, "", "http://192.168.1.50", 0, true};
@@ -122,9 +123,17 @@ void tictactoe(const std::string &folder, const std::string &built) {
   board.touch(Gesture::hold, {180, 180}, {180, 180});
 
   for (int game = 1; game <= 8; ++game) board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}}));
-  shot("console-ring-last");
+  shot("console-two-rows-9-lower");
   for (int twist = 0; twist < 5; ++twist) board.turn(-1);
-  shot("console-ring-fourth");
+  shot("console-two-rows-9-upper");
+  for (int game = 9; game <= 10; ++game) board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}}));
+  shot("console-two-rows-11-upper");
+  for (int twist = 0; twist < 3; ++twist) board.turn(1);
+  shot("console-two-rows-11-lower");
+  for (int game = 11; game <= 13; ++game) board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}}));
+  shot("console-two-rows-14");
+  board.put("games/more14.pack", make_pack({{"title", bytes_of("Game 14\n")}, {"game.wasm", bytes_of("x")}}));
+  shot("console-ring-15");
 }
 
 // A cup of the horse race with a full table, the longest name the knob's rider can have, and

@@ -39,7 +39,13 @@ sections. Remove an item when it is done.
   Tried from the computer that day: `/card` is gone, a change to `/config` and an update
   from it are refused without the key, the plain HTTP release address is refused in words,
   and the second chip has no Wi-Fi, answers for its log and what it is, and is passed
-  nothing else. Still to try:
+  nothing else. That refusal left the knob with nowhere to fetch from, the stand-in being
+  plain HTTP, so from Knob OS 2026.12.1-b18 a plain HTTP address at 10.x is fetched from
+  (owner, 2026-12-17). b18 went on over USB, and at a restart found "the knob's pages and 10
+  games" at the stand-in, which `tools/release` now makes from the release builds. Still to
+  try:
+  - The install of what it found, by the gesture on the knob's Update page, and the look
+    for an update when the About page is held.
   - Settings, an update and a pack fetch with the key from the settings code.
   - Controllers pairing on the second chip's release build, and its firmware replaced by an
     update from a release.

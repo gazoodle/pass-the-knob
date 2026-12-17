@@ -64,3 +64,12 @@ reading from cell calibration because the dial measures the supply rail.
 The owner saw two bars after unplugging. The reported 3.74 V would select
 one bar under the diagnostic's thresholds. Whether the icon and voltage
 were observed on the same refresh is unknown.
+
+### Later battery check before switch-off
+
+With USB disconnected and the knob running, the meter read 4.05 V and the
+dial showed 3.998 V (52 mV lower). The owner had seen the icon alternate
+between three and four bars. The fourth bar appears above 4.000 V.
+
+After switch-off, the meter settled at 4.07 V, up 20 mV from the running
+reading of 4.05 V.

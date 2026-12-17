@@ -47,9 +47,20 @@ void only_what_is_newer_or_missing_is_fetched() {
   assert(news({{"a", "", ""}, {"b", "", ""}}) == "2 games" && news({{"os", "", ""}, {"a", "", ""}}) == "Knob OS and 1 game");
 }
 
+void plain_http_is_fetched_only_from_a_10_address() {
+  assert(trusted("https://github.com/someone/something/releases/latest/download"));
+  assert(trusted("http://10.1.2.3:8000") && trusted("http://10.1.2.3/knob-os.bin") && trusted("http://10.1.2.3"));
+
+  assert(!trusted("http://192.168.4.2:8000") && !trusted("http://110.1.2.3") && !trusted("http://example.com/10.1.2.3"));
+  // Names made to look like one.
+  assert(!trusted("http://10.example.com") && !trusted("http://10.1.2.3.example.com/") && !trusted("http://10.1.2.3:x@example.com/"));
+  assert(!trusted("") && !trusted("ftp://10.1.2.3"));
+}
+
 }  // namespace
 
 int main() {
+  plain_http_is_fetched_only_from_a_10_address();
   versions_sort_as_releases_do();
   a_list_is_a_line_for_each_part();
   only_what_is_newer_or_missing_is_fetched();

@@ -4,22 +4,26 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Makes a release as a knob reads one (engine/release.h), and serves it or publishes it.
 
-    tools/release              makes build/release/ from what is built
+    tools/release              makes build/release/ from the release builds and the packs
     tools/release serve [port] serves that folder, on port 8000 unless another is given
     tools/release build        builds both firmwares as a release has them, in build/firmware/
     tools/release publish      publishes a release on GitHub, a step at a time
 
 A release is a folder: Knob OS, the second chip's firmware, the console's pack, every game's
-pack, and `release`, the list of them with their versions (tools/version) and sizes. The firmwares are
-taken as they were last built (idf.py build in os/ and in os/esp32/) and must say the version
-tools/version gives them. The packs are made again. A game with a `hidden` file is left out.
+pack, and `release`, the list of them with their versions (tools/version) and sizes. The
+firmwares are the release builds as `tools/release build` last made them, and must say the
+version tools/version gives them. They were the development builds until 2026-12-17, when
+the owner's knob went over to release builds: a knob that took its update from the stand-in
+would have been made a development build again. The packs are made again. A game with a
+`hidden` file is left out.
 
 Served, the folder stands in for a GitHub release: give a knob the address this prints as
 its release address at /config, and it looks there each time it is switched on at home.
 
 A release build (os/sdkconfig.release, os/esp32/sdkconfig.release) is for a knob that leaves
-the house: no development build's open settings, HTTPS only, GitHub's releases as its release
-address, and no access point on the second chip. It is built apart from the development
+the house: no development build's open settings, HTTPS only but for a 10.x address such as
+the one `serve` prints, GitHub's releases as its release address, and no access point on the
+second chip. It is built apart from the development
 builds, which it leaves as they were. Beside each firmware it makes a whole flash,
 `-factory.bin`, which is what goes on a new knob over USB at address 0.
 
@@ -70,6 +74,9 @@ def build():
         # Absolute, because ESP-IDF reads these from wherever cmake happens to be.
         defaults = ";".join(str(root / source / file) for file in ("sdkconfig.defaults", "sdkconfig.release"))
         print(f"Building {name} as a release has it, in {into}.", flush=True)
+        # Made again from the two files each time: a setting already in it is kept over a
+        # change to them, which built 2026.12.1-b18 with a setting that had been taken out.
+        (into / "sdkconfig").unlink(missing_ok=True)
         # Its own folder and its own sdkconfig, so the development build is left as it was.
         subprocess.run(["bash", "-c", '. "$1/export.sh" > /dev/null && shift && idf.py "$@"', "idf", idf,
                         "-C", root / source, "-B", into, "-D", f"SDKCONFIG={into}/sdkconfig",
@@ -91,12 +98,12 @@ def make(release=False):
         if part == "engine":  # It is in Knob OS, and has no file of its own.
             continue
         if part in firmwares:
-            source, name = firmwares[part]
-            built = (released / part if release else root / source / "build") / f"{name}.bin"
+            name = firmwares[part][1]
+            built = released / part / f"{name}.bin"
             if not built.is_file():
-                sys.exit(f"tools/release: there is no {built}. Build it first.")
+                sys.exit(f"tools/release: there is no {built}. Build it first, with tools/release build.")
             if version.encode() + b"\0" not in built.read_bytes():
-                sys.exit(f"tools/release: {built} is not version {version}. Build it again.")
+                sys.exit(f"tools/release: {built} is not version {version}. Build it again, with tools/release build.")
         elif (root / "games" / part / "hidden").exists():
             continue
         else:

@@ -486,8 +486,15 @@ with `esptool.py write_flash 0 <that file>`.
 - **The games are a level of their own** (owner, 2026-12-13). The round has one page for
   them, with a picture, and a tap opens it: one page for each game, with its picture, name and
   description. A hold goes back up. A game leaves for the menu on a hold too, where it has no
-  other use for one. Pages are marked by dots while there are fewer than eight and by a ring
-  round the edge from eight. Why: the round stays short however many games are on the card.
+  other use for one. Why: the round stays short however many games are on the card.
+  - **Pages are marked by dots, in two rows from eight** (owner, 2026-12-17: "the circular
+    gauge instead of the dots is not the best ... permit 11 in two rows of 6 & 5"; engine
+    2026.12.1-b10, `marker()` in `engine/navigator/drawing.cpp`). One row up to seven, as
+    before, and two up to fourteen, read as writing is, with the upper row the longer where
+    the count is odd. Beyond fourteen it is still a ring round the edge, which until then
+    began at eight. Fourteen and the ring beyond it were the builder's. Why: with ten games
+    the ring was hard to read, it ends where it begins though the pages don't wrap, and a
+    ring round the edge is how a time and an install are shown.
 - **A clean knob shows its welcome and "What next", and nothing else** (owner, 2026-12-13):
   "What next" is the knob's first instructions, read a step at a time (`engine/guide.h`), and
   the rest of the round appears once they are accepted. That is kept in `state/` on the card,
@@ -616,6 +623,8 @@ with `esptool.py write_flash 0 <that file>`.
   horse race and Raptors by four adults and a six-year-old, so a new knob should open with the
   games that are known to work at a table. Before this, the order was the packs' file names,
   which put Round the Houses first and Yule last.
+  - **Noughts and crosses is last** (owner, 2026-12-17: "I want noughts-and-crosses last"),
+    after How Much of a Knob? and Hot Potato. Its `order` is 90, so a new game goes before it.
 - **A break is the engine's** (owner, 2026-12-15, with Trivia; engine 0.15.0,
   `engine/table.h`). A phone says `pause`, or a game says it for whoever holds the knob
   (`knob::pause()`). The game looks (`knob::paused()`) when it reaches a fair place to stop
@@ -870,6 +879,10 @@ with `esptool.py write_flash 0 <that file>`.
     (`os/sdkconfig.release`) has the development build's open settings off, fetches over
     HTTPS only, and looks at the repository's newest release on GitHub until it is told
     somewhere else, after a factory reset too.
+    - **A plain http address at 10.x is fetched from too** (owner, 2026-12-17: "Make it take
+      10.x as a local bypass"; `trusted()` in `engine/release.h`). Why: the first release
+      build refused every http address, so the owner's knob could not fetch from the
+      stand-in above, which is plain http on his own network, nor from anywhere else.
   - **A pack has a version** (owner, 2026-12-15).
   - **Knob OS, the second chip's firmware, the engine and every game each have a version in
     the dated style below** (owner, 2026-12-15; built the same day as `tools/version`), in

@@ -55,6 +55,17 @@ inline std::array<long, 4> ordered(std::string_view version) {
 
 inline bool newer(std::string_view one, std::string_view than) { return ordered(one) > ordered(than); }
 
+// Whether a knob that leaves the house may fetch from an address. Over https, always. Over
+// plain http only from a 10.x address, which is a home network's and where the owner's
+// stand-in for GitHub is (owner, 2026-12-17). The host must be the four numbers themselves,
+// so that neither 10.example.com nor a name after an '@' is taken for one.
+inline bool trusted(std::string_view address) {
+  if (address.substr(0, 8) == "https://") return true;
+  if (address.substr(0, 10) != "http://10." || address.find('@') != std::string_view::npos) return false;
+  const std::string_view host = address.substr(7, address.find_first_of(":/", 7) - 7);
+  return host.find_first_not_of("0123456789.") == std::string_view::npos;
+}
+
 // The parts a list names, in its order.
 inline std::vector<Part> listed(std::string_view list) {
   std::vector<Part> parts;

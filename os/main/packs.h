@@ -17,7 +17,8 @@ namespace packs {
 esp_http_client_config_t request(const char *url);
 
 // Whether this build may fetch from an address at all: a release build only from an https
-// one, and a development build from anywhere (sdkconfig.release). It is the address asked
+// one or a plain http one at a 10.x address (engine::release::trusted()), and a development
+// build from anywhere (sdkconfig.release). It is the address asked
 // for that is checked, and not one its server sends the knob on to.
 bool allowed(const std::string &url);
 

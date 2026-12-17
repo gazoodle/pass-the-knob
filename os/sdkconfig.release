@@ -6,8 +6,11 @@
 
 # Settings, updates and pack fetches need the key from the settings code.
 CONFIG_KNOB_DEV=n
-# Firmware, packs and the release's list are fetched over HTTPS only (packs::allowed()).
-# Nothing is signed, so HTTPS to GitHub is what says a release is ours.
+# Firmware, packs and the release's list are fetched over HTTPS, or over plain http from a
+# 10.x address only (packs::allowed(), engine::release::trusted()). Nothing is signed, so
+# HTTPS to GitHub is what says a release is ours. The 10.x addresses are for the owner's
+# stand-in for GitHub on his own network (tools/release serve): with every http address
+# refused, his knob had nowhere to fetch from on 2026-12-17.
 CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=n
 # The newest release of the public repository. GitHub sends each file's request on to where
 # the file is.

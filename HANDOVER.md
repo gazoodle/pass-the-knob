@@ -97,6 +97,13 @@ What is left is in `BACKLOG.md`, under "Updates from a release" and the item bef
   "works perfectly". What only a knob can still say: whether three beats of 0.8 seconds is
   the right time to hand it over; whether a gripping palm makes "Hands off!"
   impossible or sets off taps; and how the ticks and the rumble feel.
+- Noughts and crosses last among the games (owner, 2026-12-17: its `order` is 90). The pack
+  is in the stand-in (`tools/release serve`), which the knob has found, and is on the knob
+  once the owner installs the update from the knob's Update page.
+- The pages' dots in two rows from eight (owner, 2026-12-17; engine 2026.12.1-b10, Knob OS
+  2026.12.1-b19). Tested and drawn here (`tools/screens`: 8, 9, 11 and 14 pages, and the
+  ring at 15). b19 is in the stand-in, the knob has found it, and it is not installed. The
+  help's sentence about the ring was changed for it, and that page was not photographed.
 
 ## Changed without the owner's say, for the owner to overrule
 
@@ -149,7 +156,10 @@ middle of the table and spin me", "Is that you?", "Pick me up, twist to your nam
 - **Knob OS 2026.12.1-b9 said it had "started because the firmware crashed" (reason 4)** on
   2026-12-15, at its first start after b8 installed it as an update with four packs. b8's saved
   log ends "update: Restarting", so the crash was in that restart or in b9's first start, and
-  the log doesn't say which. b9 has run since.
+  the log doesn't say which. b9 has run since. 2026.12.1-b18 said the same on 2026-12-17,
+  at its second start after it was flashed over USB: its first start, which a reset over USB
+  began, ended in a panic within about two minutes, with no update and no `restart_soon()`
+  in it. It has run since, through a restart.
 - **Knob OS 0.20.0 said it had "started because the firmware crashed"**, and 0.21.0 restarted
   the knob while a horse race was played on it.
 
