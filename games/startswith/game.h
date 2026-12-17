@@ -6,15 +6,22 @@
 // The knob is spun for a letter, and everyone has the same questions to answer on their
 // phone with something that starts with it, against the clock. Then the table marks the round
 // a question at a time, and everyone's answers to it are shown at once. An answer stands
-// unless someone challenges it from their phone, and then the table decides, which whoever
-// holds the knob enters. Answers that are exactly the same are paired at once, and anyone may
-// say on their phone that theirs is the same as another's, which the table decides too. A
-// point is for an answer that stood and nobody else gave.
+// unless someone challenges it from their phone, and then the table votes on their phones.
+// Answers that are exactly the same are paired at once, and anyone may say on their phone
+// that theirs is the same as another's, which the table votes on too. A point is for an
+// answer that stood and nobody else gave.
 //
 // Until 2026-12-15 each person read in turn and every answer was entered on the knob, with
 // the owning up a step after it: 162 taps a round for four people, which a table of invented
 // players gave up on. The owner chose this instead: a tap a question, and the rest by
-// exception.
+// exception. Until 2026-12-17 the table's decision was a twist and a tap on the knob, which
+// left whoever held it judge and challenger at once, and lost (owner: "you needed the phone to
+// challenge, so the resolution stays there").
+//
+// Each question waits a while before the knob may go on from it, so that there is time to
+// read the answers and challenge one, and everyone saying it looks fine ends the wait. A vote
+// holds the wait. Who has a page open is given where it matters (`Present`): someone the
+// marshal seated has no phone, and the game must not wait for them.
 //
 // People may be put in sides of any sizes. A side is only a way of scoring: everyone answers
 // and scores for themselves, and a side's score is the average of its members'.
@@ -43,6 +50,8 @@ inline constexpr int sets = 12;                      // Of questions. A round us
 inline constexpr int64_t countdown_ms = 5000;        // The letters whirling, and "3, 2, 1".
 inline constexpr int64_t writing_ms = 180 * 1000;    // How long a round is written for.
 inline constexpr int64_t all_done_ms = 3000;         // And how long after the last change, once every box is filled.
+inline constexpr int64_t review_ms = 15 * 1000;      // At least this long on each question, unless everyone says it looks fine.
+inline constexpr int64_t vote_ms = 20 * 1000;        // A vote ends this long after it opens, if not everyone has voted.
 inline constexpr size_t longest_answer = 40;         // Bytes of an answer that are kept.
 inline constexpr int fewest_players = 2;             // A point needs someone else to differ from.
 // Q, U, V, X, Y and Z are left out: too few answers start with them.
@@ -72,10 +81,12 @@ struct Player {
   int banked = 0;  // Points from the rounds before this one.
   std::array<std::string, most_questions> answers;
   std::array<Mark, most_questions> marks{};
-  // For the question being marked: whose answer the table agreed this one is the same as, and
-  // whether the table would not have it.
+  // For the question being marked: whose answer the table agreed this one is the same as,
+  // whether the table would not have it, whether a vote has settled that, whether they have
+  // said the answers look fine, and their vote on what is being decided (1 for, -1 against).
   int like = -1;
-  bool refused = false;
+  bool refused = false, judged = false, fine = false;
+  int vote = 0;
 };
 
 // Something the table is asked to decide, in the order it was raised. With `same`, `by` says
@@ -84,6 +95,11 @@ struct Dispute {
   bool same;
   int by, about;
 };
+
+// Whether each player has a page open. A player past its end counts as there, so an empty
+// one is everyone.
+using Present = std::vector<bool>;
+inline bool here(const Present &present, int player) { return player >= static_cast<int>(present.size()) || present[player]; }
 
 inline char lower(char letter) { return letter >= 'A' && letter <= 'Z' ? static_cast<char>(letter + 32) : letter; }
 
@@ -200,10 +216,14 @@ class Game {
     return true;
   }
 
-  // What time alone changes: the start of writing and its end.
-  void tick(int64_t now) {
+  // What time alone changes: the start of writing and its end, and the end of a vote. True if
+  // anything did.
+  bool tick(int64_t now, const Present &present = {}) {
+    const Phase was = phase_;
     if (phase_ == Phase::countdown && now >= go_at_) phase_ = Phase::writing;
-    if (phase_ == Phase::writing && now >= ends_at_) stop();
+    if (phase_ == Phase::writing && now >= ends_at_) stop(now);
+    if (phase_ == Phase::marking && !disputes_.empty() && now >= vote_ends_) return close(now, present), true;
+    return phase_ != was;
   }
 
   // What a player has in a box, replacing what was there.
@@ -225,9 +245,9 @@ class Game {
   }
 
   // Ends the writing now, for a table that has had enough of the round.
-  bool stop() {
+  bool stop(int64_t now) {
     if (phase_ != Phase::writing) return false;
-    begin(0);
+    begin(0, now);
     return true;
   }
 
@@ -263,43 +283,70 @@ class Game {
     return std::count(group.begin(), group.end(), group[player]) > 1 ? Mark::same : Mark::valid;
   }
 
-  // A player doubts that someone's answer will do. Their own may be doubted too, and one
-  // already decided may be raised again, which is how a decision is put right.
-  bool challenge(int by, int about) { return raise({false, by, about}); }
-
-  // A player says their answer is the same as someone else's ("Tom" and "Thomas").
-  bool claim(int by, int about) {
-    if (by == about || !is_player(by) || players_[by].answers[question_].empty()) return false;
+  // Whether a player may doubt that someone else's answer will do. A vote is final, so an
+  // answer it settled can't be doubted again (owner, 2026-12-17), nor one already waiting.
+  bool can_challenge(int by, int about) const {
+    return answered(about) && is_player(by) && by != about && !players_[about].judged && !waits({false, by, about});
+  }
+  // Whether a player may say their answer is the same as someone else's ("Tom" and "Thomas"):
+  // both are answered and allowed, not already the same, and no vote has said they differ.
+  bool can_claim(int by, int about) const {
+    if (!answered(by) || !answered(about) || by == about || players_[by].refused || players_[about].refused) return false;
     const std::vector<int> group = groups();
-    return is_player(about) && group[by] != group[about] && raise({true, by, about});
+    const auto parted = [&](const std::pair<int, int> &pair) { return pair == std::pair{by, about} || pair == std::pair{about, by}; };
+    return group[by] != group[about] && std::none_of(apart_.begin(), apart_.end(), parted) && !waits({true, by, about});
   }
 
-  // What the table is to decide next, if anything.
+  // Each puts something to the table's vote, which opens at once unless another is open.
+  bool challenge(int by, int about, int64_t now, const Present &present = {}) { return can_challenge(by, about) && raise({false, by, about}, now, present); }
+  bool claim(int by, int about, int64_t now, const Present &present = {}) { return can_claim(by, about) && raise({true, by, about}, now, present); }
+
+  // What the table is voting on now, if anything, and how many more wait after it.
   const Dispute *dispute() const { return disputes_.empty() ? nullptr : &disputes_.front(); }
+  int queued() const { return std::max(static_cast<int>(disputes_.size()) - 1, 0); }
+  int64_t vote_ends() const { return vote_ends_; }
 
-  // The table's decision on it. An answer that is not allowed takes with it every answer that
-  // is the same, scores nothing and costs nobody else anything.
-  bool rule(bool yes) {
-    if (phase_ != Phase::marking || disputes_.empty()) return false;
-    const Dispute settled = disputes_.front();
-    disputes_.erase(disputes_.begin());
+  // Whether a player votes on what is being decided: everyone but those whose answers it is about.
+  bool can_vote(int player) const {
+    const Dispute *open = dispute();
+    return open && is_player(player) && player != open->about && (!open->same || player != open->by);
+  }
+  // The votes so far: for (the answer will do, or the two are the same) and against.
+  std::pair<int, int> tally() const {
+    std::pair<int, int> counted;
+    for (int player = 0; player < count(); ++player)
+      if (can_vote(player)) counted.first += players_[player].vote > 0, counted.second += players_[player].vote < 0;
+    return counted;
+  }
 
-    if (settled.same) {
-      if (yes) players_[settled.by].like = settled.about;
-    } else {
-      const std::vector<int> group = groups();
-      for (int player = 0; player < count(); ++player)
-        if (group[player] == group[settled.about]) players_[player].refused = !yes;
-    }
+  // A player's vote, which they may change until the vote ends. It ends when everyone there
+  // to vote has.
+  bool vote(int player, bool yes, int64_t now, const Present &present = {}) {
+    if (!can_vote(player)) return false;
+    players_[player].vote = yes ? 1 : -1;
+    check(now, present);
     return true;
   }
 
-  // The tap that moves on: from a question with nothing left to decide to the next, and from
-  // a marked round to the next spin or the end of the game.
-  bool next() {
-    if (phase_ == Phase::marking && disputes_.empty()) {
+  // A player says the answers to this question look fine to them. Once everyone there has,
+  // the knob may go on without waiting.
+  bool fine(int player, const Present &present = {}) {
+    if (phase_ != Phase::marking || !is_player(player)) return false;
+    players_[player].fine = true;
+    all_fine_ = true;
+    for (int other = 0; other < count(); ++other) all_fine_ &= players_[other].fine || !here(present, other);
+    return true;
+  }
+  // When the knob may go on from this question, if nothing is being decided: then, or now if
+  // everyone has said it looks fine.
+  int64_t review_ends() const { return all_fine_ ? 0 : review_ends_; }
+
+  // The tap that moves on: from a question with nothing left to decide and its wait over to
+  // the next, and from a marked round to the next spin or the end of the game.
+  bool next(int64_t now) {
+    if (phase_ == Phase::marking && disputes_.empty() && now >= review_ends()) {
       settle();
-      begin(question_ + 1);
+      begin(question_ + 1, now);
     } else if (phase_ == Phase::marked) {
       bank();
       phase_ = round_ == length_.rounds ? Phase::finished : Phase::spin;
@@ -354,21 +401,25 @@ class Game {
 
  private:
   bool is_player(int player) const { return player >= 0 && player < count(); }
+  // Whether a player has an answer to the question being marked, while it is.
+  bool answered(int player) const { return phase_ == Phase::marking && is_player(player) && !players_[player].answers[question_].empty(); }
 
   // Starts the marking of a question, passing over any that nobody answered.
-  void begin(int question) {
+  void begin(int question, int64_t now) {
     for (;; ++question) {
       if (question == length_.questions) {
         phase_ = Phase::marked;
         return;
       }
       question_ = question;
-      disputes_.clear();
-      for (Player &player : players_) player.like = nobody, player.refused = false;
+      disputes_.clear(), apart_.clear();
+      for (Player &player : players_) player.like = nobody, player.refused = player.judged = player.fine = false, player.vote = 0;
       if (std::any_of(players_.begin(), players_.end(), [&](const Player &player) { return !player.answers[question].empty(); })) break;
       settle();
     }
     phase_ = Phase::marking;
+    review_ends_ = now + review_ms;
+    all_fine_ = false;
   }
 
   // The question's marks are kept, and it counts from now on.
@@ -377,13 +428,60 @@ class Game {
     ++marked_;
   }
 
-  // Puts something before the table, unless the same thing already waits.
-  bool raise(const Dispute &raised) {
-    if (phase_ != Phase::marking || !is_player(raised.by) || !is_player(raised.about) || players_[raised.about].answers[question_].empty()) return false;
-    const auto waits = [&](const Dispute &other) { return other.same == raised.same && other.about == raised.about && (!raised.same || other.by == raised.by); };
-    if (std::any_of(disputes_.begin(), disputes_.end(), waits)) return false;
+  // Whether the same thing already waits to be decided: a doubt about the same answer, or a
+  // claim about the same two, either way round.
+  bool waits(const Dispute &raised) const {
+    return std::any_of(disputes_.begin(), disputes_.end(), [&](const Dispute &other) {
+      if (other.same != raised.same) return false;
+      return raised.same ? (other.by == raised.by && other.about == raised.about) || (other.by == raised.about && other.about == raised.by) : other.about == raised.about;
+    });
+  }
+
+  // Puts something before the table, and opens its vote if nothing else is being voted on.
+  bool raise(const Dispute &raised, int64_t now, const Present &present) {
     disputes_.push_back(raised);
+    if (disputes_.size() == 1) open(now, present);
     return true;
+  }
+
+  // Opens the vote on what is first in line. Whoever doubted an answer has voted against it.
+  void open(int64_t now, const Present &present) {
+    const Dispute &opened = disputes_.front();
+    for (Player &player : players_) player.vote = 0;
+    if (!opened.same) players_[opened.by].vote = -1;
+    voting_since_ = now;
+    vote_ends_ = now + vote_ms;
+    check(now, present);
+  }
+
+  // Ends the vote once everyone there who votes has.
+  void check(int64_t now, const Present &present) {
+    for (int player = 0; player < count(); ++player)
+      if (can_vote(player) && here(present, player) && players_[player].vote == 0) return;
+    close(now, present);
+  }
+
+  // The vote is decided by a majority of the votes given, and a tie leaves things as they
+  // were: the answer stands, and two answers are not the same. An answer that is not allowed
+  // takes with it every answer that is the same, scores nothing and costs nobody else
+  // anything. The wait to read the answers was held while the vote was open, and then the
+  // next in line is voted on.
+  void close(int64_t now, const Present &present) {
+    const auto [yes, no] = tally();
+    const Dispute settled = disputes_.front();
+    disputes_.erase(disputes_.begin());
+
+    if (settled.same) {
+      if (yes > no) players_[settled.by].like = settled.about;
+      else apart_.emplace_back(settled.by, settled.about);
+    } else {
+      const std::vector<int> group = groups();
+      for (int player = 0; player < count(); ++player)
+        if (group[player] == group[settled.about]) players_[player].refused = no > yes, players_[player].judged = true;
+    }
+    if (review_ends_ > voting_since_) review_ends_ += now - voting_since_;
+    for (Player &player : players_) player.vote = 0;
+    if (!disputes_.empty()) open(now, present);
   }
 
   // Moves this round's points into each player's total.
@@ -394,6 +492,10 @@ class Game {
 
   std::vector<Player> players_;
   std::vector<Dispute> disputes_;  // What the table has still to decide about this question.
+  std::vector<std::pair<int, int>> apart_;  // Answers to it that a vote said are not the same.
+  int64_t review_ends_ = 0;   // When the knob may go on from this question.
+  bool all_fine_ = false;     // Everyone there has said its answers look fine.
+  int64_t voting_since_ = 0, vote_ends_ = 0;  // The vote open now.
   Phase phase_ = Phase::sides;
   Length length_ = long_game;
   int first_set_;

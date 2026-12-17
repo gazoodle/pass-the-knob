@@ -79,9 +79,9 @@ What is here:
   module, `lists/` its words and `web/` the page, on the kit (`web/src/main.jsx`, with its
   made-up states in `mock.js`), where partners are chosen and people sit out.
 - `games/startswith/`: Starts With…, the seventh game: answers that start with a spun letter,
-  written on phones against the clock and then marked aloud, with the knob entering the
-  table's decisions. `game.h` is the rules, with the numbers to tune at its top, `questions`
-  the 216 questions in twelve sets, `main.cpp` the module, and `web/` the page for phones and
+  written on phones against the clock and then marked aloud, with the table voting on its
+  phones over a challenge. `game.h` is the rules, with the numbers to tune at its top, `questions`
+  the 216 questions in twelve sets, `main.cpp` the module, `dial.h` its dial, and `web/` the page for phones and
   big screens, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played through in `tools/sim` and not yet on a
   knob.
 - `games/trivia/`: Trivia, the eighth game: a multiple-choice quiz the whole table answers at
@@ -384,6 +384,13 @@ with `esptool.py write_flash 0 <that file>`.
     same day, `web/kit/Nudge.jsx`). The kit has plain taunts, which the builder made up and
     the owner has not read, and a game adds its own, as Yule does. Why: the owner asked for
     it when Yule's page moved to the kit with the nudge still its own.
+  - **What waits for someone to act pulses** (owner, 2026-12-17: "it needs to be super
+    obvious when you (anyone) are expected to interact, or can interact. I like stuff
+    pulsing or drawing attention to itself"). The kit's `beckon` class is a gold glow that
+    swells and fades, at full strength for what a phone is expected to do, such as a vote,
+    and `beckon gentle` for what it may do, such as a challenge. One thing on a page beckons
+    at full strength at a time, and a big screen says it too. With reduced motion it is a
+    steady glow. Starts With… has it, and going through every other game is in `BACKLOG.md`.
   - **Every page is React** (owner, 2026-12-15), as the prototype's was. Why: the owner ruled
     it for the prototype and only Yule's page came over that way.
   - **Yule is restyled with the rest** (owner, 2026-12-15). The rule of 2026-12-13 that it

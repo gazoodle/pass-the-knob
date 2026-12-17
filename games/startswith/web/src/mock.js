@@ -25,7 +25,19 @@ const shown = [
   { who: 10, answer: 'Bowl', mark: 'v', group: 4 },
   { who: 11, answer: 'Bin', mark: 'v', group: 5 },
 ];
-const marking = { ...written, phase: 'marking', question: 2, shown, marks: 'vnswwwwwwwwwwwwwww' };
+// What this phone may raise, who has said the answers look fine, and a vote of its own making.
+const can = [
+  { who: 0, doubt: true, same: true },
+  { who: 7, doubt: true, same: true },
+  { who: 9, doubt: true, same: false },
+  { who: 10, doubt: true, same: true },
+  { who: 11, doubt: false, same: true },
+];
+const reading = { starts: 0, left: 9000, total: 15000 };
+const marking = { ...written, phase: 'marking', question: 2, shown, can, fine: [0, 2, 10], marks: 'vnswwwwwwwwwwwwwww', countdown: reading };
+const votes = (...cast) => worst.table.map((_, seat) => cast.find(([who]) => who === seat)?.[1] ?? 0);
+const voting = { starts: 0, left: 14000, total: 20000 };
+const challenge = { ...marking, countdown: voting, dispute: { same: false, by: 9, about: 7, votes: votes([9, -1], [0, 1], [2, -1], [11, -1]), voter: true, queued: 1 } };
 
 export const mocks = {
   // Before the game, as a player and as the marshal, who may move anyone and set the length.
@@ -43,8 +55,12 @@ export const mocks = {
   done: { ...written, phase: 'writing', round: 4, done: true, countdown: { starts: 0, left: 60000, total: 180000 } },
   // Marking, with nothing in dispute, a challenge, and a claim that two answers are the same.
   marking: marking,
-  challenge: { ...marking, dispute: { same: false, by: 9, about: 7 } },
-  same: { ...marking, dispute: { same: true, by: 8, about: 7 } },
+  // A vote on a challenge, not yet voted in and then voted in, and one on two being the same.
+  challenge: challenge,
+  voted: { ...challenge, dispute: { ...challenge.dispute, votes: votes([9, -1], [0, 1], [2, -1], [11, -1], [worst.you, 1]) } },
+  same: { ...marking, countdown: voting, dispute: { same: true, by: 9, about: 7, votes: votes([0, 1]), voter: true, queued: 0 } },
+  // Nothing left to challenge, and the answers said to look fine.
+  allfine: { ...marking, can: [], fine: [...marking.fine, worst.you] },
   // A round marked, and the end, with three sides.
   marked: { ...written, phase: 'marked', round: 4, marks: 'vnsnvivvnsnvvinvvi', gate: gate('Spin for the next round') },
   finished: { ...game, phase: 'finished', leaderboard: { ...worst.leaderboard, board: everyone.map(seat => ({ who: seat, name: worst.table[seat], points: 40 - seat * 3 })) }, side_scores: [{ side: 1, tenths: 337 }, { side: 2, tenths: 305 }], gate: gate('Play again') },
@@ -52,6 +68,7 @@ export const mocks = {
   // The big screen: before the game, the questions with who has written, marking, and the end.
   bigsides: { ...game, ...big, phase: 'sides', round: 0 },
   bigwriting: { ...round, ...big, phase: 'writing', round: 4, countdown: { starts: 0, left: 150000, total: 180000 }, who: asks.map((_, question) => everyone.filter(seat => (seat * 5 + question * 3) % 7 < [6, 1, 3, 7][question % 4])) },
-  bigmarking: { ...marking, ...big, mine: undefined, dispute: { same: true, by: 8, about: 7 } },
+  bigmarking: { ...marking, ...big, mine: undefined, can: undefined },
+  bigvote: { ...challenge, ...big, mine: undefined, can: undefined, dispute: { ...challenge.dispute, voter: false } },
   bigfinished: { ...game, ...big, phase: 'finished', leaderboard: { ...worst.leaderboard, board: everyone.map(seat => ({ who: seat, name: worst.table[seat], points: 40 - seat * 3 })) }, side_scores: [{ side: 1, tenths: 337 }, { side: 2, tenths: 305 }] },
 };

@@ -23,14 +23,43 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
   - Marking is a question at a time, with everyone's answers to it on the phones and the big
     screen at once (owner, 2026-12-15; built the same day). An answer stands unless a phone
     challenges it, and exact matches are paired at once, by name. A phone may say its answer
-    is the same as another's. Only a challenge or such a claim comes to the knob, where the
-    table's decision is a twist and a tap, and a tap alone goes on to the next question. A
-    decision is put right by raising it again. Why: it was each person reading in turn with
-    every answer entered on the knob, 162 taps a round for four people, and a first playtest
-    got through 7 questions in 20 minutes and nobody would play again. The owner chose this
-    over one tap an answer: anyone can still read theirs out, there is no ambiguity, and it
-    plays as paper can't, so it uses the technology. Nothing is struck out silently, as
-    before.
+    is the same as another's. A tap on the knob goes on to the next question. Why: it was
+    each person reading in turn with every answer entered on the knob, 162 taps a round for
+    four people, and a first playtest got through 7 questions in 20 minutes and nobody would
+    play again. The owner chose this over one tap an answer: anyone can still read theirs
+    out, there is no ambiguity, and it plays as paper can't, so it uses the technology.
+    Nothing is struck out silently, as before.
+  - **A challenge, or a claim that two answers are the same, is a vote on the phones**
+    (owner, 2026-12-17; built the same day), not a twist and a tap on the knob, which it
+    replaces. Everyone votes but the people the answers belong to, and whoever challenged
+    has voted against. The vote ends when everyone with a page open has voted, or after 20
+    seconds, and the majority of the votes given decides. A tie leaves things as they were:
+    the answer stands, and two answers are not the same. Several raised at once are voted on
+    in turn. Why: on 2026-12-15 the second player didn't understand the challenge, and once
+    they had challenged they were also holding the knob, which confused them completely.
+    The owner: "you needed the phone to challenge, so the resolution stays there".
+    - The vote is open: every page shows each person's face on the side they voted for as
+      they vote (owner: "it's there for fun").
+    - A vote is final (owner). An answer a vote has settled can't be challenged again, and
+      two answers a vote said differ can't be claimed the same again. It replaces putting a
+      decision right by raising it again.
+    - A phone has one "Challenge an answer" button, which lists what it may challenge or
+      claim is the same as its own, with answers already settled left out (owner). It pulses
+      gently while nothing is being voted on. The vote's buttons pulse until the phone has
+      voted. A big screen shows the vote large, and between votes says that a challenge is
+      made on a phone.
+    - Each question waits at least 15 seconds before the knob may go on from it, to give
+      time to read the answers and challenge one (owner: "there has to be time to review and
+      interact"). Every phone has "Looks fine", and once everyone with a page open has
+      pressed it the wait ends. A vote holds the wait. The time is on every page and round
+      the dial, and the dial says "Give them a moment" until it is over. Only the vote's time
+      is felt on the knob, because a click a second through every question would be too
+      much. 15 and 20 seconds are numbers to tune (`review_ms` and `vote_ms` in `game.h`).
+    - A vote's opening and its end are a tap on the knob, and a phone that can vibrate does
+      as a vote opens (an iPhone can't, from a page).
+    - Builder's choices: someone seated with no phone has no vote, and challenges out loud
+      for someone with a phone to raise. With two at the table a challenge always wins,
+      since only the challenger votes.
   - The dial shows the letter as large as it can, with a ring that starts full and empties
     with the time. The big screen shows the questions in two columns, with the names of those
     who have typed anything against each and never an answer, a bar that shortens with the

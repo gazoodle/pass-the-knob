@@ -102,9 +102,13 @@ struct Knob {
     assert(phase("writing"));
     return value(ash, "letter").substr(1, 1);
   }
+  // Everyone says the answers to the question being marked look fine, so the knob may go on.
+  void fine() {
+    for (const int phone : {rowan, hazel, ash}) board.say(phone, "game fine " + value(ash, "question"));
+  }
   // Taps through whatever is left of the marking, with nothing doubted.
   void mark_the_rest() {
-    while (!phase("marked")) tap();
+    while (!phase("marked")) fine(), tap();
   }
 };
 
@@ -205,7 +209,8 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   assert(knob.board.clicks.size() == before + 3 && knob.phase("writing"));
   knob.board.advance(7500);
   assert(knob.logged("Round 1 was written, with 4 boxes filled") && knob.phase("marking"));
-  assert(knob.last(knob.ash, "countdown") == R"({"countdown":null})");
+  // The time is now the wait to read the first question's answers.
+  assert(knob.last(knob.ash, "countdown").find(R"("total":15000)") != std::string::npos);
   knob.board.say(knob.rowan, "game answer 2 Too late");
   assert(knob.told(knob.rowan, R"("mine":[")" + letter + R"(ob","Zebra","",)"));
 
@@ -213,29 +218,46 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   // other. Rowan's and Hazel's are the same but for their capitals, and are paired at once.
   const std::string rowans = "{\"who\":0,\"answer\":\"" + letter + "ob\",\"mark\":\"s\",\"group\":0}", hazels = "{\"who\":1,\"answer\":\"" + letter + "OB\",\"mark\":\"s\",\"group\":0}";
   const auto ashs = [&](const char *mark) { return "{\"who\":2,\"answer\":\"" + letter + "ill\",\"mark\":\"" + mark + "\",\"group\":2}"; };
-  assert(knob.told(knob.screen, "\"question\":0,\"shown\":[" + rowans + "," + hazels + "," + ashs("v") + "]}"));
+  assert(knob.told(knob.screen, "\"question\":0,\"shown\":[" + rowans + "," + hazels + "," + ashs("v") + "],"));
   assert(!knob.told(knob.screen, "Zebra") && !knob.told(knob.hazel, "Zebra"));
 
-  // Hazel doubts Ash's answer. The knob asks, and until it is answered a tap goes nowhere on.
+  // Each phone is told what it may raise: Hazel may doubt either of the others, and may say
+  // hers is the same as Ash's, but not as Rowan's, which it already is.
+  assert(knob.told(knob.hazel, R"("can":[{"who":0,"doubt":true,"same":false},{"who":2,"doubt":true,"same":true}])"));
+
+  // Hazel doubts Ash's answer, and the table votes on its phones, everyone but Ash, with
+  // Hazel's vote against it already given. Until it is decided a tap goes nowhere on.
   knob.board.say(knob.hazel, "game challenge 1 2");  // Not for a question the knob is not on.
   assert(knob.value(knob.screen, "dispute").empty());
+  const size_t clicked = knob.board.clicks.size();
   knob.board.say(knob.hazel, "game challenge 0 2");
-  assert(knob.told(knob.screen, R"("dispute":{"same":false,"by":1,"about":2})"));
-  // A twist either way chooses "Not valid", and the tap enters it.
-  knob.board.turn(1);
+  assert(knob.board.clicks.size() == clicked + 1);  // Whoever holds the knob is told to look.
+  assert(knob.told(knob.screen, R"("dispute":{"same":false,"by":1,"about":2,"votes":[0,-1,0],"voter":false,"queued":0})"));
+  assert(knob.told(knob.rowan, R"("voter":true)") && knob.told(knob.ash, R"("voter":false)"));
+  assert(knob.last(knob.ash, "countdown").find(R"("total":20000)") != std::string::npos);
+  knob.board.say(knob.ash, "game vote 0 1");  // Not Ash's to vote on.
   knob.tap();
-  assert(knob.phase("marking") && knob.told(knob.screen, "\"question\":0") && knob.told(knob.screen, ashs("i")) && knob.value(knob.screen, "dispute").empty());
-  assert(knob.logged("Ash's \"" + letter + "ill\" is not allowed, the table says"));
+  assert(knob.told(knob.screen, "\"question\":0") && !knob.value(knob.screen, "dispute").empty());
 
-  // Ash asks again, and the dial is back at "Valid".
-  knob.board.say(knob.ash, "game challenge 0 2");
+  // Rowan allows it. One each, so it stands, and that is final: nobody may doubt it again.
+  knob.board.say(knob.rowan, "game vote 0 1");
+  assert(knob.value(knob.screen, "dispute").empty() && knob.told(knob.screen, ashs("v")));
+  assert(knob.logged("Ash's \"" + letter + "ill\" is allowed, the table voted"));
+  knob.board.say(knob.rowan, "game challenge 0 2");
+  assert(knob.value(knob.screen, "dispute").empty() && knob.told(knob.rowan, R"("can":[{"who":1,"doubt":true,"same":false},{"who":2,"doubt":false,"same":true}])"));
+
+  // A tap does nothing until there has been time to read, or everyone has said the answers
+  // look fine. Those who have are told to everyone.
   knob.tap();
-  assert(knob.told(knob.screen, ashs("v")) && knob.told(knob.ash, "\"points\":0"));
+  assert(knob.told(knob.screen, "\"question\":0"));
+  knob.board.say(knob.rowan, "game fine 0");
+  assert(knob.told(knob.screen, R"("fine":[0])"));
+  knob.fine();
 
   // A point is a player's once the question has been passed, and only they are told.
   knob.tap();
   assert(knob.told(knob.ash, "\"points\":1") && knob.told(knob.rowan, "\"points\":0") && knob.last(knob.screen, "game").find("\"points\"") == std::string::npos);
-  assert(knob.told(knob.screen, R"("question":1,"shown":[{"who":0,"answer":"Zebra","mark":"v","group":0}]})") && knob.told(knob.rowan, R"("marks":"swwwwwwwwwww")"));
+  assert(knob.told(knob.screen, R"("question":1,"shown":[{"who":0,"answer":"Zebra","mark":"v","group":0}],)") && knob.told(knob.rowan, R"("marks":"swwwwwwwwwww")"));
   knob.mark_the_rest();
   assert(knob.told(knob.rowan, R"("points":1)") && knob.told(knob.rowan, R"("marks":"svnnnnnnnnnn")") && knob.told(knob.ash, R"("marks":"vnnnnnnnnnnn")"));
 
@@ -248,7 +270,7 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   assert(knob.phase("countdown") && knob.told(knob.ash, R"("round":2)") && knob.told(knob.ash, R"("asks":["A girl's name",)"));
 }
 
-void owning_up_is_done_on_a_phone_and_the_table_decides() {
+void owning_up_is_done_on_a_phone_and_the_table_votes() {
   Knob knob;
   knob.spin();
   knob.board.say(knob.rowan, "game answer 0 Tom");
@@ -256,21 +278,20 @@ void owning_up_is_done_on_a_phone_and_the_table_decides() {
   knob.board.say(knob.ash, "game answer 0 Dan");
   knob.board.advance(writing_ms);
 
-  // Rowan says his "Tom" is the same as Hazel's "Thomas", and the table agrees with a twist
-  // and a tap.
+  // Rowan says his "Tom" is the same as Hazel's "Thomas", and Ash, the only other, agrees.
   knob.board.say(knob.rowan, "game same 0 1");
-  assert(knob.told(knob.screen, R"("dispute":{"same":true,"by":0,"about":1})"));
-  knob.board.turn(1);
-  knob.tap();
+  assert(knob.told(knob.screen, R"("dispute":{"same":true,"by":0,"about":1,"votes":[0,0,0],)"));
+  knob.board.say(knob.ash, "game vote 0 1");
   assert(knob.told(knob.screen, R"({"who":0,"answer":"Tom","mark":"s","group":0},{"who":1,"answer":"Thomas","mark":"s","group":0})"));
-  assert(knob.logged("Rowan's \"Tom\" is the same as Hazel's \"Thomas\", the table says"));
+  assert(knob.logged("Rowan's \"Tom\" is the same as Hazel's \"Thomas\", the table voted"));
 
-  // Ash says the same of his "Dan" for mischief. A tap alone leaves things as they were.
+  // Ash says the same of his "Dan" for mischief, and Hazel will not have it.
   knob.board.say(knob.ash, "game same 0 0");
-  knob.tap();
-  assert(knob.logged("Ash's \"Dan\" is not the same as Rowan's \"Tom\", the table says") && knob.told(knob.screen, R"({"who":2,"answer":"Dan","mark":"v","group":2})"));
+  knob.board.say(knob.hazel, "game vote 0 0");
+  assert(knob.logged("Ash's \"Dan\" is not the same as Rowan's \"Tom\", the table voted") && knob.told(knob.screen, R"({"who":2,"answer":"Dan","mark":"v","group":2})"));
 
   // "Dan" is the only point.
+  knob.fine();
   knob.tap();
   assert(knob.phase("marked") && knob.told(knob.rowan, "\"points\":0") && knob.told(knob.hazel, "\"points\":0") && knob.told(knob.ash, "\"points\":1"));
 }
@@ -374,7 +395,7 @@ int main(int count, char **arguments) {
   the_sides_and_the_length_are_chosen_on_the_phones();
   a_pack_with_no_questions_cannot_be_played();
   a_round_is_spun_written_and_marked_on_the_dial();
-  owning_up_is_done_on_a_phone_and_the_table_decides();
+  owning_up_is_done_on_a_phone_and_the_table_votes();
   a_hold_opens_the_menu_and_the_scores_come_at_the_end();
   someone_sits_down_while_a_round_is_written();
   the_marshal_takes_a_round_back();

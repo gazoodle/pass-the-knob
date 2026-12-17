@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Choice, Context, Countdown, Dispute, Face, Field, GetReady, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn } from 'kit';
+import { Choice, Context, Countdown, Dispute, Face, Field, GetReady, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn, Vote } from 'kit';
 import { worst } from './kit/worst.js';
 import './specimen.css';
 
@@ -90,6 +90,20 @@ createRoot(document.getElementById('root')).render(
 
         <Part title="Something the table must decide">
           <Dispute>Is Priya&rsquo;s &ldquo;Sieve&rdquo; the same as Arthur&rsquo;s &ldquo;A sieve&rdquo;?</Dispute>
+        </Part>
+
+        <Part title="A vote of the table's, open for all to see: for a phone that votes, and for one that watches">
+          <Vote votes={everyone.map(seat => [0, 1, -1, -1][seat % 4])} note="Bartholomew Rex doubts it." onVote={() => {}}>
+            Will Priya&rsquo;s &ldquo;Bottle opener that also takes the tops off jars&rdquo; do?
+          </Vote>
+          <Vote votes={everyone.map(seat => (seat < 2 ? 1 : 0))} yes="Same" no="Different" note="Priya says so.">
+            Is Priya&rsquo;s &ldquo;Sieve&rdquo; the same as Arthur&rsquo;s &ldquo;A sieve&rdquo;?
+          </Vote>
+        </Part>
+
+        <Part title="What waits for someone pulses: at full strength for what is expected, gently for what may be done">
+          <button type="button" className="button beckon">I&rsquo;m ready</button>
+          <button type="button" className="button second wide beckon gentle">Challenge an answer</button>
         </Part>
 
         <Part title="People on one line: chips while they fit, and then faces alone">

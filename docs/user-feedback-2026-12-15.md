@@ -108,7 +108,10 @@ point is always on (`BACKLOG.md`).
   everyone but the answer's writer taps Allow or Disallow, and the majority decides; the
   big screen shows the challenge and the count. This overrules the owner's ruling of
   2026-12-15 that the table's decision is a twist and a tap on the knob, so it is the
-  owner's call.
+  owner's call. **Chosen by the owner and built 2026-12-17**, with an open vote that is
+  final, one "Challenge an answer" button, a wait of 15 seconds on each question that
+  "Looks fine" from everyone ends, and the kit's pulse for what waits for someone
+  (`games/startswith/DECISIONS.md`).
 - 5e, in this order: read the schematic for the charger chip and whether its enable or
   status pins reach a GPIO, because only that says whether charging can be limited at all.
   If the charger is fixed at 4.2 V with no control, software can't limit it. Either way:
@@ -245,8 +248,7 @@ the second chip's own `/about` and `/update`. `CLAUDE.md` is 994 lines and `HAND
    on USB alone, it comes sooner. The owner, 2026-12-15: they might, and is working on it.
 2. Answered on 2026-12-15: never by themselves. An update is a page in the knob's round,
    installed by two taps, a twist left and a twist right (`CLAUDE.md`, Releases).
-3. Starts With… challenges decided by a vote on the phones, or kept on the knob with a
-   clearer screen? Still owed: the owner doesn't know yet (2026-12-15).
+3. Answered on 2026-12-17: a vote on the phones, built the same day.
 4. Answered on 2026-12-15: no. Two play each for themselves, and whoever describes marks
    the guesser (`games/describe/DECISIONS.md`). Whether the adjudicator and the asking for
    partners go was not said.
@@ -257,5 +259,5 @@ the second chip's own `/about` and `/update`. `CLAUDE.md` is 994 lines and `HAND
 
 The hurdle fix (done); updates and the release build (8, built, with a real GitHub release
 and 9a still to do); the Trivia reveal (3, done); Round the
-Houses (6); Starts With… (5a to 5c); the pass lock (1a); the battery (5e)
+Houses (6); Starts With… (5a to 5c, done); the pass lock (1a, tried on the knob by the owner and works, 2026-12-17); the battery (5e)
 once the connectors arrive.

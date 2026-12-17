@@ -118,3 +118,27 @@
 .big .startswith .leaderboard li {
   break-inside: avoid;
 }
+
+/* While a question is marked: a phone's one button to challenge an answer, the list it opens
+   and "Looks fine", one under another. */
+.startswith .raising {
+  display: grid;
+  gap: 0.6em;
+  margin: 0 0 1em;
+}
+.startswith .raising .note {
+  margin: 0;
+  text-align: center;
+}
+/* A big screen tells the room how a challenge is made. */
+.startswith .call {
+  text-align: center;
+}
+.startswith .answers .fine {
+  margin-top: 0.4em;
+  padding-top: 0.4em;
+  border-top: 1px solid var(--line);
+}
+.startswith .answers .fine .note {
+  margin: 0 0 0.3em;
+}

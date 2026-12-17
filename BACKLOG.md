@@ -247,6 +247,17 @@ sections. Remove an item when it is done.
 
 ## Pages, the kit and the big screen
 
+- **Every game's "you can act now" pulses** (owner, 2026-12-17, the second pass after Starts
+  With…; `beckon` in `CLAUDE.md`). Go through each game's pages, the dial and the kit for
+  what a phone is expected to do or may do, and give it the kit's `beckon`: "I'm ready", the
+  Nudge, Trivia's answers, the horse race's gallop, Round the Houses' turns, Pub Quiz's
+  answers and clue, Yule's votes. One thing at full strength on a page at a time. This is
+  part of feedback section 2, where to look. The knob's dial has no pulse yet: that belongs
+  with the dial's kit (step 6 of `docs/look-and-feel.md`).
+- **The kit's `Dispute` card is used by nothing** since Starts With… took its challenges to a
+  vote (2026-12-17). It stays exported, because the kit's list is a contract with packs that
+  arrive separately (`web/kit/index.js`), and can go once no pack on a knob uses it.
+
 - **What the big screen's lobby still lacks** (2026-12-15; the lobby itself is built,
   `CLAUDE.md`):
   - The marshal can't silence someone who shouts what they shouldn't. They can take the seat

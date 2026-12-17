@@ -193,6 +193,83 @@
   bottom: 1em;
 }
 
+/* What is waiting for someone to act on it pulses, so that nobody has to be told
+   (owner, 2026-12-17: "it needs to be super obvious when you are expected to interact, or can
+   interact"). `beckon` is for what this phone is expected to do, such as a vote, and
+   `beckon gentle` for what it may do, such as a challenge. A gold glow swells out from its
+   edge and fades, as the Get Ready's number does. Only one thing on a page should beckon at
+   full strength, or nothing stands out. With the phone set to reduce motion it is a steady
+   glow. */
+.beckon {
+  animation: beckon 1.4s ease-out infinite;
+}
+.beckon.gentle {
+  animation-duration: 2.4s;
+  --beckon-strength: 60%;
+}
+@keyframes beckon {
+  /* A soft glow, blurred: a faint flat band of gold over the blue reads as grey. */
+  0% {
+    box-shadow: 0 0 0.1em 0 color-mix(in srgb, var(--gold) var(--beckon-strength, 95%), transparent);
+  }
+  35% {
+    box-shadow: 0 0 1em 0.3em color-mix(in srgb, var(--gold) var(--beckon-strength, 95%), transparent);
+  }
+  100% {
+    /* Gold with nothing of it showing, not `transparent`, which is black with nothing
+       showing and greys the glow on its way out. */
+    box-shadow: 0 0 1.6em 0.5em color-mix(in srgb, var(--gold) 0%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beckon {
+    animation: none;
+    box-shadow: 0 0 0.8em 0.2em color-mix(in srgb, var(--gold) var(--beckon-strength, 95%), transparent);
+  }
+}
+
+/* A vote: the question, and a side each for and against, with a button to vote with and the
+   faces of those on it. On a big screen the question is large, for the room. */
+.vote {
+  border-color: var(--gold);
+}
+.vote > .headline {
+  margin: 0 0 0.3em;
+}
+.vote .sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8em;
+  margin: 0.8em 0 0;
+}
+.vote .side {
+  display: grid;
+  align-content: start;
+  gap: 0.5em;
+}
+.vote .side > .button,
+.vote .side > .headline {
+  width: 100%;
+  margin: 0;
+  padding: 0.8em 0.5em;
+  font-size: 1.15em;
+}
+.vote .side > .headline {
+  text-align: center;
+}
+.vote .count {
+  font-variant-numeric: tabular-nums;
+}
+.vote .for .headline {
+  color: var(--good);
+}
+.vote .against .headline {
+  color: var(--bad);
+}
+.big .vote > .headline {
+  font-size: 2.2em;
+}
+
 /* Something the table must decide. */
 .dispute {
   border-color: var(--gold);

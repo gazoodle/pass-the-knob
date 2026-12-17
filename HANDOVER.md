@@ -14,8 +14,10 @@ listed in `BACKLOG.md` under "Before a knob leaves the house" (feedback 5e).
 with one other adult on 2026-12-15, with a recommendation for each, six decisions still owed
 by the owner, and a suggested order (the horse race's hurdles first, then updates from a
 release). Take it a section at a time. The hurdles, updates, the Trivia
-reveal and Round the Houses (sections 7, 8, 3 and 6) are done, but for 6d: whether the
-adjudicator and the asking for partners go is the owner's to say. Sections 1, 2, 5 and 9 are left.
+reveal, Round the Houses and Starts With… (sections 7, 8, 3, 6 and 5a to 5c) are done, but
+for 6d: whether the adjudicator and the asking for partners go is the owner's to say.
+Sections 2, 5e (the battery) and 9 are left, and the second pass of the pulse for what waits
+for someone, through every game (`BACKLOG.md`), which is part of section 2.
 
 The look and feel (`docs/look-and-feel.md`) has steps 1 to 5 built: every page is on the kit.
 Steps 6 to 8 are not started; step 6 is the dial's kit. Which comes first, the feedback or
@@ -59,6 +61,10 @@ discussion, including how a player gets back to the game.
   nothing, and three phones and a big screen played a game through in `tools/sim`. How
   answers are marked, who answers after the clue and the times are the builder's choices,
   for the owner to overrule after a table has played it.
+- Starts With…'s challenges as a vote on the phones, its wait of 15 seconds on each
+  question, "Looks fine", and the kit's pulse (2026-12-17, `games/startswith/DECISIONS.md`;
+  `?mock=challenge`, `voted`, `same`, `allfine`, `bigmarking`, `bigvote`). Played through in
+  `tools/sim` with three phones and a big screen; not yet pushed to the knob.
 - Trivia's pad of four big buttons on a phone while a big screen is open (2026-12-16,
   feedback 2a; `?mock=pad`).
 - Trivia's second set of questions, 1,302 in the 18 categories that aren't fan ones
@@ -69,8 +75,6 @@ discussion, including how a player gets back to the game.
   Its skips without limit, the dial's tap and swipe labels, and the big screen's stage with
   the watchers shouting (`?mock=bigplaying`). The owner wants the same boldness on the big
   screen in other games (`games/describe/DECISIONS.md`).
-- The locked pass screen and its hold with a ring (2026-12-16, Knob OS 2026.12.1-b10): whether
-  a gripping palm takes the knob in transit can only be judged on the knob.
 - Yule on its kit page, and noughts and crosses' new page.
 - In the lobby: a shout, a nudge or a new selfie, anyone asleep, a real television. The Nudge
   buttons in the go-ahead's bar.

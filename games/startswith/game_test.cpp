@@ -23,9 +23,12 @@ Game writing(int players) {
 
 Mark mark(const Game &game, int player, int question = 0) { return game.players()[player].marks[question]; }
 
-// Marks whatever is left of the round, with nothing doubted.
+// A time long after any wait is over.
+constexpr int64_t later = int64_t{1} << 40;
+
+// Marks whatever is left of the round, with nothing doubted and each question's wait over.
 void mark_the_rest(Game &game) {
-  while (game.phase() == Phase::marking) assert(game.next());
+  for (int64_t at = later; game.phase() == Phase::marking; at += review_ms) assert(game.next(at));
   assert(game.phase() == Phase::marked);
 }
 
@@ -55,16 +58,17 @@ void a_round_is_spun_written_and_marked() {
   assert(!game.answer(0, 1, "Too late") && game.filled() == 3);
 
   // Everyone's answer stands unless someone doubts it, and nothing is doubted.
-  assert(game.mark(0) == Mark::valid && game.mark(1) == Mark::valid && game.mark(2) == Mark::valid && !game.dispute() && !game.rule(true));
+  assert(game.mark(0) == Mark::valid && game.mark(1) == Mark::valid && game.mark(2) == Mark::valid && !game.dispute());
 
-  // A question counts once it has been seen and passed. Nobody answered the rest, so they
-  // are passed over and the round is marked.
-  assert(game.points(0) == 0);
-  assert(game.next() && game.points(0) == 1 && game.points(1) == 1 && game.points(2) == 1);
+  // A question counts once it has been seen and passed, which the knob may do only once there
+  // has been time to read it. Nobody answered the rest, so they are passed over and the round
+  // is marked.
+  assert(game.points(0) == 0 && game.review_ends() == game.ends_at() + review_ms && !game.next(game.review_ends() - 1));
+  assert(game.next(game.review_ends()) && game.points(0) == 1 && game.points(1) == 1 && game.points(2) == 1);
   assert(game.phase() == Phase::marked && mark(game, 0) == Mark::valid && mark(game, 0, 1) == Mark::nothing);
 
   // The points are kept, and the next spin is the next player's.
-  assert(game.next() && game.phase() == Phase::spin && game.points(0) == 1 && game.spinner() == 1);
+  assert(game.next(later) && game.phase() == Phase::spin && game.points(0) == 1 && game.spinner() == 1);
   assert(game.spin(0, 0) && game.round() == 2 && game.filled() == 0 && game.points(0) == 1);
 }
 
@@ -117,10 +121,10 @@ void a_letter_never_comes_twice() {
 
     game.tick(game.ends_at());
     mark_the_rest(game);
-    assert(game.next());
+    assert(game.next(later));
     assert(game.phase() == (round == long_game.rounds ? Phase::finished : Phase::spin));
   }
-  assert(!game.spin(0, 0) && !game.next() && !game.finish() && game.join() == nobody);
+  assert(!game.spin(0, 0) && !game.next(later) && !game.finish() && game.join() == nobody);
 }
 
 void a_short_game_has_fewer_rounds_of_fewer_questions() {
@@ -136,7 +140,7 @@ void a_short_game_has_fewer_rounds_of_fewer_questions() {
     assert(game.answer(0, 11, "Ant") && !game.answer(0, 12, "Ant"));
     game.tick(game.ends_at());
     mark_the_rest(game);
-    assert(game.question() == 11 && game.points(0) == round && game.next());
+    assert(game.question() == 11 && game.points(0) == round && game.next(later));
   }
   assert(game.phase() == Phase::finished && game.points(0) == 8);
 }
@@ -165,64 +169,105 @@ void an_answer_is_tidied_and_hinted_at() {
 void the_same_answer_scores_nobody() {
   Game game = writing(4);
   game.answer(0, 0, "Thomas"), game.answer(1, 0, "Tom"), game.answer(2, 0, "Danny"), game.answer(3, 0, "Dan");
-  assert(!game.claim(0, 1));  // Not while writing.
-  assert(game.stop() && !game.stop());
+  assert(!game.claim(0, 1, 0));  // Not while writing.
+  assert(game.stop(0) && !game.stop(0));
 
-  // Thomas says it is the same name as Tom, and the table agrees. Nobody says it of
-  // themselves, of someone who is not there, or twice while it waits.
-  assert(!game.claim(0, 0) && !game.claim(0, 4) && game.claim(0, 1) && !game.claim(0, 1));
+  // Thomas says it is the same name as Tom. Nobody says it of themselves, of someone who is
+  // not there, or twice while it waits, either way round.
+  assert(!game.claim(0, 0, 0) && !game.claim(0, 4, 0) && game.claim(0, 1, 0) && !game.claim(0, 1, 0) && !game.claim(1, 0, 0));
   assert(game.dispute()->same && game.dispute()->by == 0 && game.dispute()->about == 1);
-  assert(!game.next());  // Not while something waits to be decided.
-  assert(game.rule(true) && !game.dispute());
-  assert(game.mark(0) == Mark::same && game.mark(1) == Mark::same && !game.claim(1, 0));
+  assert(!game.next(later));  // Not while something waits to be decided.
 
-  // Dan says the same of Danny, and the table will not have it.
-  assert(game.claim(3, 2) && game.rule(false));
-  assert(game.mark(2) == Mark::valid && game.mark(3) == Mark::valid);
+  // The two it is about don't vote. The others agree, and the vote ends once both have.
+  assert(!game.vote(0, true, 0) && !game.vote(1, true, 0) && game.can_vote(2) && game.can_vote(3));
+  assert(game.vote(2, true, 0) && game.dispute() && game.tally() == std::pair(1, 0));
+  assert(game.vote(3, true, 0) && !game.dispute());
+  assert(game.mark(0) == Mark::same && game.mark(1) == Mark::same && !game.claim(1, 0, 0));
 
-  assert(game.next() && game.phase() == Phase::marked);
+  // Dan says the same of Danny, and the table will not have it, which is final.
+  assert(game.claim(3, 2, 0) && game.vote(0, false, 0) && game.vote(1, false, 0) && !game.dispute());
+  assert(game.mark(2) == Mark::valid && game.mark(3) == Mark::valid && !game.claim(3, 2, 0) && !game.claim(2, 3, 0));
+
+  assert(game.next(later) && game.phase() == Phase::marked);
   assert(game.points(0) == 0 && game.points(1) == 0 && game.points(2) == 1 && game.points(3) == 1);
 }
 
 void an_exact_match_is_paired_at_once() {
   Game game = writing(3);
   game.answer(0, 0, "New York"), game.answer(1, 0, "Nantes"), game.answer(2, 0, "new-york");
-  game.stop();
+  game.stop(0);
 
   // Nobody has to own up: the knob knows.
   assert(game.mark(0) == Mark::same && game.mark(2) == Mark::same && game.mark(1) == Mark::valid);
   assert(game.groups() == (std::vector<int>{0, 1, 0}));
-  assert(game.next() && game.points(0) == 0 && game.points(1) == 1 && game.points(2) == 0);
+  assert(game.next(later) && game.points(0) == 0 && game.points(1) == 1 && game.points(2) == 0);
 }
 
 void an_answer_not_allowed_costs_nobody_else() {
   Game game = writing(3);
   game.answer(0, 0, "Xylophone"), game.answer(1, 0, "Xylophone"), game.answer(2, 0, "Ant");
-  game.stop();
+  game.stop(0);
 
-  // One of the two is doubted and refused, and the other, being the same, goes with it.
-  assert(!game.challenge(0, 3) && game.challenge(2, 1) && !game.challenge(0, 1) && game.rule(false));
+  // One of the two is doubted. Whoever doubted it has voted against it, and the vote waits
+  // for the other who may vote. Nothing else about it is raised meanwhile.
+  assert(!game.challenge(0, 3, 0) && !game.challenge(1, 1, 0) && game.challenge(2, 1, 0) && !game.challenge(0, 1, 0));
+  assert(game.tally() == std::pair(0, 1) && !game.vote(1, true, 0));
+  // It is refused, and the other, being the same, goes with it. A vote is final: neither
+  // can be doubted again, nor said to be the same as another.
+  assert(game.vote(0, false, 0) && !game.dispute());
   assert(game.mark(0) == Mark::invalid && game.mark(1) == Mark::invalid && game.mark(2) == Mark::valid);
+  assert(!game.challenge(2, 1, 0) && !game.challenge(2, 0, 0) && !game.claim(2, 0, 0) && !game.claim(0, 2, 0));
+  assert(game.next(later) && game.points(0) == 0 && game.points(1) == 0 && game.points(2) == 1);
+}
 
-  // A decision is put right by raising it again.
-  assert(game.challenge(1, 1) && game.rule(true) && game.mark(0) == Mark::same);
-  assert(game.challenge(2, 0) && game.rule(false));
-  assert(game.next() && game.points(0) == 0 && game.points(1) == 0 && game.points(2) == 1);
+void a_tied_vote_or_one_nobody_finishes_leaves_the_answer_standing() {
+  Game game = writing(4);
+  game.answer(0, 0, "Ant"), game.answer(1, 0, "Asp"), game.answer(2, 0, "Ape");
+  game.stop(1000);
+  const int64_t wait = game.review_ends();
+
+  // Rowan doubts Hazel's, one other allows it and the last says nothing. The vote ends at its
+  // time, one each, and the answer stands. The wait to read was held while it was open.
+  assert(game.challenge(0, 1, 2000) && game.vote(2, true, 3000) && game.dispute());
+  assert(!game.tick(2000 + vote_ms - 1) && game.dispute());
+  assert(game.tick(2000 + vote_ms) && !game.dispute() && game.mark(1) == Mark::valid && !game.challenge(2, 1, 0));
+  assert(game.review_ends() == wait + vote_ms && !game.next(wait + vote_ms - 1));
+
+  // Whoever has no page open is not waited for: here the last, so Rowan's vote ends it.
+  assert(game.challenge(1, 2, 30000, {true, true, true, false}) && game.dispute());
+  assert(game.vote(0, false, 30000, {true, true, true, false}) && !game.dispute() && game.mark(2) == Mark::invalid);
+}
+
+void the_answers_are_read_before_the_knob_goes_on() {
+  Game game = writing(3);
+  game.answer(0, 0, "Ant"), game.answer(0, 1, "Bee");
+  game.stop(1000);
+
+  // The knob may not go on until the wait is over, or everyone with a page open has said the
+  // answers look fine. The third has none, and is not waited for.
+  assert(game.review_ends() == 1000 + review_ms && !game.next(1001) && !game.fine(3));
+  assert(game.fine(0, {true, true, false}) && game.review_ends() != 0 && game.fine(1, {true, true, false}));
+  assert(game.review_ends() == 0 && game.next(1001) && game.question() == 1);
+
+  // The next question waits afresh.
+  assert(game.review_ends() == 1001 + review_ms && !game.next(1002));
 }
 
 void what_is_doubted_is_decided_in_turn_and_empty_boxes_are_not() {
   Game game = writing(3);
   game.answer(0, 0, "Ant"), game.answer(2, 0, "Asp"), game.answer(0, 2, "Cat");
-  game.stop();
+  game.stop(0);
 
-  // An empty box can't be doubted. Two things are raised, and decided in the order they came.
-  assert(game.mark(1) == Mark::nothing && !game.challenge(0, 1) && !game.claim(1, 0));
-  assert(game.challenge(2, 0) && game.claim(2, 0));
-  assert(!game.dispute()->same && game.rule(true) && game.dispute()->same && game.rule(true) && !game.dispute());
+  // An empty box can't be doubted. Two things are raised, and voted on in the order they
+  // came: the doubt is tied and stands, and then the second is the same.
+  assert(game.mark(1) == Mark::nothing && !game.challenge(0, 1, 0) && !game.claim(1, 0, 0));
+  assert(game.challenge(2, 0, 0) && game.claim(2, 0, 0) && game.queued() == 1);
+  assert(!game.dispute()->same && game.vote(1, true, 0) && game.dispute()->same && game.queued() == 0);
+  assert(game.vote(1, true, 0) && !game.dispute());
 
   // Nobody answered the second question, so the third follows the first, with nothing
   // carried over from it.
-  assert(game.next() && game.phase() == Phase::marking && game.question() == 2);
+  assert(game.next(later) && game.phase() == Phase::marking && game.question() == 2);
   assert(mark(game, 0) == Mark::same && mark(game, 0, 1) == Mark::nothing && game.mark(0) == Mark::valid);
 }
 
@@ -235,7 +280,7 @@ void a_side_scores_the_average_of_its_members() {
   // Players 0 and 3 answer two questions, player 1 one, and the others none.
   game.answer(0, 0, "Ant"), game.answer(0, 1, "Bee"), game.answer(1, 0, "Asp");
   game.answer(3, 0, "Ape"), game.answer(3, 1, "Bat");
-  game.stop();
+  game.stop(0);
   mark_the_rest(game);
 
   assert(game.points(0) == 2 && game.points(1) == 1 && game.points(2) == 0 && game.points(3) == 2 && game.points(4) == 0);
@@ -247,18 +292,18 @@ void a_side_scores_the_average_of_its_members() {
 }
 
 void a_game_finished_part_way_keeps_what_was_marked() {
-  Game game = writing(2);
+  Game game = writing(3);
   game.answer(0, 0, "Ant"), game.answer(1, 0, "Asp"), game.answer(0, 1, "Bee"), game.answer(1, 1, "Bat"), game.answer(0, 2, "Cat");
-  game.stop();
+  game.stop(0);
 
   // The first question is passed, and the second is showing with nothing doubted, so it
   // counts too.
-  assert(game.next() && game.question() == 1);
+  assert(game.next(later) && game.question() == 1);
   Game sooner = game;
   assert(game.finish() && game.phase() == Phase::finished && game.points(0) == 2 && game.points(1) == 2);
 
   // Finished with something about it still to decide, it doesn't count.
-  assert(sooner.challenge(0, 1) && sooner.finish() && sooner.points(0) == 1 && sooner.points(1) == 1);
+  assert(sooner.challenge(0, 1, later) && sooner.finish() && sooner.points(0) == 1 && sooner.points(1) == 1);
 
   // And finished while writing, there is nothing to count.
   Game early = writing(2);
@@ -272,7 +317,7 @@ void someone_may_sit_down_part_way() {
 
   // During the writing they answer as anyone does.
   assert(game.join() == 2 && game.answer(2, 0, "Ape"));
-  game.stop();
+  game.stop(0);
 
   // During the marking they have no answers, for this question or the rest.
   assert(game.join() == 3 && game.mark(3) == Mark::nothing && mark(game, 3, 5) == Mark::nothing);
@@ -280,7 +325,7 @@ void someone_may_sit_down_part_way() {
   assert(game.points(2) == 1 && game.points(3) == 0);
 
   // And they write the next round with everyone.
-  assert(game.next() && game.spin(0, 0));
+  assert(game.next(later) && game.spin(0, 0));
   game.tick(game.go_at());
   assert(game.answer(3, 0, "Bat"));
 }
@@ -296,6 +341,8 @@ int main() {
   the_same_answer_scores_nobody();
   an_exact_match_is_paired_at_once();
   an_answer_not_allowed_costs_nobody_else();
+  a_tied_vote_or_one_nobody_finishes_leaves_the_answer_standing();
+  the_answers_are_read_before_the_knob_goes_on();
   what_is_doubted_is_decided_in_turn_and_empty_boxes_are_not();
   a_side_scores_the_average_of_its_members();
   a_game_finished_part_way_keeps_what_was_marked();

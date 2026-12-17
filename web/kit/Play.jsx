@@ -4,7 +4,7 @@
 // What happens the same way in every game's play (docs/look-and-feel.md): where the game has
 // got to, whose go it is, a countdown, and something the table must decide.
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Person, Table } from './Person.jsx';
+import { People, Person, Table } from './Person.jsx';
 
 // The strip that says where a game has got to: the round, whose go it is, and the phone's
 // own points. Each is left out by not giving it. `round` is the game's words, such as
@@ -185,6 +185,57 @@ export function Dispute({ children }) {
     <section className="card dispute">
       <p className="note">The table decides, and whoever holds the knob enters it.</p>
       <p className="headline">{children}</p>
+    </section>
+  );
+}
+
+// A vote of the table's, on every phone and big screen at once (owner, 2026-12-17). It is
+// open, for the fun of it: `votes` has a number for each seat, 1 for, -1 against and 0 for
+// none yet, and each side shows the faces of those on it as they vote. `children` are the
+// question in the game's words, `note` who asked it, and `yes` and `no` the words of the two
+// sides. With `onVote` this phone votes, and is given true for and false against: its buttons
+// beckon until it has, it may change its mind until the vote ends, and a phone that can
+// vibrate does so as a vote it can vote on opens (an iPhone can't, from a page).
+export function Vote({ children, note, votes, yes = 'Allow', no = 'Disallow', onVote }) {
+  const { you } = useContext(Table);
+  const mine = votes[you] ?? 0;
+  const voter = Boolean(onVote);
+  useEffect(() => {
+    if (voter && !mine) navigator.vibrate?.(200);
+    // Only a new vote, or becoming a voter, buzzes: not each vote that comes in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [children, voter]);
+
+  return (
+    <section className="card vote" role="status">
+      <p className="headline">{children}</p>
+      {note && <p className="note">{note}</p>}
+      <div className="sides">
+        {[
+          [1, yes],
+          [-1, no],
+        ].map(([side, words]) => {
+          const seats = votes.flatMap((vote, seat) => (vote === side ? [seat] : []));
+          const label = (
+            <>
+              {words} <span className="count">{seats.length}</span>
+            </>
+          );
+          const look = mine === side ? 'button' : mine ? 'button second' : 'button second beckon';
+          return (
+            <div key={side} className={side > 0 ? 'side for' : 'side against'}>
+              {voter ? (
+                <button type="button" className={look} aria-pressed={mine === side} onClick={() => onVote(side > 0)}>
+                  {label}
+                </button>
+              ) : (
+                <p className="headline">{label}</p>
+              )}
+              <People seats={seats} />
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }

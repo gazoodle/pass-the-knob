@@ -3,13 +3,14 @@
 //
 // Starts With… on a phone and on a big screen (../../main.cpp says what each is told). A
 // phone is where a player is put in a side before the game, writes their answers against the
-// clock, challenges an answer or owns up to one that is the same, and sees their own sheet
-// marked. A big screen shows the room the letter and the clock, who has written against each
-// question and never what, and then each question's answers as they are marked. It ticks for
-// the last ten seconds, once someone has touched it.
+// clock, challenges an answer or owns up to one that is the same, votes on what others raise,
+// and sees their own sheet marked. A big screen shows the room the letter and the clock, who
+// has written against each question and never what, and then each question's answers as they
+// are marked, with the votes as they come. It ticks for the last ten seconds, once someone has
+// touched it.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Choice, Context, Countdown, Dispute, Field, giver, Leaderboard, Page, People, Person, Raise, Said, Sound, Turn, useTable } from 'kit';
+import { Choice, Context, Countdown, Field, giver, Leaderboard, Page, People, Person, Raise, Said, Sound, Turn, useTable, Vote } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -129,27 +130,79 @@ const Grid = ({ now }) => (
   </div>
 );
 
-// Marking: everyone's answer to the question, and what the table is deciding, if anything.
-// A phone can doubt any answer, and say its own is the same as another's.
+// Marking: the vote, if one is open, and everyone's answer to the question. A phone has one
+// button that lists what it may challenge, and says the answers look fine with another
+// (owner, 2026-12-17). A big screen tells the room that a challenge is made on a phone.
 function Marking({ now, me, act }) {
+  const [listing, setListing] = useState(false);
   const names = now.table;
   const of = seat => now.shown.find(one => one.who === seat);
   const quoted = seat => `${names[seat]}’s “${of(seat)?.answer}”`;
   const asked = now.dispute;
+  const can = now.can ?? [];
+  const raise = (kind, seat) => {
+    act.say(`${kind} ${now.question} ${seat}`);
+    setListing(false);
+  };
+  // The list is shut when the knob goes on to another question.
+  useEffect(() => setListing(false), [now.question]);
+
   return (
     <>
-      {asked && <Dispute>{asked.same ? `Is ${quoted(asked.by)} the same as ${quoted(asked.about)}?` : `Will ${quoted(asked.about)} do? ${names[asked.by]} doubts it.`}</Dispute>}
+      {asked && (
+        <Vote
+          votes={asked.votes}
+          yes={asked.same ? 'Same' : 'Allow'}
+          no={asked.same ? 'Different' : 'Disallow'}
+          note={`${names[asked.by]} ${asked.same ? 'says so' : 'doubts it'}.${asked.queued ? ` ${asked.queued} more to vote on after this.` : ''}`}
+          onVote={asked.voter ? yes => act.say(`vote ${now.question} ${yes ? 1 : 0}`) : undefined}
+        >
+          {asked.same ? `Is ${quoted(asked.by)} the same as ${quoted(asked.about)}?` : `Will ${quoted(asked.about)} do?`}
+        </Vote>
+      )}
+      {me < 0 && !asked && <p className="card headline beckon gentle call">Think one won’t do? Challenge it on your phone.</p>}
+
+      {me >= 0 && (
+        <div className="raising">
+          {can.length > 0 ? (
+            <button type="button" className={listing || asked ? 'button second wide' : 'button second wide beckon gentle'} onClick={() => setListing(!listing)}>
+              {listing ? 'Never mind' : 'Challenge an answer'}
+            </button>
+          ) : (
+            <p className="note">There is nothing more you can challenge here.</p>
+          )}
+          {listing && (
+            <section className="card">
+              {can.map(one => (
+                <Said key={one.who} who={one.who} words={of(one.who)?.answer}>
+                  {one.doubt && <Raise onPress={() => raise('challenge', one.who)}>Won’t do</Raise>}
+                  {one.same && <Raise onPress={() => raise('same', one.who)}>Same as mine</Raise>}
+                </Said>
+              ))}
+            </section>
+          )}
+          {now.fine.includes(me) ? (
+            <p className="note">You said these look fine.</p>
+          ) : (
+            <button type="button" className="button second wide" onClick={() => act.say(`fine ${now.question}`)}>
+              Looks fine
+            </button>
+          )}
+        </div>
+      )}
+
       <section className="card answers">
         {now.shown.map(one => {
           const others = now.shown.filter(other => other.group === one.group && other.who !== one.who).map(other => names[other.who]);
           const [words, tone] = marks[one.mark];
-          return (
-            <Said key={one.who} who={one.who} words={one.answer} mine={one.who === me} note={one.mark === 's' ? `the same as ${others.join(', ')}` : words} tone={tone}>
-              {me >= 0 && <Raise onPress={() => act.say(`challenge ${now.question} ${one.who}`)}>{one.mark === 'i' ? 'Allow it after all?' : 'Challenge'}</Raise>}
-              {me >= 0 && one.who !== me && of(me) && of(me).group !== one.group && <Raise onPress={() => act.say(`same ${now.question} ${one.who}`)}>Same as mine</Raise>}
-            </Said>
-          );
+          return <Said key={one.who} who={one.who} words={one.answer} mine={one.who === me} note={one.mark === 's' ? `the same as ${others.join(', ')}` : words} tone={tone} />;
         })}
+        {now.fine.length > 0 && (
+          <div className="fine">
+            <p className="note">Look fine to</p>
+            <People seats={now.fine} />
+          </div>
+        )}
       </section>
     </>
   );
@@ -214,7 +267,7 @@ function Play({ now, act }) {
     spin: ['', ''],
     countdown: ['Starts with…', 'Get ready.'],
     writing: ['', me < 0 ? '' : 'Anything will do, as long as it starts with the letter. A point if nobody else has it.'],
-    marking: [ask, `${me < 0 ? '' : 'Read yours out. Challenge any you doubt, and own up if yours is the same. '}A tap on the knob goes on to the next question.`],
+    marking: [ask, `${me < 0 ? '' : 'Read yours out. Challenge any you doubt, and own up if yours is the same. '}When everyone says the answers look fine, or the time is up, a tap on the knob goes on to the next question.`],
     marked: [`Round ${now.round} is marked`, now.round === now.rounds ? `${giver(now)} shows the scores.` : `${giver(now)} goes on to the next spin.`],
     finished: ['Final scores', `${giver(now)} plays again.`],
   }[phase];
@@ -232,6 +285,7 @@ function Play({ now, act }) {
           <Letter letter={now.letter} />
         </Countdown>
       )}
+      {phase === 'marking' && <Countdown />}
       {phase === 'spin' && (
         <Turn seat={now.spinner} passing={now.passing}>
           spins the knob

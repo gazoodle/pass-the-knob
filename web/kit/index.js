@@ -33,7 +33,7 @@ export { Floor, Lobby, Portrait, Shout } from './Lobby.jsx';
 export { Marshal } from './Marshal.jsx';
 export { Nudge, Nudges } from './Nudge.jsx';
 export { Page } from './Page.jsx';
-export { Context, Countdown, Dispute, GetReady, Pause, Raise, Sound, Turn } from './Play.jsx';
+export { Context, Countdown, Dispute, GetReady, Pause, Raise, Sound, Turn, Vote } from './Play.jsx';
 export { Choice, Field, Said } from './Said.jsx';
 export { useTable } from './useTable.js';
 export { giver, snap } from '../table.js';
