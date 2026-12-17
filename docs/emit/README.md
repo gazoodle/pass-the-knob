@@ -28,7 +28,10 @@ python3 docs/emit/film.py build/emit/v2 preview
 
 The master is inside.mp4 (1080 square, 48 fps). Knob.mp4 wraps the 360px
 sample with a simulated one-second pivot at either end. After review copy
-emit.bin to web/emit.bin and run `tools/pack console`. The pack contains
+emit.bin to web/emit.bin and run `tools/pack console`. web/emit.bin is
+86 MB and is kept out of git (owner, 2026-12-17): every cut would have added
+86 MB to the history of a public repository. A console pack made without it
+has no film, and `tools/release publish` refuses to go without it. The pack contains
 no high-resolution artwork. The installed player pivots the live About
 frame over the first and last pictures.
 

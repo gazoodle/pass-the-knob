@@ -27,7 +27,14 @@ if [ "$name" = console ]; then
   game=web
   # The kit, which the knob serves to every page from this pack, and the pages built on it.
   built web
-  cp web/version web/ignition.bin web/ignition.ms web/steam.bin web/emit.bin "$stage/"
+  cp web/version web/ignition.bin web/ignition.ms web/steam.bin "$stage/"
+  # The film is 86 MB and kept out of git (docs/emit/README.md says how it is made). Without
+  # it the pack works, and a hold on "Knob OS" on the About page plays nothing.
+  if [ -f web/emit.bin ]; then
+    cp web/emit.bin "$stage/"
+  else
+    echo "tools/pack: web/emit.bin isn't here, so this console pack has no film" >&2
+  fi
 else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }

@@ -87,6 +87,8 @@ def build():
 def make(release=False):
     listed = subprocess.run([root / "tools/version"], check=True, capture_output=True, text=True).stdout
     versions = dict(line.split() for line in listed.splitlines())
+    if release and not (root / "web/emit.bin").is_file():  # tools/pack would leave it out of the console.
+        sys.exit("tools/release: web/emit.bin, the film, isn't here. It is kept out of git: make it from docs/emit/.")
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     for notice in ("LICENSE", "PRELOADED-KNOBS.md"):
