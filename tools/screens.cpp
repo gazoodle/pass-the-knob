@@ -338,73 +338,6 @@ void leaderboards(const std::string &folder) {
   save(*frame, folder + "/stopping-long.bmp");
 }
 
-// The Cave pack has its own build. Show its dial views when it is available.
-void colossal_cave(const std::string &folder) {
-  auto pack = file_bytes("build/packs/colossal-cave.pack");
-  if (pack.empty()) return;
-  FakeBoard board;
-  board.net = {false, "", "http://192.168.1.50", 0, true};
-  board.files["games/colossal-cave.pack"] = std::move(pack);
-  Navigator navigator;
-  Engine engine(board, navigator);
-  int number = 0;
-  const auto shot = [&](const std::string &name) {
-    char file[64];
-    std::snprintf(file, sizeof file, "/cave-%02d-%s.bmp", ++number, name.c_str());
-    save(*board.frame, folder + file);
-  };
-  const auto tap = [&]() { board.tap(180, 320); };
-  const auto hold = [&]() { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
-  const auto swipe = [&]() { board.touch(Gesture::west, {250, 180}, {100, 180}); };
-  // From the Interact list: the other actions, the last of which but one is typing.
-  const auto type = [&](const std::string &words) {
-    static const std::string keys = "abcdefghijklmnopqrstuvwxyz0123456789 -'";
-    board.turn(-1), tap(), board.turn(-2), tap();
-    int at = 0;
-    for (const char letter : words) {
-      const int want = 2 + static_cast<int>(keys.find(letter));
-      board.turn(want - at), at = want, tap();
-    }
-    shot("keyboard");
-    board.turn(-at), tap();
-  };
-
-  // The question the game opens with, the first room, and the room with things in it.
-  board.turn(1), board.turn(1);
-  board.tap(180, 180), board.tap(180, 180);
-  shot("question");
-  tap(), shot("room");
-  hold(), shot("reading"), hold();
-  tap(), shot("room-with-things");
-
-  // Interact: a thing chosen by turning, what can be done with it, and one taken.
-  swipe(), shot("interact");
-  tap(), shot("thing");
-  tap(), shot("taken");
-  tap(), tap(), board.tap(162, 250), tap(), shot("thing-tapped-and-taken");
-
-  // What is carried, and what can be done with one of them.
-  board.turn(-2), tap(), shot("inventory");
-  board.turn(1), tap(), board.turn(3), shot("inventory-thing");
-  hold(), hold();
-
-  // A magic word typed a letter at a time, darkness, and the lamp lit where the word is written.
-  type("xyzzy"), shot("dark");
-  swipe(), tap(), shot("lit");
-  board.turn(1), shot("second-way");
-  swipe(), board.turn(-1), tap(), board.turn(1), shot("other-actions-with-a-word");
-  hold(), hold(), shot("reading-long");
-  board.touch(Gesture::north, {180, 250}, {180, 100}), shot("reading-next-page");
-  hold();
-
-  // Leaving, and coming back to the choice of going on. Then a card that can't be written.
-  board.turn(-1), tap(), board.turn(-1), tap();
-  board.tap(180, 180), shot("kept");
-  tap(), board.advance(1000), shot("continued");
-  board.writable = false;
-  tap(), shot("not-saved");
-}
-
 // The welcome a knob was given: words alone, longer words, and words on a picture. Then the
 // round once someone is at the table, the knob's question when someone asks to be the
 // marshal, the joining codes the marshal asks for, and a game the marshal picked.
@@ -480,91 +413,9 @@ void modes(const std::string &folder) {
   save(*board.frame, folder + "/gathering-picked-objection.bmp");
 }
 
-// Starts With... with a full table of the longest names, through a round and to the scores:
-// each screen of the dial, with the longest answer a box takes and one read out and caught.
-void startswith(const std::string &folder, const std::string &built) {
-  FakeBoard board;
-  board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
-  board.files["games/startswith.pack"] = make_pack({{"title", file_bytes("games/startswith/title")},
-                                                    {"description", file_bytes("games/startswith/description")},
-                                                    {"players", file_bytes("games/startswith/players")},
-                                                    {"game.wasm", file_bytes(built + "/startswith.wasm")},
-                                                    {"questions", file_bytes("games/startswith/questions")}});
-  Navigator navigator;
-  Engine engine(board, navigator);
-  int number = 0;
-  const auto shot = [&](const std::string &name) {
-    char file[64];
-    std::snprintf(file, sizeof file, "/startswith-%02d-%s.bmp", ++number, name.c_str());
-    save(*board.frame, folder + file);
-  };
-  const auto tap = [&] { board.tap(180, 180); };
-  const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
-
-  // Everyone has a phone, which is the seat's number and one more.
-  const char *const names[] = {"Bartholomew Fogg", "Hazel", "Ash", "Bramble", "Cedar", "Elder", "Fern", "Gorse", "Holly", "Ivy", "Rowan", "Maximilian Smyth"};
-  for (const char *name : names) {
-    const int phone = board.connect();
-    board.say(phone, "hello");
-    board.say(phone, std::string("join ") + name);
-  }
-  board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
-  while (navigator.page() != Navigator::Page::directory) board.turn(1);
-  tap();
-  shot("page");
-  tap();
-  shot("sides");
-  board.say(1, "game length 0");  // The long game, which has the most on every screen after.
-  shot("sides-long");
-  go(board, 12);
-  shot("passing");
-  take(board);
-  shot("spin");
-  board.turn(2);
-  shot("whirl");
-  board.advance(2000);
-  shot("letter");
-  board.advance(3000);
-  shot("writing");
-
-  board.say(1, "game answer 0 Brian");
-  board.say(2, "game answer 0 Brian");
-  board.say(3, "game answer 0 Bartholomew the Great of Little Snoring");
-  board.say(12, "game answer 0 Bri");
-  board.say(4, "game answer 0 Bob");
-  board.advance(173000);  // Seven seconds of the three minutes are left.
-  shot("writing-last-seconds");
-  hold();
-  shot("menu");
-  board.turn(1);
-  shot("menu-second-line");
-  hold();
-  board.advance(7000);
-
-  // The question as it stands, with the two who wrote "Brian" paired. Then the longest name
-  // doubts the longest answer, and the last name says theirs is the same as Hazel's.
-  shot("marking");
-  board.say(1, "game challenge 0 2");
-  shot("challenge");
-  board.turn(1);
-  shot("challenge-not-valid");
-  tap();
-  board.say(12, "game same 0 1");
-  shot("same");
-  board.turn(1);
-  shot("same-yes");
-  tap();
-  shot("marking-decided");
-  tap();
-  shot("marked");
-  hold();
-  board.turn(1);
-  shot("menu-after-writing");
-  tap();
-  shot("finished");
-}
-
 #include "screens_round.h"
+#include "screens_cave.h"
+#include "screens_startswith.h"
 #include "screens_trivia.h"
 #include "screens_pubquiz.h"
 

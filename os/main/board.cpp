@@ -552,8 +552,6 @@ bool settle() {
   return post({Kind::settle}) && xSemaphoreTake(settled, pdMS_TO_TICKS(30000)) == pdTRUE;
 }
 
-std::string arrival(const std::string &path) { return std::string(card_root) + "/" + path + ".arriving"; }
-
 void card_arrived(const std::string &path) {
   auto message = std::make_unique<std::string>(path);
   if (post({Kind::card, 0, message.get()})) {
@@ -562,47 +560,6 @@ void card_arrived(const std::string &path) {
   }
   ESP_LOGE(tag, "The event queue is full: what arrived for %s is not put in place", path.c_str());
   remove(arrival(path).c_str());
-}
-
-bool erase(const std::string &path) {
-  const std::string full = std::string(card_root) + path;
-  struct stat about {};
-  if (stat(full.c_str(), &about) != 0) return errno == ENOENT;
-  if (!S_ISDIR(about.st_mode)) return remove(full.c_str()) == 0;
-
-  // What is in a folder goes first. The names are taken before anything is removed, so the
-  // folder is not changed while it is being read.
-  std::vector<std::string> names;
-  {
-    const std::unique_ptr<DIR, int (*)(DIR *)> entries(opendir(full.c_str()), closedir);
-    for (const dirent *entry = entries ? readdir(entries.get()) : nullptr; entry; entry = readdir(entries.get())) {
-      names.emplace_back(entry->d_name);
-    }
-  }
-  bool all = true;
-  for (const std::string &name : names) all = erase(path + "/" + name) && all;
-  // The card's root is where it is mounted, and stays.
-  return path.empty() ? all : rmdir(full.c_str()) == 0 && all;
-}
-
-bool put(const std::string &path, std::string_view bytes) {
-  // Its folder, which a new card doesn't have.
-  const size_t slash = path.rfind('/');
-  if (slash != std::string::npos) mkdir((std::string(card_root) + "/" + path.substr(0, slash)).c_str(), 0775);
-
-  const std::string into = arrival(path);
-  bool written;
-  {
-    const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(into.c_str(), "wb"), fclose);
-    written = file && fwrite(bytes.data(), 1, bytes.size(), file.get()) == bytes.size();
-  }
-  if (!written) {
-    ESP_LOGE(tag, "Couldn't write %s to the card", path.c_str());
-    remove(into.c_str());
-    return false;
-  }
-  card_arrived(path);
-  return true;
 }
 
 }  // namespace board

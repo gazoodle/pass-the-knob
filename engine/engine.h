@@ -74,59 +74,7 @@ class Engine : public Events, private Console {
     else if (passing_ == Table::nobody) game().turned(detents);
     settle();
   }
-  void touched(const Touch &touch) override {
-    const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
-    // A finger that lets go, or is dragged off, before a passed knob's ring has filled has not
-    // taken it (passing.h). No game is told of a finger letting go. One still held after
-    // taking the knob is not a long hold, which would ask whether to stop the game.
-    if ((touch.gesture == Gesture::released || touch.gesture == Gesture::hold_drag) && take_at_ != Board::never) take_at_ = Board::never, stale_ = true, arm();
-    if (touch.gesture == Gesture::released) return took_ = false, settle();
-    if (touch.gesture == Gesture::long_hold && std::exchange(took_, false)) return;
-    if (touch.gesture != Gesture::moving) took_ = false;
-    // Stopping the game comes before everything (stopping.h): a long hold asks, on any screen
-    // of a game from the card, and then only a tap on "Stop the game" stops it. No game is
-    // told a long hold.
-    if (stopping_ || touch.gesture == Gesture::long_hold) {
-      if (touch.gesture == Gesture::moving) return;
-      const bool asks = !stopping_ && loaded_ != nullptr;
-      if (stopping_ && tap && stop_) {
-        board_.log(playing_.title + " was stopped from the knob");
-        quit("");
-      }
-      stopping_ = asks, stop_ = false, stale_ = true;
-      board_.click(tap ? Click::tap : Click::tick);
-      return settle();
-    }
-    // The engine's own screens come first. A drag's movements are not an answer: the swipe
-    // that ends it is.
-    if (asked() || codes_ != Codes::none || waiting_ || nudged_) {
-      if (touch.gesture == Gesture::moving) return;
-      if (asked()) answer(tap);
-      else if (nudged_) nudged_ = false, stale_ = true;
-      else if (codes_ != Codes::none && tap) codes_ = Codes::none, stale_ = true, board_.click(Click::tap);
-      else if (waiting_ && tap) give_go(true);
-      else if (waiting_) wait_on();
-      return settle();
-    }
-    // A tap while the game waits for a go-ahead is the knob giving it, if no marshal is there
-    // to, and is nothing if one is. The game hears of neither.
-    if (tap && table_.awaited() && passing_ == Table::nobody) {
-      if (table_.marshalled()) board_.click(Click::tick), board_.log("The knob was tapped, and the go-ahead is the marshal's to give");
-      else give_go(true);
-      return settle();
-    }
-    // While the knob is changing hands it is locked: nothing reaches the game, and only a
-    // hold does anything, which starts the ring that takes it (passing.h, woke()).
-    if (passing_ == Table::nobody) {
-      game().touched(touch);
-    } else if (touch.gesture == Gesture::hold && take_at_ == Board::never) {
-      take_at_ = board_.now() + take_ms;
-      board_.click(Click::tick);
-      stale_ = true;
-      arm();
-    }
-    settle();
-  }
+  void touched(const Touch &touch) override;
   // A controller the marshal gave to a seat plays as that seat in a game that takes
   // controllers, while the game's own screen is up. Otherwise it works the knob (pads.h).
   void pad(int controller, const Pad &now) override {
@@ -165,36 +113,7 @@ class Engine : public Events, private Console {
     settle();
   }
   // The board has one wake, which the engine shares between the game and the table.
-  void woke() override {
-    const uint64_t now = board_.now();
-    if (empty_at_ <= now) {
-      empty_at_ = Board::never;
-      empty_table();
-    }
-    if (tick_at_ <= now) tick();
-    if (pulse_at_ <= now) pulse();
-    if (frame_at_ <= now) frame();
-    // By the time it was set for, not by due(), which has moved on once that time has come.
-    if (role_due_ <= now) table_.time_passed(), stale_ = true;
-    if (game_wake_ <= now) {
-      game_wake_ = Board::never;
-      game().woke();
-    }
-    // A passed knob's ring is drawn as it fills, and the knob is taken when it is full.
-    if (take_at_ != Board::never) {
-      stale_ = true;
-      if (take_at_ <= now) {
-        take_at_ = Board::never;
-        took_ = true;
-        const int seat = std::exchange(passing_, Table::nobody);
-        board_.click(Click::tap);
-        board_.log(table_.name(seat) + " has the knob");
-        game().passed(seat);
-      }
-    }
-    arm();
-    settle();
-  }
+  void woke() override;
   void card_changed(std::string_view path) override {
     board_.log("The card has a new " + std::string(path));
     games_ = card_.games(show_hidden_);
@@ -239,20 +158,7 @@ class Engine : public Events, private Console {
   // The go-ahead the game waits for, from the knob or from the marshal's phone. Given before
   // everyone is ready, it is a warning the first time, and the knob's screen says who is not:
   // whoever holds it may be one of them, looking at the knob and not at their phone.
-  void give_go(bool by_knob) {
-    if (table_.warn()) {
-      waiting_ = by_knob, nudged_ = !by_knob;
-      stale_ = true;
-      board_.click(Click::tick);
-      return board_.log("\"" + table_.awaited_for() + "\" was asked for before everyone was ready, so they were nudged");
-    }
-    waiting_ = nudged_ = false;
-    stale_ = true;
-    board_.click(Click::tap);
-    board_.log("\"" + table_.awaited_for() + "\": the go-ahead was given by " + (by_knob ? "a tap on the knob" : "the marshal"));
-    table_.resume();  // A break that was asked for is over.
-    game().go();
-  }
+  void give_go(bool by_knob);
 
   // The knob's warning is put away without the go-ahead.
   void wait_on() {
@@ -264,37 +170,7 @@ class Engine : public Events, private Console {
 
   // The table has heard something that may be for the engine as well: the marshal's doings,
   // and who the marshal is, which were as given before it.
-  void table_heard(int marshal, int asking) {
-    const int unseated = table_.take_unseated();
-    if (unseated != Table::nobody) scores_.unseated(unseated);
-    const int renamed = table_.take_renamed();
-    if (renamed != Table::nobody) scores_.renamed(renamed, table_.name(renamed));
-    if (table_.take_go() && table_.awaited()) give_go(false);
-    if (table_.take_back()) {
-      const bool went = game().back();
-      board_.log(went ? "The marshal took the game back a step" : "The marshal asked for a step back, and the game can't go back from here");
-      stale_ = true;
-    }
-    if (table_.awaited()) stale_ = true;  // Whose go-ahead it is may have changed, which the game's screen says.
-    if (waited_for().empty()) nudged_ = false;
-    // The marshal abandons the game from their phone (owner, 2026-12-15), as a long hold on
-    // the knob stops it. Why: a game the table has had enough of must not need the knob.
-    if (table_.take_abandon() && loaded_ != nullptr) {
-      board_.log(playing_.title + " was abandoned by the marshal");
-      stopping_ = false;
-      quit("");
-    }
-    const bool codes = table_.take_codes();
-    if (codes) {
-      codes_ = Codes::first;
-      board_.log("Showing the joining codes, because the marshal asked for them");
-    }
-    if (!codes && unseated == Table::nobody && marshal == table_.marshal() && asking == table_.asking()) return;
-
-    stale_ = true;
-    // The navigator tells the marshal what may be picked, and counts the seats.
-    if (!loaded_) navigator_.table_changed();
-  }
+  void table_heard(int marshal, int asking);
 
   // Console.
   void redraw() override { stale_ = true; }
@@ -432,59 +308,9 @@ class Engine : public Events, private Console {
 
   // Finishes with whatever the game was just told: changes game if one was asked for, then
   // draws and shows the screen once, however many times a redraw was asked for.
-  void settle() {
-    // A game's module is not left, or thrown away, while it is still running: that is why
-    // quit() and play() only ask.
-    while (leaving_ || !next_.name.empty()) change_game();
-    if (scores_.take_changed()) table_.leaderboard(scores_.json());
-    // An asking for the marshal's role has times of its own to be woken at (role.h).
-    if (std::exchange(role_due_, table_.due()) != table_.due()) arm();
-    if (!stale_) return;
-    stale_ = false;
-    if (stopping_) draw_stopping(canvas_, playing_.title, stop_);
-    else if (asked()) draw_asking(canvas_, table_.name(table_.asking()));
-    else if (codes_ != Codes::none) {
-      const bool second = codes_ == Codes::second || !board_.network().own;
-      draw_joining(canvas_, board_.network(), second, second ? "Tap when they are in" : "Twist for the next code");
-    }
-    else if (waiting_ || nudged_) draw_waiting(canvas_, waited_for(), waiting_);
-    else if (const uint64_t now = board_.now(); countdown_.count(now) || countdown_.go(now)) {
-      // The number is at its largest for the first fifth of each of its seconds.
-      const bool pulse = countdown_.count(now) && countdown_.next(now) - now > 800;
-      draw_ready(canvas_, countdown_.count(now), countdown_.left(now), pulse);
-    }
-    else if (passing_ == Table::nobody) game().draw(canvas_);
-    else draw_passing(canvas_, table_.name(passing_), passing_words_, take_at_ == Board::never ? 0 : 1000 - static_cast<int>(std::min<uint64_t>(take_at_ - std::min(take_at_, board_.now()), take_ms) * 1000 / take_ms));
-    board_.show(*frame_);
-  }
+  void settle();
 
-  void change_game() {
-    if (loaded_) {
-      board_.log(playing_.title + " has ended");
-      loaded_.reset();
-      passing_ = Table::nobody;
-      take_at_ = Board::never;
-      codes_ = Codes::none;
-      waiting_ = nudged_ = stopping_ = false;
-      gated_ = false;
-      scores_.forget_game();
-      game_wake_ = Board::never;  // Its wake is not the navigator's.
-      felt_ = true;  // The next game's time is felt unless it says not.
-      countdown(0, 0, false);
-      arm();
-    }
-    leaving_ = false;
-    const Choice game = std::move(next_);
-    next_ = {};
-    stale_ = true;
-    if (!game.name.empty() && start(game)) return;
-
-    table_.page("");
-    board_.serve(Card::own_pages);
-    // The table may have changed while the game ran, and the phones were told only the game's.
-    count_down();
-    navigator_.table_changed();
-  }
+  void change_game();
 
   void arm() {
     const uint64_t ring = take_at_ == Board::never ? Board::never : std::min(take_at_, board_.now() + take_frame_ms);
@@ -510,18 +336,7 @@ class Engine : public Events, private Console {
   // table's ten minutes stop while there is one and start when the last goes. Only the
   // navigator hears of phones: a game from the card is told of seats. It hears of big screens
   // too, because its round leaves out the joining codes while one shows them.
-  void phones_changed() {
-    const int phones = table_.phones(), big_screens = table_.big_screens();
-    const bool screens = std::exchange(big_screens_, big_screens) != big_screens;
-    if (std::exchange(phones_, phones) != phones) {
-      empty_at_ = Board::never;
-      count_down();
-      arm();
-    } else if (!screens) {
-      return;
-    }
-    if (!loaded_) navigator_.table_changed();
-  }
+  void phones_changed();
 
   // The names of those a go-ahead waits for, with commas between.
   std::string waited_for() {
@@ -532,40 +347,7 @@ class Engine : public Events, private Console {
 
 
   // Loads a game from its pack and starts it. False, with fault() saying why, if it can't be.
-  bool start(const Choice &game) {
-    const std::string path = Card::pack_path(game.name);
-    std::vector<uint8_t> module;
-    std::string detail;  // More for the log than the knob's screen has room for.
-    const Pack::File *file = card_.open(path, pack_) ? pack_.find("game.wasm") : nullptr;
-    if (!file || !board_.read(path, file->offset, file->size, module) || module.size() != file->size) {
-      fault_ = "its pack has no game in it";
-    } else {
-      fault_.clear();
-      const auto sum = [](const std::vector<uint8_t> &bytes) { return static_cast<unsigned>(faces::sum({reinterpret_cast<const char *>(bytes.data()), bytes.size()})); };
-      const unsigned size = module.size(), first = sum(module);
-      loaded_ = load_game(std::move(module), fault_);
-      // A module that won't load is read again, only for the log to say whether the card gave
-      // the same bytes twice. On 2026-12-16 a game was refused twice as malformed and started
-      // at the third tap, with nothing to say whether the card or the memory was at fault.
-      std::vector<uint8_t> again;
-      if (!loaded_ && board_.read(path, file->offset, file->size, again)) {
-        char sums[112];
-        std::snprintf(sums, sizeof sums, ". Its %u bytes summed to %08x, and read again %u summed to %08x", size, first, static_cast<unsigned>(again.size()), sum(again));
-        detail = sums;
-      }
-    }
-    if (!loaded_) {
-      board_.log(game.title + " couldn't be started: " + fault_ + detail);
-      return false;
-    }
-
-    playing_ = game;
-    board_.log(game.title + " is starting");
-    table_.page(game.name);
-    board_.serve(path);
-    loaded_->start(*this);
-    return true;
-  }
+  bool start(const Choice &game);
 
 
 
