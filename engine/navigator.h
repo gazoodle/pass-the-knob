@@ -77,9 +77,9 @@
 // given one the engine paints (picture.h). A picked game's page objects in the same way.
 //
 // Where a twist leads is marked on every page but the welcome and "What next": a dot for each
-// page, in one row up to seven and two up to fourteen, and beyond that a ring round the edge
-// with a solid part for this page. The welcome is counted, so the others show there is a page to
-// twist back to.
+// page, in one row up to seven and two up to fourteen, the upper the longer, and beyond that
+// a ring round the edge with a solid part for this page. The welcome is counted, so the
+// others show there is a page to twist back to.
 //
 // The moment someone takes a seat while one of the joining pages is showing, the screen says
 // they are in and asks for the knob to be passed on, as the Yule prototype did. A tap or a

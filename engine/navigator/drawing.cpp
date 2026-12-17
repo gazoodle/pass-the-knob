@@ -46,14 +46,15 @@ std::string at_most(std::string text, int most) {
 }
 
 // Marks where a twist leads: which of `count` pages this is. A dot for each, in one row while
-// seven or fewer, and then in two that are read as writing is, the upper the longer by one
-// where the count is odd, as the glass is wider higher up: eleven are six over five (owner,
-// 2026-12-17). Beyond two rows of seven, a ring round the edge of the glass with a solid part
-// for this page, which starts at the top for the first and goes round clockwise.
+// seven or fewer, and then in two that are read as writing is. The upper row is always the
+// longer, by one or by two, so that the two never make an even grid: ten are six over four,
+// eleven six over five and twelve seven over five (owner, 2026-12-17). Beyond fourteen, a
+// ring round the edge of the glass with a solid part for this page, which starts at the top
+// for the first and goes round clockwise.
 void marker(Canvas &canvas, int count, int at) {
   constexpr int in_a_row = 7, upper = 326, lower = 340, alone = 332;
   if (count <= 2 * in_a_row) {
-    const int above = count <= in_a_row ? count : (count + 1) / 2;
+    const int above = count <= in_a_row ? count : count / 2 + 1;
     for (int dot = 0; dot < count; ++dot) {
       const bool top = dot < above;
       const int row = top ? above : count - above, place = top ? dot : dot - above;

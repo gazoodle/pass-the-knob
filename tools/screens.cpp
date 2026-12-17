@@ -126,13 +126,14 @@ void tictactoe(const std::string &folder, const std::string &built) {
   shot("console-two-rows-9-lower");
   for (int twist = 0; twist < 5; ++twist) board.turn(-1);
   shot("console-two-rows-9-upper");
-  for (int game = 9; game <= 10; ++game) board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}}));
-  shot("console-two-rows-11-upper");
+  const auto more = [&](int game) { board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}})); };
+  more(9), shot("console-two-rows-10");
+  more(10), shot("console-two-rows-11-upper");
   for (int twist = 0; twist < 3; ++twist) board.turn(1);
   shot("console-two-rows-11-lower");
-  for (int game = 11; game <= 13; ++game) board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}}));
-  shot("console-two-rows-14");
-  board.put("games/more14.pack", make_pack({{"title", bytes_of("Game 14\n")}, {"game.wasm", bytes_of("x")}}));
+  more(11), shot("console-two-rows-12");
+  more(12), more(13), shot("console-two-rows-14");
+  more(14);
   shot("console-ring-15");
 }
 

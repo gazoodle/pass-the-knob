@@ -136,12 +136,23 @@ void the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring() {
   InGames few(card(7));
   assert(few.pixel(180 - 6 * 8, 332) == white && few.pixel(180, 10) != white);
 
-  // Eight are four over four, read as writing is: the fifth is the first of the lower row.
+  // Eight are five over three, never an even grid, and read as writing is: the sixth is the
+  // first of the lower row.
   InGames eight(card(8));
-  assert(eight.pixel(180 - 3 * 8, 326) == white && eight.pixel(180 - 3 * 8, 340) != white && eight.pixel(180, 10) != white);
-  for (int twist = 0; twist < 4; ++twist) eight.board->turn(1);
-  assert(eight.pixel(180 - 3 * 8, 326) != white && eight.pixel(180 - 3 * 8, 340) == white);
+  assert(eight.pixel(180 - 4 * 8, 326) == white && eight.pixel(180 - 2 * 8, 340) != white && eight.pixel(180, 10) != white);
+  for (int twist = 0; twist < 5; ++twist) eight.board->turn(1);
+  assert(eight.pixel(180 - 4 * 8, 326) != white && eight.pixel(180 - 2 * 8, 340) == white);
   eight.fits_the_round_screen();
+
+  // Ten are six over four, and twelve seven over five.
+  InGames ten(card(10));
+  assert(ten.pixel(180 - 5 * 8, 326) == white);
+  for (int twist = 0; twist < 6; ++twist) ten.board->turn(1);
+  assert(ten.pixel(180 - 5 * 8, 326) != white && ten.pixel(180 - 3 * 8, 340) == white);
+  InGames twelve(card(12));
+  assert(twelve.pixel(180 - 6 * 8, 326) == white);
+  for (int twist = 0; twist < 7; ++twist) twelve.board->turn(1);
+  assert(twelve.pixel(180 - 6 * 8, 326) != white && twelve.pixel(180 - 4 * 8, 340) == white);
 
   // Eleven are six over five, and the last is at the end of the lower row.
   InGames eleven(card(11));
@@ -150,12 +161,12 @@ void the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring() {
   assert(eleven.pixel(180 - 5 * 8, 326) != white && eleven.pixel(180 + 4 * 8, 340) == white);
   eleven.fits_the_round_screen();
 
-  // Fourteen still fit. With fifteen the solid part of a ring starts at the top, and goes
-  // round with the page.
+  // Fourteen still fit, as eight over six. With fifteen the solid part of a ring starts at
+  // the top, and goes round with the page.
   InGames fourteen(card(14));
-  assert(fourteen.pixel(180 - 6 * 8, 326) == white && fourteen.pixel(180, 10) != white);
+  assert(fourteen.pixel(180 - 7 * 8, 326) == white && fourteen.pixel(180, 10) != white);
   InGames many(card(15));
-  assert(many.pixel(180, 10) == white && many.pixel(180, 350) != white && many.pixel(180 - 6 * 8, 326) != white);
+  assert(many.pixel(180, 10) == white && many.pixel(180, 350) != white && many.pixel(180 - 7 * 8, 326) != white);
   many.fits_the_round_screen();
   for (int twist = 0; twist < 7; ++twist) many.board->turn(1);
   assert(many.pixel(180, 10) != white && many.pixel(180, 350) == white);

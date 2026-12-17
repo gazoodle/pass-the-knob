@@ -490,11 +490,13 @@ with `esptool.py write_flash 0 <that file>`.
   - **Pages are marked by dots, in two rows from eight** (owner, 2026-12-17: "the circular
     gauge instead of the dots is not the best ... permit 11 in two rows of 6 & 5"; engine
     2026.12.1-b10, `marker()` in `engine/navigator/drawing.cpp`). One row up to seven, as
-    before, and two up to fourteen, read as writing is, with the upper row the longer where
-    the count is odd. Beyond fourteen it is still a ring round the edge, which until then
-    began at eight. Fourteen and the ring beyond it were the builder's. Why: with ten games
-    the ring was hard to read, it ends where it begins though the pages don't wrap, and a
-    ring round the edge is how a time and an install are shown.
+    before, and two up to fourteen, read as writing is. The upper row is always the longer,
+    by one or by two (owner, the same day: "try to avoid an even grid ... 10 games, show it
+    as 6 & 4. 11 is 6 & 5, 12 is 7 & 5"), so eight are five over three. Beyond fourteen it is
+    still a ring round the edge, which until then began at eight. Fourteen and the ring
+    beyond it were the builder's. Why: with ten games the ring was hard to read, it ends
+    where it begins though the pages don't wrap, and a ring round the edge is how a time and
+    an install are shown.
 - **A clean knob shows its welcome and "What next", and nothing else** (owner, 2026-12-13):
   "What next" is the knob's first instructions, read a step at a time (`engine/guide.h`), and
   the rest of the round appears once they are accepted. That is kept in `state/` on the card,
