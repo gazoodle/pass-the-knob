@@ -31,7 +31,11 @@ discussion, including how a player gets back to the game.
 material and none was found. `tools/release build` and `tools/release publish` are written;
 the owner's knob runs the release builds since that day, so `tools/push` no longer reaches it, and `publish` has never been run.
 What is left is in `BACKLOG.md`, under "Updates from a release" and the item before it.
-A new knob is flashed by `tools/flasher/`, one line from a release (`flash.py`'s header).
+A new knob is flashed by `tools/flasher/`, one line from a release (`flash.py`'s header). It
+does the whole job: Knob OS, the card over the cable, the second chip. On 2026-12-18 every
+step ran on the owner's knob from a Mac, and all but the second chip from Ubuntu and Windows
+in virtual machines. One run from a knob as Waveshare ships it, and putting a backup back,
+are the owner's next test, from release 2026.12.2 (`BACKLOG.md` has what is open).
 The Emit Machine's film is not in git: `tools/film` keeps it in the release `film` on GitHub.
 A knob on Knob OS before 2026.12.1-b24 files `emit.pack` as a game and refuses a release that
 has it, so the owner's knob takes the new Knob OS by its firmware address first.
