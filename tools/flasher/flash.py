@@ -171,37 +171,61 @@ def write_chip(port, image):
         write_flash(esp, [(0, str(image))], erase_all=True)
 
 
+espressif, usb_serial_jtag = 0x303A, 0x1001  # The S3's fixed USB port, which esptool uses, is 0x1001.
+
+
+def setting_up():
+    """The port of a knob that is setting up, which is the S3's own USB controller (os/main/cable.h), or None."""
+    return next((p.device for p in comports() if p.vid == espressif and p.pid not in (None, usb_serial_jtag)), None)
+
+
+def opened(device, deadline, esptool=False):
+    port = serial.Serial()
+    port.port, port.baudrate, port.timeout = device, 115200, 1
+    if esptool:
+        port.dtr = port.rts = False  # Either, as esptool's port opens, would restart the chip.
+    while not port.is_open:  # A port may take a moment to open once it has appeared.
+        try:
+            port.open()
+        except serial.SerialException as e:
+            if time.monotonic() > deadline:
+                raise Problem(f"The knob's port couldn't be opened: {e}") from e
+            time.sleep(1)
+    return port
+
+
+def knock(port, deadline, answer):
+    """Says `knob card`, and is True once the knob answers with `answer`. Asks again every 3 seconds."""
+    if time.monotonic() > deadline:
+        raise Problem("Knob OS didn't answer over the cable. Is it the main chip, and is the release's Knob OS on it?")
+    port.write(b"knob card\n")
+    asked = time.monotonic()
+    while time.monotonic() - asked < 3:
+        if port.readline().decode(errors="replace").strip().startswith(answer.decode()):
+            return True
+    return False
+
+
 class Cable:
     """The card, through Knob OS on the main chip (os/main/cable.h)."""
 
     def __init__(self, port, wait=90):
-        self.port = serial.Serial()
-        self.port.port, self.port.baudrate, self.port.timeout = port, 115200, 1
-        self.port.dtr = self.port.rts = False  # Either, as the port opens, would restart the chip.
-        deadline = time.monotonic() + wait
-        while not self.port.is_open:  # It may be a moment coming back after the chip restarted.
-            try:
-                self.port.open()
-            except serial.SerialException as e:
-                if time.monotonic() > deadline:
-                    raise Problem(f"The knob's port didn't come back after it restarted: {e}") from e
-                time.sleep(1)
-
-        # Knob OS takes a few seconds to start before it listens. Once it has said `ok card` it
-        # restarts into setting up, and says so when it is ready. A knob already setting up
-        # answers `knob` as a command it doesn't know.
+        # Knob OS takes a few seconds to start before it listens on esptool's port. Once it has
+        # said `ok card` it restarts into setting up, where its port is a faster one of its own.
+        # A knob left setting up by an earlier run is on that port already.
         print("Waiting for Knob OS to start.")
-        asked = 0.0
-        while time.monotonic() < deadline:
-            if time.monotonic() - asked > 3:
-                self.port.write(b"knob card\n")
-                asked = time.monotonic()
-            said = self.port.readline().decode(errors="replace").strip()
-            if said == "ok card":
-                asked = deadline  # It is restarting: asking again would be taken as a command.
-            elif said.startswith("knob card ready") or said.startswith("no knob"):
-                return
-        raise Problem("Knob OS didn't answer over the cable. Is it the main chip, and is the release's Knob OS on it?")
+        deadline = time.monotonic() + wait
+        if not setting_up():
+            with opened(port, deadline, esptool=True) as knob:
+                while not knock(knob, deadline, b"ok card"):
+                    pass
+        while not (found := setting_up()):
+            if time.monotonic() > deadline:
+                raise Problem("The knob restarted to be set up, but its USB port for that didn't appear.")
+            time.sleep(0.5)
+        self.port = opened(found, deadline)
+        while not knock(self.port, deadline, b"knob card ready"):
+            pass
 
     def line(self, wait=300):
         deadline = time.monotonic() + wait
@@ -262,8 +286,15 @@ class Cable:
         return int(self.ask("space").split()[1])
 
     def restart(self):
+        """Knob OS starts as usual, and esptool's port comes back: its name is the answer, which on Linux may have changed."""
         self.ask("restart")
         self.port.close()
+        deadline = time.monotonic() + 15
+        while not (found := [p.device for p in comports() if (p.vid, p.pid) == (espressif, usb_serial_jtag)]):
+            if time.monotonic() > deadline:
+                raise Problem("The knob didn't come back after setting up. Unplug it and plug it in again.")
+            time.sleep(0.5)
+        return found[0]
 
 
 class Progress:
@@ -372,7 +403,7 @@ def restore():
             print("Erasing the card and putting its backup back.")
             cable.ask("erase")
             fill_card(cable, files)
-            cable.restart()
+            port = cable.restart()
     if (folder / chips[main_chip].backup).exists():
         write_chip(port, folder / chips[main_chip].backup)
     if (folder / chips[second_chip].backup).exists():

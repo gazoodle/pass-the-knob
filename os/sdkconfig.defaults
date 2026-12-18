@@ -84,3 +84,12 @@ CONFIG_FATFS_API_ENCODING_UTF_8=y
 # If the engine's task hangs for this long the knob restarts (board.cpp feeds the watchdog).
 CONFIG_ESP_TASK_WDT_PANIC=y
 CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
+# The card over the cable while setting up (cable.cpp): a USB serial port of the S3's own USB
+# controller, in place of the fixed one esptool uses. The buffers are internal RAM all the time,
+# so they are kept small: 12 KB. DMA moves a whole endpoint buffer at a time.
+CONFIG_TINYUSB_CDC_ENABLED=y
+CONFIG_TINYUSB_CDC_RX_BUFSIZE=4096
+CONFIG_TINYUSB_CDC_TX_BUFSIZE=4096
+CONFIG_TINYUSB_CDC_EP_BUFSIZE=2048
+CONFIG_TINYUSB_DESC_PRODUCT_STRING="Pass the Knob"
+CONFIG_TINYUSB_DESC_CDC_STRING="Pass the Knob card"

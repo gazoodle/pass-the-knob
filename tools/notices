@@ -55,7 +55,10 @@ own = {
     "json": ("cJSON", "MIT.", [idf / "components/json/cJSON/LICENSE"]),
     "fatfs": ("FatFs", "Its own BSD-style licence.", [head(idf / "components/fatfs/src/ff.h", 19)]),
     "heap": ("TLSF allocator", "BSD 3-clause, as its source says in these words and no others.", [head(idf / "components/heap/tlsf/tlsf.c")]),
-    "bt": ("Apache NimBLE", "Apache License 2.0.", [idf / "components/bt/host/nimble/nimble/LICENSE", idf / "components/bt/host/nimble/nimble/NOTICE"]),
+    # TinyUSB comes inside Espressif's component, with its own licence.
+    "espressif__esp_tinyusb": ("Espressif's esp_tinyusb, with TinyUSB", "Apache License 2.0, and TinyUSB in it MIT.",
+                               [root / "os/managed_components/espressif__esp_tinyusb" / name for name in ("LICENSE", "tinyusb/LICENSE")]),
+    "bt": ("Apache NimBLE","Apache License 2.0.", [idf / "components/bt/host/nimble/nimble/LICENSE", idf / "components/bt/host/nimble/nimble/NOTICE"]),
 }
 # What our own code brings into each firmware.
 imported = {

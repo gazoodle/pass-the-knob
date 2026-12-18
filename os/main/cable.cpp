@@ -18,7 +18,6 @@
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_system.h"
-#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "esp_vfs_fat.h"
 #include "freertos/FreeRTOS.h"
@@ -26,6 +25,9 @@
 #include "hal/usb_serial_jtag_ll.h"
 #include "mbedtls/sha256.h"
 #include "screen.h"
+#include "tinyusb.h"
+#include "tinyusb_cdc_acm.h"
+#include "tinyusb_default_config.h"
 
 namespace cable {
 namespace {
@@ -48,30 +50,36 @@ void start_driver() {
   usb_serial_jtag_vfs_use_driver();
 }
 
+// The task setting up, woken by TinyUSB when the computer has sent something or taken what was
+// sent.
+TaskHandle_t server;
+
+// Gives the USB port back to the fixed serial port esptool reaches the chip through. A restart
+// leaves it with TinyUSB, which nothing but setting up starts.
+void give_port_back() { usb_serial_jtag_ll_phy_enable_external(false); }
+
 [[noreturn]] void leave() {
+  tud_disconnect();
+  vTaskDelay(pdMS_TO_TICKS(100));  // For the computer to see this port go before esptool's comes.
+  give_port_back();
   esp_restart();  // `restarted_for` is clear, so this start is the usual one.
 }
 
-// Straight into the port's 64-byte buffer, a packet at a time, as esptool's own helper does.
-// Through the driver, which moves a packet per interrupt, a file went at 11 KB a second, where
-// esptool read the chip over the same cable at 270 KB a second or more (2026-12-18). This
-// keeps the processor while the computer takes each packet, so setting up turns off the
-// watchdog's look at the idle task (serve()).
+// Through the S3's own USB controller, which moves a whole buffer by DMA. The fixed port
+// esptool uses has one 64-byte buffer that the processor fills a packet at a time, and a card
+// went over it at 0.2 MB a second at best (2026-12-18).
 void send(const void *data, size_t size) {
   const auto *at = static_cast<const uint8_t *>(data);
   int64_t since = esp_timer_get_time();
-  for (uint32_t last = 0; size > 0 || last == 64;) {
-    if (!usb_serial_jtag_ll_txfifo_writable()) {
-      if (esp_timer_get_time() - since > 5000000) leave();  // The computer has stopped reading.
-      continue;
-    }
-    // A transfer that ends in a full packet reaches the program only once an empty one
-    // follows, which writing nothing and flushing sends.
-    last = usb_serial_jtag_ll_write_txfifo(at, std::min<size_t>(size, 64));
-    usb_serial_jtag_ll_txfifo_flush();
-    at += last, size -= last;
-    since = esp_timer_get_time();
+  while (size > 0) {
+    const uint32_t queued = tud_cdc_n_write(0, at, size);
+    at += queued, size -= queued;
+    if (queued) since = esp_timer_get_time();
+    else if (esp_timer_get_time() - since > 5000000) leave();  // The computer has stopped reading.
+    tud_cdc_n_write_flush(0);
+    if (size) ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
   }
+  tud_cdc_n_write_flush(0);
 }
 
 void say(std::string line) {
@@ -82,9 +90,9 @@ void say(std::string line) {
 // At least one byte, waiting for it as long as the cable is in.
 size_t receive(uint8_t *into, size_t most) {
   while (true) {
-    const int got = usb_serial_jtag_read_bytes(into, most, pdMS_TO_TICKS(1000));
-    if (got > 0) return got;
-    if (!usb_serial_jtag_is_connected()) leave();
+    if (const uint32_t got = tud_cdc_n_read(0, into, most)) return got;
+    // With no computer on the cable the bus falls quiet, which USB calls suspended.
+    if (!ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000)) && (!tud_mounted() || tud_suspended())) leave();
   }
 }
 
@@ -151,7 +159,7 @@ class Hash {
 };
 
 // The file, and then its SHA-256 as it was read, so the computer can check the copy without the
-// card being read twice: at this port's 0.2 MB a second that saves a tenth of a backup.
+// card being read twice.
 void get(const std::string &path) {
   const std::string full = on_card(path);
   struct stat about{};
@@ -235,12 +243,17 @@ void restart(const std::string &) {
   leave();
 }
 
+// The answer to `knob card`, which the computer sends to the port it finds once the knob has
+// restarted. Said only when asked, so nothing is lost to a port the computer hasn't yet opened.
+void knob(const std::string &) { say(std::string("knob card ready ") + esp_app_get_description()->version); }
+
 struct Command {
   const char *verb;
   void (*act)(const std::string &rest);
 };
 constexpr Command commands[] = {
-    {"list", list}, {"get", get}, {"put", put}, {"sum", sum}, {"erase", erase}, {"space", space}, {"restart", restart},
+    {"knob", knob}, {"list", list}, {"get", get},   {"put", put},
+    {"sum", sum},   {"erase", erase}, {"space", space}, {"restart", restart},
 };
 
 void show_setting_up(i2c_master_bus_handle_t bus) {
@@ -279,6 +292,9 @@ void listen() {
 }
 
 bool wanted() {
+  // A crash while setting up restarts the knob with the port still TinyUSB's, and esptool
+  // couldn't then reach the chip until it was unplugged.
+  if (RTCCNTL.usb_conf.sw_usb_phy_sel) give_port_back();
   const bool yes = restarted_for == asked && esp_reset_reason() == ESP_RST_SW;
   restarted_for = 0;
   return yes;
@@ -287,16 +303,18 @@ bool wanted() {
 void serve(i2c_master_bus_handle_t bus) {
   show_setting_up(bus);
   buffer.reset(new uint8_t[piece]);
-  start_driver();
-  // From here the log would land among the files' bytes.
+  // The log goes to esptool's port, which is about to have no computer reading it.
   esp_log_level_set("*", ESP_LOG_NONE);
-  // send() keeps the processor while it waits on the computer, and nothing else runs here.
-  esp_task_wdt_config_t watchdog{};
-  watchdog.timeout_ms = CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000;
-  watchdog.idle_core_mask = 0;
-  watchdog.trigger_panic = true;
-  esp_task_wdt_reconfigure(&watchdog);
-  say(std::string("knob card ready ") + esp_app_get_description()->version);
+
+  // The USB port moves from esptool's serial port to one of TinyUSB's, so the computer sees
+  // that port go and a new one come.
+  server = xTaskGetCurrentTaskHandle();
+  const tinyusb_config_t usb = TINYUSB_DEFAULT_CONFIG();
+  ESP_ERROR_CHECK(tinyusb_driver_install(&usb));
+  tinyusb_config_cdcacm_t port{};
+  port.cdc_port = TINYUSB_CDC_ACM_0;
+  port.callback_rx = [](int, cdcacm_event_t *) { xTaskNotifyGive(server); };
+  ESP_ERROR_CHECK(tinyusb_cdcacm_init(&port));
 
   while (true) {
     const std::string command = line();
@@ -310,3 +328,8 @@ void serve(i2c_master_bus_handle_t bus) {
 }
 
 }  // namespace cable
+
+// TinyUSB's, called when the computer has taken what was sent, so send() can queue more.
+extern "C" void tud_cdc_tx_complete_cb(uint8_t) {
+  if (cable::server) xTaskNotifyGive(cable::server);
+}

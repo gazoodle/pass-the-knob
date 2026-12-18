@@ -941,6 +941,11 @@ with `esptool.py write_flash 0 <that file>`.
     updating must need no downloaded tool. uv in place of a virtual environment was the
     builder's, which the owner took: a Mac or Windows may have no Python but a stub that
     opens an installer. No browser flasher.
+    - **Setting up moves the USB port to the S3's own USB controller** (owner, 2026-12-18:
+      "The whole reason for doing this is to be cool and 0.2MB/s isn't"), as a USB serial
+      port of TinyUSB's, and gives it back to esptool's before it restarts. Why: esptool's
+      port has one 64-byte buffer the processor fills, and a card went over it at 0.2 MB a
+      second. The controller's buffers take 12 KB of internal RAM even while unused.
   - **The Emit Machine's film is kept out of git, in a store, and is a pack of its own**
     (owner, 2026-12-17 and 2026-12-18; `tools/film`). The store is the GitHub release
     `film`, a prerelease so that a knob's "latest" never finds it, with every cut kept as
