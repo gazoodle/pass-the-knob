@@ -950,6 +950,12 @@ with `esptool.py write_flash 0 <that file>`.
       onto it at 0.5, which is what USB carried each way. The card is read and written
       without C's 128-byte buffer and through internal memory, or it is the limit: it was
       read at 0.5 MB a second before that and 2.8 after.
+      TinyUSB's serial port is told to take 2 KB for each transfer
+      (`CFG_TUD_CDC_RX_NEED_ZLP`, `os/CMakeLists.txt`): it took one 64-byte packet, and
+      filling a card ran at 0.5 MB a second through a screen's hub and 0.2 straight into the
+      Mac. It is now 0.3 there, which is the Mac's own serial driver: it sends 384 bytes at
+      most, once a millisecond. Coming off the card is 0.8. USB at this chip's speed carries
+      1.2 at the very most.
   - **The Emit Machine's film is kept out of git, in a store, and is a pack of its own**
     (owner, 2026-12-17 and 2026-12-18; `tools/film`). The store is the GitHub release
     `film`, a prerelease so that a knob's "latest" never finds it, with every cut kept as

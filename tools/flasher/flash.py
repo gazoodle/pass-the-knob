@@ -231,7 +231,13 @@ class Cable:
         deadline = time.monotonic() + wait
         said = b""
         while not said.endswith(b"\n"):
-            said += self.port.readline()
+            got = self.port.readline()
+            if not got:
+                # The knob takes what is sent 2 KB at a time, and hands on a last part that
+                # ends in a full 64-byte packet only when something follows it. An empty
+                # line does, and is no command.
+                self.port.write(b"\n")
+            said += got
             if time.monotonic() > deadline:
                 raise Problem("The knob stopped answering over the cable.")
         return said.decode(errors="replace").strip()
