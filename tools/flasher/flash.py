@@ -196,13 +196,11 @@ def esptool_port():
     return next((p.device for p in comports() if (p.vid, p.pid) == (espressif, usb_serial_jtag)), None)
 
 
-def opened(device, esptool=False):
-    port = serial.Serial()
-    port.port, port.baudrate, port.timeout = device, 115200, 1
-    if esptool:
-        port.dtr = port.rts = False  # Either, as esptool's port opens, would restart the chip.
-    port.open()
-    return port
+def opened(device):
+    # With its control lines as pyserial leaves them. Told to open esptool's port with both off,
+    # it turns them off one after the other, which is esptool's signal to restart the chip: a
+    # knob knocked at every few seconds never finished starting (measured on a Mac, 2026-12-18).
+    return serial.Serial(device, 115200, timeout=1)
 
 
 def knock(port, answer):
@@ -235,8 +233,11 @@ class Cable:
                         return
                     self.port.close()
                 elif found := esptool_port():
-                    with opened(found, esptool=True) as knob:
-                        knock(knob, "ok card")
+                    # Kept open while Knob OS starts, so that nothing done to the port at each
+                    # round can disturb the knob. It goes when the knob restarts into setting up.
+                    with opened(found) as knob:
+                        while not knock(knob, "ok card") and time.monotonic() < deadline:
+                            pass
             except (serial.SerialException, OSError):
                 pass  # The port went, or isn't ready to be opened.
             if time.monotonic() > deadline:
