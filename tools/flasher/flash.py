@@ -40,6 +40,7 @@ from pathlib import Path
 
 import serial
 from esptool.cmds import attach_flash, detect_chip, detect_flash_size, flash_size_bytes, read_flash, reset_chip, run_stub, write_flash
+from esptool.util import FatalError
 from serial.tools.list_ports import comports
 
 release = os.environ.get("KNOB_RELEASE", "https://github.com/gazoodle/pass-the-knob/releases/latest/download").rstrip("/")
@@ -57,6 +58,7 @@ class Chip:
 
 
 main_chip, second_chip = "ESP32-S3", "ESP32"  # As esptool names them.
+slowest = 115200  # What the second chip's port is slowed to, at most, when it loses data.
 chips = {
     main_chip: Chip("main-chip.bin", "knob-os-factory.bin", "16MB", "the knob's main chip", None),
     second_chip: Chip("second-chip.bin", "knob-esp32-factory.bin", "4MB", "the knob's second chip", 460800),
@@ -152,35 +154,54 @@ def connected(port):
         reset_chip(esp, "hard-reset")
 
 
+def steadily(work):
+    """Makes `work(esp, chip, ...)` something done to the chip on a port, again and slower each time its port loses data."""
+    def done(port, *rest):
+        while True:
+            chip = None
+            try:
+                with connected(port) as (esp, chip):
+                    return work(esp, chip, *rest)
+            except FatalError as fault:
+                # The second chip's serial bridge has no way to hold data back, so it loses some
+                # when the computer is slow to take it: at 460800 baud in a virtual machine, a
+                # backup stopped 4% in (2026-12-18). The main chip's USB has no speed to lower.
+                if not (chip and chip.speed and chip.speed > slowest):
+                    raise
+                chip.speed //= 2
+                print(f"\nThe port of {chip.words} lost data ({fault}) Starting that again at {chip.speed} baud, which is slower.")
+    return done
+
+
 # Where both firmwares say what they are: their name, version, when they were built and a hash
 # of the build, in the first of the chip's two places for a firmware.
 described = (0x10020, 256)
 
 
-def chip_has(port, image):
+@steadily
+def chip_has(esp, chip, image):
     """Whether the chip already runs the firmware in `image`, so nothing need be written."""
-    with connected(port) as (esp, chip):
-        at, size = described
-        return esp.read_flash(at, size) == image.read_bytes()[at:at + size]
+    at, size = described
+    return esp.read_flash(at, size) == image.read_bytes()[at:at + size]
 
 
-def back_up_chip(port, folder):
-    with connected(port) as (esp, chip):
-        print(f"Backing up {chip.words}. This takes a few minutes.")
-        # Under another name until it is whole, so a backup cut short is never put back.
-        part = folder / (chip.backup + ".part")
-        read_flash(esp, 0, flash_size_bytes(chip.flash), str(part))
-        part.rename(folder / chip.backup)
+@steadily
+def back_up_chip(esp, chip, folder):
+    print(f"Backing up {chip.words}. This takes a few minutes.")
+    # Under another name until it is whole, so a backup cut short is never put back.
+    part = folder / (chip.backup + ".part")
+    read_flash(esp, 0, flash_size_bytes(chip.flash), str(part))
+    part.rename(folder / chip.backup)
 
 
-def write_chip(port, image):
-    with connected(port) as (esp, chip):
-        if image.stat().st_size > flash_size_bytes(chip.flash):
-            raise Problem(f"{image.name} is larger than {chip.words}'s flash. Nothing was changed.")
-        # The whole chip is erased first, so nothing of the firmware before is left in a part of
-        # the flash that the new one uses differently.
-        print(f"Writing {chip.words}. This takes a minute or two.")
-        write_flash(esp, [(0, str(image))], erase_all=True)
+@steadily
+def write_chip(esp, chip, image):
+    if image.stat().st_size > flash_size_bytes(chip.flash):
+        raise Problem(f"{image.name} is larger than {chip.words}'s flash. Nothing was changed.")
+    # The whole chip is erased first, so nothing of the firmware before is left in a part of
+    # the flash that the new one uses differently.
+    print(f"Writing {chip.words}. This takes a minute or two.")
+    write_flash(esp, [(0, str(image))], erase_all=True)
 
 
 espressif, usb_serial_jtag = 0x303A, 0x1001  # The S3's fixed USB port, which esptool uses, is 0x1001.
@@ -213,6 +234,9 @@ def knock(port, answer):
     return False
 
 
+elsewhere = "If the computer asks where to connect a USB device, choose this one. In a virtual machine, connect the knob to it from its menu."
+
+
 class Cable:
     """The card, through Knob OS on the main chip (os/main/cable.h)."""
 
@@ -223,23 +247,35 @@ class Cable:
         # while coming, or go as it is being used: a virtual machine asks where each new USB
         # device is to go, and gives it to nobody until it is told (2026-12-18). So this goes
         # round until the knob has answered, however it gets there.
-        print("Waiting for Knob OS to start. If the computer asks where to connect a USB device, choose this one.")
+        # What it waits for is said as it changes, so a wait is never taken for a hang.
+        said = None
+
+        def say(words):
+            nonlocal said
+            if words != said:
+                print(said := words)
+
         deadline = time.monotonic() + wait
         while True:
             try:
                 if found := setting_up():
+                    say(f"The knob is setting up, on {found}. Waiting for it to answer.")
                     self.port = opened(found)
                     if knock(self.port, "knob card ready"):
                         return
                     self.port.close()
                 elif found := esptool_port():
+                    say(f"The knob is on {found}. Waiting for Knob OS to start.")
                     # Kept open while Knob OS starts, so that nothing done to the port at each
                     # round can disturb the knob. It goes when the knob restarts into setting up.
                     with opened(found) as knob:
                         while not knock(knob, "ok card") and time.monotonic() < deadline:
                             pass
-            except (serial.SerialException, OSError):
-                pass  # The port went, or isn't ready to be opened.
+                else:
+                    say(f"Waiting for the knob's port. {elsewhere}")
+            except (serial.SerialException, OSError) as fault:
+                # The port went, or isn't ready to be opened, or this user may not open it.
+                say(f"Can't use the knob's port yet ({fault}). Trying again.")
             if time.monotonic() > deadline:
                 raise Problem("Knob OS didn't answer over the cable. Is it the main chip, and is the release's Knob OS on it?")
             time.sleep(0.5)
@@ -312,7 +348,8 @@ class Cable:
         """Knob OS starts as usual, and esptool's port comes back: its name is the answer, which on Linux may have changed."""
         self.ask("restart")
         self.port.close()
-        deadline = time.monotonic() + 60
+        print(f"The knob is restarting. {elsewhere}")
+        deadline = time.monotonic() + 300  # As long as it is given to set up: someone may have to hand the port over.
         while not (found := esptool_port()):
             if time.monotonic() > deadline:
                 raise Problem("The knob didn't come back after setting up. Unplug it and plug it in again.")
@@ -361,14 +398,28 @@ def back_up_card(cable, folder, on_card):
 learnt = ("state", "tmp", "welcome")
 
 
+def others(files, on_card, keep=learnt):
+    """Whether the card holds anything but the files wanted and what is in the `keep` folders: something of what the knob was before."""
+    wanted = {path for path, _ in files}
+    return any(path not in wanted and not path.endswith(".arriving") and path.split("/")[0] not in keep for path in on_card)
+
+
 def fill_card(cable, files, on_card, keep=learnt):
     """Makes the card hold each (path on the card, file here), and nothing else but what is in the `keep` folders."""
-    wanted = {path for path, _ in files}
-    if any(path not in wanted and not path.endswith(".arriving") and path.split("/")[0] not in keep for path in on_card):
-        print("Erasing the card.")
+    if others(files, on_card, keep):
+        print("Erasing the card. This can take a minute or two.")
         cable.ask("erase")
         on_card = {}
-    files = [(path, local) for path, local in files if not same(cable, on_card, path, local)]
+
+    # A file of the right size is read by the knob to see whether it is the right file, which
+    # takes a minute for a full card: said as it goes, so it isn't taken for a hang.
+    there = [(path, local) for path, local in files if on_card.get(path) == local.stat().st_size]
+    if there:
+        print(f"Checking the {len(there)} files already on the card.")
+        checked = Progress(sum(local.stat().st_size for _, local in there))
+        right = {path for path, local in there if (same(cable, on_card, path, local), checked(local.stat().st_size))[0]}
+        print()
+        files = [(path, local) for path, local in files if path not in right]
     if not files:
         return print("The card already has every file.")
     total = sum(local.stat().st_size for _, local in files)
@@ -430,7 +481,9 @@ def install(firmware, packs, keep, first):
 
     cable = Cable()
     on_card = cable.files()
-    if folder and not (folder / "card").is_dir():
+    # A card with only the release's files on it has nothing of what it was left to keep: a
+    # backup carried on after the card was filled copied the release's own packs (2026-12-18).
+    if folder and not (folder / "card").is_dir() and others(packs, on_card):
         back_up_card(cable, folder, on_card)
     fill_card(cable, packs, on_card)
     cable.restart()
