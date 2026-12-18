@@ -28,11 +28,12 @@ python3 docs/emit/film.py build/emit/v2 preview
 
 The master is inside.mp4 (1080 square, 48 fps). Knob.mp4 wraps the 360px
 sample with a simulated one-second pivot at either end. After review copy
-emit.bin to web/emit.bin and run `tools/pack console`. web/emit.bin is
-86 MB and is kept out of git (owner, 2026-12-17): every cut would have added
-86 MB to the history of a public repository. A console pack made without it
-has no film, and `tools/release publish` refuses to go without it. The pack contains
-no high-resolution artwork. The installed player pivots the live About
+emit.bin to web/emit.bin, run `tools/film put`, which uploads the cut to the
+film's store on GitHub and records it in `sha256` and `version` here, and
+commit those two. `tools/pack emit` makes the film's own pack, and fetches the
+cut `sha256` names when web/emit.bin isn't here. web/emit.bin is 86 MB and is
+kept out of git (owner, 2026-12-17): every cut would have added 86 MB to the
+history of a public repository. The pack contains no high-resolution artwork. The installed player pivots the live About
 frame over the first and last pictures.
 
 ## Second cut

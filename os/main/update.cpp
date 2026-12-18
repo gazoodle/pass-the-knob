@@ -12,6 +12,7 @@
 #include <mutex>
 #include <utility>
 #include <vector>
+#include "../../engine/card.h"
 #include "../../engine/pack.h"
 #include "../../engine/release.h"
 #include "battery.h"
@@ -81,7 +82,8 @@ std::map<std::string, std::string> installed(bool &second) {
   if (second) has["esp32"] = chip.version;
 
   const std::string root = board::card_root;
-  has["console"] = version_of(root + "/console.pack");
+  has["console"] = version_of(root + "/" + engine::Card::own_pages);
+  has["emit"] = version_of(root + "/" + engine::Card::film);
   static constexpr std::string_view ending = ".pack";
   const std::unique_ptr<DIR, int (*)(DIR *)> games(opendir((root + "/games").c_str()), closedir);
   for (const dirent *entry = games ? readdir(games.get()) : nullptr; entry; entry = readdir(games.get())) {

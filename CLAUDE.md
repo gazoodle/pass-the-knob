@@ -929,9 +929,17 @@ with `esptool.py write_flash 0 <that file>`.
     updating must need no downloaded tool. uv in place of a virtual environment was the
     builder's, which the owner took: a Mac or Windows may have no Python but a stub that
     opens an installer. No browser flasher.
-  - **The Emit Machine's film is kept out of git** (owner, 2026-12-17): `web/emit.bin` is
-    86 MB, made from `docs/emit/`, and a release refuses to go without it. Why: every cut
-    would have added 86 MB to a public repository's history.
+  - **The Emit Machine's film is kept out of git, in a store, and is a pack of its own**
+    (owner, 2026-12-17 and 2026-12-18; `tools/film`). The store is the GitHub release
+    `film`, a prerelease so that a knob's "latest" never finds it, with every cut kept as
+    `emit-<the start of its SHA-256>.bin`. git keeps which cut is the film
+    (`docs/emit/sha256`) and its version (`docs/emit/version`). `tools/pack emit` makes
+    `emit.pack`, a release's part `emit`, which a knob keeps at `assets/emit.pack`. Why:
+    every cut would have added 86 MB to the history, and a cut can't be rendered again
+    byte for byte, as its pictures come from a model whose weights change, so it is kept
+    as an original is. In the console's pack, every change to the pages fetched the film
+    again. Sharding it into git (the owner's suggestion) was weighed: it passes GitHub's
+    limit on a file, and still adds every cut whole to the history.
   - Christmas 2026 presents: flash the release build, then give each knob its own welcome
     and any private games. The personal welcome matters most.
 - **Order:** build the OS and engine against two target games, Would I Lie to Yule and

@@ -5,6 +5,9 @@ the engine are, and they run with a blank card.
 
     console.pack        the console's own pages, shown while no game is running
     games/<name>.pack   one game
+    assets/emit.pack    the film a hold on "Knob OS" on the About page plays: `emit.bin` and
+                        its `version`, a release's part `emit`. A pack of its own so that a
+                        knob fetches its 86 MB only when it changes (`tools/film`)
     welcome/words       the words on the knob's first page, if it was given its own: up to
                         100 characters, on one line
     welcome/art         the picture behind them, as a pack's `art` below. Empty for none

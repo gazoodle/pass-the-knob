@@ -4,12 +4,13 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #
 # Makes a pack for the knob's card (storage/README.md): tools/pack <name>, where the name is a
-# game's folder in games/, or "console" for the console's own pages. The pack is written to
-# build/packs/<name>.pack. tools/push sends it to a knob, and tools/sim runs it here.
+# game's folder in games/, "console" for the console's own pages, or "emit" for the film. The
+# pack is written to build/packs/<name>.pack. tools/push sends it to a knob, and tools/sim runs
+# it here.
 set -e
 name="$1"
 cd "$(dirname "$0")/.."
-[ -n "$name" ] || { echo "usage: tools/pack <a game in games/, or console>" >&2; exit 2; }
+[ -n "$name" ] || { echo "usage: tools/pack <a game in games/, console or emit>" >&2; exit 2; }
 stage="${TMPDIR:-/tmp}/pass-the-knob-pack/$name"
 rm -rf "$stage"
 mkdir -p "$stage/web" build/packs
@@ -28,13 +29,12 @@ if [ "$name" = console ]; then
   # The kit, which the knob serves to every page from this pack, and the pages built on it.
   built web
   cp web/version web/ignition.bin web/ignition.ms web/steam.bin "$stage/"
-  # The film is 86 MB and kept out of git (docs/emit/README.md says how it is made). Without
-  # it the pack works, and a hold on "Knob OS" on the About page plays nothing.
-  if [ -f web/emit.bin ]; then
-    cp web/emit.bin "$stage/"
-  else
-    echo "tools/pack: web/emit.bin isn't here, so this console pack has no film" >&2
-  fi
+elif [ "$name" = emit ]; then
+  # The Emit Machine's film, a pack of its own so that a knob fetches its 86 MB only when it
+  # changes. It is kept out of git, and tools/film fetches the cut git names if it isn't here.
+  game=docs/emit
+  tools/film get
+  cp docs/emit/version web/emit.bin "$stage/"
 else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }
@@ -58,11 +58,12 @@ fi
 # The terms of what is built into the pack that isn't ours: React in the console's pages, and
 # the C and C++ libraries in a game's module. After the pages are built, for node_modules.
 [ -d node_modules ] || npm ci --silent
-if [ "$name" = console ]; then tools/notices console "$stage/NOTICES.txt"; else tools/notices game "$stage/NOTICES.txt"; fi
+if [ "$name" = console ]; then tools/notices console "$stage/NOTICES.txt"; elif [ "$name" != emit ]; then tools/notices game "$stage/NOTICES.txt"; fi
 
 # Text is kept compressed, and the knob sends it as it is. Pictures are compressed already.
 find "$stage/web" -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.svg' \) -exec gzip -9 -n {} +
-# The plain old form of tar, which engine/pack.h reads, without macOS's extra files.
-COPYFILE_DISABLE=1 tar --format ustar -cf "build/packs/$name.pack" -C "$stage" .
+# The plain old form of tar, which engine/pack.h reads, without macOS's extra files, and with
+# nobody's name on its files: a pack goes out in a public release.
+COPYFILE_DISABLE=1 tar --format ustar --uid 0 --gid 0 --uname root --gname root -cf "build/packs/$name.pack" -C "$stage" .
 tools/index-pack "build/packs/$name.pack"
 echo "build/packs/$name.pack"

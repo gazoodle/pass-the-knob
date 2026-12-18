@@ -32,7 +32,9 @@ material and none was found. `tools/release build` and `tools/release publish` a
 the owner's knob runs the release builds since that day, so `tools/push` no longer reaches it, and `publish` has never been run.
 What is left is in `BACKLOG.md`, under "Updates from a release" and the item before it.
 A new knob is flashed by `tools/flasher/`, one line from a release (`flash.py`'s header).
-The Emit Machine's film, `web/emit.bin`, is not in git: keep the file.
+The Emit Machine's film is not in git: `tools/film` keeps it in the release `film` on GitHub.
+A knob on Knob OS before 2026.12.1-b24 files `emit.pack` as a game and refuses a release that
+has it, so the owner's knob takes the new Knob OS by its firmware address first.
 
 ## Where things stand
 

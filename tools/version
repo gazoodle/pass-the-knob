@@ -13,7 +13,7 @@ release it last changed in, or the build it is at now.
                                  release, and prints it
   tools/version check            checks the sums below (tools/test runs it)
 
-The parts are os, esp32, engine, console and each game by its folder's name. Each keeps its
+The parts are os, esp32, engine, console, emit (the film) and each game by its folder's name. Each keeps its
 version where its own build reads it, so this is the only thing that knows all the places.
 """
 import datetime
@@ -73,6 +73,7 @@ def parts():
     """Each part and the file its version is in."""
     found = {part: ROOT / path for part, (path, _) in WITHIN.items()}
     found['console'] = ROOT / 'web/version'
+    found['emit'] = ROOT / 'docs/emit/version'  # The film, a pack of its own (tools/film).
     found.update({title.parent.name: title.parent / 'version' for title in sorted(ROOT.glob('games/*/title'))})
     return found
 

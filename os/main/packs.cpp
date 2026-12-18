@@ -7,6 +7,7 @@
 #include <memory>
 #include <sys/stat.h>
 #include <vector>
+#include "../../engine/card.h"
 #include "../../engine/pack.h"
 #include "../../engine/release.h"
 #include "board.h"
@@ -136,10 +137,13 @@ bool stage(const std::string &url, std::string &news, std::string &path, const s
     news = "Not fetched: the address must end in a pack's name, such as yule.pack.";
     return false;
   }
-  const bool console = name == "console.pack";
-  path = console ? name : "games/" + name;
+  // A pack's place on the card is said by its name: the console's, the film's, or a game's.
+  const std::string film = engine::Card::film;
+  const bool console = name == "console.pack", asset = "assets/" + name == film;
+  path = console ? name : asset ? film : "games/" + name;
 
-  mkdir((std::string(board::card_root) + "/games").c_str(), 0775);  // Already there, on all but a new card.
+  // Already there, on all but a new card.
+  mkdir((std::string(board::card_root) + "/" + (asset ? "assets" : "games")).c_str(), 0775);
   const std::string arrival = board::arrival(path);
   std::string why;
   if (!download(url, arrival.c_str(), why, arrived)) {
@@ -158,10 +162,12 @@ bool stage(const std::string &url, std::string &news, std::string &path, const s
     });
     if (whole) fseek(file.get(), 0, SEEK_END), size = ftell(file.get());
   }
-  const bool right = console ? pack.find("web/index.html") || pack.find("web/index.html.gz") : pack.find("game.wasm") && pack.find("title");
+  const bool right = console ? pack.find("web/index.html") || pack.find("web/index.html.gz")
+                     : asset ? pack.find("emit.bin") && pack.find("version")
+                             : pack.find("game.wasm") && pack.find("title");
   if (!right) {
     remove(arrival.c_str());
-    news = "Not fetched: what is at that address is not a " + std::string(console ? "pack of the console's pages" : "game pack") + ".";
+    news = "Not fetched: what is at that address is not a " + std::string(console ? "pack of the console's pages" : asset ? "pack of the film" : "game pack") + ".";
     return false;
   }
 

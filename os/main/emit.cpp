@@ -98,7 +98,7 @@ bool start(const engine::Frame &page) {
   if (film) return false;
   auto f = std::unique_ptr<Film>(new(std::nothrow) Film);
   if (!f) return false;
-  const auto path = std::string(board::card_root)+"/"+engine::Card::own_pages;
+  const auto path = std::string(board::card_root)+"/"+engine::Card::film;
   f->file.reset(fopen(path.c_str(),"rb"));
   engine::Pack pack;
   if (!f->file || !pack.open([&](uint64_t pos,size_t n,uint8_t *to) {

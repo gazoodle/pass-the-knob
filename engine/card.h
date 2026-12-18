@@ -26,6 +26,9 @@ class Card {
   explicit Card(Board &board) : board_(board) {}
 
   static constexpr char own_pages[] = "console.pack";
+  // The Emit Machine's film, a pack of its own so that a change to the console's pages doesn't
+  // fetch its 86 MB again. A release names it `emit`, and only the board plays it.
+  static constexpr char film[] = "assets/emit.pack";
   static std::string pack_path(const std::string &name) { return "games/" + name + ".pack"; }
 
   bool open(const std::string &path, Pack &pack) {

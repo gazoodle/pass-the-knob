@@ -17,6 +17,7 @@
 #include <mutex>
 #include <set>
 #include <sys/stat.h>
+#include "../../engine/card.h"
 #include "../../engine/gestures.h"
 #include "../../engine/power.h"
 #include "battery.h"
@@ -434,6 +435,7 @@ class Knob : public engine::Board {
       // Nor is a page being sent from it: the phones' server holds this while it sends one.
       const std::lock_guard<std::mutex> guard(phones::card());
       let_go();
+      if (path == engine::Card::film) stop_steam();  // The film plays from the file it replaces.
       remove(full.c_str());  // There on a replacement, and not on a first arrival.
       if (rename(arrival(path).c_str(), full.c_str()) != 0) {
         ESP_LOGE(tag, "What arrived for %s couldn't be put there: the card has no such file now", full.c_str());

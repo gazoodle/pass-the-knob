@@ -1,0 +1,62 @@
+#!/bin/sh
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+#
+# The Emit Machine's film, which is kept out of git (owner, 2026-12-17) and in a store: the
+# release on GitHub called `film`, a prerelease so that a knob's "latest" never finds it, with
+# each cut as emit-<the start of its SHA-256>.bin. A cut is never replaced, so every cut stays.
+# git keeps which cut is the film, in docs/emit/sha256, and its version in docs/emit/version.
+# Why not git itself: every cut would add 86 MB to the history, and a cut can't be made again
+# byte for byte, so it is kept as an original is, not built.
+#
+#   tools/film get   puts the cut docs/emit/sha256 names at web/emit.bin, fetching it if it
+#                    isn't there. tools/pack emit runs it.
+#   tools/film put   makes web/emit.bin the film: uploads it to the store, then records its
+#                    sum and the next build of its version. Commit those two files after.
+set -eu
+cd "$(dirname "$0")/.."
+
+store=https://github.com/gazoodle/pass-the-knob/releases/download/film
+sum() { shasum -a 256 "$1" | cut -d' ' -f1; }
+named() { echo "emit-$(echo "$1" | cut -c1-12).bin"; }
+want=$(cat docs/emit/sha256)
+
+case "${1:-}" in
+get)
+  if [ -f web/emit.bin ]; then
+    # A film here that isn't the one named may be a new cut not yet put: never overwritten.
+    [ "$(sum web/emit.bin)" = "$want" ] && exit 0
+    echo "tools/film: web/emit.bin isn't the cut docs/emit/sha256 names. If it is a new cut, tools/film put it." >&2
+    exit 1
+  fi
+  echo "Fetching the film, $(named "$want"), from the store" >&2
+  curl -fL --progress-bar -o web/emit.bin.part "$store/$(named "$want")"
+  if [ "$(sum web/emit.bin.part)" != "$want" ]; then
+    rm web/emit.bin.part
+    echo "tools/film: what the store gave isn't the cut docs/emit/sha256 names" >&2
+    exit 1
+  fi
+  mv web/emit.bin.part web/emit.bin
+  ;;
+put)
+  [ -f web/emit.bin ] || { echo "tools/film: there is no web/emit.bin to put" >&2; exit 1; }
+  have=$(sum web/emit.bin)
+  mkdir -p build/film
+  cp web/emit.bin "build/film/$(named "$have")"
+  gh release view film >/dev/null 2>&1 ||
+    gh release create film --prerelease --latest=false --title "The Emit Machine's film" \
+      --notes "Every cut of the film played from the knob's About page, kept out of git. tools/film says how it is used. Not a release of Pass the Knob."
+  # Uploaded before it is recorded, so that git never names a cut the store hasn't got. The
+  # same name is the same bytes, so a second put of one cut replaces it with itself.
+  gh release upload film "build/film/$(named "$have")" --clobber
+  if [ "$have" != "$want" ]; then
+    echo "$have" > docs/emit/sha256
+    tools/version bump emit
+  fi
+  echo "The film is $(named "$have"), version $(cat docs/emit/version). Commit docs/emit/sha256 and docs/emit/version."
+  ;;
+*)
+  sed -n '12,15p' "$0" | cut -c3- >&2
+  exit 1
+  ;;
+esac
