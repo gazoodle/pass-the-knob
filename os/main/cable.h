@@ -22,7 +22,8 @@
 //   space             `ok <the card's size> <what is free>`, in bytes
 //   restart           Knob OS starts as usual
 //
-// A path is relative to the card's root. Unplugging the cable also restarts the knob as usual.
+// A path is relative to the card's root. A cable unplugged for a minute also restarts the knob
+// as usual.
 #pragma once
 
 #include "driver/i2c_master.h"

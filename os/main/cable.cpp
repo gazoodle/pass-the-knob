@@ -134,13 +134,18 @@ void say(std::string line) {
 
 // At least one byte, waiting for it as long as the cable is in.
 size_t receive(uint8_t *into, size_t most) {
-  while (true) {
+  for (int quiet = 0;;) {
     if (const size_t got = xStreamBufferReceive(from_computer, into, most, pdMS_TO_TICKS(1000))) {
       xTaskNotifyGive(pump);
       return got;
     }
-    // With no computer on the cable the bus falls quiet, which USB calls suspended.
-    if (!tud_mounted() || tud_suspended()) leave();
+    // With no computer on the cable the bus falls quiet, which USB calls suspended. It is given
+    // a minute, because a computer may be that long taking the port up: a virtual machine asks
+    // its owner where a new USB device is to go, and then connects it afresh. Leaving at the
+    // first quiet second, the knob restarted under Parallels each time it was asked to set up
+    // (2026-12-18).
+    quiet = tud_mounted() && !tud_suspended() ? 0 : quiet + 1;
+    if (quiet >= 60) leave();
   }
 }
 
