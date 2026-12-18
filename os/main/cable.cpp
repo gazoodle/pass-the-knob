@@ -3,12 +3,15 @@
 #include "cable.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cstdio>
 #include <cstdlib>
 #include <dirent.h>
+#include <fcntl.h>
 #include <memory>
 #include <string>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "../../engine/canvas.h"
 #include "board.h"
@@ -16,11 +19,12 @@
 #include "driver/usb_serial_jtag_vfs.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
-#include "esp_timer.h"
 #include "esp_vfs_fat.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/stream_buffer.h"
 #include "freertos/task.h"
 #include "hal/usb_serial_jtag_ll.h"
 #include "mbedtls/sha256.h"
@@ -38,8 +42,33 @@ constexpr uint32_t asked = 0x4b4e4f42;  // "KNOB"
 // believed only after such a restart.
 RTC_NOINIT_ATTR uint32_t restarted_for;
 
-constexpr size_t piece = 16 * 1024;
-std::unique_ptr<uint8_t[]> buffer;  // Only while setting up, where nothing else needs the memory.
+// What is read from the card or written to it at once. It is internal memory the card's driver
+// can move data straight into: into the other kind it reads a 512-byte sector at a time, and a
+// card was read at 0.5 MB a second (2026-12-18). Only while setting up, which never ends but
+// by a restart, so it is never freed.
+constexpr size_t piece = 32 * 1024;
+uint8_t *buffer;
+
+// A file on the card, read and written without C's own buffer, which is 128 bytes here and
+// would make every read of the card that small.
+class File {
+ public:
+  File(const std::string &path, int flags) : fd_(path.empty() ? -1 : open(path.c_str(), flags, 0666)) {}
+  ~File() { shut(); }
+  File(const File &) = delete;
+  File &operator=(const File &) = delete;
+  explicit operator bool() const { return fd_ >= 0; }
+  int fd() const { return fd_; }
+  // Closes it early, for a file written: only then is it known to be whole on the card.
+  bool shut() {
+    const bool was = fd_ >= 0 && close(fd_) == 0;
+    fd_ = -1;
+    return was;
+  }
+
+ private:
+  int fd_;
+};
 
 void start_driver() {
   usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
@@ -50,9 +79,29 @@ void start_driver() {
   usb_serial_jtag_vfs_use_driver();
 }
 
-// The task setting up, woken by TinyUSB when the computer has sent something or taken what was
-// sent.
-TaskHandle_t server;
+// Between USB and the card, so that each works while the other does: the card takes tens of
+// milliseconds over a piece, and USB itself holds only a few kilobytes. With the two taking
+// turns a file was read at 0.7 MB a second and written at 0.4, and with these at 0.8 and 0.5,
+// which is what USB carried each way: larger buffers for it changed neither (2026-12-18).
+// They are made for setting up, and the pump moves what is in them to and from USB.
+constexpr size_t queue = 64 * 1024;
+StreamBufferHandle_t to_computer, from_computer;
+// Woken by TinyUSB when the computer has sent something or taken what was sent, and by send()
+// and receive() when there is more to move or room for it.
+TaskHandle_t pump;
+
+void run_pump(void *) {
+  static uint8_t chunk[2048];
+  while (true) {
+    bool moved = false;
+    if (const size_t room = std::min<size_t>(tud_cdc_n_write_available(0), sizeof(chunk)))
+      if (const size_t got = xStreamBufferReceive(to_computer, chunk, room, 0)) moved |= tud_cdc_n_write(0, chunk, got) > 0;
+    tud_cdc_n_write_flush(0);
+    if (const size_t room = std::min<size_t>(xStreamBufferSpacesAvailable(from_computer), sizeof(chunk)))
+      if (const size_t got = tud_cdc_n_read(0, chunk, room)) moved |= xStreamBufferSend(from_computer, chunk, got, 0) > 0;
+    if (!moved) ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
+  }
+}
 
 // Gives the USB port back to the fixed serial port esptool reaches the chip through. A restart
 // leaves it with TinyUSB, which nothing but setting up starts.
@@ -70,16 +119,12 @@ void give_port_back() { usb_serial_jtag_ll_phy_enable_external(false); }
 // went over it at 0.2 MB a second at best (2026-12-18).
 void send(const void *data, size_t size) {
   const auto *at = static_cast<const uint8_t *>(data);
-  int64_t since = esp_timer_get_time();
   while (size > 0) {
-    const uint32_t queued = tud_cdc_n_write(0, at, size);
-    at += queued, size -= queued;
-    if (queued) since = esp_timer_get_time();
-    else if (esp_timer_get_time() - since > 5000000) leave();  // The computer has stopped reading.
-    tud_cdc_n_write_flush(0);
-    if (size) ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(10));
+    const size_t taken = xStreamBufferSend(to_computer, at, size, pdMS_TO_TICKS(5000));
+    if (taken == 0) leave();  // The computer has stopped reading.
+    at += taken, size -= taken;
+    xTaskNotifyGive(pump);
   }
-  tud_cdc_n_write_flush(0);
 }
 
 void say(std::string line) {
@@ -90,9 +135,12 @@ void say(std::string line) {
 // At least one byte, waiting for it as long as the cable is in.
 size_t receive(uint8_t *into, size_t most) {
   while (true) {
-    if (const uint32_t got = tud_cdc_n_read(0, into, most)) return got;
+    if (const size_t got = xStreamBufferReceive(from_computer, into, most, pdMS_TO_TICKS(1000))) {
+      xTaskNotifyGive(pump);
+      return got;
+    }
     // With no computer on the cable the bus falls quiet, which USB calls suspended.
-    if (!ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000)) && (!tud_mounted() || tud_suspended())) leave();
+    if (!tud_mounted() || tud_suspended()) leave();
   }
 }
 
@@ -163,19 +211,19 @@ class Hash {
 void get(const std::string &path) {
   const std::string full = on_card(path);
   struct stat about{};
-  const std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(full.c_str(), "rb"), fclose);
-  if (!file || fstat(fileno(file.get()), &about) != 0) return say("no it can't be read");
+  const File file(full, O_RDONLY);
+  if (!file || fstat(file.fd(), &about) != 0) return say("no it can't be read");
   say("ok " + std::to_string(about.st_size));
   Hash hash;
   size_t left = about.st_size;
-  for (size_t got; left > 0 && (got = fread(buffer.get(), 1, std::min(left, piece), file.get())) > 0; left -= got) {
-    hash.add(buffer.get(), got);
-    send(buffer.get(), got);
+  for (ssize_t got; left > 0 && (got = read(file.fd(), buffer, std::min(left, piece))) > 0; left -= got) {
+    hash.add(buffer, got);
+    send(buffer, got);
   }
   // A read cut short is made up to the size said, so the next line is read as one, and the
   // sum, which is of what was read, then tells the computer the copy is wrong.
-  std::fill_n(buffer.get(), piece, 0);
-  for (size_t gap; left > 0; left -= gap) send(buffer.get(), gap = std::min(left, piece));
+  std::fill_n(buffer, piece, 0);
+  for (size_t gap; left > 0; left -= gap) send(buffer, gap = std::min(left, piece));
   say(hash.hex());
 }
 
@@ -187,15 +235,17 @@ void put(const std::string &rest) {
   // Written beside it and then put in its place, so a file cut short never stands as the file.
   const std::string arriving = full + ".arriving";
   if (!full.empty()) make_folders(full);
-  std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(arriving.c_str(), "wb"), fclose);
+  File file(full.empty() ? full : arriving, O_WRONLY | O_CREAT | O_TRUNC);
   bool written = bool(file);
-  // Every byte is taken, even once writing has failed, so the next command is read as one.
+  // Every byte is taken, even once writing has failed, so the next command is read as one. A
+  // whole piece is gathered before it is written, so the card is written in large pieces.
   while (left > 0) {
-    const size_t got = receive(buffer.get(), std::min(left, piece));
-    if (written && fwrite(buffer.get(), 1, got, file.get()) != got) written = false;
-    left -= got;
+    const size_t want = std::min(left, piece);
+    for (size_t have = 0; have < want;) have += receive(buffer + have, want - have);
+    if (written && write(file.fd(), buffer, want) != static_cast<ssize_t>(want)) written = false;
+    left -= want;
   }
-  written = file && fclose(file.release()) == 0 && written;
+  written = file.shut() && written;
   if (written) {
     remove(full.c_str());
     written = rename(arriving.c_str(), full.c_str()) == 0;
@@ -210,10 +260,10 @@ void put(const std::string &rest) {
 // Reads the file back from the card, which is what shows a file put there is really there.
 void sum(const std::string &path) {
   const std::string full = on_card(path);
-  const std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(full.c_str(), "rb"), fclose);
+  const File file(full, O_RDONLY);
   if (!file) return say("no it can't be read");
   Hash hash;
-  for (size_t got; (got = fread(buffer.get(), 1, piece, file.get())) > 0;) hash.add(buffer.get(), got);
+  for (ssize_t got; (got = read(file.fd(), buffer, piece)) > 0;) hash.add(buffer, got);
   say("ok " + hash.hex());
 }
 
@@ -281,7 +331,8 @@ void listen() {
       }
       if (text == "knob card") {
         ESP_LOGI(tag, "Restarting to be set up from a computer");
-        say("ok card");
+        // On this port, through its driver: say() is for TinyUSB's, which isn't started yet.
+        usb_serial_jtag_write_bytes("ok card\n", 8, pdMS_TO_TICKS(1000));
         vTaskDelay(pdMS_TO_TICKS(100));  // For the computer to take the last packet.
         restarted_for = asked;
         esp_restart();
@@ -302,19 +353,29 @@ bool wanted() {
 
 void serve(i2c_master_bus_handle_t bus) {
   show_setting_up(bus);
-  buffer.reset(new uint8_t[piece]);
+  buffer = static_cast<uint8_t *>(heap_caps_malloc(piece, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
   // The log goes to esptool's port, which is about to have no computer reading it.
   esp_log_level_set("*", ESP_LOG_NONE);
 
+  // The queues are in the large memory, which FreeRTOS wouldn't choose for them: they only hold
+  // bytes on their way, and the internal memory hasn't room for both.
+  static StaticStreamBuffer_t sending, receiving;
+  auto *const held = static_cast<uint8_t *>(heap_caps_malloc(2 * (queue + 1), MALLOC_CAP_SPIRAM));
+  assert(buffer && held);
+  to_computer = xStreamBufferCreateStatic(queue + 1, 1, held, &sending);
+  from_computer = xStreamBufferCreateStatic(queue + 1, 1, held + queue + 1, &receiving);
+
   // The USB port moves from esptool's serial port to one of TinyUSB's, so the computer sees
   // that port go and a new one come.
-  server = xTaskGetCurrentTaskHandle();
   const tinyusb_config_t usb = TINYUSB_DEFAULT_CONFIG();
   ESP_ERROR_CHECK(tinyusb_driver_install(&usb));
   tinyusb_config_cdcacm_t port{};
   port.cdc_port = TINYUSB_CDC_ACM_0;
-  port.callback_rx = [](int, cdcacm_event_t *) { xTaskNotifyGive(server); };
+  port.callback_rx = [](int, cdcacm_event_t *) {
+    if (pump) xTaskNotifyGive(pump);
+  };
   ESP_ERROR_CHECK(tinyusb_cdcacm_init(&port));
+  xTaskCreate(run_pump, "cable pump", 4096, nullptr, 4, &pump);
 
   while (true) {
     const std::string command = line();
@@ -331,5 +392,5 @@ void serve(i2c_master_bus_handle_t bus) {
 
 // TinyUSB's, called when the computer has taken what was sent, so send() can queue more.
 extern "C" void tud_cdc_tx_complete_cb(uint8_t) {
-  if (cable::server) xTaskNotifyGive(cable::server);
+  if (cable::pump) xTaskNotifyGive(cable::pump);
 }
