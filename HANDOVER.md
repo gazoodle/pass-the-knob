@@ -35,6 +35,9 @@ A new knob is flashed by `tools/flasher/`, one line from a release (`flash.py`'s
 The Emit Machine's film is not in git: `tools/film` keeps it in the release `film` on GitHub.
 A knob on Knob OS before 2026.12.1-b24 files `emit.pack` as a game and refuses a release that
 has it, so the owner's knob takes the new Knob OS by its firmware address first.
+2026.12.1 is published (2026-12-18). Its Knob OS fails an update from GitHub that wants Knob OS
+and any other part: two HTTPS connections at once run it out of memory. Fixed in 2026.12.2-b1
+(Knob OS fetched last), so 2026.12.2 must change Knob OS alone, which such a knob can take.
 
 ## Where things stand
 
