@@ -152,6 +152,18 @@ def connected(port):
         reset_chip(esp, "hard-reset")
 
 
+# Where both firmwares say what they are: their name, version, when they were built and a hash
+# of the build, in the first of the chip's two places for a firmware.
+described = (0x10020, 256)
+
+
+def chip_has(port, image):
+    """Whether the chip already runs the firmware in `image`, so nothing need be written."""
+    with connected(port) as (esp, chip):
+        at, size = described
+        return esp.read_flash(at, size) == image.read_bytes()[at:at + size]
+
+
 def back_up_chip(port, folder):
     with connected(port) as (esp, chip):
         print(f"Backing up {chip.words}. This takes a few minutes.")
@@ -179,29 +191,26 @@ def setting_up():
     return next((p.device for p in comports() if p.vid == espressif and p.pid not in (None, usb_serial_jtag)), None)
 
 
-def opened(device, deadline, esptool=False):
+def esptool_port():
+    """The S3's fixed USB port, by what it is: its name changes as it comes and goes on Linux."""
+    return next((p.device for p in comports() if (p.vid, p.pid) == (espressif, usb_serial_jtag)), None)
+
+
+def opened(device, esptool=False):
     port = serial.Serial()
     port.port, port.baudrate, port.timeout = device, 115200, 1
     if esptool:
         port.dtr = port.rts = False  # Either, as esptool's port opens, would restart the chip.
-    while not port.is_open:  # A port may take a moment to open once it has appeared.
-        try:
-            port.open()
-        except serial.SerialException as e:
-            if time.monotonic() > deadline:
-                raise Problem(f"The knob's port couldn't be opened: {e}") from e
-            time.sleep(1)
+    port.open()
     return port
 
 
-def knock(port, deadline, answer):
-    """Says `knob card`, and is True once the knob answers with `answer`. Asks again every 3 seconds."""
-    if time.monotonic() > deadline:
-        raise Problem("Knob OS didn't answer over the cable. Is it the main chip, and is the release's Knob OS on it?")
+def knock(port, answer):
+    """Says `knob card`, and is True if the knob answers with `answer` within 3 seconds."""
     port.write(b"knob card\n")
     asked = time.monotonic()
     while time.monotonic() - asked < 3:
-        if port.readline().decode(errors="replace").strip().startswith(answer.decode()):
+        if port.readline().decode(errors="replace").strip().startswith(answer):
             return True
     return False
 
@@ -209,23 +218,30 @@ def knock(port, deadline, answer):
 class Cable:
     """The card, through Knob OS on the main chip (os/main/cable.h)."""
 
-    def __init__(self, port, wait=90):
+    def __init__(self, wait=300):
         # Knob OS takes a few seconds to start before it listens on esptool's port. Once it has
         # said `ok card` it restarts into setting up, where its port is a faster one of its own.
-        # A knob left setting up by an earlier run is on that port already.
-        print("Waiting for Knob OS to start.")
+        # A knob left setting up by an earlier run is on that port already. Either port may be a
+        # while coming, or go as it is being used: a virtual machine asks where each new USB
+        # device is to go, and gives it to nobody until it is told (2026-12-18). So this goes
+        # round until the knob has answered, however it gets there.
+        print("Waiting for Knob OS to start. If the computer asks where to connect a USB device, choose this one.")
         deadline = time.monotonic() + wait
-        if not setting_up():
-            with opened(port, deadline, esptool=True) as knob:
-                while not knock(knob, deadline, b"ok card"):
-                    pass
-        while not (found := setting_up()):
+        while True:
+            try:
+                if found := setting_up():
+                    self.port = opened(found)
+                    if knock(self.port, "knob card ready"):
+                        return
+                    self.port.close()
+                elif found := esptool_port():
+                    with opened(found, esptool=True) as knob:
+                        knock(knob, "ok card")
+            except (serial.SerialException, OSError):
+                pass  # The port went, or isn't ready to be opened.
             if time.monotonic() > deadline:
-                raise Problem("The knob restarted to be set up, but its USB port for that didn't appear.")
+                raise Problem("Knob OS didn't answer over the cable. Is it the main chip, and is the release's Knob OS on it?")
             time.sleep(0.5)
-        self.port = opened(found, deadline)
-        while not knock(self.port, deadline, b"knob card ready"):
-            pass
 
     def line(self, wait=300):
         deadline = time.monotonic() + wait
@@ -295,12 +311,12 @@ class Cable:
         """Knob OS starts as usual, and esptool's port comes back: its name is the answer, which on Linux may have changed."""
         self.ask("restart")
         self.port.close()
-        deadline = time.monotonic() + 15
-        while not (found := [p.device for p in comports() if (p.vid, p.pid) == (espressif, usb_serial_jtag)]):
+        deadline = time.monotonic() + 60
+        while not (found := esptool_port()):
             if time.monotonic() > deadline:
                 raise Problem("The knob didn't come back after setting up. Unplug it and plug it in again.")
             time.sleep(0.5)
-        return found[0]
+        return found
 
 
 class Progress:
@@ -318,25 +334,46 @@ class Progress:
             self.said = now
 
 
-def back_up_card(cable, folder):
-    files = cable.files()
-    total = sum(files.values())
-    print(f"Backing up the card: {len(files)} files, {megabytes(total)}.")
-    # Under another name until every file is there and checked, as a chip's backup is.
+def same(cable, on_card, path, local):
+    """Whether the card's file is the one here: by its size, and then by the knob reading it, which is quicker than sending it."""
+    return local.is_file() and on_card.get(path) == local.stat().st_size and cable.ask(f"sum {path}") == sha256(local)
+
+
+def back_up_card(cable, folder, on_card):
+    total = sum(on_card.values())
+    print(f"Backing up the card: {len(on_card)} files, {megabytes(total)}.")
+    # Under another name until every file is there and checked, as a chip's backup is. What an
+    # earlier run that stopped part way had copied is checked and kept.
     part, moved = folder / "card.part", Progress(total)
-    for path in files:
+    for path, size in on_card.items():
         local = part / Path(*path.split("/"))
-        cable.get(path, local, moved)
+        if same(cable, on_card, path, local):
+            moved(size)
+        else:
+            cable.get(path, local, moved)
     print()
     part.mkdir(exist_ok=True)  # A card with nothing on it is backed up as an empty folder.
     part.rename(folder / "card")
 
 
-def fill_card(cable, files):
-    """Puts each (path on the card, file here) on the card, which has been erased."""
+# What Knob OS itself keeps on a card, which is not a reason to erase it (storage/README.md).
+learnt = ("state", "tmp", "welcome")
+
+
+def fill_card(cable, files, on_card, keep=learnt):
+    """Makes the card hold each (path on the card, file here), and nothing else but what is in the `keep` folders."""
+    wanted = {path for path, _ in files}
+    if any(path not in wanted and not path.endswith(".arriving") and path.split("/")[0] not in keep for path in on_card):
+        print("Erasing the card.")
+        cable.ask("erase")
+        on_card = {}
+    files = [(path, local) for path, local in files if not same(cable, on_card, path, local)]
+    if not files:
+        return print("The card already has every file.")
     total = sum(local.stat().st_size for _, local in files)
     if cable.free() < total:
-        raise Problem(f"The card hasn't room for the release's {megabytes(total)}.")
+        raise Problem(f"The card hasn't room for {megabytes(total)}.")
+    print(f"Putting {len(files)} files on the card.")
     moved = Progress(total)
     for path, local in files:
         cable.put(local, path, moved)
@@ -360,28 +397,46 @@ def download_release(folder):
     return {chip: got[chips[chip].firmware] for chip in chips}, [(place, got[name]) for place, name in packs]
 
 
+def set_up_chip(port, which, image, folder, has):
+    """Writes the release's firmware, after a backup if one is kept and hasn't been made. A chip that has it already is left."""
+    chip = chips[which]
+    if has:
+        return print(f"{chip.words[0].upper()}{chip.words[1:]} already has this release's firmware, and is left as it is.")
+    if folder and not (folder / chip.backup).exists():
+        back_up_chip(port, folder)
+    write_chip(port, image)
+
+
 def install(firmware, packs, keep, first):
     port, mac = reach(main_chip, "Plug the knob in with its USB-C cable" if first else "Unplug that knob and plug in the next one")
-    folder = None
+    # Every step looks at the knob first and does only what is left to do, so a run that stopped
+    # part way is carried on by running this again. A backup that stopped is carried on too:
+    # it is the newest folder for this knob with no second chip in it. A knob that is already a
+    # Pass the Knob and has no such folder has nothing of what it was left to back up.
+    name = f"knob {mac[-6:]}"
+    folder, has = None, chip_has(port, firmware[main_chip])
     if keep:
-        folder = backups / f"{datetime.now():%Y-%m-%d %H%M} knob {mac[-6:]}"
-        folder.mkdir(parents=True)
-        back_up_chip(port, folder)
-    write_chip(port, firmware[main_chip])
+        begun = sorted(path for path in backups.glob(f"* {name}") if not (path / chips[second_chip].backup).exists())
+        if begun:
+            folder = begun[-1]
+            print(f"Carrying on the backup in {folder}")
+        elif not has:
+            folder = backups / f"{datetime.now():%Y-%m-%d %H%M} {name}"
+            folder.mkdir(parents=True)
+        else:
+            print("This knob is already a Pass the Knob, so there is nothing of what it was to back up.")
+    set_up_chip(port, main_chip, firmware[main_chip], folder, has)
 
-    cable = Cable(port)
-    if folder:
-        back_up_card(cable, folder)
-    print("Erasing the card and putting the release on it.")
-    cable.ask("erase")
-    fill_card(cable, packs)
+    cable = Cable()
+    on_card = cable.files()
+    if folder and not (folder / "card").is_dir():
+        back_up_card(cable, folder, on_card)
+    fill_card(cable, packs, on_card)
     cable.restart()
 
     print("\nNow the second chip.")
     port, _ = reach(second_chip, turn_over)
-    if folder:
-        back_up_chip(port, folder)
-    write_chip(port, firmware[second_chip])
+    set_up_chip(port, second_chip, firmware[second_chip], folder, chip_has(port, firmware[second_chip]))
     if folder:
         print(f"\nThe backup is in {folder}")
 
@@ -402,13 +457,12 @@ def restore():
     if (folder / "card").is_dir():
         files = [("/".join(local.relative_to(folder / "card").parts), local) for local in sorted((folder / "card").rglob("*")) if local.is_file()]
         try:
-            cable = Cable(port, wait=30)
+            cable = Cable(wait=60)
         except Problem:
             print("This knob isn't running Knob OS, so its card can't be reached over the cable and is left as it is.")
         else:
-            print("Erasing the card and putting its backup back.")
-            cable.ask("erase")
-            fill_card(cable, files)
+            print("Putting the card's backup back.")
+            fill_card(cable, files, cable.files(), keep=())
             port = cable.restart()
     if (folder / chips[main_chip].backup).exists():
         write_chip(port, folder / chips[main_chip].backup)
