@@ -19,7 +19,8 @@ export UV_CACHE_DIR="$here/cache" UV_PYTHON_INSTALL_DIR="$here/python" KNOB_RELE
 export UV_MANAGED_PYTHON=1
 
 [ -x "$here/uv" ] || curl -fsSL https://astral.sh/uv/0.13.17/install.sh | env UV_UNMANAGED_INSTALL="$here" sh -s -- -q
-curl -fsSL "$release/flash.py" -o "$here/flash.py"
+# flash.py and its package, which Python imports from the zip as it is.
+for file in flash.py flasher.zip; do curl -fsSL "$release/$file" -o "$here/$file"; done
 
 # Run from `curl | sh`, this script is what arrives on stdin, so flash.py reads its answers
 # from the terminal itself. Only flash.py: `exec < /dev/tty` would have the shell read the

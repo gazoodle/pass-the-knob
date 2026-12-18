@@ -56,8 +56,15 @@ sections. Remove an item when it is done.
     backup back has not been run at all, nor anything on Windows (`flash.ps1`). The second
     chip failed in the virtual machine at 460800 baud, and the slowing down that answers it
     has not met a port that loses data. The erase shows no progress, which needs Knob OS to
-    say something as it deletes. `flash.py` is at 562 lines and is to be split before it
-    grows.
+    say something as it deletes. Since it was split into a package, which a release carries
+    as `flasher.zip`, it has run on Windows 11 on ARM in a virtual machine (2026-12-18): the
+    launcher, the main chip and the card worked, the card filling at 0.7 MB a second. Two
+    things there are open. When the card was done and the knob restarted, it went round
+    restarting until the cable was pulled, with the flasher holding no port: the cause isn't
+    known, and Windows or the virtual machine opening the port as it appears is a guess. And
+    the second chip has no port without a driver: its bridge is a WCH CH340 (1a86:7523),
+    which a Mac and Ubuntu have built in and Windows hasn't. Whether WCH's driver, CH341SER,
+    works on Windows on ARM wasn't tried. `flash.sh` has not been run since the change to it.
   - The card over Wi-Fi, for a faster backup (owner, 2026-12-18, who proposed it and then
     ruled the cable good enough): the knob lists the networks it sees, the flasher asks for
     the password and gives it to the knob down the cable, the files go over the home

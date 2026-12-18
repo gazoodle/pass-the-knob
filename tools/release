@@ -49,6 +49,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
@@ -94,6 +95,10 @@ def make():
     shutil.copy(root / "LICENSES/Apache-2.0.txt", folder / "Apache-2.0.txt")
     for flasher in (root / "tools/flasher").glob("flash.*"):  # The first flash of a knob, over USB (flash.py).
         shutil.copy(flasher, folder / flasher.name)
+    # Its package goes as one file, which flash.py imports from as it is: a release's files have no folders.
+    with zipfile.ZipFile(folder / "flasher.zip", "w", zipfile.ZIP_DEFLATED) as packed:
+        for part in sorted((root / "tools/flasher/flasher").glob("*.py")):
+            packed.write(part, f"flasher/{part.name}")
 
     lines = []
     for part, version in versions.items():

@@ -23,10 +23,17 @@
 
     $uv = Join-Path $here 'uv.exe'
     if (-not (Test-Path $uv)) {
+        # uv's installer in a PowerShell of its own. It ends with `exit` when anything is
+        # wrong, which closed the window this was pasted into (2026-12-18), and it refuses
+        # the execution policy Windows starts with, which only that PowerShell is given.
         $env:UV_UNMANAGED_INSTALL = $here
-        Invoke-RestMethod https://astral.sh/uv/0.13.17/install.ps1 | Invoke-Expression
+        powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/0.13.17/install.ps1 | iex"
+        if (-not (Test-Path $uv)) { throw "uv could not be fetched, so nothing was done. What its installer said is above." }
+    }
+    # flash.py and its package, which Python imports from the zip as it is.
+    foreach ($file in 'flash.py', 'flasher.zip') {
+        Invoke-WebRequest -UseBasicParsing "$release/$file" -OutFile (Join-Path $here $file)
     }
     $script = Join-Path $here 'flash.py'
-    Invoke-WebRequest -UseBasicParsing "$release/flash.py" -OutFile $script
     & $uv run --quiet --python 3.13 --script $script
 }
