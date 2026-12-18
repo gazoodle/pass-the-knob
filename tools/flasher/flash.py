@@ -230,7 +230,7 @@ class Cable:
             found[path] = int(size)
         return found
 
-    def get(self, path, into):
+    def get(self, path, into, moved):
         left = int(self.ask(f"get {path}"))
         into.parent.mkdir(parents=True, exist_ok=True)
         with open(into, "wb") as file:
@@ -240,12 +240,14 @@ class Cable:
                     raise Problem("The knob stopped sending over the cable.")
                 file.write(chunk)
                 left -= len(chunk)
+                moved(len(chunk))
 
-    def put(self, local, path):
+    def put(self, local, path, moved):
         self.port.write(f"put {local.stat().st_size} {path}\n".encode())
         with open(local, "rb") as file:
             while chunk := file.read(1 << 16):
                 self.port.write(chunk)
+                moved(len(chunk))
         self.answer()
 
     def checked(self, path, local):
@@ -260,18 +262,31 @@ class Cable:
         self.port.close()
 
 
+class Progress:
+    """How much of a copy is done, and how fast it is going, said on one line as it goes."""
+
+    def __init__(self, total):
+        self.total, self.done, self.began, self.said = total, 0, time.monotonic(), 0.0
+
+    def __call__(self, moved):
+        self.done += moved
+        now = time.monotonic()
+        if now - self.said > 0.5 or self.done == self.total:
+            rate = self.done / max(now - self.began, 0.001)
+            print(f"\r  {megabytes(self.done)} of {megabytes(self.total)}, {megabytes(rate)} a second   ", end="", flush=True)
+            self.said = now
+
+
 def back_up_card(cable, folder):
     files = cable.files()
     total = sum(files.values())
     print(f"Backing up the card: {len(files)} files, {megabytes(total)}.")
     # Under another name until every file is there and checked, as a chip's backup is.
-    part, done = folder / "card.part", 0
-    for path, size in files.items():
+    part, moved = folder / "card.part", Progress(total)
+    for path in files:
         local = part / Path(*path.split("/"))
-        cable.get(path, local)
+        cable.get(path, local, moved)
         cable.checked(path, local)
-        done += size
-        print(f"\r  {megabytes(done)} of {megabytes(total)}", end="", flush=True)
     print()
     part.mkdir(exist_ok=True)  # A card with nothing on it is backed up as an empty folder.
     part.rename(folder / "card")
@@ -282,12 +297,10 @@ def fill_card(cable, files):
     total = sum(local.stat().st_size for _, local in files)
     if cable.free() < total:
         raise Problem(f"The card hasn't room for the release's {megabytes(total)}.")
-    done = 0
+    moved = Progress(total)
     for path, local in files:
-        cable.put(local, path)
+        cable.put(local, path, moved)
         cable.checked(path, local)
-        done += local.stat().st_size
-        print(f"\r  {megabytes(done)} of {megabytes(total)}", end="", flush=True)
     print()
 
 

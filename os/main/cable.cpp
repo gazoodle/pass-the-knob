@@ -18,9 +18,12 @@
 #include "esp_attr.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "esp_task_wdt.h"
+#include "esp_timer.h"
 #include "esp_vfs_fat.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "hal/usb_serial_jtag_ll.h"
 #include "mbedtls/sha256.h"
 #include "screen.h"
 
@@ -49,13 +52,25 @@ void start_driver() {
   esp_restart();  // `restarted_for` is clear, so this start is the usual one.
 }
 
+// Straight into the port's 64-byte buffer, a packet at a time, as esptool's own helper does.
+// Through the driver, which moves a packet per interrupt, a file went at 11 KB a second, where
+// esptool read the chip over the same cable at 270 KB a second or more (2026-12-18). This
+// keeps the processor while the computer takes each packet, so setting up turns off the
+// watchdog's look at the idle task (serve()).
 void send(const void *data, size_t size) {
-  for (const auto *at = static_cast<const uint8_t *>(data); size > 0;) {
-    // The driver takes all of a write into its buffer or none of it, so a write longer than
-    // the buffer is never taken (2026-12-18: 16 KB at a time sent nothing).
-    const int sent = usb_serial_jtag_write_bytes(at, std::min<size_t>(size, 4096), pdMS_TO_TICKS(5000));
-    if (sent <= 0) leave();  // The computer has stopped reading.
-    at += sent, size -= sent;
+  const auto *at = static_cast<const uint8_t *>(data);
+  int64_t since = esp_timer_get_time();
+  for (uint32_t last = 0; size > 0 || last == 64;) {
+    if (!usb_serial_jtag_ll_txfifo_writable()) {
+      if (esp_timer_get_time() - since > 5000000) leave();  // The computer has stopped reading.
+      continue;
+    }
+    // A transfer that ends in a full packet reaches the program only once an empty one
+    // follows, which writing nothing and flushing sends.
+    last = usb_serial_jtag_ll_write_txfifo(at, std::min<size_t>(size, 64));
+    usb_serial_jtag_ll_txfifo_flush();
+    at += last, size -= last;
+    since = esp_timer_get_time();
   }
 }
 
@@ -189,7 +204,7 @@ void erase(const std::string &) {
 
 void restart(const std::string &) {
   say("ok");
-  usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(200));
+  vTaskDelay(pdMS_TO_TICKS(100));  // For the computer to take the last packet.
   leave();
 }
 
@@ -227,7 +242,7 @@ void listen() {
       if (text == "knob card") {
         ESP_LOGI(tag, "Restarting to be set up from a computer");
         say("ok card");
-        usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(200));
+        vTaskDelay(pdMS_TO_TICKS(100));  // For the computer to take the last packet.
         restarted_for = asked;
         esp_restart();
       }
@@ -248,6 +263,12 @@ void serve(i2c_master_bus_handle_t bus) {
   start_driver();
   // From here the log would land among the files' bytes.
   esp_log_level_set("*", ESP_LOG_NONE);
+  // send() keeps the processor while it waits on the computer, and nothing else runs here.
+  esp_task_wdt_config_t watchdog{};
+  watchdog.timeout_ms = CONFIG_ESP_TASK_WDT_TIMEOUT_S * 1000;
+  watchdog.idle_core_mask = 0;
+  watchdog.trigger_panic = true;
+  esp_task_wdt_reconfigure(&watchdog);
   say(std::string("knob card ready ") + esp_app_get_description()->version);
 
   while (true) {
