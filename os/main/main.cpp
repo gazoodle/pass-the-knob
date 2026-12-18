@@ -7,6 +7,7 @@
 #include "../../engine/navigator.h"
 #include "battery.h"
 #include "board.h"
+#include "cable.h"
 #include "config.h"
 #include "diag.h"
 #include "driver/i2c_master.h"
@@ -126,6 +127,11 @@ extern "C" void app_main() {
 #endif
   diag::start();
   ESP_LOGI(tag, "Knob OS %s", esp_app_get_description()->version);
+  // Asked for over the USB cable: the card alone, for a computer to set up (cable.h).
+  if (cable::wanted()) {
+    start_sd();
+    cable::serve(start_i2c());
+  }
   start_settings();
   start_sd();
   battery::start();
@@ -149,6 +155,7 @@ extern "C" void app_main() {
     // One that fails before here is rolled back at the next start.
     config::start();
     update::start();
+    cable::listen();
     board::run();
   }).detach();
 }

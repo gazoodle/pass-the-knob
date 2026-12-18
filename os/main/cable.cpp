@@ -1,0 +1,262 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+#include "cable.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <dirent.h>
+#include <memory>
+#include <string>
+#include <sys/stat.h>
+
+#include "../../engine/canvas.h"
+#include "board.h"
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
+#include "esp_app_desc.h"
+#include "esp_attr.h"
+#include "esp_log.h"
+#include "esp_system.h"
+#include "esp_vfs_fat.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "mbedtls/sha256.h"
+#include "screen.h"
+
+namespace cable {
+namespace {
+
+const char *const tag = "cable";
+constexpr uint32_t asked = 0x4b4e4f42;  // "KNOB"
+// Kept through a restart the knob makes itself. A power cut leaves it anything, so it is
+// believed only after such a restart.
+RTC_NOINIT_ATTR uint32_t restarted_for;
+
+constexpr size_t piece = 16 * 1024;
+std::unique_ptr<uint8_t[]> buffer;  // Only while setting up, where nothing else needs the memory.
+
+void start_driver() {
+  usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+  config.tx_buffer_size = config.rx_buffer_size = 8192;
+  ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&config));
+  // The log goes through the driver as well, so the two never write to the port at once. With
+  // no computer there the driver gives up on the log after 50 ms, so it never holds the knob up.
+  usb_serial_jtag_vfs_use_driver();
+}
+
+[[noreturn]] void leave() {
+  esp_restart();  // `restarted_for` is clear, so this start is the usual one.
+}
+
+void send(const void *data, size_t size) {
+  for (const auto *at = static_cast<const uint8_t *>(data); size > 0;) {
+    const int sent = usb_serial_jtag_write_bytes(at, size, pdMS_TO_TICKS(5000));
+    if (sent <= 0) leave();  // The computer has stopped reading.
+    at += sent, size -= sent;
+  }
+}
+
+void say(std::string line) {
+  line += '\n';
+  send(line.data(), line.size());
+}
+
+// At least one byte, waiting for it as long as the cable is in.
+size_t receive(uint8_t *into, size_t most) {
+  while (true) {
+    const int got = usb_serial_jtag_read_bytes(into, most, pdMS_TO_TICKS(1000));
+    if (got > 0) return got;
+    if (!usb_serial_jtag_is_connected()) leave();
+  }
+}
+
+std::string line() {
+  std::string text;
+  for (uint8_t c = 0; receive(&c, 1), c != '\n';)
+    if (c != '\r' && text.size() < 512) text += static_cast<char>(c);
+  return text;
+}
+
+// A path the computer gave, on the card, or empty if it isn't one that stays on it.
+std::string on_card(const std::string &path) {
+  if (path.empty() || path[0] == '/' || path.find("..") != std::string::npos) return "";
+  return std::string(board::card_root) + "/" + path;
+}
+
+// Calls `each(full path, path on the card, size)` for every file under `folder`, and, with
+// `folders`, `each(full path, "", -1)` for each folder after what is in it.
+template <typename Each>
+void walk(const std::string &folder, const std::string &under, bool folders, const Each &each) {
+  const std::unique_ptr<DIR, int (*)(DIR *)> listing(opendir(folder.c_str()), closedir);
+  for (const dirent *entry = listing ? readdir(listing.get()) : nullptr; entry; entry = readdir(listing.get())) {
+    const std::string name = entry->d_name;
+    if (name == "." || name == "..") continue;
+    const std::string full = folder + "/" + name;
+    struct stat about{};
+    if (stat(full.c_str(), &about) != 0) continue;
+    if (S_ISDIR(about.st_mode)) {
+      walk(full, under + name + "/", folders, each);
+      if (folders) each(full, std::string(), -1L);
+    } else {
+      each(full, under + name, static_cast<long>(about.st_size));
+    }
+  }
+}
+
+void make_folders(const std::string &full) {
+  for (size_t at = std::string(board::card_root).size() + 1; (at = full.find('/', at)) != std::string::npos; ++at)
+    mkdir(full.substr(0, at).c_str(), 0775);
+}
+
+void get(const std::string &path) {
+  const std::string full = on_card(path);
+  struct stat about{};
+  const std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(full.c_str(), "rb"), fclose);
+  if (!file || fstat(fileno(file.get()), &about) != 0) return say("no it can't be read");
+  say("ok " + std::to_string(about.st_size));
+  for (size_t got; (got = fread(buffer.get(), 1, piece, file.get())) > 0;) send(buffer.get(), got);
+}
+
+void put(const std::string &rest) {
+  char *after = nullptr;
+  size_t left = std::strtoull(rest.c_str(), &after, 10);
+  const std::string full = on_card(*after == ' ' ? after + 1 : "");
+
+  // Written beside it and then put in its place, so a file cut short never stands as the file.
+  const std::string arriving = full + ".arriving";
+  if (!full.empty()) make_folders(full);
+  std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(arriving.c_str(), "wb"), fclose);
+  bool written = bool(file);
+  // Every byte is taken, even once writing has failed, so the next command is read as one.
+  while (left > 0) {
+    const size_t got = receive(buffer.get(), std::min(left, piece));
+    if (written && fwrite(buffer.get(), 1, got, file.get()) != got) written = false;
+    left -= got;
+  }
+  written = file && fclose(file.release()) == 0 && written;
+  if (written) {
+    remove(full.c_str());
+    written = rename(arriving.c_str(), full.c_str()) == 0;
+  }
+  if (!written) {
+    remove(arriving.c_str());
+    return say(full.empty() ? "no that isn't a path on the card" : "no it couldn't be written: the card may be full");
+  }
+  say("ok");
+}
+
+void sum(const std::string &path) {
+  const std::string full = on_card(path);
+  const std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(full.c_str(), "rb"), fclose);
+  if (!file) return say("no it can't be read");
+  mbedtls_sha256_context context;
+  mbedtls_sha256_init(&context);
+  mbedtls_sha256_starts(&context, 0);
+  for (size_t got; (got = fread(buffer.get(), 1, piece, file.get())) > 0;) mbedtls_sha256_update(&context, buffer.get(), got);
+  uint8_t hash[32];
+  mbedtls_sha256_finish(&context, hash);
+  mbedtls_sha256_free(&context);
+  std::string hex = "ok ";
+  for (const uint8_t byte : hash) {
+    static constexpr char digits[] = "0123456789abcdef";
+    hex += digits[byte >> 4], hex += digits[byte & 15];
+  }
+  say(hex);
+}
+
+void space(const std::string &) {
+  uint64_t total = 0, free = 0;
+  if (esp_vfs_fat_info(board::card_root, &total, &free) != ESP_OK) return say("no there is no card");
+  say("ok " + std::to_string(total) + " " + std::to_string(free));
+}
+
+void list(const std::string &) {
+  walk(board::card_root, "", false, [](const std::string &, const std::string &path, long size) {
+    say(std::to_string(size) + " " + path);
+  });
+  say("end");
+}
+
+void erase(const std::string &) {
+  walk(board::card_root, "", true, [](const std::string &full, const std::string &, long size) {
+    size < 0 ? rmdir(full.c_str()) : remove(full.c_str());
+  });
+  say("ok");
+}
+
+void restart(const std::string &) {
+  say("ok");
+  usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(200));
+  leave();
+}
+
+struct Command {
+  const char *verb;
+  void (*act)(const std::string &rest);
+};
+constexpr Command commands[] = {
+    {"list", list}, {"get", get}, {"put", put}, {"sum", sum}, {"erase", erase}, {"space", space}, {"restart", restart},
+};
+
+void show_setting_up(i2c_master_bus_handle_t bus) {
+  screen::start(bus, [] {});
+  const auto frame = std::make_unique<engine::Frame>();
+  engine::Canvas dial(*frame);
+  dial.fill(engine::black);
+  dial.text(engine::title_font, "Setting up", 180, 160, engine::white);
+  dial.text(engine::small_font, "from a computer", 180, 196, engine::white);
+  dial.text(engine::note_font, "Unplugging the cable stops it", 180, 250, engine::rgb(150, 150, 150));
+  screen::show(frame->data());
+}
+
+}  // namespace
+
+void listen() {
+  start_driver();
+  xTaskCreate([](void *) {
+    std::string text;
+    for (uint8_t c = 0;;) {
+      if (usb_serial_jtag_read_bytes(&c, 1, portMAX_DELAY) != 1) continue;
+      if (c != '\n') {
+        if (c != '\r' && text.size() < 32) text += static_cast<char>(c);
+        continue;
+      }
+      if (text == "knob card") {
+        ESP_LOGI(tag, "Restarting to be set up from a computer");
+        say("ok card");
+        usb_serial_jtag_wait_tx_done(pdMS_TO_TICKS(200));
+        restarted_for = asked;
+        esp_restart();
+      }
+      text.clear();
+    }
+  }, "cable", 4096, nullptr, 1, nullptr);
+}
+
+bool wanted() {
+  const bool yes = restarted_for == asked && esp_reset_reason() == ESP_RST_SW;
+  restarted_for = 0;
+  return yes;
+}
+
+void serve(i2c_master_bus_handle_t bus) {
+  show_setting_up(bus);
+  buffer.reset(new uint8_t[piece]);
+  start_driver();
+  // From here the log would land among the files' bytes.
+  esp_log_level_set("*", ESP_LOG_NONE);
+  say(std::string("knob card ready ") + esp_app_get_description()->version);
+
+  while (true) {
+    const std::string command = line();
+    const size_t gap = command.find(' ');
+    const std::string verb = command.substr(0, gap), rest = gap == std::string::npos ? "" : command.substr(gap + 1);
+    if (verb.empty()) continue;
+    const auto known = std::find_if(std::begin(commands), std::end(commands), [&](const Command &one) { return verb == one.verb; });
+    if (known == std::end(commands)) say("no " + verb + " isn't a command");
+    else known->act(rest);
+  }
+}
+
+}  // namespace cable

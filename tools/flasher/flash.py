@@ -4,7 +4,7 @@
 # ///
 # Copyright (c) 2026 Gazoodle
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Puts Knob OS on a Waveshare ESP32-S3 Knob over USB, backs a knob up, or puts a backup back.
+"""Makes a Waveshare ESP32-S3 Knob a Pass the Knob, ready to play, or puts it back as it was.
 
 flash.sh and flash.ps1 start it, with uv, which brings its own Python and esptool, so the
 computer needs nothing installed. They are files of every release, beside this one:
@@ -12,34 +12,59 @@ computer needs nothing installed. They are files of every release, beside this o
     curl -fsSL https://github.com/gazoodle/pass-the-knob/releases/latest/download/flash.sh | sh
     irm https://github.com/gazoodle/pass-the-knob/releases/latest/download/flash.ps1 | iex
 
-The knob has two chips, and which way round the USB-C plug goes in chooses the one the
-computer sees. Both are done, one after the other. A knob as it comes from Waveshare needs
-both: the second chip's own firmware doesn't speak to Knob OS, so Knob OS can't update it.
-Once both have their firmware, the knob joins a home network at /config and takes the
-console and the games from its Update page.
+It does the whole job, in this order:
+
+  1. The main chip, the S3: what it has backed up, then Knob OS written.
+  2. The card, reached through Knob OS over the same cable (os/main/cable.h): what is on it
+     backed up, then erased and filled with the release's console, film and games.
+  3. The second chip, reached by turning the USB-C plug over at the knob: backed up, then its
+     firmware written. Waveshare's firmware there doesn't speak to Knob OS, so it can't be
+     left as it is.
+
+The knob then starts as Pass the Knob with everything on it, and needs nothing more until the
+next release. A backup is a folder in ~/Pass the Knob backups, and putting one back does the
+same steps the other way: the card while Knob OS is still there to reach it, then each chip.
 
 KNOB_RELEASE names another release folder, such as the one `tools/release serve` prints.
 """
+import hashlib
 import os
 import sys
 import tempfile
+import time
 import urllib.request
+from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+import serial
 from esptool.cmds import attach_flash, detect_chip, detect_flash_size, flash_size_bytes, read_flash, reset_chip, run_stub, write_flash
 from serial.tools.list_ports import comports
 
 release = os.environ.get("KNOB_RELEASE", "https://github.com/gazoodle/pass-the-knob/releases/latest/download").rstrip("/")
 backups = Path.home() / "Pass the Knob backups"
+turn_over = ("Unplug the knob from its end of the cable and turn the USB-C plug over", "Plug it back in")
 
-# Each of the knob's chips, as esptool names it: its part in a release, its firmware's whole
-# flash, its flash size, its words, and the speed its serial link takes. The second chip is
-# behind a serial bridge that corrupts data at 921600 baud. The S3's own USB has no speed.
+
+@dataclass
+class Chip:
+    backup: str  # Its file in a backup.
+    firmware: str  # Its whole flash in a release.
+    flash: str
+    words: str
+    speed: int | None  # The second chip's serial bridge corrupts data at 921600 baud. The S3's own USB has no speed.
+
+
+main_chip, second_chip = "ESP32-S3", "ESP32"  # As esptool names them.
 chips = {
-    "ESP32-S3": ("os", "knob-os-factory.bin", "16MB", "the knob's main chip, for Knob OS", None),
-    "ESP32": ("esp32", "knob-esp32-factory.bin", "4MB", "the knob's second chip, for Wi-Fi and controllers", 460800),
+    main_chip: Chip("main-chip.bin", "knob-os-factory.bin", "16MB", "the knob's main chip", None),
+    second_chip: Chip("second-chip.bin", "knob-esp32-factory.bin", "4MB", "the knob's second chip", 460800),
 }
+
+
+class Problem(Exception):
+    """Something said to the person in plain words, which stops what was being done."""
 
 
 def ask(question):
@@ -49,17 +74,32 @@ def ask(question):
         sys.exit("\nStopped.")
 
 
-def ports():
-    return {port.device: port.description for port in comports()}
+def sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as file:
+        while chunk := file.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def megabytes(size):
+    return f"{size / 1e6:.1f} MB"
+
+
+def fetch(name, folder):
+    path = folder / name.replace("/", "_")
+    with urllib.request.urlopen(f"{release}/{name}") as answer, open(path, "wb") as out:
+        out.write(answer.read())  # A short read raises: a cut download never reaches the knob.
+    return path
 
 
 def plugged_in(unplug, plug):
     """The port of a knob plugged in now, found as the one that wasn't there before."""
     ask(f"{unplug}, and press Enter. ")
-    before = ports()
+    before = {port.device for port in comports()}
     ask(f"{plug}, and press Enter. ")
     while True:
-        new = {device: description for device, description in ports().items() if device not in before}
+        new = {port.device: port.description for port in comports() if port.device not in before}
         if len(new) == 1:
             device, description = new.popitem()
             print(f"Found {device} ({description}).")
@@ -73,108 +113,264 @@ def plugged_in(unplug, plug):
         ask("Press Enter to look again, or Ctrl-C to stop. ")
 
 
-def fetch(name, folder):
-    print(f"Downloading {name}...")
-    path = folder / name
-    with urllib.request.urlopen(f"{release}/{name}") as answer, open(path, "wb") as out:
-        out.write(answer.read())  # A short read raises: a cut download never reaches the knob.
-    return path
+def reach(want, unplug, plug):
+    """The port of the chip wanted, with its MAC address, asking for the plug to be turned over until it is that one."""
+    while True:
+        port = plugged_in(unplug, plug)
+        with detect_chip(port) as found:
+            name, mac = found.CHIP_NAME, "".join(f"{byte:02x}" for byte in found.read_mac())
+            reset_chip(found, "hard-reset")  # Out of its bootloader, so the firmware on it runs again.
+        if name == want:
+            return port, mac
+        print(f"That is {chips[name].words if name in chips else 'an ' + name}, and this step needs {chips[want].words}.")
+        unplug, plug = turn_over
 
 
-def backup(esp, part, mac, size):
-    backups.mkdir(exist_ok=True)
-    path = backups / f"{part}-{mac}-{datetime.now():%Y-%m-%d-%H%M}.bin"
-    print(f"Backing up {size // 2**20} MB. This takes a few minutes.")
-    read_flash(esp, 0, size, str(path))
-    print(f"Backed up to {path}")
+@contextmanager
+def connected(port):
+    with detect_chip(port) as found:
+        chip = chips[found.CHIP_NAME]
+        esp = run_stub(found)
+        if chip.speed:
+            esp.change_baud(chip.speed)
+        attach_flash(esp)
+        if (has := detect_flash_size(esp)) != chip.flash:
+            raise Problem(f"That chip has {has} of flash, and the knob's has {chip.flash}. Nothing was changed.")
+        yield esp, chip
+        reset_chip(esp, "hard-reset")
 
 
-def restore(esp, part, mac, size):
-    found = sorted(path for path in backups.glob(f"{part}-*.bin") if path.stat().st_size == size) if backups.is_dir() else []
-    if not found:
-        print(f"There are no backups of this chip in {backups}.")
-        return False
-    for n, path in enumerate(found, 1):
-        print(f"  {n}. {path.name}{'  (this knob)' if f'-{mac}-' in path.name else ''}")
-    choice = ask("Which one? (Enter for none) ")
-    if not choice.isdigit() or not 1 <= int(choice) <= len(found):
-        return False
-    print("Writing it back. This takes a few minutes.")
-    write_flash(esp, [(0, str(found[int(choice) - 1]))])
-    return True
+def back_up_chip(port, folder):
+    with connected(port) as (esp, chip):
+        print(f"Backing up {chip.words}. This takes a few minutes.")
+        read_flash(esp, 0, flash_size_bytes(chip.flash), str(folder / chip.backup))
 
 
-def install(esp, firmware):
-    with tempfile.TemporaryDirectory() as folder:
-        path = fetch(firmware, Path(folder))
+def write_chip(port, image):
+    with connected(port) as (esp, chip):
+        if image.stat().st_size > flash_size_bytes(chip.flash):
+            raise Problem(f"{image.name} is larger than {chip.words}'s flash. Nothing was changed.")
         # The whole chip is erased first, so nothing of the firmware before is left in a part of
         # the flash that the new one uses differently.
-        print("Erasing the chip and writing the firmware. This takes a minute or two.")
-        write_flash(esp, [(0, str(path))], erase_all=True)
+        print(f"Writing {chip.words}. This takes a minute or two.")
+        write_flash(esp, [(0, str(image))], erase_all=True)
 
 
-def one_chip(port):
-    with detect_chip(port) as found:
-        name = found.CHIP_NAME
-        if name not in chips:
-            print(f"That is an {name}, which isn't either of the knob's chips. Nothing was changed.")
-            return None
-        part, firmware, flash, words, speed = chips[name]
-        esp = run_stub(found)
-        if speed:
-            esp.change_baud(speed)
-        attach_flash(esp)
-        has = detect_flash_size(esp)
-        if has != flash:
-            print(f"That {name} has {has} of flash, and the knob's has {flash}. Nothing was changed.")
-            return None
-        mac = "".join(f"{byte:02x}" for byte in esp.read_mac())
-        size = flash_size_bytes(flash)
-        print(f"This is {words}.")
+class Cable:
+    """The card, through Knob OS on the main chip (os/main/cable.h)."""
 
-        choice = ask("  1. Install the firmware\n  2. Back it up\n  3. Put a backup back\n  4. Leave it as it is\nWhich? ")
-        changed = False
-        if choice == "1":
-            if ask("Back up what it has first? Do, on a knob as it came: Waveshare's firmware can't be downloaded. [Y/n] ") != "n":
-                backup(esp, part, mac, size)
-            install(esp, firmware)
-            changed = True
-        elif choice == "2":
-            backup(esp, part, mac, size)
-        elif choice == "3":
-            changed = restore(esp, part, mac, size)
-        reset_chip(esp, "hard-reset")
-        print("Done." if changed else "Nothing was written.")
-        return name
+    def __init__(self, port, wait=90):
+        self.port = serial.Serial()
+        self.port.port, self.port.baudrate, self.port.timeout = port, 115200, 1
+        self.port.dtr = self.port.rts = False  # Either, as the port opens, would restart the chip.
+        deadline = time.monotonic() + wait
+        while not self.port.is_open:  # It may be a moment coming back after the chip restarted.
+            try:
+                self.port.open()
+            except serial.SerialException as e:
+                if time.monotonic() > deadline:
+                    raise Problem(f"The knob's port didn't come back after it restarted: {e}") from e
+                time.sleep(1)
+
+        # Knob OS takes a few seconds to start before it listens. Once it has said `ok card` it
+        # restarts into setting up, and says so when it is ready. A knob already setting up
+        # answers `knob` as a command it doesn't know.
+        print("Waiting for Knob OS to start.")
+        asked = 0.0
+        while time.monotonic() < deadline:
+            if time.monotonic() - asked > 3:
+                self.port.write(b"knob card\n")
+                asked = time.monotonic()
+            said = self.port.readline().decode(errors="replace").strip()
+            if said == "ok card":
+                asked = deadline  # It is restarting: asking again would be taken as a command.
+            elif said.startswith("knob card ready") or said.startswith("no knob"):
+                return
+        raise Problem("Knob OS didn't answer over the cable. Is it the main chip, and is the release's Knob OS on it?")
+
+    def line(self, wait=300):
+        deadline = time.monotonic() + wait
+        said = b""
+        while not said.endswith(b"\n"):
+            said += self.port.readline()
+            if time.monotonic() > deadline:
+                raise Problem("The knob stopped answering over the cable.")
+        return said.decode(errors="replace").strip()
+
+    def ask(self, command):
+        self.port.write(command.encode() + b"\n")
+        return self.answer()
+
+    def answer(self):
+        said = self.line()
+        if said.startswith("no "):
+            raise Problem(f"The knob said: {said[3:]}.")
+        return said[3:] if said.startswith("ok ") else ""
+
+    def files(self):
+        self.port.write(b"list\n")
+        found = {}
+        while (said := self.line()) != "end":
+            size, path = said.split(" ", 1)
+            found[path] = int(size)
+        return found
+
+    def get(self, path, into):
+        left = int(self.ask(f"get {path}"))
+        into.parent.mkdir(parents=True, exist_ok=True)
+        with open(into, "wb") as file:
+            while left:
+                chunk = self.port.read(min(left, 1 << 16))
+                if not chunk:
+                    raise Problem("The knob stopped sending over the cable.")
+                file.write(chunk)
+                left -= len(chunk)
+
+    def put(self, local, path):
+        self.port.write(f"put {local.stat().st_size} {path}\n".encode())
+        with open(local, "rb") as file:
+            while chunk := file.read(1 << 16):
+                self.port.write(chunk)
+        self.answer()
+
+    def checked(self, path, local):
+        if self.ask(f"sum {path}") != sha256(local):
+            raise Problem(f"{path} on the card isn't what was sent. Run this again.")
+
+    def free(self):
+        return int(self.ask("space").split()[1])
+
+    def restart(self):
+        self.ask("restart")
+        self.port.close()
+
+
+def back_up_card(cable, folder):
+    files = cable.files()
+    total = sum(files.values())
+    print(f"Backing up the card: {len(files)} files, {megabytes(total)}.")
+    done = 0
+    for path, size in files.items():
+        local = folder / "card" / Path(*path.split("/"))
+        cable.get(path, local)
+        cable.checked(path, local)
+        done += size
+        print(f"\r  {megabytes(done)} of {megabytes(total)}", end="", flush=True)
+    print()
+
+
+def fill_card(cable, files):
+    """Puts each (path on the card, file here) on the card, which has been erased."""
+    total = sum(local.stat().st_size for _, local in files)
+    if cable.free() < total:
+        raise Problem(f"The card hasn't room for the release's {megabytes(total)}.")
+    done = 0
+    for path, local in files:
+        cable.put(local, path)
+        cable.checked(path, local)
+        done += local.stat().st_size
+        print(f"\r  {megabytes(done)} of {megabytes(total)}", end="", flush=True)
+    print()
+
+
+def download_release(folder):
+    """The release's two whole flashes, and each pack with its place on the card."""
+    with urllib.request.urlopen(f"{release}/release") as answer:
+        parts = [line.split() for line in answer.read().decode().splitlines() if line.strip()]
+    versions = {part[0]: part[1] for part in parts}
+    print(f"Pass the Knob {max(versions.values())}: Knob OS {versions.get('os', '?')}, second chip {versions.get('esp32', '?')}.")
+    # Where Knob OS keeps each pack (os/main/packs.cpp, stage()).
+    places = {"console": "console.pack", "emit": "assets/emit.pack"}
+    packs = [(places.get(part[0], f"games/{part[2]}"), part[2]) for part in parts if part[0] not in ("os", "esp32")]
+    names = [chip.firmware for chip in chips.values()] + [name for _, name in packs]
+    print(f"Downloading {len(names)} files.")
+    got = {name: fetch(name, folder) for name in names}
+    print(f"Downloaded {megabytes(sum(path.stat().st_size for path in got.values()))}.\n")
+    return {chip: got[chips[chip].firmware] for chip in chips}, [(place, got[name]) for place, name in packs]
+
+
+def install(firmware, packs, keep, first):
+    port, mac = reach(main_chip, "Unplug the knob if it is plugged in" if first else "Unplug that knob",
+                      "Plug the knob in with its USB-C cable" if first else "Plug the next one in")
+    folder = None
+    if keep:
+        folder = backups / f"{datetime.now():%Y-%m-%d %H%M} knob {mac[-6:]}"
+        folder.mkdir(parents=True)
+        back_up_chip(port, folder)
+    write_chip(port, firmware[main_chip])
+
+    cable = Cable(port)
+    if folder:
+        back_up_card(cable, folder)
+    print("Erasing the card and putting the release on it.")
+    cable.ask("erase")
+    fill_card(cable, packs)
+    cable.restart()
+
+    print("\nNow the second chip.")
+    port, _ = reach(second_chip, *turn_over)
+    if folder:
+        back_up_chip(port, folder)
+    write_chip(port, firmware[second_chip])
+    if folder:
+        print(f"\nThe backup is in {folder}")
+
+
+def restore():
+    sets = sorted((path for path in backups.glob("*") if any((path / chip.backup).exists() for chip in chips.values())), reverse=True)
+    if not sets:
+        raise Problem(f"There are no backups in {backups}.")
+    for n, folder in enumerate(sets, 1):
+        print(f"  {n}. {folder.name}")
+    choice = ask("Which one? ")
+    if not choice.isdigit() or not 1 <= int(choice) <= len(sets):
+        raise Problem("Nothing was put back.")
+    folder = sets[int(choice) - 1]
+
+    port, _ = reach(main_chip, "Unplug the knob if it is plugged in", "Plug the knob in with its USB-C cable")
+    # The card first, while Knob OS is there to reach it: the main chip's own firmware goes back after.
+    if (folder / "card").is_dir():
+        files = [("/".join(local.relative_to(folder / "card").parts), local) for local in sorted((folder / "card").rglob("*")) if local.is_file()]
+        try:
+            cable = Cable(port, wait=30)
+        except Problem:
+            print("This knob isn't running Knob OS, so its card can't be reached over the cable and is left as it is.")
+        else:
+            print("Erasing the card and putting its backup back.")
+            cable.ask("erase")
+            fill_card(cable, files)
+            cable.restart()
+    if (folder / chips[main_chip].backup).exists():
+        write_chip(port, folder / chips[main_chip].backup)
+    if (folder / chips[second_chip].backup).exists():
+        print("\nNow the second chip.")
+        port, _ = reach(second_chip, *turn_over)
+        write_chip(port, folder / chips[second_chip].backup)
+    print("\nThe knob is as it was when it was backed up.")
 
 
 def main():
-    try:
-        with urllib.request.urlopen(f"{release}/release") as answer:
-            listed = dict(line.split()[:2] for line in answer.read().decode().splitlines() if line.strip())
-    except OSError as e:
-        sys.exit(f"The release at {release} can't be read: {e}")
-    print(f"Pass the Knob: Knob OS {listed.get('os', '?')}, second chip {listed.get('esp32', '?')}.\n"
-          "This puts its firmware on a Waveshare ESP32-S3 Knob, or backs one up.\n")
+    print("Pass the Knob, for a Waveshare ESP32-S3 Knob.\n"
+          "  1. Make a knob a Pass the Knob, keeping a backup to put it back as it was\n"
+          "  2. Make a knob a Pass the Knob, with no backup (quickest)\n"
+          "  3. Put a knob back as it was, from a backup")
+    choice = ask("Which? [1] ") or "1"
+    if choice == "3":
+        return restore()
+    if choice not in ("1", "2"):
+        raise Problem("Nothing was done.")
 
-    done = set()
-    # Which way round the plug goes in at the knob chooses the chip, so the other chip is
-    # reached by turning the plug over: one step, said once.
-    unplug, plug = "Unplug the knob if it is plugged in", "Plug the knob in with its USB-C cable"
-    while True:
-        name = one_chip(plugged_in(unplug, plug))
-        if name:
-            done.add(name)
-        if done == set(chips):
-            break
-        other = "the second chip" if "ESP32-S3" in done else "the main chip" if "ESP32" in done else "the knob again"
-        if ask(f"\nNow {other}? [Y/n] ") == "n":
-            break
-        unplug, plug = "Unplug the knob from its end of the cable and turn the USB-C plug over", "Plug it back in"
-
-    print("\nWhen both chips have their firmware, the knob starts on its own Wi-Fi, \"Pass the Knob\".\n"
-          "Join it on a phone, add your home network at http://192.168.4.1/config, and install\n"
-          "the games from the Update page in the knob's round.")
+    with tempfile.TemporaryDirectory() as folder:
+        firmware, packs = download_release(Path(folder))
+        first = True
+        while True:
+            install(firmware, packs, choice == "1", first)
+            print("\nDone. Unplug the knob: it starts as Pass the Knob, on its own Wi-Fi, \"Pass the Knob\".\n"
+                  "A home network, added at http://192.168.4.1/config from a phone on that Wi-Fi, lets it\n"
+                  "find the next release.")
+            if ask("\nSet up another knob? [y/N] ") != "y":
+                break
+            first = False
 
 
 if __name__ == "__main__":
@@ -182,5 +378,7 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         sys.exit("\nStopped.")
+    except Problem as problem:
+        sys.exit(f"\n{problem}")
     except Exception as e:  # esptool's own errors say what went wrong: show them, not a traceback.
         sys.exit(f"\nThat didn't work: {e}")

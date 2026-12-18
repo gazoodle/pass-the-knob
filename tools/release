@@ -92,7 +92,7 @@ def make():
     for notice in ("LICENSE", "PRELOADED-KNOBS.md"):
         shutil.copy(root / notice, folder / notice)
     shutil.copy(root / "LICENSES/Apache-2.0.txt", folder / "Apache-2.0.txt")
-    for flasher in (root / "tools/flasher").iterdir():  # The first flash of a knob, over USB (flash.py).
+    for flasher in (root / "tools/flasher").glob("flash.*"):  # The first flash of a knob, over USB (flash.py).
         shutil.copy(flasher, folder / flasher.name)
 
     lines = []

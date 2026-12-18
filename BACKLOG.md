@@ -50,11 +50,17 @@ sections. Remove an item when it is done.
   - Settings, an update and a pack fetch with the key from the settings code.
   - Controllers pairing on the second chip's release build, and its firmware replaced by an
     update from a release.
-  - The flasher (`tools/flasher/`) on a knob. It has run on a Mac through `curl | sh` as far
-    as finding no knob plugged in, and never with one, nor on Windows (`flash.ps1` has not
-    been run at all) or Linux. Which serial bridge the second chip is behind isn't known, so
-    whether Windows needs a driver for it isn't either: the flasher prints the port's
-    description, which will say.
+  - The flasher (`tools/flasher/`) doing the whole job on a knob. Its first version installed
+    both chips on the owner's Mac on 2026-12-18. The card through Knob OS's cable
+    (`os/main/cable.cpp`, Knob OS 2026.12.2-b2) has been checked only against a fake knob in
+    a scratch test, and putting a backup back not at all. Nor on Windows (`flash.ps1` has
+    not been run at all) or Linux. Which serial bridge the second chip is behind isn't known,
+    so whether Windows needs a driver for it isn't either: the flasher prints the port's
+    description, which will say. How fast the cable moves the card isn't measured.
+  - The card as a USB drive, to browse it by hand from a computer (owner, 2026-12-18: serial
+    now, the drive later). ProxyStick's TinyUSB mass storage is the place to start. The S3's
+    one USB port is then a drive or the serial port esptool needs, so it is a mode entered on
+    purpose and left by a restart, and the knob lets go of the card while it is a drive.
 - **A page that stays blank on one phone or tablet, and how to recover it** (owner,
   2026-12-17: "it needs documenting on how to recover"). The owner's iPad, a big screen
   opened from its Home Screen icon, showed a blank blue page from the update at 12:55 on,

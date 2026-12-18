@@ -1,0 +1,39 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+//
+// The card, reached from a computer over the S3's own USB port, for the flasher
+// (tools/flasher/flash.py): it backs a knob's card up, fills it with a release's packs, and
+// puts a backup back. The port is the same serial port esptool writes the firmware through.
+//
+// While Knob OS runs it listens there for one line, `knob card`, and restarts into setting up,
+// where nothing but the card runs: no engine, Wi-Fi or games, so nothing else is using it. A
+// command is a line, answered `ok …` or `no <why>`, and a file's bytes follow the line that
+// says how many:
+//
+//   list              a line `<size> <path>` for each file, then `end`
+//   get <path>        `ok <size>`, then the file
+//   put <size> <path> the file, then `ok`. Its folders are made, and it replaces what was there
+//   sum <path>        `ok <its SHA-256>`
+//   erase             everything on the card is deleted
+//   space             `ok <the card's size> <what is free>`, in bytes
+//   restart           Knob OS starts as usual
+//
+// A path is relative to the card's root. Unplugging the cable also restarts the knob as usual.
+#pragma once
+
+#include "driver/i2c_master.h"
+
+namespace cable {
+
+// Listens for `knob card`, on a task of its own. Started only after the firmware has kept
+// itself, so a firmware that can't start still rolls back.
+void listen();
+
+// True at the start that follows `knob card`, and only then.
+bool wanted();
+
+// Says on the screen that the knob is being set up, and answers the computer until it says
+// `restart` or the cable is unplugged.
+[[noreturn]] void serve(i2c_master_bus_handle_t bus);
+
+}  // namespace cable

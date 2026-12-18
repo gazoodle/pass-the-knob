@@ -922,9 +922,21 @@ with `esptool.py write_flash 0 <that file>`.
   - **A new knob's first flash is a one-line command** (owner, 2026-12-17), `curl … | sh` on a
     Mac or Linux and `irm … | iex` in PowerShell on Windows, fetched from the release
     (`tools/flasher/`). It puts uv in the temporary folder, which brings its own Python and
-    esptool, so nothing needs installing, and `flash.py` asks for the knob to be plugged in,
-    checks it is one of the knob's chips, offers a backup, puts a backup back or installs
-    both chips' firmware, the plug turned over between them. Why: the second chip as
+    esptool, so nothing needs installing.
+  - **It does the whole job, end to end** (owner, 2026-12-18): a knob as Waveshare ships it
+    becomes Pass the Knob ready to play with everything on it, needing nothing until the next
+    release. Knob OS on the main chip, then the card through Knob OS over the same cable
+    (`os/main/cable.h`: backed up, erased, filled with the release's packs), then the plug
+    turned over and the second chip. Backing up first is the usual choice and can be left
+    out, and putting a backup back is the way home. It offers another knob straight after,
+    for setting up presents. Why: the owner wants a knob's owner, Pi Hut included, to try it
+    without thinking and without giving up what the knob did before.
+  - **The card is reached by commands over the S3's serial port, not as a USB drive**
+    (owner, 2026-12-18, of the builder's two). Why: the flasher would have had to find where
+    each system mounted a drive and eject it safely, which the builder can test only on a
+    Mac; commands are the same on every system. The drive, to browse the card by hand, is in
+    `BACKLOG.md`. While Knob OS runs it listens on the port for `knob card` and restarts into
+    setting up, where only the card runs. Why: the second chip as
     Waveshare ships it doesn't speak to Knob OS, so a first flash must do both chips, and
     updating must need no downloaded tool. uv in place of a virtual environment was the
     builder's, which the owner took: a Mac or Windows may have no Python but a stub that
