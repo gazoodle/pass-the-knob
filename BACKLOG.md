@@ -50,13 +50,21 @@ sections. Remove an item when it is done.
   - Settings, an update and a pack fetch with the key from the settings code.
   - Controllers pairing on the second chip's release build, and its firmware replaced by an
     update from a release.
-  - The flasher (`tools/flasher/`) doing the whole job on a knob. Its first version installed
-    both chips on the owner's Mac on 2026-12-18. The card through Knob OS's cable
-    (`os/main/cable.cpp`, Knob OS 2026.12.2-b2) has been checked only against a fake knob in
-    a scratch test, and putting a backup back not at all. Nor on Windows (`flash.ps1` has
-    not been run at all) or Linux. Which serial bridge the second chip is behind isn't known,
-    so whether Windows needs a driver for it isn't either: the flasher prints the port's
-    description, which will say. How fast the cable moves the card isn't measured.
+  - The flasher (`tools/flasher/`) doing the whole job on a knob. On 2026-12-18 every step
+    ran on the owner's knob, on a Mac and in Ubuntu in a virtual machine, but never in one
+    run from a knob as Waveshare ships it: do that before a knob goes to anyone. Putting a
+    backup back has not been run at all, nor anything on Windows (`flash.ps1`). The second
+    chip failed in the virtual machine at 460800 baud, and the slowing down that answers it
+    has not met a port that loses data. The erase shows no progress, which needs Knob OS to
+    say something as it deletes. `flash.py` is at 562 lines and is to be split before it
+    grows.
+  - The card over Wi-Fi, for a faster backup (owner, 2026-12-18, who proposed it and then
+    ruled the cable good enough): the knob lists the networks it sees, the flasher asks for
+    the password and gives it to the knob down the cable, the files go over the home
+    network and the knob forgets the network. The cable carries 0.6 to 0.8 MB a second and
+    this chip's USB 1.2 at most. Nothing of it was built or measured: the card writes at
+    about 1 MB a second, so a fill may gain little, and its clock (20 MHz now) was to be
+    tried at 40.
   - The card as a USB drive, to browse it by hand from a computer (owner, 2026-12-18: serial
     now, the drive later). ProxyStick's TinyUSB mass storage is the place to start. The S3's
     one USB port is then a drive or the serial port esptool needs, so it is a mode entered on

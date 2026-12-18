@@ -956,6 +956,9 @@ with `esptool.py write_flash 0 <that file>`.
       Mac. It is now 0.3 there, which is the Mac's own serial driver: it sends 384 bytes at
       most, once a millisecond. Coming off the card is 0.8. USB at this chip's speed carries
       1.2 at the very most.
+    - **The cable's speed is good enough** (owner, 2026-12-18: "It works slowly and that's
+      good enough"), after a card was backed up at 0.5 to 0.8 MB a second and filled at 0.6
+      to 0.7 on a Mac and in Ubuntu. Sending the card over Wi-Fi is in `BACKLOG.md`, not built.
   - **The Emit Machine's film is kept out of git, in a store, and is a pack of its own**
     (owner, 2026-12-17 and 2026-12-18; `tools/film`). The store is the GitHub release
     `film`, a prerelease so that a knob's "latest" never finds it, with every cut kept as
