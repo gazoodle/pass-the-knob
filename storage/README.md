@@ -88,12 +88,12 @@ knows to load the right one.
 
 `tools/pack <name>` makes `build/packs/<name>.pack` from `games/<name>/`, or from `web/` for
 `console`. A painting called `art.png` in that folder becomes the pack's `art`. A game's page
-is built by its own package if it has one, and is otherwise copied as it is with `table.js`
-beside it.
+is built when it has a `web/package.json`. Loose pages are skipped.
 
 The knob fetches a pack from an address, as it fetches its firmware: the settings page has the
-address and a button. `tools/push <name>` does both ends from this computer for a knob on the
-home network. It serves the pack and asks the knob to fetch it. A pack that arrives for the
+address and a button. See [install a pack](../docs/game-sdk.md#install-a-pack).
+On a development build only, `tools/push <name>` serves the pack from this computer
+and asks the knob to fetch it over the home network. A pack that arrives for the
 game that is running starts that game again, with the table as it was.
 
 `tools/sim` runs the packs in `build/packs/` on this computer, with the knob's screen and the

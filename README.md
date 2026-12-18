@@ -165,6 +165,10 @@ Pass the Knob is a working prototype built around a Waveshare ESP32-S3-Knob-Touc
 The [firmware](os/) runs the [game engine](engine/). Each [game](games/) travels on the SD
 card in a [pack](storage/README.md) containing its rules and the pages your phones see.
 
+[Look inside the Knob](docs/architecture/README.md) or [download the illustrated tour](docs/architecture/inside-the-knob.pdf).
+To make a game, start with the [SDK handbook](docs/game-sdk.md) or give your coding
+assistant the [Reversi brief](AI-GAME-DEVELOPMENT.md).
+
 <p align="center">
   <img src="docs/first-twist.png" alt="Pass the Knob in silver lettering, with a blue dial in place of the O. Its screen reads “Twist the knob to begin”." /><br>
   <em>When the boot movie ends, the welcome screen is already running inside the O. Give the dial a twist and it fills the glass.</em>
