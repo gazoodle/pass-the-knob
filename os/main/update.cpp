@@ -266,6 +266,12 @@ std::string fetch_all(const std::string &from, const std::vector<release::Part> 
   for (const release::Part &part : parts) total += part.size, sized = sized && part.size != 0;
   if (!sized) total = 0;
 
+  // Knob OS is fetched last. Its download keeps its HTTPS connection until it is installed,
+  // and a second one opened beside it ran the knob out of memory in the certificate check
+  // (2026-12-18, mbedTLS 0x4290, the first update from GitHub): only one may be open at once.
+  std::vector<release::Part> order(parts);
+  std::stable_partition(order.begin(), order.end(), [](const release::Part &part) { return part.name != "os"; });
+
   Slot slot;
   Waiting waiting;
   const release::Part *os = nullptr, *second = nullptr;
@@ -274,7 +280,7 @@ std::string fetch_all(const std::string &from, const std::vector<release::Part> 
     ESP_LOGI(tag, "Downloading %u KB", static_cast<unsigned>(total / 1024));
     Gauge gauge("Downloading", total);
     const auto arrived = [&](size_t bytes) { gauge.add(bytes); };
-    for (const release::Part &part : parts) {
+    for (const release::Part &part : order) {
       const std::string url = from + "/" + part.file;
       std::string why, path;
       if (part.name == "os") {
