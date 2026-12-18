@@ -155,7 +155,10 @@ def connected(port):
 def back_up_chip(port, folder):
     with connected(port) as (esp, chip):
         print(f"Backing up {chip.words}. This takes a few minutes.")
-        read_flash(esp, 0, flash_size_bytes(chip.flash), str(folder / chip.backup))
+        # Under another name until it is whole, so a backup cut short is never put back.
+        part = folder / (chip.backup + ".part")
+        read_flash(esp, 0, flash_size_bytes(chip.flash), str(part))
+        part.rename(folder / chip.backup)
 
 
 def write_chip(port, image):
@@ -261,14 +264,17 @@ def back_up_card(cable, folder):
     files = cable.files()
     total = sum(files.values())
     print(f"Backing up the card: {len(files)} files, {megabytes(total)}.")
-    done = 0
+    # Under another name until every file is there and checked, as a chip's backup is.
+    part, done = folder / "card.part", 0
     for path, size in files.items():
-        local = folder / "card" / Path(*path.split("/"))
+        local = part / Path(*path.split("/"))
         cable.get(path, local)
         cable.checked(path, local)
         done += size
         print(f"\r  {megabytes(done)} of {megabytes(total)}", end="", flush=True)
     print()
+    part.mkdir(exist_ok=True)  # A card with nothing on it is backed up as an empty folder.
+    part.rename(folder / "card")
 
 
 def fill_card(cable, files):
