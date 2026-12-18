@@ -11,9 +11,9 @@
 // says how many:
 //
 //   list              a line `<size> <path>` for each file, then `end`
-//   get <path>        `ok <size>`, then the file
+//   get <path>        `ok <size>`, then the file, then a line of its SHA-256 as it was read
 //   put <size> <path> the file, then `ok`. Its folders are made, and it replaces what was there
-//   sum <path>        `ok <its SHA-256>`
+//   sum <path>        `ok <its SHA-256>`, read back from the card
 //   erase             everything on the card is deleted
 //   space             `ok <the card's size> <what is free>`, in bytes
 //   restart           Knob OS starts as usual

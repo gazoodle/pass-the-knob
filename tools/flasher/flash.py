@@ -231,7 +231,8 @@ class Cable:
         return found
 
     def get(self, path, into, moved):
-        left = int(self.ask(f"get {path}"))
+        """Copies a file from the card, checked against the SHA-256 the knob worked out as it read it."""
+        left, digest = int(self.ask(f"get {path}")), hashlib.sha256()
         into.parent.mkdir(parents=True, exist_ok=True)
         with open(into, "wb") as file:
             while left:
@@ -239,8 +240,11 @@ class Cable:
                 if not chunk:
                     raise Problem("The knob stopped sending over the cable.")
                 file.write(chunk)
+                digest.update(chunk)
                 left -= len(chunk)
                 moved(len(chunk))
+        if self.line() != digest.hexdigest():
+            raise Problem(f"{path} didn't come across the cable as the knob read it. Run this again.")
 
     def put(self, local, path, moved):
         self.port.write(f"put {local.stat().st_size} {path}\n".encode())
@@ -286,7 +290,6 @@ def back_up_card(cable, folder):
     for path in files:
         local = part / Path(*path.split("/"))
         cable.get(path, local, moved)
-        cable.checked(path, local)
     print()
     part.mkdir(exist_ok=True)  # A card with nothing on it is backed up as an empty folder.
     part.rename(folder / "card")

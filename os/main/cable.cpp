@@ -126,13 +126,49 @@ void make_folders(const std::string &full) {
     mkdir(full.substr(0, at).c_str(), 0775);
 }
 
+// A SHA-256 worked out as the bytes go by, said as hex.
+class Hash {
+ public:
+  Hash() {
+    mbedtls_sha256_init(&context_);
+    mbedtls_sha256_starts(&context_, 0);
+  }
+  ~Hash() { mbedtls_sha256_free(&context_); }
+  void add(const uint8_t *bytes, size_t size) { mbedtls_sha256_update(&context_, bytes, size); }
+  std::string hex() {
+    uint8_t hash[32];
+    mbedtls_sha256_finish(&context_, hash);
+    std::string said;
+    for (const uint8_t byte : hash) {
+      static constexpr char digits[] = "0123456789abcdef";
+      said += digits[byte >> 4], said += digits[byte & 15];
+    }
+    return said;
+  }
+
+ private:
+  mbedtls_sha256_context context_;
+};
+
+// The file, and then its SHA-256 as it was read, so the computer can check the copy without the
+// card being read twice: at this port's 0.2 MB a second that saves a tenth of a backup.
 void get(const std::string &path) {
   const std::string full = on_card(path);
   struct stat about{};
   const std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(full.c_str(), "rb"), fclose);
   if (!file || fstat(fileno(file.get()), &about) != 0) return say("no it can't be read");
   say("ok " + std::to_string(about.st_size));
-  for (size_t got; (got = fread(buffer.get(), 1, piece, file.get())) > 0;) send(buffer.get(), got);
+  Hash hash;
+  size_t left = about.st_size;
+  for (size_t got; left > 0 && (got = fread(buffer.get(), 1, std::min(left, piece), file.get())) > 0; left -= got) {
+    hash.add(buffer.get(), got);
+    send(buffer.get(), got);
+  }
+  // A read cut short is made up to the size said, so the next line is read as one, and the
+  // sum, which is of what was read, then tells the computer the copy is wrong.
+  std::fill_n(buffer.get(), piece, 0);
+  for (size_t gap; left > 0; left -= gap) send(buffer.get(), gap = std::min(left, piece));
+  say(hash.hex());
 }
 
 void put(const std::string &rest) {
@@ -163,23 +199,14 @@ void put(const std::string &rest) {
   say("ok");
 }
 
+// Reads the file back from the card, which is what shows a file put there is really there.
 void sum(const std::string &path) {
   const std::string full = on_card(path);
   const std::unique_ptr<FILE, int (*)(FILE *)> file(full.empty() ? nullptr : fopen(full.c_str(), "rb"), fclose);
   if (!file) return say("no it can't be read");
-  mbedtls_sha256_context context;
-  mbedtls_sha256_init(&context);
-  mbedtls_sha256_starts(&context, 0);
-  for (size_t got; (got = fread(buffer.get(), 1, piece, file.get())) > 0;) mbedtls_sha256_update(&context, buffer.get(), got);
-  uint8_t hash[32];
-  mbedtls_sha256_finish(&context, hash);
-  mbedtls_sha256_free(&context);
-  std::string hex = "ok ";
-  for (const uint8_t byte : hash) {
-    static constexpr char digits[] = "0123456789abcdef";
-    hex += digits[byte >> 4], hex += digits[byte & 15];
-  }
-  say(hex);
+  Hash hash;
+  for (size_t got; (got = fread(buffer.get(), 1, piece, file.get())) > 0;) hash.add(buffer.get(), got);
+  say("ok " + hash.hex());
 }
 
 void space(const std::string &) {
