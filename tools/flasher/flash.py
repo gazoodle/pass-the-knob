@@ -53,11 +53,11 @@ def ports():
     return {port.device: port.description for port in comports()}
 
 
-def plugged_in(what):
+def plugged_in(unplug, plug):
     """The port of a knob plugged in now, found as the one that wasn't there before."""
-    ask("Unplug the knob if it is plugged in, and press Enter. ")
+    ask(f"{unplug}, and press Enter. ")
     before = ports()
-    ask(f"{what}, and press Enter. ")
+    ask(f"{plug}, and press Enter. ")
     while True:
         new = {device: description for device, description in ports().items() if device not in before}
         if len(new) == 1:
@@ -158,17 +158,19 @@ def main():
           "This puts its firmware on a Waveshare ESP32-S3 Knob, or backs one up.\n")
 
     done = set()
-    what = "Plug the knob in with its USB-C cable"
+    # Which way round the plug goes in at the knob chooses the chip, so the other chip is
+    # reached by turning the plug over: one step, said once.
+    unplug, plug = "Unplug the knob if it is plugged in", "Plug the knob in with its USB-C cable"
     while True:
-        name = one_chip(plugged_in(what))
+        name = one_chip(plugged_in(unplug, plug))
         if name:
             done.add(name)
         if done == set(chips):
             break
-        other = "the second chip" if "ESP32-S3" in done else "the main chip" if "ESP32" in done else "the knob"
-        if ask(f"\nNow {other}? Turn the USB-C plug over at the knob to reach it. [Y/n] ") == "n":
+        other = "the second chip" if "ESP32-S3" in done else "the main chip" if "ESP32" in done else "the knob again"
+        if ask(f"\nNow {other}? [Y/n] ") == "n":
             break
-        what = "Plug it in with the USB-C plug turned over"
+        unplug, plug = "Unplug the knob from its end of the cable and turn the USB-C plug over", "Plug it back in"
 
     print("\nWhen both chips have their firmware, the knob starts on its own Wi-Fi, \"Pass the Knob\".\n"
           "Join it on a phone, add your home network at http://192.168.4.1/config, and install\n"
