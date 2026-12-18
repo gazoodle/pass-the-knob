@@ -84,7 +84,7 @@ def build():
                        check=True, stdout=subprocess.DEVNULL)
 
 
-def make(release=False):
+def make():
     listed = subprocess.run([root / "tools/version"], check=True, capture_output=True, text=True).stdout
     versions = dict(line.split() for line in listed.splitlines())
     shutil.rmtree(folder, ignore_errors=True)
@@ -112,13 +112,13 @@ def make(release=False):
             subprocess.run([root / "tools/pack", part], check=True, stdout=subprocess.DEVNULL)
             built = root / "build/packs" / f"{part}.pack"
         shutil.copy(built, folder / built.name)
-        if release and part in firmwares:  # The whole flash, which no knob fetches, so it is not in the list.
+        if part in firmwares:  # The whole flash, which no knob fetches, so it is not in the list.
             shutil.copy(built.with_name(f"{built.stem}-factory.bin"), folder)
         lines.append(f"{part} {version} {built.name} {built.stat().st_size}")
         print(lines[-1])
     (folder / "release").write_text("\n".join(lines) + "\n")
-    if release:  # What the firmwares are built with, read from their link maps. Each pack has its own.
-        subprocess.run([root / "tools/notices", "firmware", folder / "THIRD-PARTY-NOTICES.txt"], check=True)
+    # What the firmwares are built with, read from their link maps. Each pack has its own.
+    subprocess.run([root / "tools/notices", "firmware", folder / "THIRD-PARTY-NOTICES.txt"], check=True)
     print(f"The release is in {folder}.")
     return {part: version for part, version in versions.items() if not (root / "games" / part / "hidden").exists()}
 
@@ -150,7 +150,7 @@ def publish():
 
     try:
         build()
-        versions = make(release=True)
+        versions = make()
         notes.write_text(f"Pass the Knob {version}.\n\n| Part | Version |\n| --- | --- |\n"
                          + "".join(f"| {part} | {has}{' (new)' if has == version else ''} |\n" for part, has in versions.items())
                          + "\nA new knob is given its firmware over USB. On a Mac or Linux, in a terminal:\n\n"
