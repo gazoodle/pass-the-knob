@@ -51,7 +51,9 @@ void start_driver() {
 
 void send(const void *data, size_t size) {
   for (const auto *at = static_cast<const uint8_t *>(data); size > 0;) {
-    const int sent = usb_serial_jtag_write_bytes(at, size, pdMS_TO_TICKS(5000));
+    // The driver takes all of a write into its buffer or none of it, so a write longer than
+    // the buffer is never taken (2026-12-18: 16 KB at a time sent nothing).
+    const int sent = usb_serial_jtag_write_bytes(at, std::min<size_t>(size, 4096), pdMS_TO_TICKS(5000));
     if (sent <= 0) leave();  // The computer has stopped reading.
     at += sent, size -= sent;
   }
