@@ -58,11 +58,15 @@ sections. Remove an item when it is done.
     has not met a port that loses data. The erase shows no progress, which needs Knob OS to
     say something as it deletes. Since it was split into a package, which a release carries
     as `flasher.zip`, it has run on Windows 11 on ARM in a virtual machine (2026-12-18): the
-    launcher, the main chip and the card worked, the card filling at 0.7 MB a second. Two
-    things there are open. When the card was done and the knob restarted, it went round
-    restarting until the cable was pulled, with the flasher holding no port: the cause isn't
-    known, and Windows or the virtual machine opening the port as it appears is a guess. And
-    the second chip has no port without a driver: its bridge is a WCH CH340 (1a86:7523),
+    launcher, the main chip and the card worked, the card filling at 0.7 MB a second. When
+    the card was done and the knob restarted, it went round restarting. That was Knob OS
+    2026.12.2, on a Mac too: ESP-IDF's driver for the USB serial port, installed in normal
+    running to hear the flasher, set off the interrupt watchdog at every start, and with
+    that past, the link's ping task overflowed its stack logging through it. 2026.12.3 has
+    no driver there and looks at the port's buffer four times a second (`listen()` in
+    `os/main/cable.cpp`), and 2026.12.2 was made a prerelease so no knob takes it. Why the
+    interrupt ran away wasn't found: it went when two lines were printed before it. One
+    thing on Windows is open: the second chip has no port without a driver: its bridge is a WCH CH340 (1a86:7523),
     which a Mac and Ubuntu have built in and Windows hasn't. Whether WCH's driver, CH341SER,
     works on Windows on ARM wasn't tried. `flash.sh` has not been run since the change to it.
   - The card over Wi-Fi, for a faster backup (owner, 2026-12-18, who proposed it and then

@@ -15,8 +15,6 @@
 
 #include "../../engine/canvas.h"
 #include "board.h"
-#include "driver/usb_serial_jtag.h"
-#include "driver/usb_serial_jtag_vfs.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
@@ -69,15 +67,6 @@ class File {
  private:
   int fd_;
 };
-
-void start_driver() {
-  usb_serial_jtag_driver_config_t config = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
-  config.tx_buffer_size = config.rx_buffer_size = 8192;
-  ESP_ERROR_CHECK(usb_serial_jtag_driver_install(&config));
-  // The log goes through the driver as well, so the two never write to the port at once. With
-  // no computer there the driver gives up on the log after 50 ms, so it never holds the knob up.
-  usb_serial_jtag_vfs_use_driver();
-}
 
 // Between USB and the card, so that each works while the other does: the card takes tens of
 // milliseconds over a piece, and USB itself holds only a few kilobytes. With the two taking
@@ -325,24 +314,35 @@ void show_setting_up(i2c_master_bus_handle_t bus) {
 }  // namespace
 
 void listen() {
-  start_driver();
+  // The port's own 64-byte buffer is looked at four times a second, with no driver for it.
+  // ESP-IDF's driver was installed here, with the log sent through it, in 2026.12.2, and a
+  // knob whose card had just been filled restarted for ever (2026-12-18): the interrupt
+  // watchdog went off inside the driver's install, and with that out of the way the task that
+  // checks the link to the second chip ran out of stack writing its log through the driver.
+  // Nothing is in a hurry here: the computer knocks every three seconds until it is answered.
   xTaskCreate([](void *) {
     std::string text;
-    for (uint8_t c = 0;;) {
-      if (usb_serial_jtag_read_bytes(&c, 1, portMAX_DELAY) != 1) continue;
-      if (c != '\n') {
-        if (c != '\r' && text.size() < 32) text += static_cast<char>(c);
-        continue;
+    for (uint8_t got[64];;) {
+      const int count = usb_serial_jtag_ll_read_rxfifo(got, sizeof got);
+      if (count == 0) vTaskDelay(pdMS_TO_TICKS(250));
+      for (int at = 0; at < count; at++) {
+        const char c = static_cast<char>(got[at]);
+        if (c != '\n') {
+          if (c != '\r' && text.size() < 32) text += c;
+          continue;
+        }
+        if (text == "knob card") {
+          ESP_LOGI(tag, "Restarting to be set up from a computer");
+          // As the log is written, so the answer is a line of its own among the log's:
+          // say() is for TinyUSB's port, which isn't started yet.
+          printf("\nok card\n");
+          fflush(stdout);
+          vTaskDelay(pdMS_TO_TICKS(100));  // For the computer to take the last packet.
+          restarted_for = asked;
+          esp_restart();
+        }
+        text.clear();
       }
-      if (text == "knob card") {
-        ESP_LOGI(tag, "Restarting to be set up from a computer");
-        // On this port, through its driver: say() is for TinyUSB's, which isn't started yet.
-        usb_serial_jtag_write_bytes("ok card\n", 8, pdMS_TO_TICKS(1000));
-        vTaskDelay(pdMS_TO_TICKS(100));  // For the computer to take the last packet.
-        restarted_for = asked;
-        esp_restart();
-      }
-      text.clear();
     }
   }, "cable", 4096, nullptr, 1, nullptr);
 }
