@@ -44,7 +44,7 @@ from serial.tools.list_ports import comports
 
 release = os.environ.get("KNOB_RELEASE", "https://github.com/gazoodle/pass-the-knob/releases/latest/download").rstrip("/")
 backups = Path.home() / "Pass the Knob backups"
-turn_over = ("Unplug the knob from its end of the cable and turn the USB-C plug over", "Plug it back in")
+turn_over = "Unplug the knob, turn the USB-C plug over at the knob and plug it back in"
 
 
 @dataclass
@@ -93,13 +93,25 @@ def fetch(name, folder):
     return path
 
 
-def plugged_in(unplug, plug):
-    """The port of a knob plugged in now, found as the one that wasn't there before."""
-    ask(f"{unplug}, and press Enter. ")
-    before = {port.device for port in comports()}
+# The ports there with no knob plugged in, taken once, at the start. The knob is then whichever
+# port has appeared since. Each step can't take its own: turning the plug over means plugging
+# it back in, so the knob is often back before the step is read (2026-12-18).
+unplugged = None
+
+
+def plugged_in(plug):
+    """The port of the knob, plugged in as `plug` asks."""
+    global unplugged
+    if unplugged is None:
+        ask("Unplug the knob if it is plugged in, and press Enter. ")
+        unplugged = {port.device for port in comports()}
     ask(f"{plug}, and press Enter. ")
     while True:
-        new = {port.device: port.description for port in comports() if port.device not in before}
+        for _ in range(10):  # A port takes a moment to appear once it is plugged in.
+            new = {port.device: port.description for port in comports() if port.device not in unplugged}
+            if len(new) == 1:
+                break
+            time.sleep(0.5)
         if len(new) == 1:
             device, description = new.popitem()
             print(f"Found {device} ({description}).")
@@ -113,17 +125,17 @@ def plugged_in(unplug, plug):
         ask("Press Enter to look again, or Ctrl-C to stop. ")
 
 
-def reach(want, unplug, plug):
+def reach(want, plug):
     """The port of the chip wanted, with its MAC address, asking for the plug to be turned over until it is that one."""
     while True:
-        port = plugged_in(unplug, plug)
+        port = plugged_in(plug)
         with detect_chip(port) as found:
             name, mac = found.CHIP_NAME, "".join(f"{byte:02x}" for byte in found.read_mac())
             reset_chip(found, "hard-reset")  # Out of its bootloader, so the firmware on it runs again.
         if name == want:
             return port, mac
         print(f"That is {chips[name].words if name in chips else 'an ' + name}, and this step needs {chips[want].words}.")
-        unplug, plug = turn_over
+        plug = turn_over
 
 
 @contextmanager
@@ -278,7 +290,7 @@ def download_release(folder):
     with urllib.request.urlopen(f"{release}/release") as answer:
         parts = [line.split() for line in answer.read().decode().splitlines() if line.strip()]
     versions = {part[0]: part[1] for part in parts}
-    print(f"Pass the Knob {max(versions.values())}: Knob OS {versions.get('os', '?')}, second chip {versions.get('esp32', '?')}.")
+    print(f"The release has Knob OS {versions.get('os', '?')}, and {versions.get('esp32', '?')} for the second chip.")
     # Where Knob OS keeps each pack (os/main/packs.cpp, stage()).
     places = {"console": "console.pack", "emit": "assets/emit.pack"}
     packs = [(places.get(part[0], f"games/{part[2]}"), part[2]) for part in parts if part[0] not in ("os", "esp32")]
@@ -290,8 +302,7 @@ def download_release(folder):
 
 
 def install(firmware, packs, keep, first):
-    port, mac = reach(main_chip, "Unplug the knob if it is plugged in" if first else "Unplug that knob",
-                      "Plug the knob in with its USB-C cable" if first else "Plug the next one in")
+    port, mac = reach(main_chip, "Plug the knob in with its USB-C cable" if first else "Unplug that knob and plug in the next one")
     folder = None
     if keep:
         folder = backups / f"{datetime.now():%Y-%m-%d %H%M} knob {mac[-6:]}"
@@ -308,7 +319,7 @@ def install(firmware, packs, keep, first):
     cable.restart()
 
     print("\nNow the second chip.")
-    port, _ = reach(second_chip, *turn_over)
+    port, _ = reach(second_chip, turn_over)
     if folder:
         back_up_chip(port, folder)
     write_chip(port, firmware[second_chip])
@@ -327,7 +338,7 @@ def restore():
         raise Problem("Nothing was put back.")
     folder = sets[int(choice) - 1]
 
-    port, _ = reach(main_chip, "Unplug the knob if it is plugged in", "Plug the knob in with its USB-C cable")
+    port, _ = reach(main_chip, "Plug the knob in with its USB-C cable")
     # The card first, while Knob OS is there to reach it: the main chip's own firmware goes back after.
     if (folder / "card").is_dir():
         files = [("/".join(local.relative_to(folder / "card").parts), local) for local in sorted((folder / "card").rglob("*")) if local.is_file()]
@@ -344,7 +355,7 @@ def restore():
         write_chip(port, folder / chips[main_chip].backup)
     if (folder / chips[second_chip].backup).exists():
         print("\nNow the second chip.")
-        port, _ = reach(second_chip, *turn_over)
+        port, _ = reach(second_chip, turn_over)
         write_chip(port, folder / chips[second_chip].backup)
     print("\nThe knob is as it was when it was backed up.")
 
