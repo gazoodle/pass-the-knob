@@ -35,6 +35,7 @@
 #include <utility>
 #include "game.h"
 #include "knob.h"
+#include "words.h"
 
 using namespace knob;
 using namespace startswith;
@@ -53,6 +54,7 @@ const char *const title = "Starts With...";
 std::vector<std::string> asks;  // Every question, set by set. Empty if the pack's are missing.
 int first_set = 0;              // The set of questions this game's first round uses.
 Game game;
+bool skip = false;
 bool passing = false;  // The knob is on its way to whoever spins, and the engine has the screen.
 int menu = -1;         // Which line of the menu is chosen, or -1 while it is shut.
 // The game as it was at the last go-ahead, for the marshal to take back a round that was
@@ -100,6 +102,11 @@ std::string state(int seat) {
 
   Json root;
   root.open('{').key("phase").value(phases[static_cast<int>(phase)]).key("passing").value(passing).key("missing").value(asks.empty());
+  if (game.spoken()) {
+    root.key("total").value(game.total());
+    if (phase == Phase::writing) root.key("prompt").value(ask(game.question())).key("letter").value(std::string(1, game.letter()));
+    return root.close('}').text;
+  }
   root.key("can_start").value(game.can_start()).key("rounds").value(game.length().rounds).key("boxes").value(boxes);
   root.key("round").value(game.round()).key("spinner").value(game.spinner());
   root.key("sides").open('[');
@@ -219,6 +226,7 @@ void clock() {
 // everyone ready, and playing again. None while the menu is open, whose taps are its own. A
 // round can be taken back until its writing is over.
 void await() {
+  if (game.spoken()) return;
   const Phase phase = game.phase();
   const bool last = game.round() >= game.length().rounds;
   if (phase != Phase::spin && phase != Phase::countdown && phase != Phase::writing) before.forget();
@@ -245,12 +253,16 @@ void pass_on() {
 
 // The scores go to the engine, for its leaderboard and the evening's medals, and the card is
 // told which set of questions the next game starts on.
-void report() {
-  for (int seat = 0; seat < game.count(); ++seat) score(seat, game.points(seat));
-  finished();
+void keep_set() {
   first_set = (first_set + std::max(game.round(), 1)) % sets;
   const char kept = static_cast<char>(first_set);
   if (!save("set", {&kept, 1})) log("Where the questions had got to couldn't be kept on the card, so the next game starts on the same ones");
+}
+
+void report() {
+  for (int seat = 0; seat < game.count(); ++seat) score(seat, game.points(seat));
+  finished();
+  keep_set();
 }
 
 // A new game for the table as it is, with the sides and the length the last one had.
@@ -350,12 +362,13 @@ KNOB_EXPORT(start) void start() {
   // eighteen is a long evening, and the paper game people know is three of twelve.
   game.choose(short_game);
   new_game();
+  if (!seats() && !asks.empty()) game.speak();
   update();
 }
 
 // Someone who sits down part way plays from where the game is.
 KNOB_EXPORT(seated) int seated(int) {
-  game.join();
+  if (!game.spoken()) game.join();
   update();
   return 1;
 }
@@ -394,6 +407,11 @@ KNOB_EXPORT(back) int back() {
 }
 
 KNOB_EXPORT(turned) void turned(int detents) {
+  if (game.spoken() && game.phase() == Phase::writing) {
+    skip = detents < 0;
+    click(Click::tick);
+    return redraw();
+  }
   if (menu >= 0) {
     const int chosen = std::clamp(menu + (detents > 0 ? 1 : -1), 0, static_cast<int>(items().size()) - 1);
     if (chosen == menu) return;
@@ -403,12 +421,26 @@ KNOB_EXPORT(turned) void turned(int detents) {
   } else if (game.phase() == Phase::spin && !passing) {
     if (!game.spin(now(), knob::random())) return;
     click(Click::tap);
-    log("Round " + std::to_string(game.round()) + " starts with " + game.letter() + ", spun by " + seat_name(game.spinner()));
+    if (!game.spoken()) log("Round " + std::to_string(game.round()) + " starts with " + game.letter() + ", spun by " + seat_name(game.spinner()));
     update();
   }
 }
 
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
+  if (game.spoken()) {
+    if (left_on_hold(gesture) || !is_tap(gesture)) return;
+    if (game.phase() == Phase::finished) {
+      game = Game(first_set);
+      game.choose(short_game);
+      game.speak();
+    } else if (game.phase() == Phase::writing && now() < game.ends_at()) {
+      game.credit(!skip);
+      if (game.phase() == Phase::finished) keep_set();
+    } else return;
+    skip = false;
+    click(Click::tap);
+    return update();
+  }
   const bool hold = gesture == static_cast<int>(Gesture::hold);
 
   if (menu >= 0) {
@@ -444,6 +476,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
 }
 
 KNOB_EXPORT(said) void said(int seat, int size) {
+  if (game.spoken()) return;
   const std::string_view words = message(size);
   const size_t space = std::min(words.find(' '), words.size());
   int numbers[2] = {nobody, nobody};
@@ -474,6 +507,7 @@ KNOB_EXPORT(woke) void woke() {
   const bool whirling = before == Phase::countdown && now() <= game.go_at() - settled_ms;
   const std::optional<Dispute> was = open_vote();
   const bool changed = game.tick(now(), present());
+  if (changed && game.spoken() && game.phase() == Phase::finished) keep_set();
   after(was);  // A vote whose time is up.
 
   if (changed || whirling) {

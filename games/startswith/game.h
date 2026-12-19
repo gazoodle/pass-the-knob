@@ -48,6 +48,7 @@ inline constexpr Length long_game{12, 18}, short_game{8, 12};
 inline constexpr int most_questions = 18;            // In a set, and so in a round.
 inline constexpr int sets = 12;                      // Of questions. A round uses one.
 inline constexpr int64_t countdown_ms = 5000;        // The letters whirling, and "3, 2, 1".
+inline constexpr int64_t spoken_ms = 60000;
 inline constexpr int64_t writing_ms = 180 * 1000;    // How long a round is written for.
 inline constexpr int64_t all_done_ms = 3000;         // And how long after the last change, once every box is filled.
 inline constexpr int64_t review_ms = 15 * 1000;      // At least this long on each question, unless everyone says it looks fine.
@@ -150,6 +151,17 @@ class Game {
   }
 
   // The sides are settled and the game begins.
+  bool spoken() const { return total_ >= 0; }
+  int total() const { return total_; }
+  void speak() {
+    total_ = 0;
+    phase_ = Phase::spin;
+  }
+  void credit(bool fresh) {
+    if (fresh) ++total_;
+    if (++question_ == length_.questions) phase_ = Phase::finished;
+  }
+
   bool start() {
     if (phase_ != Phase::sides || !can_start()) return false;
     phase_ = Phase::spin;
@@ -174,7 +186,7 @@ class Game {
     for (Player &player : players_) player.answers.fill({}), player.marks.fill(Mark::nothing);
     ++round_;
     go_at_ = now + countdown_ms;
-    ends_at_ = go_at_ + writing_ms;
+    ends_at_ = go_at_ + (spoken() ? spoken_ms : writing_ms);
     phase_ = Phase::countdown;
     return true;
   }
@@ -184,7 +196,10 @@ class Game {
   bool tick(int64_t now, const Present &present = {}) {
     const Phase was = phase_;
     if (phase_ == Phase::countdown && now >= go_at_) phase_ = Phase::writing;
-    if (phase_ == Phase::writing && now >= ends_at_) stop(now);
+    if (phase_ == Phase::writing && now >= ends_at_) {
+      if (spoken()) phase_ = Phase::finished;
+      else stop(now);
+    }
     if (phase_ == Phase::marking && !disputes_.empty() && now >= vote_ends_) return close(now, present), true;
     return phase_ != was;
   }
@@ -463,6 +478,7 @@ class Game {
   Length length_ = long_game;
   int first_set_;
   int round_ = 0;
+  int total_ = -1;  // With no phones, the holder marks one shared score.
   int question_ = 0;
   int marked_ = 0;  // Questions of this round whose marking is finished.
   uint32_t used_ = 0;  // A bit for each of `letters` this game has had.

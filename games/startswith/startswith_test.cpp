@@ -15,6 +15,7 @@
 #include "../../engine/navigator.h"
 #include "../../engine/test_pack.h"
 
+#include "game.h"
 using namespace engine;
 using Page = Navigator::Page;
 
@@ -31,16 +32,18 @@ struct Knob {
   int screen = 0;                     // A big screen.
 
   // The game is open, with nobody in a side. `card` is what a game before left on the card.
-  explicit Knob(std::map<std::string, std::vector<uint8_t>> card = {}, bool questions = true) {
+  explicit Knob(std::map<std::string, std::vector<uint8_t>> card = {}, bool questions = true, bool teams = true) {
     board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
     for (auto &[path, bytes] : card) board.files[path] = std::move(bytes);
-    std::map<std::string, std::vector<uint8_t>> files{{"title", bytes_of("Starts With...\n")}, {"players", bytes_of("2-12\n")}, {"game.wasm", module}};
+    std::map<std::string, std::vector<uint8_t>> files{{"title", bytes_of("Starts With...\n")}, {"players", bytes_of("0-12\n")}, {"game.wasm", module}};
     if (questions) files["questions"] = file_bytes("games/startswith/questions");
     board.files["games/startswith.pack"] = make_pack(files);
     engine = std::make_unique<Engine>(board, navigator);
-    rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
-    board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
-    board.tap(180, 180);
+    if (teams) {
+      rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
+      board.say(rowan, "marshal");
+      board.tap(180, 180);
+    }
     screen = board.connect();
     board.say(screen, "display");
     assert(navigator.page() == Page::game);
@@ -110,6 +113,29 @@ struct Knob {
     while (!phase("marked")) fine(), tap();
   }
 };
+
+void the_room_counts_fresh_answers() {
+  Knob k({}, true, false);
+  k.board.turn(1);
+  k.board.advance(startswith::countdown_ms);
+  assert(k.told(k.screen, R"("prompt":)"));
+  k.tap();
+  k.board.turn(-1);  // Duplicate.
+  k.tap();
+  k.board.turn(-1);
+  k.board.turn(1);   // The room accepts the disputed answer.
+  k.tap();
+  k.board.advance(startswith::spoken_ms);
+  assert(k.told(k.screen, R"("phase":"finished")") && k.told(k.screen, R"("total":2)"));
+  k.tap();
+  assert(k.told(k.screen, R"("phase":"spin")") && k.told(k.screen, R"("total":0)"));
+  k.board.turn(-1);
+  k.board.advance(startswith::countdown_ms);
+  for (int i = 0; i < 12; ++i) k.tap();
+  assert(k.told(k.screen, R"("phase":"finished")") && k.told(k.screen, R"("total":12)"));
+  k.hold();
+  assert(k.board.serving == "console.pack");
+}
 
 void the_sides_and_the_length_are_chosen_on_the_phones() {
   Knob knob;
@@ -391,6 +417,7 @@ int main(int count, char **arguments) {
   module = file_bytes(std::string(arguments[1]) + "/startswith.wasm");
   assert(!module.empty());
 
+  the_room_counts_fresh_answers();
   the_sides_and_the_length_are_chosen_on_the_phones();
   a_pack_with_no_questions_cannot_be_played();
   a_round_is_spun_written_and_marked_on_the_dial();

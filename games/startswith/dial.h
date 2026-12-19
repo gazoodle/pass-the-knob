@@ -88,6 +88,13 @@ void paint() {
     }
 
     case Phase::spin: {
+      if (game.spoken()) {
+        text(Font::body, "Take turns aloud", middle, 108, white);
+        text(Font::small, "One minute", middle, 158, faint);
+        text(Font::body, "Spin for a letter", middle, 226, gold);
+        text(Font::reading, "Hold to leave", middle, 292, faint);
+        break;
+      }
       if (passing) break;  // The engine draws this one.
       const std::string spinner = seat_name(game.spinner());
       const Font font = largest({Font::reading, Font::note, Font::small, Font::body, Font::large, Font::title}, spinner, 290);
@@ -108,6 +115,16 @@ void paint() {
     }
 
     case Phase::writing: {
+      if (game.spoken()) {
+        const int seconds = static_cast<int>((game.ends_at() - now() + 999) / 1000);
+        ring(seconds, spoken_ms / 1000, seconds <= 10 ? urgent : gold, dim);
+        text(Font::note, std::to_string(seconds) + "s    Score " + std::to_string(game.total()), middle, 56, faint);
+        text(Font::giant, std::string(1, game.letter()), middle, 144, gold);
+        text_centred(block({Font::reading, Font::note, Font::small, Font::body}, ask(game.question()), 270, 90), middle, 200, white);
+        text(Font::small, skip ? "Tap to skip" : "Tap to score", middle, 278, skip ? urgent : good);
+        text(Font::reading, skip ? "Twist right to undo" : "Twist left to skip", middle, 307, faint);
+        break;
+      }
       constexpr int dots = 60;
       const int left = static_cast<int>((game.ends_at() - now() + 999) / 1000);
       ring(static_cast<int>((game.ends_at() - now()) * dots / writing_ms), dots, left <= 10 ? urgent : gold, dim);
@@ -175,6 +192,13 @@ void paint() {
 
     // The final scores are the engine's leaderboard, as every game's are.
     case Phase::finished:
+      if (game.spoken()) {
+        text(Font::body, "Round over", middle, 92, white);
+        text(Font::giant, std::to_string(game.total()), middle, 182, gold);
+        text(Font::small, "Tap to play again", middle, 258, white);
+        text(Font::reading, "Hold to leave", middle, 296, faint);
+        break;
+      }
       text(Font::plain, "Final scores", middle, 46, faint);
       leaderboard(66, 266, white, gold);
       text(Font::body, go_words("Tap to play again"), middle, 296, white);

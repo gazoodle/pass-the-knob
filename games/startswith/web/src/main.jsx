@@ -255,6 +255,13 @@ const Final = ({ now, me }) => (
 
 function Play({ now, act }) {
   const flush = useRef(() => {});
+  if (now.total != null) return (
+    <div className="startswith">
+      <h2 className="headline">{now.phase === 'finished' ? 'Round over' : now.prompt ? now.letter : 'Spin for a letter'}</h2>
+      <p className="instruction">{now.prompt || (now.phase === 'countdown' ? 'Get ready' : '')}</p>
+      <p className="note">Score {now.total}</p>
+    </div>
+  );
   const { phase, table: names } = now;
   const big = now.display;
   const me = big ? -1 : now.you;

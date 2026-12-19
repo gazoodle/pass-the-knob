@@ -122,7 +122,7 @@ the cover through the final score and back home.
 | [Round the Houses](https://github.com/gazoodle/pass-the-knob/issues/12) | Two people can share a score without choosing partners. Describe for a minute, tap for a point or swipe to skip. Swap roles after the score. Test whether a new describer keeps the next word private. |
 | [How Much of a Knob?](https://github.com/gazoodle/pass-the-knob/issues/13) | With no phones, read aloud and tap, twist a secret score and tap to hide it. Pass the Knob. The next holder holds to guess from 5. Swap roles for the second turn. |
 | [Pub Quiz](https://github.com/gazoodle/pass-the-knob/issues/14) | Pick one category and answer six questions aloud. Tap to reveal, twist to choose Wrong or Right and tap to mark. A second tap alone cannot mark the answer. |
-| [Starts With…](https://github.com/gazoodle/pass-the-knob/issues/15) | The alphabet cover opens a two-seat lobby. The simultaneous writing and voting rules depend on phones. |
+| [Starts With…](https://github.com/gazoodle/pass-the-knob/issues/15) | One minute for up to twelve categories. Tap for a fresh answer. Twist left and tap to skip a duplicate, or twist right to undo the choice before tapping. |
 | [Ravenous Raptors](https://github.com/gazoodle/pass-the-knob/issues/16) | The dinosaur cover starts a three-raptor pen with no seats. The current dial shows direction and stash while the big screen shows the food. |
 | [Would I Lie to Yule?](https://github.com/gazoodle/pass-the-knob/issues/17) | The winking Santa cover opens a three-player gate. The secret bluff and private votes need a safe hand-off. |
 | [Noughts and crosses](https://github.com/gazoodle/pass-the-knob/issues/18) | The X and O cover already goes straight to the board with “Your go”. |
