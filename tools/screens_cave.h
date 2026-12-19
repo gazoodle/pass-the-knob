@@ -37,8 +37,7 @@ void colossal_cave(const std::string &folder) {
   };
 
   // The question the game opens with, the first room, and the room with things in it.
-  board.turn(1), board.turn(1);
-  board.tap(180, 180), board.tap(180, 180);
+  board.tap(180, 180);
   shot("question");
   tap(), shot("room");
   hold(), shot("reading"), hold();

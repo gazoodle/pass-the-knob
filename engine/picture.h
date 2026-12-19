@@ -57,8 +57,12 @@ inline void placeholder(std::string_view name, std::vector<uint8_t> &into) {
 // Makes a picture ready to have words on it. Outside the round glass it becomes `ground`, as
 // every page is there. Inside it is darkened, a little at the top and more towards the bottom,
 // where a page's words are, so white and gold text can be read on any picture.
-inline void behind_words(std::vector<uint8_t> &picture, Colour ground) {
-  constexpr int top = 200, bottom = 72, from = 110, to = 290;  // The light kept, out of 256, and the rows between.
+inline void behind_words(std::vector<uint8_t> &picture, Colour ground, bool cover = false) {
+  // Keep the artwork bright above the cover title. Other pages have text higher up.
+  const int top = cover ? 256 : 200, bottom = cover ? 36 : 72;
+  const int from = cover ? 166 : 110, to = cover ? 252 : 290;
+  // Leave breathing room inside the bezel. Bleed the outside of the painting into the rim.
+  const auto source = cover ? picture : std::vector<uint8_t>{};
   for (int y = 0; y < screen_size; ++y) {
     const int kept = y <= from ? top : y >= to ? bottom : top - (top - bottom) * (y - from) / (to - from);
     for (int x = 0; x < screen_size; ++x) {
@@ -66,8 +70,16 @@ inline void behind_words(std::vector<uint8_t> &picture, Colour ground) {
       const int dx = 2 * x - (screen_size - 1), dy = 2 * y - (screen_size - 1);
       Colour pixel = ground;
       if (dx * dx + dy * dy <= (screen_size - 4) * (screen_size - 4)) {
-        const int was = bytes[0] | bytes[1] << 8;
-        const auto dimmed = [&](int level) { return (level * kept + grain(x, y)) / 256; };
+        const uint8_t *ink = bytes;
+        int light = kept;
+        if (cover) {
+          const int sx = std::clamp((x - 18) * 10 / 9, 0, screen_size - 1);
+          const int sy = std::clamp((y - 12) * 10 / 9, 0, screen_size - 1);
+          ink = &source[2 * (sy * screen_size + sx)];
+          light = std::min(light, (screen_size * screen_size - dx * dx - dy * dy) / 154);
+        }
+        const int was = ink[0] | ink[1] << 8;
+        const auto dimmed = [&](int level) { return (level * light + grain(x, y)) / 256; };
         pixel = static_cast<Colour>(dimmed(was >> 11) << 11 | dimmed((was >> 5) & 0x3F) << 5 | dimmed(was & 0x1F));
       }
       bytes[0] = static_cast<uint8_t>(pixel);

@@ -265,10 +265,7 @@ void the_marshal_picks_the_game() {
   assert(knob.logged("Rowan picked a game that isn't on the card: gamma"));
   assert(told(knob, hazel) == R"({"game":{"picked":null}})");
 
-  // The games are showing when Rowan picks: the picked game's page takes their place. The
-  // first twist leaves the pass-on page that Hazel sitting down brought up.
-  knob.board->turn(1), knob.board->turn(1);
-  assert(knob.navigator.page() == Page::directory);
+  assert(knob.navigator.page() == Page::game);
   knob.board->say(rowan, "game pick beta");
   assert(knob.logged("Rowan picked Beta") && knob.navigator.page() == Page::picked && knob.navigator.code().empty());
   assert(told(knob, hazel) == R"({"game":{"picked":{"name":"beta","title":"Beta"}}})");
@@ -289,10 +286,9 @@ void the_marshal_picks_the_game() {
   assert(knob.navigator.page() == Page::picked && knob.logged("Showing the picked game, because the pick changed"));
   knob.board->tap(180, 180);
   assert(knob.logged("Starting Beta, because its page was tapped") && !knob.logged("Starting Alpha, because its page was tapped"));
-  assert(knob.navigator.page() == Page::directory);  // Beta has no game in its pack, so the knob is back.
+  assert(knob.navigator.page() == Page::game);  // Beta has no game in its pack, so the knob is back.
   // Taking a pick back leaves someone looking through the games where they are.
   knob.board->say(rowan, "game pick");
-  knob.board->tap(180, 180);
   knob.board->say(rowan, "game pick beta");
   knob.board->say(rowan, "game pick");
   assert(knob.navigator.page() == Page::directory);
@@ -323,7 +319,7 @@ void the_marshal_picks_the_game() {
   knob.board->tap(180, 180);
   knob.board->tap(180, 180);
   assert(knob.logged("Starting Beta, because its page was tapped"));
-  assert(knob.navigator.page() == Page::directory);
+  assert(knob.navigator.page() == Page::game);
   assert(told(knob, hazel) == R"({"game":{"picked":null}})");
 
   // A picked game that leaves the card takes the pick with it.
@@ -360,7 +356,7 @@ void the_welcome_is_the_one_the_knob_was_given() {
   for (const int y : {60, 180, 250, 303}) assert(alone.pixel(180, y) == 0x07E0);  // Inside the pages' marks.
   Knob worded(clean, {{"welcome/art", green}, {"welcome/bare", bytes_of("1")}, {"welcome/words", bytes_of("Merry Christmas, Ann!")}});
   assert(green_at_the_top(worded) && worded.pixel(180, 303) != 0x07E0);  // Darkened for the words it has.
-  // The same words with the knob's own: the two differ only where "Twist the knob to begin" is.
+  // The same words with the knob's own: the two differ only where "Twist for setup" is.
   Knob prompted(clean, {{"welcome/art", green}, {"welcome/words", bytes_of("Merry Christmas, Ann!")}});
   int differing = 0;
   for (int y = 0; y < screen_size; ++y)

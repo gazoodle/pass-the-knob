@@ -118,6 +118,7 @@ enum class Click { tick, tap, faint };
 class Events {
  public:
   virtual ~Events() = default;
+  virtual void intro_finished() {}
 
   // The knob moved this many detents, clockwise positive. Never zero.
   virtual void turned(int detents) = 0;

@@ -61,7 +61,11 @@ class Game {
   int answer(int who) const { return player(who).answer; }  // What they chose, or `nobody`.
   bool answered(int who) const { return answer(who) != nobody; }
 
-  // Someone sits down, and plays from where the game is.
+  // Seats are appended. A newcomer can watch an open question but cannot change its outcome.
+  bool watching(int seat) const {
+    return (phase_ == Phase::asking || phase_ == Phase::reveal) && seat >= eligible_;
+  }
+
   int join() {
     seats_.emplace_back();
     return count() - 1;
@@ -73,12 +77,15 @@ class Game {
     return true;
   }
 
-  // The game begins, with the first person's pick.
-  bool start() {
-    if (phase_ != Phase::lobby || count() == 0) return false;
+  // With no active seats the table shares the dial, including both category picks.
+  bool start(bool shared = false) {
+    if (phase_ != Phase::lobby) return false;
+    shared = shared || count() == 0;
+    if (shared) length_ = lengths.front();
     for (Player &who : seats_) who = {};
     knob_ = {};
-    asked_ = 0, picker_ = 0;
+    knob_.plays = shared;
+    asked_ = 0, picker_ = shared ? on_knob : 0;
     phase_ = Phase::picking;
     return true;
   }
@@ -106,7 +113,7 @@ class Game {
 
   // Someone answers, once. The holder's first answer brings them into the game.
   bool answer(int who, int choice) {
-    if (phase_ != Phase::asking || who < on_knob || who >= count() || choice < 0 || choice >= answers_ || answered(who)) return false;
+    if (phase_ != Phase::asking || who < on_knob || who >= count() || watching(who) || choice < 0 || choice >= answers_ || answered(who)) return false;
     player(who).answer = choice;
     if (who == on_knob) knob_.plays = true;
     return true;
@@ -129,6 +136,7 @@ class Game {
   bool tick(int64_t now, bool rest) {
     if (phase_ == Phase::ready) {
       if (now < asked_at_) return false;
+      eligible_ = count();
       phase_ = Phase::asking;
       return true;
     }
@@ -166,7 +174,7 @@ class Game {
   // After a question: the next person's pick if the round is over, or its next question.
   void onwards() {
     if (asked_ % round_size == 0) {
-      picker_ = (picker_ + 1) % count();
+      if (picker_ != on_knob) picker_ = (picker_ + 1) % count();
       phase_ = Phase::picking;
     } else {
       due_ = true;
@@ -178,6 +186,7 @@ class Game {
   Player knob_;
   int length_ = lengths[1];
   int asked_ = 0, picker_ = 0;
+  int eligible_ = 0;
   int answers_ = 0, right_ = 0;
   int64_t asked_at_ = 0, ends_at_ = 0;
   bool due_ = false;

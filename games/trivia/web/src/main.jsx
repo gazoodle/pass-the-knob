@@ -78,7 +78,7 @@ function Answers({ now, me, act, onTold }) {
             type="button"
             className={`choice answer${became}`}
             aria-pressed={which === now.mine}
-            disabled={me < 0 || flying || now.mine >= 0}
+            disabled={me < 0 || now.watching || flying || now.mine >= 0}
             onClick={() => act.say(`answer ${now.number} ${which}`)}
           >
             <b className={`letter letter${which}`}>{'ABXY'[which]}</b>
@@ -114,12 +114,13 @@ function Play({ now, act }) {
   const revealed = phase === 'reveal' && told === now.number;
 
   // What became of the phone's own answer, once the time is up.
-  const mine = phase !== 'reveal' || me < 0 ? '' : now.mine === now.right ? 'Right!' : now.mine >= 0 ? 'Not this time.' : 'No answer from you.';
+  const mine = now.watching || phase !== 'reveal' || me < 0 ? '' : now.mine === now.right ? 'Right!' : now.mine >= 0 ? 'Not this time.' : 'No answer from you.';
+  const waiting = now.number === now.length ? 'You can play in the next game.' : 'You can answer the next question.';
   const note = {
     lobby: now.missing ? 'This game’s questions are missing from its pack.' : `A game of ${now.length} questions. ${giver(now)} starts it.`,
-    picking: me === now.picker ? 'Your pick. The round’s questions all come from it.' : '',
-    asking: me < 0 ? '' : now.mine >= 0 ? 'Your answer is in.' : 'One press, and it can’t be changed.',
-    reveal: '',
+    picking: me >= 0 && me === now.picker ? 'Your pick. The round’s questions all come from it.' : '',
+    asking: now.watching ? waiting : me < 0 ? '' : now.mine >= 0 ? 'Your answer is in.' : 'One press, and it can’t be changed.',
+    reveal: now.watching ? waiting : '',
     resting: `${giver(now)} carries the game on, once everyone is ready.`,
     finished: `${giver(now)} plays again.`,
   }[phase];
@@ -127,7 +128,9 @@ function Play({ now, act }) {
   return (
     <div className="trivia">
       <Context round={playing && now.number > 0 ? `Question ${now.number} of ${now.length}` : ''} points={me >= 0 && phase !== 'lobby' ? now.points : undefined} />
-      {phase === 'picking' && <Turn seat={now.picker}>picks a category</Turn>}
+      {phase === 'picking' && (now.picker < 0
+        ? <p className="turn headline">Pick a category on the Knob</p>
+        : <Turn seat={now.picker}>picks a category</Turn>)}
       {shown && (
         <Countdown tick={big}>
           <span className="category">{now.category}</span>
@@ -155,7 +158,7 @@ function Play({ now, act }) {
       {phase === 'picking' && (
         <section className="card offer">
           {now.offer.map((category, which) =>
-            me === now.picker ? (
+            me >= 0 && me === now.picker ? (
               <button key={which} type="button" className="choice" onClick={() => act.say(`pick ${now.number} ${which}`)}>
                 {category}
               </button>

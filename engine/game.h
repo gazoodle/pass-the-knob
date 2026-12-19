@@ -168,6 +168,7 @@ class Game {
   // Only ordinary navigator pages can opt into the Steam Room.
   virtual bool emit_at(Point) const { return false; }
   virtual bool allows_steam() const { return false; }
+  virtual void intro_finished() {}
   virtual ~Game() = default;
 
   // Called once, before anything else. The console outlasts the game. The table may have

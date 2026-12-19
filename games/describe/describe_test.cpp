@@ -45,8 +45,7 @@ struct Knob {
     board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
     board.tap(180, 180);
     board.say(rowan, "seat Pip");
-    while (navigator.page() != Page::directory) board.turn(1);
-    board.tap(180, 180);
+    assert(navigator.page() == Page::game);
     board.tap(180, 180);
     assert(board.serving == "games/describe.pack");
   }

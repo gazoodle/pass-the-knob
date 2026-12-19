@@ -207,7 +207,7 @@ int animate(const uint16_t *welcome, bool dimmed) {
       show(welcome);
       release();
       knob::take();  // Discard the tail of the triggering spin.
-      ESP_LOGI("ignition", "Welcome reached in %lld ms (%d frames)", (now - twist)/1000, rendered);
+      ESP_LOGI("ignition", "Home reached in %lld ms (%d frames)", (now - twist)/1000, rendered);
       return 1000;
     }
     draw(welcome, ease((elapsed-.12f)/1.38f), direction*.25f*ease(elapsed/.31f), 32, -100);

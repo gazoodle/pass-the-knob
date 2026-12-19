@@ -55,7 +55,7 @@ void yule(const std::string &folder, const std::string &built) {
     board.tap(180, 180);
   };
 
-  for (int twist = 0; twist < 3; ++twist) board.turn(1);
+  board.touch(Gesture::hold, {180, 180}, {180, 180});
   join("Rowan");
   shot("console-passed-on");
   join("Hazel");
@@ -112,8 +112,6 @@ void tictactoe(const std::string &folder, const std::string &built) {
     board.advance(450);
   };
 
-  board.turn(1), board.turn(1);
-  board.tap(180, 180);
   shot("tictactoe-00-page");
   board.tap(180, 180);
   shot("tictactoe-01-start");
@@ -166,8 +164,7 @@ void horserace(const std::string &folder, const std::string &built) {
   }
   board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
   board.say(1, "knob Wilhelmina Woods");
-  while (navigator.page() != Navigator::Page::directory) board.turn(1);
-  board.tap(180, 180);
+
   shot("00-page");
   board.tap(180, 180);
   shot("01-lineup");
@@ -213,8 +210,7 @@ void raptors(const std::string &folder, const std::string &built) {
   }
   board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
   board.say(1, "knob Bartholomew Fotheringay-Phipps");
-  while (navigator.page() != Navigator::Page::directory) board.turn(1);
-  board.tap(180, 180), board.tap(180, 180);
+  board.tap(180, 180);
   shot("01-lineup");
   go(board, 5), shot("02-get-ready");
   board.advance(5500), shot("03-playing");
@@ -258,8 +254,7 @@ void describe(const std::string &folder, const std::string &built) {
   }
   board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
   for (int seat = 6; seat < 12; ++seat) board.say(1, std::string("seat ") + names[seat]);
-  while (navigator.page() != Navigator::Page::directory) board.turn(1);
-  board.tap(180, 180);
+
   shot("page");
   board.tap(180, 180);
   shot("nobody-paired");
@@ -394,8 +389,8 @@ void modes(const std::string &folder) {
   board.say(rowan, "join Rowan");
   // Two phones with the page open and no name given yet, which the page after the Wi-Fi code counts.
   for (int looking = 0; looking < 2; ++looking) board.say(board.connect(), "hello");
-  for (int twist = 0; twist < 6; ++twist) board.turn(-1);
-  for (int page = 1, shown = 0; board.shown != shown; ++page) {
+  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  for (int page = 1, shown = 0; page <= 12 && board.shown != shown; ++page) {
     shown = board.shown;
     save(*board.frame, folder + "/gathering-" + std::to_string(page) + ".bmp");
     board.turn(1);

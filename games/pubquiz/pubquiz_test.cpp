@@ -49,8 +49,7 @@ struct Knob {
     board.tap(180, 180);
     screen = board.connect();
     board.say(screen, "display");
-    while (navigator.page() != Page::directory) board.turn(1);
-    board.tap(180, 180);
+    assert(navigator.page() == Page::game);
     board.tap(180, 180);
     assert(board.serving == "games/pubquiz.pack");
   }

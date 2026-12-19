@@ -28,7 +28,10 @@ void Navigator::start(Console &console) {
   dev_ = console.dev_pictures();
   arrange();
   tell_phones();
-  show(0, "the knob started");
+  if (console.games().empty()) return show(0, "the knob started");
+  holding_welcome_ = false;
+  game_ = std::max(0, index_of("trivia"));
+  home("the knob started");
 }
 
 // Works out the pages there are now, from the network and who is about. False if the one that
@@ -39,17 +42,17 @@ bool Navigator::arrange() {
   const bool resting = !gathering_ && console_->phones() == 0;
   if (!picked_.empty() && index_of(picked_) < 0) picked_.clear();  // Its game has left the card.
 
-  // A clean knob has its welcome and its first instructions, and nothing else.
-  if (!accepted_) {
+  // A blank card still needs the setup instructions.
+  if (!accepted_ && console_->games().empty()) {
+    const bool kept = was == Page::welcome || was == Page::what_next;
     pages_ = {Page::welcome, Page::what_next};
     at_ = std::max(first(was), 0);
-    return true;
+    return kept;
   }
 
   pages_.clear();
   if (!gathering_) pages_.push_back(Page::welcome);
-  // An update the board has found, where whoever switches the knob on sees it. Not for a knob
-  // being passed round, as the settings code and the reset are not.
+  // Updates, settings and reset are only for an unattended table.
   if (resting && !console_->update().news.empty()) pages_.push_back(Page::update);
   // While a big screen shows the joining codes to the whole room, the knob doesn't: it is
   // then only for choosing the game (owner, 2026-12-15). The screen's connection is the lease,
@@ -61,6 +64,7 @@ bool Navigator::arrange() {
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
   if (!console_->scores().evening().empty()) pages_.push_back(Page::evening);
   if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset, Page::about});
+  if (!accepted_) pages_.push_back(Page::what_next);
   // Whoever is developing the knob has its page open on a computer, so this one doesn't rest.
   if (!dev_.empty()) pages_.push_back(Page::dev);
 
@@ -96,6 +100,8 @@ int Navigator::index_of(const std::string &game) const {
 
 void Navigator::show(int at, const std::string &why) {
   at_ = at;
+  if (eye_at_) console_->wake_at(Board::never);
+  eye_at_ = 0;
   passed_ = browsing_ = objecting_ = false;
   if (pages_[at_] == Page::settings) settings_link_ = console_->config_link();
   step_ = 0;
@@ -108,8 +114,18 @@ void Navigator::show(int at, const std::string &why) {
   console_->redraw();
 }
 
-// Shows a game's page, in the games.
+// The menu and the carousel share one selection, even if the card changed in the menu.
+void Navigator::home(const std::string &why) {
+  if (!picked_.empty()) return show(first(Page::picked), why);
+  if (console_->games().empty()) return show(std::max(0, first(Page::directory)), why);
+  at_ = first(Page::directory);
+  passed_ = false;
+  const int same = index_of(browsed_);
+  browse(same >= 0 ? same : std::min(game_, static_cast<int>(console_->games().size()) - 1), why);
+}
+
 void Navigator::browse(int game, const std::string &why) {
+  eye_at_ = 0;
   game_ = game;
   browsed_ = chosen().name;
   browsing_ = true;
@@ -120,7 +136,7 @@ void Navigator::browse(int game, const std::string &why) {
 
 // A game's page was tapped: it plays, unless the knob has to object first.
 void Navigator::tap_to_play() {
-  if (objecting_ || chosen().suits(console_->seats())) return play();
+  if (objecting_ || console_->seats() == 0 || chosen().suits(console_->seats())) return play();
 
   objecting_ = true;
   console_->click(Click::tick);
@@ -129,7 +145,10 @@ void Navigator::tap_to_play() {
 }
 
 void Navigator::play() {
-  played_ = chosen().name;
+  console_->wake_at(Board::never);
+  eye_at_ = 0;
+  played_ = browsed_ = chosen().name;
+  browsing_ = true;
   objecting_ = false;
   picked_.clear();  // Used up, whichever game is played.
   arrange();
@@ -205,6 +224,7 @@ void Navigator::accept() {
   if (!console_->accept()) console_->log("The card can't be written to, so the instructions are shown again after a restart");
   arrange();
   console_->click(Click::tap);
+  if (!console_->games().empty()) return home("the instructions were accepted");
   show(pages_[0] == Page::welcome ? 1 : 0, "the instructions were accepted");
 }
 
@@ -220,16 +240,19 @@ void Navigator::touched(const Touch &touch) {
   if (across && (reset_ == Reset::idle || reset_ == Reset::done)) return turned(touch.gesture == Gesture::west ? 1 : -1);
   if (holding_welcome_) return;  // A tap must never operate a hidden page.
 
+  if (tap && page() == Page::game && eye_at_ && console_->now() >= eye_at_) {
+    return browse(game_, "the eye was tapped");
+  }
+  if (touch.gesture == Gesture::hold && !careful() && page() != Page::about && !console_->games().empty()) {
+    console_->click(Click::tick);
+    if (objecting_) return browsing_ ? browse(game_, "the objection was held") : show(at_, "the objection was held");
+    if (browsing_ || page() == Page::picked) return show(onward(), "Join was opened");
+    return home("the menu was closed");
+  }
   if (passed_) {
     if (!tap) return;
     console_->click(Click::tap);
     return show(onward(), "the knob was passed on");
-  }
-  // A hold goes back: from the objection to the game's page, and from there up to the round.
-  if (touch.gesture == Gesture::hold && (objecting_ || browsing_)) {
-    console_->click(Click::tick);
-    if (objecting_) return browsing_ ? browse(game_, "the objection was held") : show(at_, "the objection was held");
-    return show(at_, "a game's page was held");
   }
   if (browsing_ || objecting_ || pages_[at_] == Page::picked) {
     if (tap) tap_to_play();
@@ -238,7 +261,7 @@ void Navigator::touched(const Touch &touch) {
   if (pages_[at_] == Page::directory) {
     if (!tap || console_->games().empty()) return;
     console_->click(Click::tap);
-    return browse(std::min(game_, static_cast<int>(console_->games().size()) - 1), "the games were opened");
+    return home("the games were opened");
   }
   if (pages_[at_] == Page::what_next) {
     // A finger moving up the screen reads on, as a twist to the right does.
@@ -290,8 +313,9 @@ void Navigator::turned(int detents) {
     return show(at_, "the knob was turned");
   }
   if (browsing_) {
-    const int to = std::clamp(game_ + (detents > 0 ? 1 : -1), 0, static_cast<int>(console_->games().size()) - 1);
-    if (to == game_ && !objecting_) return;
+    const int count = static_cast<int>(console_->games().size());
+    const int to = (game_ + (detents > 0 ? 1 : count - 1)) % count;
+    if (to == game_ && !objecting_ && console_->now() < eye_at_) return;
     console_->click(Click::tick);
     return browse(objecting_ ? game_ : to, "the knob was turned");
   }
@@ -381,11 +405,11 @@ void Navigator::games_changed() {
   dev_at_ = std::min(dev_at_, std::max(0, static_cast<int>(dev_.size()) - 1));
   const bool kept = arrange();
   tell_phones();
+  if (console_->games().empty() && (browsing_ || objecting_ || passed_)) return home("the last game left the card");
   if (!browsing_) return kept ? console_->redraw() : show(at_, "the picked game left the card");
 
   // The page stays on the same game if it is still there, and otherwise on the one now in its place.
   const std::vector<Choice> &games = console_->games();
-  if (games.empty()) return show(at_, "the last game left the card");
   const int same = index_of(browsed_);
   if (same < 0) return browse(std::min(game_, static_cast<int>(games.size()) - 1), "its game left the card");
   game_ = same;
@@ -408,10 +432,12 @@ void Navigator::update_changed() {
 }
 
 void Navigator::table_changed() {
+  eye_at_ = 0;
   const bool emptied = gathering_ && console_->seats() == 0;
   if (emptied) picked_.clear();
   const bool kept = arrange();
   tell_phones();
+  if (emptied && !console_->games().empty()) return home("the table emptied");
   if (emptied) return show(0, "the table emptied");
   if (!kept && !browsing_ && !passed_) return show(at_, "the phones at the table changed");
   console_->redraw();

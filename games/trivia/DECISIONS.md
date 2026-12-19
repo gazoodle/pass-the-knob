@@ -1,5 +1,15 @@
 # Trivia: decisions
 
+## Phone-free trial, December 2026
+
+With no active seats, start straight at category choice. Play two rounds of
+five questions for one shared Knob score. Remembered seats alone do not
+start a connected game. A new phone watches until the next question and
+starts at zero. Earlier points stay with the Knob. A returning player
+keeps their score. See the [table trial](../../docs/pick-up-and-play.md#test-at-a-table).
+
+## Original multiplayer rules
+
 The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 2026-12-15. What every game shares is still there.
 
 - **Trivia** (owner, 2026-12-15; built the same day as `games/trivia/`, engine 0.15.0, without

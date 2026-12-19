@@ -24,7 +24,7 @@ std::vector<uint8_t> probe_pack() {
   return make_pack({{"title", bytes_of("The Probe\n")}, {"game.wasm", probe_module}, {"notes.txt", bytes_of("0123456789")}});
 }
 
-// A knob on a home network, so the games are two twists from the welcome, or from the pass-on page.
+// A knob on a home network with the hidden centre-hold gestures enabled.
 struct SteamBoard : FakeBoard {
   bool active = false;
   bool start_emit(const Frame &page) override { return active = page == *frame; }
@@ -49,11 +49,7 @@ struct Knob {
   Navigator navigator;
   Engine engine;
 
-  // Twists to the games, opens them and taps the first game's page. If someone has just sat
-  // down the pass-on page is showing, and the first twist leaves it for the page's code.
   void play() {
-    for (int twist = 0; twist < 2 && navigator.page() != Page::directory; ++twist) board->turn(1);
-    board->tap(180, 180);
     assert(navigator.page() == Page::game);
     board->tap(180, 180);
   }
@@ -74,6 +70,7 @@ struct Knob {
 void emit_on_about() {
   Knob knob;
   auto &b = *knob.board;
+  b.touch(Gesture::hold,{90,180},{90,180});
   for (int n=0;n<10 && knob.navigator.page()!=Page::about;++n) b.turn(1);
   assert(knob.navigator.page() == Page::about);
   Point label{20,92};
@@ -102,6 +99,15 @@ void steam_is_only_between_games() {
     b.turn(last);
     centre(Gesture::released);
   };
+  Pad pad;
+  pad.connected = true;
+  for (Page expected : {Page::page, Page::game}) {
+    pad.buttons = Pad::b;
+    b.pad(0, pad);
+    pad.buttons = 0;
+    b.pad(0, pad);
+    assert(knob.navigator.page() == expected);
+  }
   const auto page = knob.navigator.page();
   combination(4);
   assert(!b.active && knob.navigator.page() == page);
@@ -116,18 +122,18 @@ void steam_is_only_between_games() {
   const int rowan = knob.player("Rowan"), hazel = knob.player("Hazel");
   b.say(rowan, "marshal");
   b.tap(180,180);
-  for (int i=0; i<20 && knob.navigator.page()!=Page::directory; ++i) b.turn(1);
-  assert(knob.navigator.page()==Page::directory);
+  assert(knob.navigator.page()==Page::game);
   b.say(hazel, "steam");
   assert(!b.active && knob.logged("Only the marshal may say \"steam\""));
   b.say(rowan, "steam");
   assert(b.active);
   centre(Gesture::long_hold);
-  b.tap(180,180);
   assert(knob.navigator.page()==Page::game);
   centre(Gesture::hold);
   centre(Gesture::released);
-  assert(knob.navigator.page()==Page::directory);
+  assert(knob.navigator.page()==Page::page);
+  centre(Gesture::hold);
+  centre(Gesture::released);
   knob.play();
   assert(b.serving == "games/probe.pack");
   b.say(rowan, "steam");
@@ -294,6 +300,7 @@ void a_game_that_fails_is_stopped_and_the_navigator_says_so() {
   knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
   knob.board->touch(Gesture::released, {180, 180}, {180, 180});
   knob.board->turn(1);
+  knob.board->turn(1);
   assert(knob.navigator.page() == Page::settings);
 }
 
@@ -305,8 +312,6 @@ void a_hidden_game_is_offered_only_by_an_engine_that_shows_them() {
   };
   // "Secret" sorts after "The Probe", so it would be the second game's page.
   const auto second_game_is_there = [](FakeBoard &board) {
-    board.turn(1), board.turn(1);
-    board.tap(180, 180);
     board.turn(1);
     board.tap(180, 180);
     return board.serving == "games/secret.pack";
@@ -340,8 +345,6 @@ void the_games_come_in_the_order_their_packs_give() {
   const std::vector<std::string> in_order{"d", "b", "e", "a", "c"};
   for (size_t page = 0; page < in_order.size(); page++) {
     Knob knob(card());
-    knob.board->turn(1), knob.board->turn(1);
-    knob.board->tap(180, 180);
     for (size_t twist = 0; twist < page; twist++) knob.board->turn(1);
     knob.board->tap(180, 180);
     assert(knob.board->serving == "games/" + in_order[page] + ".pack");
@@ -415,7 +418,7 @@ void the_table_never_empties_under_a_game() {
   knob.board->advance(ten_minutes - 1);
   assert(!knob.logged(emptied));
   knob.board->advance(1);
-  assert(knob.logged(emptied) && knob.navigator.page() == Page::welcome);
+  assert(knob.logged(emptied) && knob.navigator.page() == Page::game);
 }
 
 void a_game_keeps_score_and_the_evening_gets_its_medals() {
@@ -452,7 +455,8 @@ void a_game_keeps_score_and_the_evening_gets_its_medals() {
   assert(knob.last(rowan).find("{\"leaderboard\":{\"board\":[],\"final\":false," + evening) == 0);
   knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
   knob.board->touch(Gesture::released, {180, 180}, {180, 180});
-  assert(knob.navigator.page() == Page::directory);
+  assert(knob.navigator.page() == Page::page);
+  knob.board->turn(1);
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::evening);
   const int late = knob.board->connect();
@@ -463,7 +467,7 @@ void a_game_keeps_score_and_the_evening_gets_its_medals() {
   knob.board->disconnect(rowan);
   knob.board->disconnect(late);
   knob.board->advance(10 * 60 * 1000);
-  assert(knob.navigator.page() == Page::welcome);
+  assert(knob.navigator.page() == Page::game);
   const int next = knob.board->connect();
   knob.board->say(next, "hello");
   assert(knob.last(next) == R"({"leaderboard":{"board":[],"final":false,"evening":[]}})");

@@ -33,18 +33,19 @@ struct Knob {
   int screen = 0;                     // A big screen.
 
   // The game is open. `card` is what a game before left on the card.
-  explicit Knob(std::map<std::string, std::vector<uint8_t>> card = {}, bool questions = true) {
+  explicit Knob(std::map<std::string, std::vector<uint8_t>> card = {}, bool questions = true, bool phones = true) {
     board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
     for (auto &[path, bytes] : card) board.files[path] = std::move(bytes);
     board.files["games/trivia.pack"] = make_pack(questions ? pack : std::map<std::string, std::vector<uint8_t>>{{"title", pack["title"]}, {"game.wasm", pack["game.wasm"]}});
     engine = std::make_unique<Engine>(board, navigator);
-    rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
-    board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
-    board.tap(180, 180);
+    if (phones) {
+      rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
+      board.say(rowan, "marshal");
+      board.tap(180, 180);
+    }
     screen = board.connect();
     board.say(screen, "display");
-    while (navigator.page() != Page::directory) board.turn(1);
-    board.tap(180, 180);
+    assert(navigator.page() == Page::game);
     board.tap(180, 180);
     assert(board.serving == "games/trivia.pack");
   }
@@ -128,6 +129,101 @@ struct Knob {
     assert(phase("picking"));
   }
 };
+
+void the_dial_plays_without_a_phone() {
+  Knob knob({}, true, false);
+  auto &board = knob.board;
+  const auto tap = [&] { board.tap(180, 180); };
+  const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
+  assert(knob.phase("picking") && knob.value(knob.screen, "length") == "10");
+  for (int number = 1; number <= 10; ++number) {
+    if (number == 1 || number == 6) {
+      assert(knob.value(knob.screen, "picker") == "-1");
+      board.turn(1);
+      tap();
+    }
+    assert(knob.asking() && knob.number() == std::to_string(number));
+    if (number == 1) {
+      hold();
+      board.advance(answer_ms);
+    } else {
+      for (int i = knob.right(); i > 0; --i) board.turn(1);
+      tap();
+    }
+    assert(knob.phase("reveal"));
+    board.advance(reveal_ms);
+    if (number == 1) {
+      assert(knob.phase("resting"));
+      tap();
+    }
+  }
+  assert(knob.phase("finished"));
+  assert(knob.last(knob.screen, "leaderboard").find(R"("points":9)") != std::string::npos);
+  tap();
+  assert(knob.phase("picking") && knob.number() == "0");
+  board.touch(Gesture::long_hold, {180, 180}, {180, 180});
+  board.turn(1);
+  tap();
+  assert(board.serving == "console.pack" && knob.navigator.page() == Page::game);
+}
+
+void a_phone_can_join_the_dial_between_questions() {
+  Knob knob({}, true, false);
+  auto &board = knob.board;
+  const auto tap = [&] { board.tap(180, 180); };
+  const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
+  tap();
+  assert(knob.asking());
+  const int late = knob.join("Late");
+  assert(knob.told(late, R"("watching":true)") && !knob.told(late, R"("right":)"));
+  knob.answer(late, knob.right());
+  assert(knob.told(late, R"("mine":-1)"));
+  hold();
+  tap();
+  assert(knob.phase("reveal") && knob.told(late, R"("points":0)"));
+  const int friend_phone = knob.join("Friend");
+  assert(knob.told(friend_phone, R"("watching":true)"));
+  board.advance(reveal_ms);
+  assert(knob.phase("resting"));
+  const Frame break_screen = *board.frame;
+  hold();
+  assert(*board.frame != break_screen);
+  const Frame wifi = *board.frame;
+  board.turn(1);
+  assert(*board.frame != wifi && knob.phase("resting"));
+  tap();
+  assert(*board.frame == break_screen);
+  board.say(late, "ready 1");
+  board.say(friend_phone, "ready 1");
+  tap();
+  assert(knob.asking() && knob.number() == "2" && !knob.told(late, "watching"));
+  knob.answer(late, knob.right());
+  knob.answer(friend_phone, knob.right());
+  assert(knob.phase("asking"));
+  tap();
+  assert(knob.phase("reveal") && knob.told(late, R"("points":1)"));
+  board.disconnect(late);
+  const int back = knob.join("Late");
+  assert(knob.told(back, R"("points":1)") && knob.logged("Late took seat 0 back"));
+  board.advance(reveal_ms);
+  assert(knob.asking());
+  tap();
+  assert(knob.phase("asking"));
+  board.disconnect(back);
+  board.disconnect(friend_phone);
+  board.advance(1000);
+  assert(knob.phase("reveal"));
+}
+
+void a_remembered_table_without_phones_can_play() {
+  Knob before;
+  Knob knob({{"tmp/table", before.board.files.at("tmp/table")}}, true, false);
+  assert(knob.phase("picking") && knob.value(knob.screen, "picker") == "-1");
+  knob.board.tap(180, 180);
+  assert(knob.asking());
+  knob.board.tap(180, 180);
+  assert(knob.phase("reveal"));
+}
 
 void the_marshal_sets_the_length_and_the_first_at_the_table_picks() {
   Knob knob;
@@ -336,7 +432,7 @@ void a_pack_with_no_questions_says_so() {
 int main(int count, char **arguments) {
   assert(count == 2);
   const std::string built = arguments[1];
-  pack = {{"title", bytes_of("Trivia\n")}, {"players", bytes_of("2-12\n")}, {"game.wasm", file_bytes(built + "/trivia.wasm")}, {"categories", file_bytes(built + "/trivia/categories")}};
+  pack = {{"title", bytes_of("Trivia\n")}, {"players", bytes_of("0-12\n")}, {"game.wasm", file_bytes(built + "/trivia.wasm")}, {"categories", file_bytes(built + "/trivia/categories")}};
   assert(!pack["game.wasm"].empty() && !pack["categories"].empty());
   const std::string categories(pack["categories"].begin(), pack["categories"].end());
   for (size_t at = 0; at < categories.size(); at = categories.find('\n', at) + 1) {
@@ -346,6 +442,9 @@ int main(int count, char **arguments) {
     every_question.append(pack[name].begin(), pack[name].end());
   }
 
+  the_dial_plays_without_a_phone();
+  a_phone_can_join_the_dial_between_questions();
+  a_remembered_table_without_phones_can_play();
   the_marshal_sets_the_length_and_the_first_at_the_table_picks();
   nobody_is_told_the_answer_until_the_time_is_up();
   the_dial_and_a_controller_answer_too();

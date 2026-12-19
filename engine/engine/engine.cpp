@@ -92,6 +92,13 @@ void Engine::touched(const Touch &touch) {
     else if (waiting_) wait_on();
     return settle();
   }
+  // A break is a safe time to show the same codes the marshal can request.
+  if (touch.gesture == Gesture::hold && loaded_ && table_.paused() && table_.awaited() && passing_ == Table::nobody) {
+    codes_ = Codes::first;
+    board_.click(Click::tap);
+    stale_ = true;
+    return settle();
+  }
   // A tap while the game waits for a go-ahead is the knob giving it, if no marshal is there
   // to, and is nothing if one is. The game hears of neither.
   if (tap && table_.awaited() && passing_ == Table::nobody) {
@@ -283,6 +290,7 @@ void Engine::give_go(bool by_knob) {
   stale_ = true;
   board_.click(Click::tap);
   board_.log("\"" + table_.awaited_for() + "\": the go-ahead was given by " + (by_knob ? "a tap on the knob" : "the marshal"));
+  codes_ = Codes::none;
   table_.resume();  // A break that was asked for is over.
   game().go();
 }

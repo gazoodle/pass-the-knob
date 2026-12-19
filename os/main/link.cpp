@@ -199,6 +199,8 @@ bool update(const char *file, std::string &why, const std::function<void(size_t)
 }
 
 void start(httpd_handle_t server) {
+  // Formatting the success message can overflow the EPPP ping task's stack during boot.
+  esp_log_level_set("eppp_tun_netif", ESP_LOG_WARN);
   eppp_config_t config = EPPP_DEFAULT_CONFIG(ESP_IP4TOADDR(10, 207, 31, 1), ESP_IP4TOADDR(10, 207, 31, 2));
   config.uart.tx_io = pins::link_send;
   config.uart.rx_io = pins::link_receive;

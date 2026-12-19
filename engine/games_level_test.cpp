@@ -9,36 +9,110 @@ using namespace engine;
 
 namespace {
 
-void the_games_open_from_their_page_and_a_hold_goes_back() {
-  InGames knob({{"games/alpha.pack", game_pack("Alpha")},
-                {"games/beta.pack", game_pack("Beta", {{"description", bytes_of("A game for the test,\nwith a line to wrap\n")}})}});
-  assert(knob.logged("Showing Alpha's page, because the games were opened"));
+void boot_browse_join_and_return() {
+  Knob knob(clean, {{accepted_path, {}}, {"games/alpha.pack", game_pack("Alpha")},
+                    {"games/trivia.pack", game_pack("Trivia", {{"players", bytes_of("2-3")}})},
+                    {"games/zulu.pack", game_pack("Zulu")}});
+  auto &board = *knob.board;
+  assert(knob.navigator.page() == Page::game && knob.logged("Showing Trivia's page, because the knob started"));
   knob.fits_the_round_screen();
-
-  // A twist moves between the games and never out of them.
-  knob.board->turn(-1);
-  assert(knob.navigator.page() == Page::game && knob.board->shown == 4);
-  knob.board->turn(1);
-  assert(knob.logged("Showing Beta's page, because the knob was turned") && knob.board->shown == 5);
+  board.tap(180, 180);
+  assert(knob.logged("Starting Trivia, because its page was tapped"));
+  board.turn(7);
+  assert(knob.logged("Showing Zulu's page, because the knob was turned"));
+  board.turn(1);
+  assert(board.logged.back() == "Showing Alpha's page, because the knob was turned");
+  board.turn(-1);
+  assert(board.logged.back() == "Showing Zulu's page, because the knob was turned");
+  board.turn(-1);
+  board.change(with_joined(clean, 1));
+  assert(knob.navigator.page() == Page::game && knob.navigator.code().empty());
+  knob.hold();
+  assert(knob.navigator.page() == Page::wifi);
   knob.fits_the_round_screen();
-  knob.board->turn(1);
-  assert(knob.navigator.page() == Page::game && knob.board->shown == 5);
-
-  // A hold goes back up to the round, where a twist moves on, and the games open where they were left.
+  board.turn(1);
+  board.turn(1);
+  assert(knob.navigator.code() == "http://knob.test/");
   knob.hold();
-  assert(knob.navigator.page() == Page::directory);
-  knob.board->tap(180, 180);
-  assert(knob.board->logged.back() == "Showing Beta's page, because the games were opened");
+  assert(board.logged.back() == "Showing Trivia's page, because the menu was closed");
+  board.change(at_home);
   knob.hold();
-  knob.board->turn(1);
-  assert(knob.navigator.page() == Page::settings);
-
-  // Someone sitting down while a game's page shows only changes the count on it.
-  knob.board->turn(-1);
-  knob.board->tap(180, 180);
-  const Frame before = *knob.board->frame;
+  assert(knob.navigator.code() == "http://10.0.0.7/");
   knob.player("Rowan");
-  assert(knob.navigator.page() == Page::game && *knob.board->frame != before);
+  assert(knob.navigator.page() == Page::passed);
+  knob.hold();
+  assert(knob.navigator.page() == Page::game);
+  assert(board.logged.back() == "Showing Trivia's page, because the menu was closed");
+
+  // A reset card with its last pack removed falls back to the setup guide.
+  board.files.erase("games/alpha.pack");
+  board.files.erase("games/trivia.pack");
+  board.files.erase("games/zulu.pack");
+  board.put("games/empty.pack", {});
+  assert(knob.navigator.page() == Page::welcome);
+  board.turn(1);
+  assert(knob.navigator.page() == Page::what_next);
+}
+
+void a_single_cover_survives_connections_and_the_menu() {
+  InGames knob({{"games/only.pack", game_pack("Only")}});
+  auto &board = *knob.board;
+  board.turn(1);
+  board.turn(-10);
+  assert(board.shown == 1);
+  const int tv = board.connect();
+  board.say(tv, "display");
+  knob.player("Rowan");
+  assert(knob.navigator.page() == Page::game);
+  knob.hold();
+  assert(knob.navigator.page() == Page::directory && knob.navigator.code().empty());
+  knob.hold();
+  board.disconnect(tv);
+  assert(knob.navigator.page() == Page::game);
+  knob.hold();
+  assert(knob.navigator.page() == Page::page);
+  knob.hold();
+  assert(knob.navigator.page() == Page::game);
+}
+
+void the_eye_waits_for_the_boot_zoom() {
+  auto fake = Knob::on(at_home, {{"games/only.pack", game_pack("Only")}});
+  auto &board = *fake;
+  Navigator navigator;
+  navigator.hold_welcome();
+  Engine engine(board, navigator);
+  const Frame cover = *board.frame;
+  board.advance(16000);
+  assert(*board.frame == cover);
+  engine.intro_finished();
+  board.advance(14999);
+  assert(*board.frame == cover);
+  board.advance(1001);
+  assert(*board.frame != cover);
+}
+
+void an_idle_cover_looks_around_then_gives_the_game_back() {
+  InGames knob({{"games/only.pack", game_pack("Only")}});
+  auto &board = *knob.board;
+  const Frame cover = *board.frame;
+  board.advance(14999);
+  assert(*board.frame == cover);
+  board.advance(1001);
+  const Frame eye = *board.frame;
+  assert(eye != cover);
+  board.advance(1300);
+  assert(*board.frame != eye);
+  board.tap(180, 180);
+  assert(*board.frame == cover && !knob.logged("Starting Only, because its page was tapped"));
+  board.advance(21000);
+  assert(*board.frame == cover);
+  const int shown = board.shown;
+  board.advance(60000);
+  assert(board.shown == shown);
+  knob.hold();
+  const Frame code = *board.frame;
+  board.advance(16000);
+  assert(*board.frame == code);
 }
 
 void the_games_follow_the_card() {
@@ -49,8 +123,8 @@ void the_games_follow_the_card() {
   knob.board->put("games/aardvark.pack", game_pack("Aardvark"));
   assert(knob.navigator.page() == Page::game);
   knob.board->turn(1);
-  assert(knob.board->shown == 6);  // Beta is still the last: the twist drew nothing.
-  knob.board->turn(-1);
+  assert(knob.board->logged.back() == "Showing Aardvark's page, because the knob was turned");
+  knob.board->turn(1);
   assert(knob.board->logged.back() == "Showing Alpha's page, because the knob was turned");
 }
 
@@ -61,11 +135,12 @@ void the_knob_objects_when_the_table_is_the_wrong_size() {
   assert(knob.logged("games/vague.pack says who it is for in a way the knob can't read: lots"));
   const auto started = [&](const char *title) { return knob.logged(std::string("Starting ") + title + ", because its page was tapped"); };
 
+  knob.player("Rowan");
   // Too few: the knob says so before the game starts, and a twist goes back to the game's page.
   knob.board->turn(1);
   knob.board->tap(180, 180);
   assert(knob.navigator.page() == Page::objection && !started("Beta"));
-  assert(knob.logged("Objecting to Beta: For 2 to 3 players, and nobody is at the table"));
+  assert(knob.logged("Objecting to Beta: For 2 to 3 players, and 1 is at the table"));
   knob.fits_the_round_screen();
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::game && knob.board->logged.back() == "Showing Beta's page, because the knob was turned");
@@ -76,7 +151,6 @@ void the_knob_objects_when_the_table_is_the_wrong_size() {
   knob.hold();
   assert(knob.navigator.page() == Page::game);
   knob.board->tap(180, 180);
-  knob.player("Rowan");
   assert(knob.navigator.page() == Page::objection);
   knob.player("Hazel");
   assert(knob.navigator.page() == Page::game && !started("Beta"));
@@ -94,7 +168,7 @@ void the_knob_objects_when_the_table_is_the_wrong_size() {
   knob.board->turn(-1);
   knob.board->tap(180, 180);
   assert(started("Alone") && knob.navigator.page() != Page::objection);
-  knob.board->turn(1), knob.board->turn(1), knob.board->turn(1);
+  knob.board->turn(-1);
   knob.board->tap(180, 180);
   assert(started("Vague"));
 }
@@ -117,6 +191,7 @@ void a_page_with_no_picture_is_given_one() {
 
   // The games' own page has one too, and the console's pack can supply it.
   knob.hold();
+  knob.board->turn(1);
   assert(knob.pixel(180, 20) != 0 && knob.pixel(180, 20) != ground);
   std::vector<uint8_t> green(picture_bytes);
   for (size_t at = 0; at < green.size(); at += 2) green[at] = 0xE0, green[at + 1] = 0x07;
@@ -176,7 +251,10 @@ void the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring() {
 }  // namespace
 
 int main() {
-  the_games_open_from_their_page_and_a_hold_goes_back();
+  boot_browse_join_and_return();
+  a_single_cover_survives_connections_and_the_menu();
+  the_eye_waits_for_the_boot_zoom();
+  an_idle_cover_looks_around_then_gives_the_game_back();
   the_games_follow_the_card();
   the_knob_objects_when_the_table_is_the_wrong_size();
   a_page_with_no_picture_is_given_one();

@@ -165,7 +165,10 @@ class Knob : public engine::Board {
       if (wait >= 0) return wait;
       stop_steam();
     }
-    return shown_ && screen::introducing() ? screen::animate(shown_->data(), dimmed_) : 1000;
+    if (!shown_ || !screen::introducing()) return 1000;
+    const int wait = screen::animate(shown_->data(), dimmed_);
+    if (!screen::introducing()) events_->intro_finished();
+    return wait;
   }
 
   void show(const engine::Frame &frame) override {

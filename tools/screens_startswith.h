@@ -34,8 +34,6 @@ void startswith(const std::string &folder, const std::string &built) {
     board.say(phone, std::string("join ") + name);
   }
   board.say(1, "marshal"), board.tap(180, 180);  // The knob agrees that the first phone is the marshal.
-  while (navigator.page() != Navigator::Page::directory) board.turn(1);
-  tap();
   shot("page");
   tap();
   shot("sides");

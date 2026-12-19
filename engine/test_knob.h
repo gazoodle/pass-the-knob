@@ -76,10 +76,6 @@ inline std::vector<uint8_t> game_pack(const std::string &title, std::map<std::st
 // A knob on a home network with these games on its card, and the games open at the first.
 struct InGames : Knob {
   explicit InGames(Card card) : Knob(at_home, std::move(card)) {
-    board->turn(1), board->turn(1);
-    assert(navigator.page() == Page::directory);
-    fits_the_round_screen();
-    board->tap(180, 180);
     assert(navigator.page() == Page::game);
   }
 };

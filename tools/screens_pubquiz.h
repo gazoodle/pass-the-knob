@@ -37,8 +37,6 @@ void pubquiz(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + name);
   }
-  while (navigator.page() != Navigator::Page::directory) board.turn(1);
-  tap();
   shot("page");
   tap();
   shot("lobby");

@@ -71,6 +71,46 @@ void marker(Canvas &canvas, int count, int at) {
   for (double angle = at * part; angle <= (at + 1) * part; angle += 0.5) canvas.disc(on_ring(angle * degree), 4, white);
 }
 
+// The glass stays still while the iris darts beneath it. A blink hides each change of scene.
+void eye(Canvas &canvas, int ms) {
+  const auto ease = [](int elapsed, int duration) {
+    const float t = std::clamp(float(elapsed) / duration, 0.f, 1.f);
+    return t * t * (3 - 2 * t);
+  };
+  const float open = ease(ms, 400) - ease(ms - 2460, 130) + ease(ms - 2590, 210) - ease(ms - 5500, 300);
+  const int gaze = -62 * ease(ms - 730, 320) + 123 * ease(ms - 1860, 270) - 65 * ease(ms - 3450, 440);
+  const int lift = 21 * ease(ms - 800, 300) - 52 * ease(ms - 1850, 320) + 30 * ease(ms - 3530, 420);
+  const int pupil = 50 + 16 * ease(ms - 2900, 900) - 12 * ease(ms - 4550, 630);
+  uint16_t row[screen_size];
+  for (int y = -middle; y < middle; ++y) {
+    for (int x = -middle; x < middle; ++x) {
+      const int d = x*x + y*y;
+      Colour &pixel = row[x + middle];
+      pixel = background;
+      if (d >= 177*177) continue;
+      const int lid = open * (182 - x*x / 235) - std::abs(y);
+      pixel = rgb(5, 12, 22);
+      if (lid <= 0) continue;
+      const int u = x - gaze, v = y - lift;
+      const int r2 = u*u + v*v;
+      const int light = std::min(lid * 9, 255 - d / 162);
+      if (r2 > 104*104) {
+        pixel = rgb(light * 9/10, light, std::min(light + 18, 255));
+      } else if (r2 > pupil*pupil && r2 < 100*100) {
+        // Project onto concentric rings for fine radial fibres and an amber inner edge.
+        const int r = std::sqrt(float(r2));
+        const int ray = (u * 451 + v * 937) / r;
+        const int fibre = (ray * ray / 7 + r / 5) & 63;
+        const int glow = std::min({255, (100 - r) * 10, (r - pupil) * 20}) * light / 255;
+        const int amber = std::max(0, 14 - (r - pupil)) * 14;
+        pixel = rgb((32 + amber) * glow / 255, (169 + fibre) * glow / 255, (202 + fibre / 2 - amber) * glow / 255);
+      }
+      if ((x+42)*(x+42) + (y+53)*(y+53) < 16*16 || (x+16)*(x+16) + (y+67)*(y+67) < 6*6) pixel = white;
+    }
+    canvas.pixels(0, y + middle, screen_size, 1, reinterpret_cast<const uint8_t *>(row));
+  }
+}
+
 }  // namespace
 
 // Who a game says it is for, as the objection puts it.
@@ -115,7 +155,7 @@ bool Navigator::backdrop(Canvas &canvas, const std::string &of) {
     const bool found = welcome ? console_->welcome_picture(picture) : console_->picture(of, picture);
     if (!found && !welcome) placeholder(of.empty() ? "the games" : of, picture);
     // A welcome with no words on it is shown as it is.
-    if (!picture.empty() && !(welcome && bare_ && welcome_.empty())) behind_words(picture, background);
+    if (!picture.empty() && !(welcome && bare_ && welcome_.empty())) behind_words(picture, background, !welcome && !of.empty());
   }
   if (kept->second.empty()) return false;
   canvas.pixels(0, 0, screen_size, screen_size, kept->second.data());
@@ -125,21 +165,35 @@ bool Navigator::backdrop(Canvas &canvas, const std::string &of) {
 // A game's page, in the games or picked: its picture, name and what it is, with `top` above.
 void Navigator::game_page(Canvas &canvas, const std::string &top) {
   backdrop(canvas, chosen().name);
-  canvas.text(plain_font, top, middle, 44, soft);
-  canvas.text(small_font, at_the_table(console_->seats(), "Nobody at the table yet"), middle, 70, white);
-  // Whose phone has no page open, because a game that waits for phones will wait for theirs.
-  const std::vector<std::string> away = console_->away();
-  if (!away.empty())
-    canvas.text(reading_font, away.size() == 1 ? leaderboard::fitted(reading_font, away[0], 150) + "'s page is closed" : std::to_string(away.size()) + " pages are closed", middle, 90, accent);
+  // The top of the painting is clear unless the table needs attention.
+  if (console_->seats()) {
+    const auto away = console_->away();
+    const std::string status = !browsing_ ? top : away.empty() ? at_the_table(console_->seats(), "") :
+        away.size() == 1 ? away[0] + "'s page is closed" : std::to_string(away.size()) + " pages are closed";
+    const auto label = leaderboard::fitted(note_font, status, 192);
+    const int half = Canvas::width(note_font, label) / 2 + 10;
+    canvas.rect(middle - half, 38, 2 * half, 24, background);
+    canvas.text(note_font, label, middle, 56, away.empty() ? white : accent);
+  }
 
-  // The name's last line sits just below the middle, so the picture shows above it.
-  const std::string title = wrapped(chosen().title, 12);
-  canvas.text(title_font, title, middle, 190 - (lines(title) - 1) * title_font.line(), white);
-
-  // Up to three lines under it: why it stopped, if it did, and otherwise what it is.
-  const bool stopped = chosen().name == played_ && !console_->fault().empty();
-  canvas.text(small_font, at_most(wrapped(stopped ? "It stopped: " + console_->fault() : chosen().description, 26), 3), middle, 224, stopped ? warning : soft);
-  canvas.text(small_font, "Tap to play", middle, 303, accent);
+  const auto &name = chosen().title;
+  const Font *font = &body_font;
+  for (auto size : {&banner_font, &title_font, &heading_font, &large_font}) {
+    if (Canvas::width(*size, name) <= 304) {
+      font = size;
+      break;
+    }
+  }
+  const auto title = leaderboard::fitted(*font, name, 304);
+  canvas.text(*font, title, middle, 251, black);
+  canvas.text(*font, title, middle, 249, white);
+  if (chosen().name == played_ && !console_->fault().empty()) {
+    canvas.text(note_font, at_most(wrapped("It stopped: " + console_->fault(), 25), 2), middle, 275, warning);
+  } else {
+    const bool browse = browsing_ && console_->games().size() > 1;
+    canvas.text(small_font, browse ? "Twist to browse · Tap to play" : "Tap to play", middle, 281, accent);
+    if (browsing_) canvas.text(note_font, top, middle, 305, soft);
+  }
 }
 
 std::string Navigator::code() const {
@@ -167,18 +221,19 @@ void Navigator::draw(Canvas &canvas) {
       // The words the knob was given are as big as its own name when they fit in two short
       // lines, and smaller the more there are, so that all of them fit.
       const bool pictured = backdrop(canvas, welcome_art_path);
+      const bool empty = console_->games().empty();
       // A bare welcome has only the words it was given, which may be none.
-      const std::string big = !welcome_.empty() ? wrapped(welcome_, 12) : bare_ ? "" : "Pass\nthe Knob", body = wrapped(welcome_, 18);
+      const std::string big = !welcome_.empty() ? wrapped(welcome_, 12) : bare_ ? "" : empty ? "No games" : "Pass\nthe Knob", body = wrapped(welcome_, 18);
       const bool large = lines(big) <= 2, medium = !large && lines(body) <= 4;
       const Font &font = large ? title_font : medium ? body_font : small_font;
       const std::string words = large ? big : medium ? body : at_most(wrapped(welcome_, 24), 6);
       if (pictured) {
         // Low down, where the picture is darkened for them, so it shows above.
         canvas.text(font, words, middle, 250 - (lines(words) - 1) * font.line(), white);
-        if (!bare_) canvas.text(small_font, "Twist the knob to begin", middle, 303, accent);
+        if (!bare_) canvas.text(small_font, empty ? "Twist for setup" : "Hold for games", middle, 303, accent);
       } else {
         canvas.text(font, words, middle, 138 - (lines(words) - 1) * font.line() / 2 + (large ? 0 : -10), white);
-        if (!bare_) canvas.text(body_font, "Twist the knob\nto begin", middle, 238, accent);
+        if (!bare_) canvas.text(body_font, empty ? "Twist for setup" : "Hold for games", middle, 238, accent);
       }
       return;  // It has no marker of its own, though it is counted in the others'.
     }
@@ -197,7 +252,7 @@ void Navigator::draw(Canvas &canvas) {
       return;  // No marker: it is the only page there is to twist to.
     }
     case Page::wifi:
-      coded(draw_joining(canvas, network_, false, "Already on it? Twist on"));
+      coded(draw_joining(canvas, network_, false, console_->games().empty() ? "Already on it? Twist on" : "Twist on or hold to exit"));
       break;
     case Page::joined:
       if (network_.joined == 0) {
@@ -214,7 +269,7 @@ void Navigator::draw(Canvas &canvas) {
       }
       break;
     case Page::page:
-      coded(draw_joining(canvas, network_, true, network_.own ? "Won't open? Twist back" : ""));
+      coded(draw_joining(canvas, network_, true, console_->games().empty() ? "Twist for games" : "Hold for games"));
       break;
     case Page::passed:
       // The Yule prototype's page, line for line and place for place. Its places are the tops
@@ -224,6 +279,7 @@ void Navigator::draw(Canvas &canvas) {
       canvas.rect(60, 190, 240, 90, button);
       canvas.text(plain_font, "Passed to me,", middle, 208 + plain_font.ascent, white);
       canvas.text(plain_font, "let me in!", middle, 236 + plain_font.ascent, white);
+      if (!console_->games().empty()) canvas.text(small_font, "Hold for games", middle, 305, accent);
       return;  // It is not one of the round, so it has no dots.
     case Page::directory: {
       const int games = static_cast<int>(console_->games().size());
@@ -233,9 +289,22 @@ void Navigator::draw(Canvas &canvas) {
       canvas.text(small_font, games == 0 ? "Fetch one in the settings" : "Tap to open", middle, 303, accent);
       break;
     }
-    case Page::game:
-      game_page(canvas, "Hold to go back");
+    case Page::game: {
+      const auto now = console_->now();
+      if (!introducing_ && !eye_at_ && !console_->seats() && console_->fault().empty()) {
+        eye_at_ = now + 15000;
+        console_->wake_at(eye_at_);
+      }
+      if (eye_at_ && now >= eye_at_) {
+        if (now - eye_at_ < 5800) {
+          console_->wake_at(now + 50);
+          return eye(canvas, now - eye_at_);
+        }
+        eye_at_ = Board::never;
+      }
+      game_page(canvas, console_->big_screens() ? "Hold for menu" : "Hold to join");
       return marker(canvas, static_cast<int>(console_->games().size()), game_);
+    }
     case Page::picked:
       game_page(canvas, "Picked by " + (console_->marshal() < 0 ? "the marshal" : leaderboard::fitted(plain_font, console_->seat_name(console_->marshal()), 130)));
       break;

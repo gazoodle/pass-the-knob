@@ -15,7 +15,7 @@ struct Knob : Events {
   std::string heard;
   void turned(int detents) override { heard += "turn" + std::to_string(detents) + " "; }
   void touched(const Touch &touch) override {
-    heard += std::string(touch.gesture == Gesture::tap ? "tap" : touch.gesture == Gesture::hold ? "hold" : "other") +
+    heard += std::string(touch.gesture == Gesture::tap ? "tap" : touch.gesture == Gesture::hold ? "hold" : touch.gesture == Gesture::released ? "release" : "other") +
              std::to_string(touch.down.x) + "," + std::to_string(touch.down.y) + " ";
   }
   void pad(int, const Pad &) override {}
@@ -45,7 +45,7 @@ void buttons_tap_and_hold_the_middle() {
   pads.changed(0, with(0), knob);
   pads.changed(0, with(Pad::b), knob);
   pads.changed(0, with(Pad::y), knob);  // Other buttons do nothing.
-  assert(knob.heard == "tap180,180 hold180,180 ");
+  assert(knob.heard == "tap180,180 hold180,180 release180,180 ");
 }
 
 void the_d_pad_twists_once_a_press() {

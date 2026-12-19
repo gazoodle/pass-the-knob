@@ -66,10 +66,14 @@ And there you are. Both phones down, talking to each other.
 
 ![Trivia asks which bird can fly backwards. Dad picks B on the dial. The reveal puts Dad, Mum and Gran under Swallow. Suzie and Alex get a point each for Hummingbird.](docs/trivia.jpg)
 
-In **Trivia**, even the person running the quiz gets to play. You take turns picking
-a category. Whoever’s holding the Knob can play almost the whole game on the dial,
-twisting through the answers and tapping to choose. Everyone else answers on their
-phones. The Knob keeps time, does the marking and shows who picked what.
+Twist after the movie, tap **Trivia**, then tap a category. Twist through the answers
+and tap to choose. Play ten questions on your own or pass the Knob around
+and see how many you can get right together.
+
+Want individual scores? Hold during a question to take a break after the
+reveal. Hold again on the break screen for the joining codes. Friends can
+answer on their phones from the next question. The Knob keeps time, does
+the marking and shows who picked what.
 
 Which is how Dad finds out that Mum and Gran were absolutely certain it was B too.
 
@@ -94,6 +98,12 @@ Naturally, that was the favourite feature on
 
 **No app to install, no account to create, no internet needed to play.**
 
+The boot movie waits for your first twist to zoom into the games. **Twist to browse, tap to play.**
+Some games still need people to join before the first round.
+
+To bring phones in, **hold the screen on a game cover**. Hold again to get
+back to that cover. If a big screen is connected, scan its codes instead.
+
 - **On your home Wi-Fi** — With your phone and the Knob on the same network, scan
   the one QR code on the dial to open the Knob’s page.
 - **On the Knob’s own Wi-Fi** — Scan the first QR code to join **Pass the Knob**.
@@ -101,17 +111,18 @@ Naturally, that was the favourite feature on
   and scan it to open the page.
 
 1. **Take a seat.** Type your name, tap **Join** and watch the others arrive.
-2. **Pick a game.** Turn to **Games** and tap the round screen. Twist to browse, tap to
-   choose and hold to go back. Everyone’s phone follows along automatically.
+2. **Pick a game.** Hold the screen to return to the games, then tap the one you want.
+   Everyone’s phone follows along automatically.
 3. **Pass the Knob.** When the dial names the next player, hand it over. They
    hold a finger on the glass until the ring fills, so the game knows it’s in the right hands.
 
 ### Setting up at home
 
 To put the Knob on your home Wi-Fi for the first time, connect your phone to the
-Knob’s own Wi-Fi. Before anyone opens the game page, turn the dial to **Settings**,
+Knob’s own Wi-Fi. Hold a game cover to find the codes. Before anyone opens
+the game page, turn the dial to **Settings**,
 scan that code and enter your home Wi-Fi details. When the Knob restarts, make sure
-your phone is back on your home Wi-Fi, then scan the code on the dial to play.
+your phone is back on your home Wi-Fi, then hold a cover to find the new code.
 
 Want the view we had for Horse Race? Open the Knob’s page on a tablet, laptop or TV
 with a browser and choose **Use this as the big screen**. It shows the game without
@@ -171,7 +182,7 @@ assistant the [Reversi brief](AI-GAME-DEVELOPMENT.md).
 
 <p align="center">
   <img src="docs/first-twist.png" alt="Pass the Knob in silver lettering, with a blue dial in place of the O. Its screen reads “Twist the knob to begin”." /><br>
-  <em>When the boot movie ends, the welcome screen is already running inside the O. Give the dial a twist and it fills the glass.</em>
+  <em>The first game appears inside the O and fills the glass. Twist to start the zoom early.</em>
 </p>
 
 AI helps behind the scenes. We use it to [draft quiz questions](games/trivia/questions-brief.md)

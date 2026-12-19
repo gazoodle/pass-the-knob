@@ -39,7 +39,7 @@ struct Table : Knob {
   }
   // From the navigator into the game.
   void play() {
-    while (navigator.page() != Page::directory) board->turn(1);
+    assert(navigator.page() == Page::game);
     for (int taps = 0; taps < 4 && board->serving != pack_path; ++taps) board->tap(180, 180);
     assert(board->serving == pack_path);
   }

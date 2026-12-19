@@ -65,6 +65,11 @@ class Engine : public Events, private Console {
   }
 
   // Events.
+  void intro_finished() override {
+    navigator_.intro_finished();
+    settle();
+  }
+
   void turned(int detents) override {
     if (steam_turn(detents)) return;
     if (stopping_) stop_ = detents > 0, stale_ = true, board_.click(Click::tick);

@@ -31,7 +31,7 @@ Game asking(int players) {
 
 void a_game_is_of_a_length_the_rules_allow() {
   Game game;
-  assert(game.length() == 20 && !game.start());  // Nobody to play.
+  assert(game.length() == 20);
   game.join();
   assert(!game.choose(15) && game.choose(40) && game.length() == 40);
   assert(!game.pick() && !game.ask(4, 0, 0));  // Not before it has started.
@@ -92,7 +92,10 @@ void a_break_comes_after_the_question_and_never_after_the_last() {
 
 void someone_who_sits_down_late_plays_from_there() {
   Game game = asking(2);
-  assert(game.join() == 2 && game.answer(2, 1) && game.close(0) && game.points(2) == 1);
+  assert(game.join() == 2 && game.watching(2) && !game.answer(2, 1));
+  assert(game.close(0) && game.points(2) == 0 && game.tick(reveal_ms, false));
+  assert(asked(game, 4, 1, 0) && !game.watching(2) && game.answer(2, 1));
+  assert(game.close(0) && game.points(2) == 1);
 }
 
 }  // namespace

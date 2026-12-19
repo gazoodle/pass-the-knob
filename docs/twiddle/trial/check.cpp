@@ -11,9 +11,7 @@ int main(){
   board.files["games/leak.pack"]=file_bytes("build/packs/leak.pack");
   Navigator nav;
   Engine engine(board,nav);
-  for(int i=0;i<20 && nav.page()!=Navigator::Page::directory;i++) board.turn(1);
-  assert(nav.page()==Navigator::Page::directory);
-  board.tap(180,180);
+  assert(nav.page()==Navigator::Page::game);
   board.advance(700);
   board.tap(180,180);
   if(nav.page()==Navigator::Page::objection) board.tap(180,180);

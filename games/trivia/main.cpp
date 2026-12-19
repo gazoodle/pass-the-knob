@@ -62,6 +62,7 @@ std::string question;     // The one being asked,
 bool young = false;       // whether it is one a child can answer,
 std::vector<std::string> answers;  // and its answers as they are shown.
 int dial = 0;             // The answer the dial shows.
+bool browsed = false;     // The first twist changes the hint, even if they come back to A.
 std::vector<bool> padded; // The seats that have answered with a controller.
 bool knob_last = false;   // Whether the last question was answered on the dial.
 
@@ -112,6 +113,7 @@ bool read_question(int number) {
     }
   }
   dial = 0;
+  browsed = false;
   return game.ask(static_cast<int>(answers.size()), right, now());
 }
 
@@ -193,7 +195,7 @@ bool everyone_answered() {
   int waited = game.answered(on_knob);
   if (knob_last && !game.answered(on_knob)) return false;
   for (int seat = 0; seat < game.count(); ++seat) {
-    if (!seat_present(seat) && !padded[seat]) continue;
+    if (game.watching(seat) || (!seat_present(seat) && !padded[seat])) continue;
     if (!game.answered(seat)) return false;
     ++waited;
   }
@@ -221,6 +223,7 @@ std::string state(int seat) {
   root.open('{').key("phase").value(phases[static_cast<int>(phase)]).key("missing").value(categories.empty());
   root.key("length").value(game.length()).key("number").value(game.asked()).key("holder").value(game.holder_plays());
   if (player) root.key("points").value(game.points(seat));
+  if (player && game.watching(seat)) root.key("watching").value(true);
 
   if (phase == Phase::picking) {
     root.key("picker").value(game.picker()).key("offer").open('[');
@@ -267,13 +270,19 @@ void clock() {
   else wake_at(phase == Phase::ready ? game.asked_at() : phase == Phase::reveal ? game.ends_at() : -1);
 }
 
+bool active_table() {
+  for (int seat = 0; seat < game.count(); ++seat)
+    if (seat_present(seat) || padded[seat]) return true;
+  return false;
+}
+
 // What the table gives its go-ahead for (knob.h): the start and carrying on after a break,
 // with everyone ready, and playing again.
 void await() {
   const Phase phase = game.phase();
   go_ahead(phase == Phase::lobby ? (categories.empty() || game.count() == 0 ? "" : "Start the game")
            : phase == Phase::resting ? "Carry on" : phase == Phase::finished ? "Play again" : "",
-           phase != Phase::finished);
+           phase != Phase::finished && active_table());
 }
 
 // Shows the dial and the phones whatever has changed.
@@ -286,7 +295,7 @@ void update() {
 
 // The time to answer is over.
 void closed() {
-  knob_last = game.answered(on_knob);
+  knob_last = game.picker() == on_knob || game.answered(on_knob);
   log("Question " + std::to_string(game.asked()) + " of " + std::to_string(game.length()) + ": the answer was " + answers[game.right()]);
   report(false);
 }
@@ -344,6 +353,15 @@ void dots(int count, int lit, int row) {
   for (int dot = 0; dot < count; ++dot) disc(middle + (2 * dot - count + 1) * pitch / 2, row, dot == lit ? 5 : 3, dot == lit ? white : dim);
 }
 
+void begin_game() {
+  if (categories.empty() || !game.start(!active_table())) return;
+  log("A new game of " + std::to_string(game.length()) + " questions for " + std::to_string(game.count()));
+  for (Category &each : categories) each.spent = false;
+  knob_last = game.holder_plays();
+  scored();  // An empty leaderboard, in place of the last game's.
+  make_offer();
+}
+
 #include "dial.h"
 
 }  // namespace
@@ -352,10 +370,11 @@ KNOB_EXPORT(start) void start() {
   read_categories();
   for (int seat = 0; seat < seats(); ++seat) game.join();
   padded.assign(seats(), false);
+  if (!active_table()) begin_game();
   update();
 }
 
-// Someone who sits down part way plays from where the game is.
+// A new seat watches any question already on the glass.
 KNOB_EXPORT(seated) int seated(int) {
   game.join();
   padded.push_back(false);
@@ -366,16 +385,11 @@ KNOB_EXPORT(seated) int seated(int) {
 // The go-ahead: the game starts, or is carried on after a break, or is played again.
 KNOB_EXPORT(go) void go() {
   if (game.phase() == Phase::lobby) {
-    if (categories.empty() || !game.start()) return;
-    log("A new game of " + std::to_string(game.length()) + " questions for " + std::to_string(game.count()));
-    for (Category &each : categories) each.spent = false;
-    knob_last = false;
-    scored();  // An empty leaderboard, in place of the last game's.
-    make_offer();
+    begin_game();
   } else if (game.carry_on()) {
     moved_on();
-  } else {
-    game.again();
+  } else if (game.again() && !active_table()) {
+    begin_game();
   }
   update();
 }
@@ -393,6 +407,7 @@ KNOB_EXPORT(turned) void turned(int detents) {
   const int next = shown == &dial ? (dial + step + count) % count : std::clamp(*shown + step, 0, count - 1);
   if (next == *shown) return;
   *shown = next;
+  if (shown == &dial) browsed = true;
   click(Click::tick);
   if (shown == &length) game.choose(lengths[length]), update();
   else redraw();
@@ -437,6 +452,7 @@ KNOB_EXPORT(said) void said(int seat, int size) {
 // While a question is asked it does nothing else, so its stick can't move the dial's answer.
 KNOB_EXPORT(pad) int pad(int seat, int buttons, int, int, int, int, int, int, int) {
   if (game.phase() != Phase::asking || seat < 0 || seat >= game.count()) return 0;
+  if (game.watching(seat)) return 1;
   static constexpr int bits[most_answers] = {1, 2, 8, 16};
   for (int which = 0; which < most_answers; ++which) {
     if (!(buttons & bits[which])) continue;
@@ -451,6 +467,11 @@ KNOB_EXPORT(pad) int pad(int seat, int buttons, int, int, int, int, int, int, in
 // over, or the right answer has been shown for long enough.
 KNOB_EXPORT(woke) void woke() {
   const Phase before = game.phase();
+  // A phone may have left since the last answer.
+  if (before == Phase::asking && everyone_answered() && game.close(now())) {
+    closed();
+    return update();
+  }
   if (!game.tick(now(), paused())) {
     redraw();
     clock();

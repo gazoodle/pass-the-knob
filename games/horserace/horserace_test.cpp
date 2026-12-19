@@ -36,8 +36,7 @@ struct Knob {
     board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
     board.tap(180, 180);
     if (!holder.empty()) board.say(rowan, "knob " + holder);
-    while (navigator.page() != Page::directory) board.turn(1);
-    board.tap(180, 180);
+    assert(navigator.page() == Page::game);
     board.tap(180, 180);
     assert(board.serving == "games/horserace.pack" && said("A new cup, with 3 riders"));
   }
@@ -372,8 +371,7 @@ void one_person_plays_alone_against_the_knobs_horses() {
   board.net = {true, "Pass the Knob", "http://192.168.4.1", 0, false};
   board.files["games/horserace.pack"] = make_pack({{"title", bytes_of("Horse Race\n")}, {"players", bytes_of("0-12\n")}, {"game.wasm", module}});
   Engine engine(board, navigator);
-  while (navigator.page() != Page::directory) board.turn(1);
-  board.tap(180, 180);
+  assert(navigator.page() == Page::game);
   board.tap(180, 180);
   assert(board.logged.back() == "A new cup, with 3 riders");
 

@@ -1,0 +1,125 @@
+# Pick up and play
+
+[Track the work on GitHub](https://github.com/gazoodle/pass-the-knob/issues/1)
+
+Someone at a party asks what the Knob does. Hand it over. Can they get from
+the end of the boot movie to a playable Trivia question in **30 seconds**,
+without help or a phone? Can they tell how to answer and what happened next?
+
+Every game should eventually support a whole game with nobody docked. Some
+still need friends in the room. Phones add private information, individual
+scores and simultaneous play. The big screen lets the room follow along.
+
+## First release
+
+### 1. Boot into the games
+
+Hold the last frame of the movie until the first twist zooms into an
+illustrated game cover. Twist either way to browse
+the games on the card and tap to launch. Leaving a game returns to its cover.
+Use the existing navigator and pack pictures. Give a blank card a clear way
+to recover. Test the first-use guide and factory reset separately so a new
+owner gets the same invitation to play.
+
+Keep a small, discoverable menu affordance outside the run of covers. **Join**
+shows the Wi-Fi step only if needed, then the page code. Back restores the
+selected cover. A phone connecting must never take the dial away from someone
+browsing. Keep the marshal's explicit game choice, the big screen's joining
+codes and existing restrictions on settings and reset.
+
+### 2. Make Trivia the worked example
+
+Trivia comes first. All eleven packs have illustrated covers. After 15
+seconds alone on a cover, the eye slides in, looks around and leaves.
+Check the title and focal point at arm's length on the round display.
+
+![Round covers rendered by the engine and the idle eye](game-covers.png)
+
+With nobody docked, try ten questions and one shared Knob score. Passing
+the Knob changes who answers without asking for names. Use the real question
+pack, timer, scoring and results. Keep the marshal's choices for group games.
+
+| Moment | What the holder sees or does |
+| --- | --- |
+| Cover | Trivia. Tap to play. |
+| Category | Pick a category with a twist and a tap. |
+| Question | Read the question and current choice. Twist to browse. |
+| Choice | Tap to answer. The first choice is tappable immediately. |
+| Locked in | Show that the answer counted. Wait only for active players. |
+| Reveal | Show the right answer and the result. Advance automatically. |
+| Finish | Show the score. Offer another game with a way back to the covers. |
+
+Give each screen one job. Keep the timer at the rim, bring back a hint
+after hesitation and avoid colour-only feedback. Check long text on the
+round display. A phone should say when to act or whose turn to watch.
+
+### 3. Grow the game
+
+Hold during a question to pause after the reveal. Hold again at the break
+for codes. Tap to close them, then tap to resume. A phone arriving
+independently can watch until the next
+question. Start its score then. Keep earlier points with the Knob. Check
+that reconnecting restores a seat and losing the last phone leaves a
+playable game. Preserve answer secrecy, category turns and pause behaviour.
+
+These are trial defaults. Record changes from the playtest in the game
+decisions before copying the pattern.
+
+## Work in order
+
+1. [Open on a twist-to-browse, tap-to-play game carousel](https://github.com/gazoodle/pass-the-knob/issues/2)
+2. [Put Wi-Fi and QR codes behind Join on the Knob](https://github.com/gazoodle/pass-the-knob/issues/3)
+3. [Give Trivia its illustrated carousel cover](https://github.com/gazoodle/pass-the-knob/issues/4)
+4. [Play a complete game of Trivia with nobody docked](https://github.com/gazoodle/pass-the-knob/issues/5)
+5. [Make one action obvious at each step of Trivia](https://github.com/gazoodle/pass-the-knob/issues/6)
+6. [Let people join a running Trivia game between questions](https://github.com/gazoodle/pass-the-knob/issues/7)
+7. [Run an uncoached carousel and Trivia playtest on hardware](https://github.com/gazoodle/pass-the-knob/issues/8)
+8. [Plan phone-free play and covers for the remaining catalogue](https://github.com/gazoodle/pass-the-knob/issues/9)
+
+Ship the carousel and Join together. Cover art and dial-only rules can
+progress independently once the launch path works. Bring them together for
+the prompt pass. Test the full journey with late joining before rollout.
+
+## Test at a table
+
+On 19 December 2026 the USB dev Knob verified all eleven packs. On OS
+2026.12.4-b3, four consecutive USB resets reached the Trivia cover in
+11.08–11.11 seconds from boot, including the 84-frame movie (4.93 seconds).
+The intermittent ping stack overflow seen on b2 did not recur after
+suppressing the link's informational log. Repeat on battery power.
+
+The host tests completed ten questions, timed out once, scored nine,
+replayed and returned home. They also covered a remembered table, two late
+arrivals, an early answer attempt, reconnecting and losing the last phone.
+These checks leave the [uncoached hardware trial](https://github.com/gazoodle/pass-the-knob/issues/8)
+open. The 30-second target still needs a first-time player.
+
+From OS 2026.12.4-b4 the movie waits for a twist. Include the time spent
+discovering that gesture in the 30 seconds.
+
+Give a newcomer a switched-off Knob. Say nothing. Record the build, boot
+state, time from movie end to question, time to answer, false starts and
+any help needed. Watch whether they understand the reveal and can return
+to the games. Then ask a friend to join while play continues. Repeat with
+a fresh player after changes. Check both a new unit and one with remembered
+seats. Run the existing connected game with phones, a controller and a TV.
+
+## Beyond Trivia
+
+The [catalogue review](https://github.com/gazoodle/pass-the-knob/issues/9)
+tracks the remaining trials. These observations come from starting each
+pack on the host with no seats. A complete game still needs to work from
+the cover through the final score and back home.
+
+| Game and trial | What happens today |
+| --- | --- |
+| [Horse Race](https://github.com/gazoodle/pass-the-knob/issues/10) | One person can race now. The host test wins Race 1 by rocking the dial and lets a computer rider win Race 2. The opening screen says “Tap to start” without showing the rocking action. |
+| [Hot Potato](https://github.com/gazoodle/pass-the-knob/issues/11) | The fuse cover opens a working 30-second solo challenge. Passing currently needs seats. |
+| [Round the Houses](https://github.com/gazoodle/pass-the-knob/issues/12) | The houses cover opens a request to choose partners on phones. The dial already handles the clues and scoring. |
+| [How Much of a Knob?](https://github.com/gazoodle/pass-the-knob/issues/13) | The brass gauge opens a two-seat requirement despite both scores being entered on the dial. |
+| [Pub Quiz](https://github.com/gazoodle/pass-the-knob/issues/14) | The microphone cover leads to a lobby requiring two teams with phones. |
+| [Starts With…](https://github.com/gazoodle/pass-the-knob/issues/15) | The alphabet cover opens a two-seat lobby. The simultaneous writing and voting rules depend on phones. |
+| [Ravenous Raptors](https://github.com/gazoodle/pass-the-knob/issues/16) | The dinosaur cover starts a three-raptor pen with no seats. The current dial shows direction and stash while the big screen shows the food. |
+| [Would I Lie to Yule?](https://github.com/gazoodle/pass-the-knob/issues/17) | The winking Santa cover opens a three-player gate. The secret bluff and private votes need a safe hand-off. |
+| [Noughts and crosses](https://github.com/gazoodle/pass-the-knob/issues/18) | The X and O cover already goes straight to the board with “Your go”. |
+| [Colossal Cave](https://github.com/gazoodle/pass-the-knob/issues/19) | This pack is hidden. With hidden packs enabled, the new cover leads to End of Road and Start exploring. |

@@ -42,6 +42,7 @@ class PadsAsKnob {
     else if (now.lx <= -push && stick != -1) stick = -1, turned(-1);
     else if (now.lx > -back && now.lx < back) stick = 0;
 
+    if ((was.buttons & Pad::b) && !(now.buttons & Pad::b)) touched(Gesture::released);
     const uint16_t pressed = now.buttons & ~was.buttons;
     if (pressed & Pad::a) touched(Gesture::tap);
     if (pressed & Pad::b) touched(Gesture::hold);

@@ -40,8 +40,7 @@ struct Evening {
   }
   // Starts the game from the navigator's page for it.
   void play() {
-    while (navigator.page() != Page::directory && navigator.page() != Page::game) board.turn(1);
-    if (navigator.page() == Page::directory) board.tap(180, 180);
+    assert(navigator.page() == Page::game);
     board.tap(180, 180);
     assert(board.serving == "games/yule.pack");
   }

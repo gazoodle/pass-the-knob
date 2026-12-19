@@ -25,10 +25,6 @@ void howmuch(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + name);
   };
-  const auto open = [](FakeBoard &board, Navigator &navigator) {
-    while (navigator.page() != Navigator::Page::directory) board.turn(1);
-    board.tap(180, 180);
-  };
 
   // Nobody at the table: the game's page, the knob's objection, and the game waiting.
   {
@@ -38,7 +34,6 @@ void howmuch(const std::string &folder, const std::string &built) {
     Navigator navigator;
     Engine engine(board, navigator);
     join(board, "Ash");
-    open(board, navigator);
     shot(board, "page");
     board.tap(180, 180), shot(board, "objection");
     board.tap(180, 180), shot(board, "waiting");
@@ -54,7 +49,6 @@ void howmuch(const std::string &folder, const std::string &built) {
     Engine engine(board, navigator);
     join(board, length == "short" ? "Ash" : "Wolfeschlegelste");
     join(board, length == "short" ? "Fern" : "Maximilienne-Zoë");
-    open(board, navigator);
     board.tap(180, 180);
 
     shot(board, length + "-spin");

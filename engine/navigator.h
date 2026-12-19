@@ -5,38 +5,11 @@
 // firmware, so a knob with a blank card still shows its welcome. It gets a phone to the knob's
 // pages, and starts a game from the card.
 //
-// The pages, one twist apart. Which are in the round depends on who is about: the players, who
-// have seats at the table, and the phones with one of the knob's pages open, seated or not.
-//
-//   Clean       The knob is new, or has been reset: the welcome and "What next", its first
-//               instructions (guide.h), and nothing else, whoever is about. A twist or a swipe
-//               reads on through them a step at a time, and a tap on the last accepts them.
-//               That is kept on the card, so they are not shown again until a factory reset.
-//                 welcome, what next
-//   Resting     Nobody at the table and no page open. The knob starts here, and comes back
-//               here when the table empties (engine.h).
-//                 welcome, [update], [Wi-Fi code, instruction], page code, games, settings
-//                 code, reset, about
-//               The update is there only while the board has found one (Board::update()).
-//   Arriving    Nobody at the table yet, but a page is open: as resting, without the settings
-//               code and the factory reset, which are not for a knob being passed round.
-//   Gathering   One or more at the table: the joining pages and the games. The welcome has
-//               done its work.
-//                 [Wi-Fi code, instruction], page code, games
-//               Once a game has given medals, the evening's leaderboard follows the games
-//               (scores.h), until the table empties.
-//   Picked      The marshal (table.h) picked a game on their phone. Its page takes the games'
-//               place, and a tap there plays it.
-//                 [Wi-Fi code, instruction], page code, the picked game
-// The pages in brackets are only on the knob's own Wi-Fi. Both its codes stay in the round, so
-// that someone already on the knob's Wi-Fi can twist past the first. While a big screen has its
-// page open, the joining pages (the codes and the instruction) are not in the round at all: the
-// big screen shows the codes to the whole room, and the knob is only for choosing the game
-// (owner, 2026-12-15). They come back when the last big screen's connection goes, and the
-// marshal can still put the codes on the knob's screen (engine.h). The settings code and the
-// factory reset need nobody at the table as well as no page open, because a phone's page
-// closes when its screen locks, mid-game. A pick is used up when a game is played.
-//
+// With packs installed, the first twist after the movie zooms into a game cover.
+// Twist through covers in a circle. Hold for Join and the system pages. Hold a code
+// or tap Games to return. A blank card keeps the welcome and first-use guide.
+// Joining codes stay on the big screen while one is connected. Settings, updates
+// and reset require an empty table and no open phone pages.
 // A swipe across the glass is a twist, to the left for on, everywhere but in a factory reset
 // that is under way. A pick brings the knob to the picked game from wherever it is in the
 // round or the games, unless it is asking to be passed on.
@@ -64,12 +37,12 @@
 //   which the page doesn't say: the help does.
 //
 // When the page that is showing leaves the round, the knob shows the code for its page, or the
-// games while a big screen has taken the codes; when the table empties, the welcome. A factory reset under way when its page goes is cancelled.
+// games while a big screen has taken the codes; when the table empties, the carousel or the blank card welcome. A factory reset under way when its page goes is cancelled.
 //
 // The games are a level of their own, so the round above stays short however many there are.
 // Each game on the card has a page there, with its picture, its name and what it is, and how
 // many are at the table. A twist moves between them, and a hold goes back up to the round. A
-// tap starts the game. If the table is not the size the game says it is for, the knob objects
+// tap starts the game. If a seated group is not the size the game says it is for, the knob objects
 // first, and a second tap plays all the same: it is for the table to decide, not the knob. A
 // game played on the knob alone suits any table. A game's page says whose phone has no page
 // open, for the marshal to take their seat away if they have gone. If
@@ -113,14 +86,18 @@ class Navigator : public Game {
   bool seated(int seat) override;
   bool unseated(int) override { return true; }  // It holds no seat by its number.
   void said(int seat, std::string_view message) override;
-  void woke() override {}
+  void woke() override { console_->redraw(); }
   void network_changed() override;
   void games_changed() override;
   void table_changed() override;
   void update_changed() override;
   void draw(Canvas &canvas) override;
-  // The dial zooms into this page even when the lobby has already moved on.
-  void hold_welcome() { holding_welcome_ = true; }
+  // On a blank card, keep the welcome visible through the boot zoom.
+  void hold_welcome() { introducing_ = holding_welcome_ = true; }
+  void intro_finished() override {
+    introducing_ = false;
+    console_->redraw();
+  }
 
   bool emit_at(Point p) const override {
     return page() == Page::about && p.y >= 78 && p.y <= 104 &&
@@ -145,6 +122,7 @@ class Navigator : public Game {
   int first(Page page) const;
   int onward() const;
   void show(int at, const std::string &why);
+  void home(const std::string &why);
   void browse(int game, const std::string &why);
   void tap_to_play();
   void play();
@@ -166,6 +144,8 @@ class Navigator : public Game {
   Console *console_ = nullptr;
   int os_left_ = 0, os_right_ = 0;
   bool holding_welcome_ = false;
+  bool introducing_ = false;
+  uint64_t eye_at_ = 0;  // One visit per idle cover, then no more animation until someone browses.
   Network network_{};
   std::vector<Page> pages_;  // The pages of the round there are now, in order.
   int at_ = 0;               // Which of them is showing, or was when the games were opened.

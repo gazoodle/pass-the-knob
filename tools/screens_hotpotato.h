@@ -27,10 +27,6 @@ void hotpotato_screens(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, "join " + name);
   };
-  const auto open = [](FakeBoard &board, Navigator &navigator) {
-    while (navigator.page() != Navigator::Page::directory) board.turn(1);
-    board.tap(180, 180);
-  };
   const auto tap = [](FakeBoard &board) { board.tap(180, 180); };
   // How many lines of the log say this: a fuse going off, or the game being over.
   const auto logged = [](const FakeBoard &board, const std::string &part) {
@@ -76,7 +72,6 @@ void hotpotato_screens(const std::string &folder, const std::string &built) {
     board.files["games/hotpotato.pack"] = pack();
     Navigator navigator;
     Engine engine(board, navigator);
-    open(board, navigator);
     shot(board, "page");
     tap(board), shot(board, "alone");
 
@@ -121,7 +116,6 @@ void hotpotato_screens(const std::string &folder, const std::string &built) {
     Navigator navigator;
     Engine engine(board, navigator);
     join(board, "Wolfeschlegelste"), join(board, "Maximilienne-Zoë");
-    open(board, navigator);
     tap(board), shot(board, "spin");
     board.turn(1), board.advance(700), shot(board, "spinning");
     board.advance(3600), shot(board, "stopped");
@@ -149,7 +143,6 @@ void hotpotato_screens(const std::string &folder, const std::string &built) {
     Navigator navigator;
     Engine engine(board, navigator);
     for (const char *name : {"Al", "Wolfeschlegelste", "Bo", "Maximilienne-Zoë", "Cy", "Di", "Ed", "Flo", "Gus", "Hal", "Ivy", "Jo"}) join(board, name);
-    open(board, navigator);
     tap(board);
     board.turn(1), board.advance(3600), shot(board, "twelve-stopped");
     tap(board), shot(board, "twelve-light-the-fuse");

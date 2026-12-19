@@ -20,8 +20,10 @@ void trivia(const std::string &folder, const std::string &built) {
     files[name] = file_bytes(built + "/trivia/" + name);
   }
   board.files["games/trivia.pack"] = make_pack(files);
+  board.files["games/alpha.pack"] = make_pack({{"title", bytes_of("Alpha")}, {"game.wasm", bytes_of("x")}});
   Navigator navigator;
   Engine engine(board, navigator);
+  save(*board.frame, folder + "/carousel-trivia.bmp");
   int number = 0;
   const auto shot = [&](const std::string &name) {
     char file[64];
@@ -36,8 +38,6 @@ void trivia(const std::string &folder, const std::string &built) {
     board.say(phone, "hello");
     board.say(phone, std::string("join ") + name);
   }
-  while (navigator.page() != Navigator::Page::directory) board.turn(1);
-  tap();
   shot("page");
   tap();
   shot("lobby");
