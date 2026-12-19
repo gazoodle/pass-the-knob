@@ -40,6 +40,7 @@ std::vector<std::string> behaviours;
 Deck deck;
 int showing = -1;  // Which behaviour is out, once one is.
 Game game;
+bool shared = false;  // Two turns on one dial, with no named seats.
 Spinner spinner;  // Chooses who scores first, before a table's first round.
 uint8_t best[13] = {};  // The most a table of each size has scored in a round, 2 to 12 people.
 bool beaten = false;    // The round just finished is the best yet for a table its size.
@@ -77,10 +78,11 @@ void tell_all() {
   Json json;
   json.open('{').key("phase").value(spinner.on() ? "spin" : phase_names[static_cast<int>(game.phase)]);
   json.key("turn").value(game.turns).key("turns").value(game.players).key("score").value(game.score).key("most").value(game.most());
-  if (game.players > 0) json.key("rater").value(game.rater).key("guesser").value(game.guesser());
+  if (shared) json.key("shared").value(true);
+  else if (game.players > 0) json.key("rater").value(game.rater).key("guesser").value(game.guesser());
   if (out) json.key("behaviour").value(behaviours[showing]);
   if (game.phase == Phase::reveal) json.key("secret").value(game.secret).key("guess").value(game.guess).key("points").value(game.points());
-  if (game.phase == Phase::summary) json.key("best").value(static_cast<int>(best[game.players])).key("beaten").value(beaten);
+  if (!shared && game.phase == Phase::summary) json.key("best").value(static_cast<int>(best[game.players])).key("beaten").value(beaten);
   tell_everyone(json.close('}').text);
 }
 
@@ -88,13 +90,13 @@ void tell_all() {
 void deal() {
   showing = deck.deal();
   if (!deck.keep()) log("Which behaviours have been out couldn't be kept on the card, so some may come round again");
-  log("\"" + behaviours[showing] + "\" is out, for " + seat_name(game.rater) + " to score");
+  if (!shared) log("\"" + behaviours[showing] + "\" is out, for " + seat_name(game.rater) + " to score");
 }
 
 // The table's first round begins, with whoever the spin chose holding the knob.
 void begin(int first) {
-  if (!game.begin(seats(), first)) return;
-  log("A round begins with " + std::to_string(game.players) + " at the table, and " + seat_name(game.rater) + " scores first");
+  if (!game.begin(shared ? fewest : seats(), first)) return;
+  if (!shared) log("A round begins with " + std::to_string(game.players) + " at the table, and " + seat_name(game.rater) + " scores first");
   game.taken();
   deal();
 }
@@ -145,7 +147,9 @@ KNOB_EXPORT(start) void start() {
   else deck.open("deck", behaviours.size());
   load("best", 0, best, sizeof best);
 
-  if (!behaviours.empty() && seats() >= fewest) spinner.begin();
+  shared = !behaviours.empty() && seats() == 0;
+  if (shared) begin(0);
+  else if (!behaviours.empty() && seats() >= fewest) spinner.begin();
   tell_all();
   redraw();
 }
@@ -176,7 +180,7 @@ KNOB_EXPORT(turned) void turned(int detents) {
 }
 
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
-  const bool between = behaviours.empty() || game.phase == Phase::waiting || game.phase == Phase::summary;
+  const bool between = (shared && game.phase == Phase::reading) || behaviours.empty() || game.phase == Phase::waiting || game.phase == Phase::summary;
   if (between && left_on_hold(gesture)) return;
   if (spinner.on()) {
     if (!spinner.touched(gesture)) return;
@@ -184,19 +188,23 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
     tell_all();
     return redraw();
   }
-  if (!is_tap(gesture) || behaviours.empty() || !game.tap(seats())) return;
+  if (shared && game.phase == Phase::handing) {
+    if (gesture == static_cast<int>(Gesture::hold)) passed(0);
+    return;
+  }
+  if (!is_tap(gesture) || behaviours.empty() || !game.tap(shared ? fewest : seats())) return;
   click(Click::tap);
 
   // What the tap led to.
   if (game.phase == Phase::reading) {
     deal();
-  } else if (game.phase == Phase::handing) {
+  } else if (!shared && game.phase == Phase::handing) {
     log(seat_name(game.rater) + " has scored it");
     pass(game.guesser(), "Now guess their score");
-  } else if (game.phase == Phase::reveal) {
+  } else if (!shared && game.phase == Phase::reveal) {
     log(seat_name(game.rater) + " gave it " + std::to_string(game.secret) + " and the table said " + std::to_string(game.guess) + ", for " + std::to_string(game.points()));
   } else if (game.phase == Phase::summary) {
-    sum_up();
+    if (!shared) sum_up();
   }
   tell_all();
   redraw();
@@ -212,19 +220,24 @@ KNOB_EXPORT(draw) void draw() {
       return notice("This takes two or\nmore at the table");
 
     case Phase::handing:
-      return;  // The engine's own screen says who the knob is for.
+      if (shared) {
+        text(Font::body, "Pass the Knob", middle, 148, white);
+        text(Font::small, "Next player", middle, 204, faint);
+        text(Font::small, "Hold to guess", middle, 248, gold);
+      }
+      return;
 
     case Phase::reading:
-      text(Font::note, named(Font::note, seat_name(game.rater) + ", read this out", "Read this out", 200), middle, 60, faint);
+      text(Font::note, shared ? "Read this out" : named(Font::note, seat_name(game.rater) + ", read this out", "Read this out", 200), middle, 60, faint);
       text_centred(block({Font::plain, Font::body, Font::large, Font::heading}, behaviours[showing], 264, 168), middle, 176, white);
       text(Font::small, "Tap when it's read", middle, 304, gold);
       return;
 
     case Phase::rating:
-      return setting("Your score, in secret", "Tap to hide it");
+      return setting(shared ? "Twist in secret" : "Your score, in secret", "Tap to hide it");
 
     case Phase::guessing:
-      return setting(named(Font::note, "What did " + seat_name(game.rater) + " give it?", "What did they give it?", 200), "Tap to reveal");
+      return setting(shared ? "Twist to guess" : named(Font::note, "What did " + seat_name(game.rater) + " give it?", "What did they give it?", 200), "Tap to reveal");
 
     case Phase::reveal: {
       // The table's guess is a ring and the score it was given a gold disc that fits inside
@@ -236,7 +249,7 @@ KNOB_EXPORT(draw) void draw() {
 
       const int out = std::abs(game.secret - game.guess);
       const std::string verdict = out == 0 ? "Bullseye! 2 points" : out == 1 ? "One out. 1 point" : std::to_string(out) + " out. No points";
-      text(Font::note, named(Font::note, seat_name(game.rater) + " gave it", "They gave it", 200), middle, 64, faint);
+      text(Font::note, shared ? "They gave it" : named(Font::note, seat_name(game.rater) + " gave it", "They gave it", 200), middle, 64, faint);
       text(Font::giant, std::to_string(game.secret), middle, 146, gold);
       text(Font::small, "The table said " + std::to_string(game.guess), middle, 182, white);
       text(Font::body, verdict, middle, 226, game.points() ? gold : faint);
@@ -245,7 +258,7 @@ KNOB_EXPORT(draw) void draw() {
     }
 
     case Phase::summary: {
-      const int record = best[game.players];
+      const int record = shared ? 0 : best[game.players];
       const std::string size = std::to_string(game.players) + " of you";
       text(Font::body, "Round over", middle, 84, white);
       text(Font::giant, std::to_string(game.score), middle, 166, gold);

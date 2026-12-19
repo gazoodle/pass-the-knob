@@ -48,22 +48,25 @@ function Play({ now }) {
         </>
       )}
 
-      {phase === 'handing' && <Turn seat={out ? guesser : rater} passing />}
-      {phase === 'reading' && <Turn seat={rater}>reads it out</Turn>}
-      {phase === 'rating' && <Turn seat={rater}>scores it, in secret</Turn>}
-      {phase === 'guessing' && <Turn seat={guesser}>sets what the table agrees on</Turn>}
+      {!now.shared && phase === 'handing' && <Turn seat={out ? guesser : rater} passing />}
+      {!now.shared && phase === 'reading' && <Turn seat={rater}>reads it out</Turn>}
+      {!now.shared && phase === 'rating' && <Turn seat={rater}>scores it, in secret</Turn>}
+      {!now.shared && phase === 'guessing' && <Turn seat={guesser}>sets what the table agrees on</Turn>}
 
+      {now.shared && phase === 'reading' && <p className="instruction">Read this aloud.</p>}
+      {now.shared && phase === 'rating' && <p className="instruction">Set a secret score on the Knob.</p>}
+      {now.shared && phase === 'handing' && <p className="instruction">Pass the Knob to the next player.</p>}
       {out && <p className="behaviour">{now.behaviour}</p>}
       {out && (phase === 'handing' || phase === 'guessing') && (
         <p className="instruction">
-          What did <Person seat={rater} /> give it? Everyone else agrees on one score.
+          What did {now.shared ? 'they' : <Person seat={rater} />} give it? Everyone else agrees on one score.
         </p>
       )}
 
       {phase === 'reveal' && (
         <>
           <p className="headline">
-            <Person seat={rater} /> gave it <span className="score">{now.secret}</span>
+            {now.shared ? 'They' : <Person seat={rater} />} gave it <span className="score">{now.secret}</span>
           </p>
           <p className="headline">
             The table said <span className="score">{now.guess}</span>

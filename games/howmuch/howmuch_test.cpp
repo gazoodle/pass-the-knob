@@ -19,7 +19,7 @@ std::vector<uint8_t> module;
 const std::string pack_path = "games/howmuch.pack";
 
 std::vector<uint8_t> pack(const std::string &behaviours) {
-  return make_pack({{"title", bytes_of("How Much of a Knob?\n")}, {"players", bytes_of("2-12\n")}, {"game.wasm", module}, {"behaviours", bytes_of(behaviours)}});
+  return make_pack({{"title", bytes_of("How Much of a Knob?\n")}, {"players", bytes_of("0-12\n")}, {"game.wasm", module}, {"behaviours", bytes_of(behaviours)}});
 }
 
 // A knob on its own Wi-Fi with the game on its card, and the people at its table.
@@ -209,6 +209,40 @@ void a_round_is_one_each_with_no_behaviour_twice_and_the_best_is_kept() {
   assert(knob.navigator.page() == Page::game && knob.board->serving == "console.pack");
 }
 
+void a_shared_guess_starts_in_the_middle() {
+  Frame hidden, guessing;
+  for (int secret : {0, 10}) {
+    Table t("Hums\n");
+    const int tv = t.board->connect();
+    t.board->say(tv, "display");
+    t.play();
+    for (int turn = 0; turn < 2; ++turn) {
+      assert(t.told(tv, R"("phase":"reading")") && !t.told(tv, "rater"));
+      t.tap();
+      t.board->turn(secret - 5);
+      t.tap();
+      t.tap();
+      t.board->turn(4);
+      assert(t.told(tv, R"("phase":"handing")") && t.sent_to().empty());
+      t.fits_the_round_screen();
+      if (!secret) hidden = *t.board->frame;
+      else assert(hidden == *t.board->frame);
+      t.hold();
+      assert(t.told(tv, R"("phase":"guessing")"));
+      if (!secret) guessing = *t.board->frame;
+      else assert(guessing == *t.board->frame);
+      t.board->turn(secret - 5);
+      if (!turn) assert(!t.secret_told());
+      t.tap();
+      assert(t.told(tv, R"("points":2)"));
+      t.tap();
+    }
+    assert(t.told(tv, R"("score":4)") && !t.told(tv, "best"));
+    t.tap();
+    assert(t.told(tv, R"("phase":"reading")") && t.told(tv, R"("score":0)"));
+  }
+}
+
 void it_waits_for_a_second_person() {
   Table knob;
   knob.rowan = knob.player("Rowan");
@@ -275,6 +309,7 @@ int main(int count, char **arguments) {
   the_knob_is_spun_for_who_reads_the_first_behaviour_out();
   a_score_is_set_in_secret_and_the_table_guesses_it();
   a_round_is_one_each_with_no_behaviour_twice_and_the_best_is_kept();
+  a_shared_guess_starts_in_the_middle();
   it_waits_for_a_second_person();
   a_pack_with_no_behaviours_says_so();
   the_longest_behaviour_fits_the_glass();
