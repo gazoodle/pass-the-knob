@@ -203,6 +203,10 @@ std::string state(int seat) {
   const Phase phase = game.phase();
   Json root;
   root.open('{').key("phase").value(phases[static_cast<int>(phase)]);
+  if (game.shared()) {
+    root.key("shared").value(true).key("right").value(game.right()).key("total").value(game.points());
+    return root.close('}').text;
+  }
   root.key("partners").open('[');
   for (int other = 0; other < seats(); ++other) root.value(game.partner(other));
   root.close(']').key("asked").open('[');
@@ -278,8 +282,9 @@ bool begin() {
 }
 bool correct() {
   if (!game.correct()) return false;
-  got.push_back(word);
   click(Click::tap);
+  if (game.shared()) return true;
+  got.push_back(word);
   report(false);  // The big screen's scores go up as the points are won.
   return true;
 }
@@ -320,6 +325,7 @@ const std::pair<std::string_view, Act> acts[] = {
 KNOB_EXPORT(start) void start() {
   for (Set &set : sets) read_set(set);
   if (no_words()) log("The pack has no words in it, so there is nothing to describe");
+  else if (!seats()) game.share();
   update();
 }
 
@@ -361,7 +367,7 @@ KNOB_EXPORT(back) int back() {
 // After a turn, a twist chooses between going on and finishing, where the knob gives the
 // go-ahead. A marshal finishes the game from their phone.
 KNOB_EXPORT(turned) void turned(int detents) {
-  if (game.phase() != Phase::over || finishing == (detents > 0) || marshalled()) return;
+  if (game.shared() || game.phase() != Phase::over || finishing == (detents > 0) || marshalled()) return;
   finishing = detents > 0;
   click(Click::tick);
   update();
@@ -393,7 +399,8 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
     case Phase::over:
       if (!is_tap(gesture)) break;
       click(Click::tap);
-      if (finishing) finish();
+      if (game.shared()) game.next();
+      else if (finishing) finish();
       else if (next_turn() && game.phase() == Phase::passing) pass(game.describer());
       finishing = false;
       break;
@@ -405,6 +412,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
 
 KNOB_EXPORT(said) void said(int seat, int size) {
   const std::string_view words = message(size);
+  if (game.shared()) return;
   const size_t space = std::min(words.find(' '), words.size());
   int numbers[2] = {nobody, nobody};
   const char *at = words.data() + std::min(space + 1, words.size()), *const end = words.data() + words.size();
@@ -423,6 +431,10 @@ KNOB_EXPORT(said) void said(int seat, int size) {
 KNOB_EXPORT(woke) void woke() {
   if (game.phase() == Phase::ready && starting_at >= 0) {
     if (now() < starting_at) return clock();
+    if (game.shared()) {
+      game.start(starting_at, nobody);
+      return update();
+    }
     set_now = easier();
     got.clear();
     // From when it was to begin, so that the time the engine was told is the turn's.
@@ -439,6 +451,10 @@ KNOB_EXPORT(woke) void woke() {
 
   finishing = false;
   put_back();
+  if (game.shared()) {
+    keep(sets[set_now]);
+    return update();
+  }
   log((game.solo() ? seat_name(game.guesser()) : names(game.playing())) + " got " + std::to_string(game.right()) + " in " + seat_name(game.describer()) + "'s turn");
   for (const Set &set : sets) keep(set);
   report(false);

@@ -91,6 +91,13 @@ class Game {
   // Whether the game that is on, or was last, is each for themselves.
   bool solo() const { return solo_; }
 
+  // One team can share the dial without either person taking a seat.
+  void share() {
+    pairs_ = {{nobody, nobody}};
+    phase_ = Phase::ready;
+  }
+  bool shared() const { return !pairs_.empty() && pairs_.front().one == nobody; }
+
   // The seat's partner, or nobody; and who it has asked, if they haven't asked back yet.
   int partner(int seat) const {
     for (const Pair &pair : pairs_) {

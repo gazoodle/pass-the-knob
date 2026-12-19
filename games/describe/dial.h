@@ -80,6 +80,14 @@ void paint() {
       break;
 
     case Phase::ready: {
+      if (game.shared()) {
+        text(Font::small, "60 seconds", middle, 65, faint);
+        text(Font::large, game.turn() ? "Swap roles" : "Describe the word", middle, 118, gold);
+        text(Font::small, "Keep the screen hidden.\nGive clues without\nsaying the word.", middle, 161, white);
+        text(Font::body, "Tap to start", middle, 269, gold);
+        text(Font::note, "Hold to leave", middle, 306, faint);
+        break;
+      }
       const std::string describer = seat_name(game.describer()), guesser = seat_name(game.guesser());
       const Font font = largest({Font::small, Font::body, Font::large, Font::title}, describer, 290);
       const Font second = largest({Font::small, Font::body}, guesser, 300);
@@ -109,6 +117,15 @@ void paint() {
     }
 
     case Phase::over: {
+      if (game.shared()) {
+        text(Font::small, "Time's up", middle, 59, faint);
+        text(Font::giant, std::to_string(game.right()), middle, 140, gold);
+        text(Font::small, "right this turn", middle, 171, white);
+        text(Font::body, "Team total: " + std::to_string(game.points()), middle, 218, white);
+        text(Font::body, "Tap to swap roles", middle, 271, gold);
+        text(Font::note, "Hold to leave", middle, 308, faint);
+        break;
+      }
       const std::string side = game.solo() ? fit(Font::plain, seat_name(game.guesser()), 250) : names(Font::plain, game.playing(), 250);
       text(Font::small, "Time's up", middle, 52, faint);
       text(Font::giant, std::to_string(game.right()), middle, 126, gold);

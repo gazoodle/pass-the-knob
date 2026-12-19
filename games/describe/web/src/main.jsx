@@ -244,6 +244,15 @@ function Stage({ now }) {
 }
 
 function Play({ now, act }) {
+  if (now.shared) {
+    return (
+      <div className="describe">
+        <h2>{now.phase === 'ready' ? 'Listen for clues' : now.phase === 'over' ? 'Time’s up' : 'Guess the word'}</h2>
+        {now.phase !== 'ready' && <p>{now.right} right this turn</p>}
+        <p>Team total {now.total}</p>
+      </div>
+    );
+  }
   if (busy(now)) return <InTurn now={now} />;
   if (staged(now)) return <Stage now={now} />;
 

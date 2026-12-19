@@ -24,7 +24,7 @@ std::vector<uint8_t> module;
 const char *const easy[] = {"Cat", "Park", "Ball"};
 
 std::vector<uint8_t> pack() {
-  return make_pack({{"title", bytes_of("Round the Houses\n")}, {"players", bytes_of("3-12\n")}, {"game.wasm", module},
+  return make_pack({{"title", bytes_of("Round the Houses\n")}, {"players", bytes_of("0-12\n")}, {"game.wasm", module},
                     {"people", bytes_of("Ada\nBabbage\n")}, {"places", bytes_of("Rome\nOslo\n")}, {"things", bytes_of("Kettle\nLadder\n")},
                     {"easy-people", bytes_of("Cat\n")}, {"easy-places", bytes_of("Park\n")}, {"easy-things", bytes_of("Ball\n")}});
 }
@@ -131,6 +131,44 @@ struct Knob {
   }
   void swipe() { board.touch(Gesture::west, {250, 180}, {100, 180}); }
 };
+
+void two_share_the_knob() {
+  FakeBoard board;
+  board.files["games/describe.pack"] = pack();
+  Navigator navigator;
+  Engine engine(board, navigator);
+  const auto tap = [&] { board.tap(180, 180); };
+  tap();
+  assert(board.serving == "games/describe.pack");
+  const int tv = board.connect();
+  board.say(tv, "display");
+  const auto state = [&]() {
+    const auto &sent = board.sent[tv];
+    const auto last = std::find_if(sent.rbegin(), sent.rend(), [](const auto &s) { return s.rfind("{\"game\"", 0) == 0; });
+    assert(last != sent.rend());
+    return *last;
+  };
+  for (int turn = 1; turn <= 2; ++turn) {
+    board.advance(10000);
+    assert(state().find(R"("phase":"ready","shared":true)") != std::string::npos);
+    tap();
+    board.advance(6000);
+    const Frame clue = *board.frame;
+    board.touch(Gesture::west, {250,180}, {100,180});
+    assert(*board.frame != clue && state().find(R"("right":0)") != std::string::npos);
+    board.advance(1000);
+    tap();
+    tap();
+    assert(state().find(R"("right":1)") != std::string::npos);
+    board.advance(58000);
+    assert(state().find(R"("phase":"over")") != std::string::npos);
+    assert(state().find("\"total\":" + std::to_string(turn)) != std::string::npos);
+    if (turn == 1) tap();
+  }
+  for (const auto &message : board.sent[tv]) assert(message.find("\"word\"") == std::string::npos);
+  board.touch(Gesture::hold, {180,180}, {180,180});
+  assert(board.serving == "console.pack");
+}
 
 void people_choose_their_partners_and_the_first_pairs_the_rest() {
   Knob knob;
@@ -474,6 +512,7 @@ int main(int count, char **arguments) {
   module = file_bytes(std::string(arguments[1]) + "/describe.wasm");
   assert(!module.empty());
 
+  two_share_the_knob();
   people_choose_their_partners_and_the_first_pairs_the_rest();
   with_an_odd_one_it_is_each_for_themselves_and_a_quizmaster_keeps_the_knob();
   two_play_each_for_themselves_and_the_room_sees_what_was_guessed();

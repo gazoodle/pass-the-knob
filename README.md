@@ -135,7 +135,7 @@ the room.
 | :---: | --- | --- |
 | <a href="games/horserace/"><img src="docs/covers/horserace.png" width="184" alt=""><br>Horse&nbsp;Race</a> | 1 on the Knob + up to 12 on phones | Gallop for the line. From the second race, tap to jump the hurdles. |
 | <a href="games/yule/"><img src="docs/covers/yule.png" width="184" alt=""><br>Would&nbsp;I&nbsp;Lie&nbsp;to&nbsp;Yule?</a> | 3–12 | Tell a true story, bluff your way through a made-up one or catch a friend out. |
-| <a href="games/describe/"><img src="docs/covers/describe.png" width="184" alt=""><br>Round&nbsp;the&nbsp;Houses</a> | 2–12 | Describe it without saying it. Play in pairs or take turns as quizmaster. |
+| <a href="games/describe/"><img src="docs/covers/describe.png" width="184" alt=""><br>Round&nbsp;the&nbsp;Houses</a> | 2–12 | Describe it without saying it. Share the Knob and swap roles every minute, or join on phones to play in pairs. |
 | <a href="games/startswith/"><img src="docs/covers/startswith.png" width="184" alt=""><br>Starts&nbsp;With…</a> | 2–12 | Spin a letter and write answers nobody else will think of. Then argue about whether “badger” counts as a reason to be late. |
 | <a href="games/trivia/"><img src="docs/covers/trivia.png" width="184" alt=""><br>Trivia</a> | 1–12 | Pick a category and answer ten questions on the Knob. Friends can join on phones for individual scores. |
 | <a href="games/pubquiz/"><img src="docs/covers/pubquiz.png" width="184" alt=""><br>Pub&nbsp;Quiz</a> | 2–12 teams, a phone each | Read the question out from the Knob. Teams type an answer, then get a clue for half the points. |
