@@ -5,7 +5,7 @@
 // in game.h. Whoever holds the knob rides its horse by rocking it left and right, and the dial
 // shows only that horse: which way to go next, and its place, and a tap jumps a hurdle. A
 // controller the marshal gave to a seat rides that seat's horse with its triggers, LT left and
-// RT right, and its A jumps. The table's go-ahead starts each race. Every
+// RT right, and its A jumps. A solo cup goes straight to the countdown. Every
 // phone and every big screen is told the same thing, the whole field, and the page (web/)
 // picks out its own horse. The knob's rider goes by the name the table has for whoever holds
 // the knob, and the cup's points are the engine's leaderboard. A hold leaves for the knob's menu, except during a race, when a
@@ -111,6 +111,11 @@ void update() {
 // "1 rider", "5 riders".
 std::string riders() { return std::to_string(game.count()) + (game.count() == 1 ? " rider" : " riders"); }
 
+void new_cup() {
+  log("A new cup, with " + riders());
+  if (seats() == 0) game.next(now(), knob::random());
+}
+
 const char *ordinal(int place) {
   static const char *const names[] = {"", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th", "13th"};
   return names[place];
@@ -134,7 +139,7 @@ KNOB_EXPORT(start) void start() {
   // whoever is at the table already has a horse.
   game.name_knob(holder_name());
   for (const std::string &name : table()) game.join(name);
-  log("A new cup, with " + riders());
+  new_cup();
   update();
 }
 
@@ -188,7 +193,7 @@ KNOB_EXPORT(go) void go() {
   Game was = game;
   if (!game.next(now(), knob::random())) return;
   if (timed()) before.keep(was), seats_before = seats();
-  if (game.phase() == Phase::lineup) log("A new cup, with " + riders());
+  if (game.phase() == Phase::lineup) new_cup();
   update();
 }
 
@@ -243,10 +248,11 @@ KNOB_EXPORT(draw) void draw() {
       if (mine.place != 0) {
         text(Font::giant, ordinal(mine.place), middle, 170, gold);
       } else if (game.waiting(knob_rider)) {
-        text(Font::title, "Jump!", middle, 130, gold);
-        text(Font::body, "Tap the screen", middle, 178, white);
+        text(Font::title, "Tap to jump", middle, 150, gold);
       } else {
-        arrow(mine.last != Side::right);  // A new race starts with a twist to the right.
+        const bool right = mine.last != Side::right;
+        text(Font::body, right ? "Twist right" : "Twist left", middle, 68, white);
+        arrow(right);
       }
       text(Font::large, of, middle, 236, white);
       // How far along the track.

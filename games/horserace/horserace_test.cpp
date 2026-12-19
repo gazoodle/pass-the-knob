@@ -13,6 +13,7 @@
 #include "../../engine/fake_board.h"
 #include "../../engine/navigator.h"
 #include "../../engine/test_pack.h"
+#include "game.h"
 
 using namespace engine;
 using Page = Navigator::Page;
@@ -373,9 +374,7 @@ void one_person_plays_alone_against_the_knobs_horses() {
   Engine engine(board, navigator);
   assert(navigator.page() == Page::game);
   board.tap(180, 180);
-  assert(board.logged.back() == "A new cup, with 3 riders");
-
-  board.tap(180, 180);
+  assert(board.logged.back() == "Race 1 is about to start");
   board.advance(5000);
   for (int swing = 0; swing < 400 && board.logged.back() == "Race 1 is off"; ++swing) {
     board.turn(swing % 2 ? -2 : 2);
@@ -387,6 +386,20 @@ void one_person_plays_alone_against_the_knobs_horses() {
   board.tap(180, 180);
   board.advance(5000 + 45000);
   assert(board.logged.back() == "Race 2 went to Dobbin" || board.logged.back() == "Race 2 went to Biscuit");
+
+  // Win the last race by rocking the knob and tapping at each hurdle.
+  board.tap(180, 180);
+  board.advance(5000);
+  constexpr int swings = (horserace::hurdle(0) + horserace::knob_stride - 1) / horserace::knob_stride;
+  for (int swing = 0; swing < 400 && board.logged.back() == "Race 3 is off"; ++swing) {
+    board.turn(swing % 2 ? -2 : 2);
+    if ((swing + 1) % swings == 0 && swing < horserace::hurdles * swings) board.tap(180, 180);
+    board.advance(100);
+  }
+  assert(board.logged[board.logged.size() - 3] == "Race 3 went to The Knob");
+  assert(board.logged.back() == "Horse Race is over, and its medals are given");
+  board.tap(180, 180);
+  assert(board.logged.back() == "Race 1 is about to start");
 }
 
 }  // namespace

@@ -174,13 +174,13 @@ void horserace(const std::string &folder, const std::string &built) {
   for (int swing = 0; swing < 20; ++swing) board.turn(-2), board.turn(2);
   board.advance(200), shot("06-leading");
   run(true), shot("07-result-won");
-  go(board, 12), board.advance(3000);
+  go(board, 12), board.advance(5000);
   for (int phone = 1; phone <= 12; ++phone) board.say(phone, "game go lr");
   board.advance(200), shot("08-last");
   for (int swing = 0; swing < 14; ++swing) board.turn(-2), board.turn(2), board.advance(200);  // To the first hurdle.
   board.advance(200), shot("08-jump");
   run(false), shot("09-result-last");
-  go(board, 12), board.advance(3000);
+  go(board, 12), board.advance(5000);
   run(true), shot("10-cup");
 
   // The cup gave its medals, so the evening's leaderboard follows the games in the round.

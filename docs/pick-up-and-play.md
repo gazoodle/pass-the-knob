@@ -115,7 +115,7 @@ the cover through the final score and back home.
 
 | Game and trial | What happens today |
 | --- | --- |
-| [Horse Race](https://github.com/gazoodle/pass-the-knob/issues/10) | One person can race now. The host test wins Race 1 by rocking the dial and lets a computer rider win Race 2. The opening screen says “Tap to start” without showing the rocking action. |
+| [Horse Race](https://github.com/gazoodle/pass-the-knob/issues/10) | A solo tap starts the countdown. Follow “Twist right” and “Twist left” to gallop, then “Tap to jump” at a hurdle. The host test finishes three races and starts a new cup. Try it with a first-time rider. |
 | [Hot Potato](https://github.com/gazoodle/pass-the-knob/issues/11) | The fuse cover opens a working 30-second solo challenge. Passing currently needs seats. |
 | [Round the Houses](https://github.com/gazoodle/pass-the-knob/issues/12) | The houses cover opens a request to choose partners on phones. The dial already handles the clues and scoring. |
 | [How Much of a Knob?](https://github.com/gazoodle/pass-the-knob/issues/13) | The brass gauge opens a two-seat requirement despite both scores being entered on the dial. |
