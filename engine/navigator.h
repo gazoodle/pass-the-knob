@@ -5,7 +5,7 @@
 // firmware, so a knob with a blank card still shows its welcome. It gets a phone to the knob's
 // pages, and starts a game from the card.
 //
-// With packs installed, the first twist after the movie zooms into a game cover.
+// The first twist after the movie reveals the guide until acknowledged, then a game cover.
 // Twist through covers in a circle. Hold for Join and the system pages. Hold a code
 // or tap Games to return. A blank card keeps the welcome and first-use guide.
 // Joining codes stay on the big screen while one is connected. Settings, updates

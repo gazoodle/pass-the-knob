@@ -98,7 +98,10 @@ Naturally, that was the favourite feature on
 
 **No app to install, no account to create, no internet needed to play.**
 
-The boot movie waits for your first twist to zoom into the games. **Twist to browse, tap to play.**
+The boot movie waits for your first twist. On a new or factory-reset Knob,
+twist through **What next?** and tap **Acknowledge** on the last page.
+After that, the first twist takes you straight to the games.
+**Twist to browse, tap to play.**
 Some games still need people to join before the first round.
 
 To bring phones in, **hold the screen on a game cover**. Hold again to get

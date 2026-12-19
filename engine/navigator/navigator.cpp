@@ -31,6 +31,7 @@ void Navigator::start(Console &console) {
   if (console.games().empty()) return show(0, "the knob started");
   holding_welcome_ = false;
   game_ = std::max(0, index_of("trivia"));
+  if (!accepted_) return show(first(Page::what_next), "the knob started");
   home("the knob started");
 }
 
@@ -42,12 +43,14 @@ bool Navigator::arrange() {
   const bool resting = !gathering_ && console_->phones() == 0;
   if (!picked_.empty() && index_of(picked_) < 0) picked_.clear();  // Its game has left the card.
 
-  // A blank card still needs the setup instructions.
-  if (!accepted_ && console_->games().empty()) {
-    const bool kept = was == Page::welcome || was == Page::what_next;
-    pages_ = {Page::welcome, Page::what_next};
-    at_ = std::max(first(was), 0);
-    return kept;
+  // The boot twist reveals the guide. A blank card also needs its "No games" page.
+  if (!accepted_) {
+    pages_.clear();
+    if (console_->games().empty()) pages_.push_back(Page::welcome);
+    pages_.push_back(Page::what_next);
+    const int kept = first(was);
+    at_ = std::max(kept, 0);
+    return kept >= 0;
   }
 
   pages_.clear();
@@ -64,7 +67,6 @@ bool Navigator::arrange() {
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
   if (!console_->scores().evening().empty()) pages_.push_back(Page::evening);
   if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset, Page::about});
-  if (!accepted_) pages_.push_back(Page::what_next);
   // Whoever is developing the knob has its page open on a computer, so this one doesn't rest.
   if (!dev_.empty()) pages_.push_back(Page::dev);
 
@@ -243,7 +245,7 @@ void Navigator::touched(const Touch &touch) {
   if (tap && page() == Page::game && eye_at_ && console_->now() >= eye_at_) {
     return browse(game_, "the eye was tapped");
   }
-  if (touch.gesture == Gesture::hold && !careful() && page() != Page::about && !console_->games().empty()) {
+  if (accepted_ && touch.gesture == Gesture::hold && !careful() && page() != Page::about && !console_->games().empty()) {
     console_->click(Click::tick);
     if (objecting_) return browsing_ ? browse(game_, "the objection was held") : show(at_, "the objection was held");
     if (browsing_ || page() == Page::picked) return show(onward(), "Join was opened");
@@ -360,6 +362,7 @@ bool Navigator::seated(int seat) {
 
 // Only the marshal may pick, and only a game that is on the card.
 void Navigator::said(int seat, std::string_view message) {
+  if (!accepted_) return;
   const std::string who = console_->seat_name(seat);
   if (message != "pick" && message.substr(0, 5) != "pick ") return console_->log("A phone said something the navigator doesn't know: " + std::string(message.substr(0, 40)));
   if (seat != console_->marshal()) return console_->log(who + " can't pick the game: only the marshal can");
@@ -437,6 +440,7 @@ void Navigator::table_changed() {
   if (emptied) picked_.clear();
   const bool kept = arrange();
   tell_phones();
+  if (!accepted_) return console_->redraw();
   if (emptied && !console_->games().empty()) return home("the table emptied");
   if (emptied) return show(0, "the table emptied");
   if (!kept && !browsing_ && !passed_) return show(at_, "the phones at the table changed");

@@ -207,8 +207,8 @@ void Navigator::draw(Canvas &canvas) {
         canvas.text(small_font, "Twist to read on", middle, 303, accent);
       } else {
         // The last is accepted with a tap, so it has a button to tap.
-        canvas.rect(middle - 74, 280, 148, 36, button);
-        canvas.text(small_font, "Understood", middle, 305, white);
+        canvas.rect(middle - 84, 280, 168, 36, button);
+        canvas.text(small_font, "Acknowledge", middle, 305, white);
       }
       return;  // No marker: it is the only page there is to twist to.
     }

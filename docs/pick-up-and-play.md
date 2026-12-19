@@ -14,8 +14,10 @@ scores and simultaneous play. The big screen lets the room follow along.
 
 ### 1. Boot into the games
 
-Hold the last frame of the movie until the first twist zooms into an
-illustrated game cover. Twist either way to browse
+Hold the last frame of the movie until the first twist. On a new or reset
+Knob, show the **What next?** pages until the owner taps **Acknowledge**.
+That opens the illustrated carousel. Later boots go straight from the
+first twist to the carousel. Twist either way to browse
 the games on the card and tap to launch. Leaving a game returns to its cover.
 Use the existing navigator and pack pictures. Give a blank card a clear way
 to recover. Test the first-use guide and factory reset separately so a new

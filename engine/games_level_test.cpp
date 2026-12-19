@@ -4,13 +4,51 @@
 // What the games level does: a page for each game on the card, played on the fake board through the engine. Prints nothing and
 // exits 0 when it passes. Run it with tools/test.
 #include "test_knob.h"
+#include "guide.h"
 
 using namespace engine;
 
 namespace {
 
+void the_guide_precedes_the_first_game() {
+  auto board = Knob::on(clean, {{accepted_path, {}}, {"games/alpha.pack", game_pack("Alpha")},
+                                {"games/trivia.pack", game_pack("Trivia")}});
+  Navigator navigator;
+  navigator.hold_welcome();
+  Engine engine(*board, navigator);
+  assert(navigator.page() == Page::what_next);
+  engine.intro_finished();
+  const Frame first = *board->frame;
+  board->turn(-1);
+  board->touch(Gesture::hold, {180, 180}, {180, 180});
+  board->tap(180, 180);
+  board->advance(20000);
+  assert(*board->frame == first && board->files.at(accepted_path).empty());
+  for (size_t step = 1; step < std::size(what_next); ++step) board->turn(1);
+  board->tap(180, 180);
+  assert(board->files.at(accepted_path) == bytes_of("1") && navigator.page() == Page::game);
+  Knob restarted(clean, {board->files.begin(), board->files.end()});
+  assert(restarted.navigator.page() == Page::game && *restarted.board->frame == *board->frame);
+  assert(restarted.logged("Showing Trivia's page, because the knob started"));
+  restarted.hold();
+  for (int i = 0; i < 10 && restarted.navigator.page() != Page::reset; ++i) restarted.board->turn(1);
+  assert(restarted.navigator.page() == Page::reset);
+  restarted.board->tap(180, 180);
+  restarted.board->tap(180, 180);
+  restarted.board->turn(-1);
+  restarted.board->turn(1);
+  assert(restarted.board->resets == 1);
+  // The firmware erases state/ on reset, leaving the installed packs in place.
+  auto reset = Knob::on(clean, {});
+  reset->files = restarted.board->files;
+  reset->files.erase(accepted_path);
+  Navigator fresh;
+  Engine after_reset(*reset, fresh);
+  assert(fresh.page() == Page::what_next && *reset->frame == first);
+}
+
 void boot_browse_join_and_return() {
-  Knob knob(clean, {{accepted_path, {}}, {"games/alpha.pack", game_pack("Alpha")},
+  Knob knob(clean, {{"games/alpha.pack", game_pack("Alpha")},
                     {"games/trivia.pack", game_pack("Trivia", {{"players", bytes_of("2-3")}})},
                     {"games/zulu.pack", game_pack("Zulu")}});
   auto &board = *knob.board;
@@ -44,14 +82,12 @@ void boot_browse_join_and_return() {
   assert(knob.navigator.page() == Page::game);
   assert(board.logged.back() == "Showing Trivia's page, because the menu was closed");
 
-  // A reset card with its last pack removed falls back to the setup guide.
-  board.files.erase("games/alpha.pack");
-  board.files.erase("games/trivia.pack");
-  board.files.erase("games/zulu.pack");
-  board.put("games/empty.pack", {});
-  assert(knob.navigator.page() == Page::welcome);
-  board.turn(1);
-  assert(knob.navigator.page() == Page::what_next);
+  // Removing the last pack during first use must not bypass the guide.
+  Knob fresh(clean, {{accepted_path, {}}, {"games/only.pack", game_pack("Only")}});
+  fresh.board->put("games/only.pack", {});
+  assert(fresh.navigator.page() == Page::what_next);
+  fresh.board->turn(-1);
+  assert(fresh.navigator.page() == Page::welcome);
 }
 
 void a_single_cover_survives_connections_and_the_menu() {
@@ -267,6 +303,7 @@ void the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring() {
 }  // namespace
 
 int main() {
+  the_guide_precedes_the_first_game();
   boot_browse_join_and_return();
   a_single_cover_survives_connections_and_the_menu();
   an_old_console_pack_keeps_the_cover();
