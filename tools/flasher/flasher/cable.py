@@ -9,6 +9,7 @@ import serial
 from serial.tools.list_ports import comports
 
 from .common import Problem, sha256
+from .speak import good, waiting
 
 
 espressif, usb_serial_jtag = 0x303A, 0x1001  # The S3's fixed USB port, which esptool uses, is 0x1001.
@@ -63,14 +64,11 @@ class Cable:
         # device is to go, and gives it to nobody until it is told (2026-12-18). So this goes
         # round until the knob has answered, however it gets there.
         # What it waits for is said as it changes, so a wait is never taken for a hang.
-        said = None
+        with waiting("Looking for the knob.") as say:
+            self.reached(say, time.monotonic() + wait)
+        good("Knob OS answered, and the knob is setting up.")
 
-        def say(words):
-            nonlocal said
-            if words != said:
-                print(said := words)
-
-        deadline = time.monotonic() + wait
+    def reached(self, say, deadline):
         while True:
             try:
                 if found := setting_up():
@@ -163,10 +161,11 @@ class Cable:
         """Knob OS starts as usual, and esptool's port comes back: its name is the answer, which on Linux may have changed."""
         self.ask("restart")
         self.port.close()
-        print(f"The knob is restarting. {elsewhere}")
         deadline = time.monotonic() + 300  # As long as it is given to set up: someone may have to hand the port over.
-        while not (found := esptool_port()):
-            if time.monotonic() > deadline:
-                raise Problem("The knob didn't come back after setting up. Unplug it and plug it in again.")
-            time.sleep(0.5)
+        with waiting(f"The knob is restarting. {elsewhere}"):
+            while not (found := esptool_port()):
+                if time.monotonic() > deadline:
+                    raise Problem("The knob didn't come back after setting up. Unplug it and plug it in again.")
+                time.sleep(0.5)
+        good("The knob has restarted.")
         return found

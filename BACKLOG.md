@@ -72,6 +72,10 @@ sections. Remove an item when it is done.
     thing on Windows is open: the second chip has no port without a driver: its bridge is a WCH CH340 (1a86:7523),
     which a Mac and Ubuntu have built in and Windows hasn't. Whether WCH's driver, CH341SER,
     works on Windows on ARM wasn't tried. `flash.sh` has not been run since the change to it.
+    Its output is drawn by Rich since 2026-12-19 (`flasher/speak.py`): a heading for each
+    step, one bar with the time left, a spinner for a wait. The card's steps ran against a
+    made-up knob and the chips' bars against esptool's progress calls alone: no knob has
+    been flashed with it, nor has it been seen in a Windows console.
   - The card over Wi-Fi, for a faster backup (owner, 2026-12-18, who proposed it and then
     ruled the cable good enough): the knob lists the networks it sees, the flasher asks for
     the password and gives it to the knob down the cable, the files go over the home

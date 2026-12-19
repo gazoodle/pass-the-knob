@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["esptool==5.7.0"]
+# dependencies = ["esptool==5.7.0", "rich>=13"]
 # ///
 # Copyright (c) 2026 Gazoodle
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
@@ -39,8 +39,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).with_name("flasher.zip")))
 
 from flasher import (  # noqa: E402
-    Cable, Problem, ask, back_up_card, chip_has, chips, fill_card, main_chip, megabytes, others, reach,
-    second_chip, set_up_chip, turn_over, write_chip,
+    Cable, Problem, ask, back_up_card, bar, chip_has, chips, choose, fill_card, finished, good, main_chip, megabytes,
+    mind, others, reach, say, second_chip, set_up_chip, step, stopped, turn_over, write_chip,
 )
 
 release = os.environ.get("KNOB_RELEASE", "https://github.com/gazoodle/pass-the-knob/releases/latest/download").rstrip("/")
@@ -61,18 +61,20 @@ def download_release(folder):
     with urllib.request.urlopen(f"{release}/release") as answer:
         parts = [line.split() for line in answer.read().decode().splitlines() if line.strip()]
     versions = {part[0]: part[1] for part in parts}
-    print(f"The release has Knob OS {versions.get('os', '?')}, and {versions.get('esp32', '?')} for the second chip.")
+    step("The release")
+    say(f"It has Knob OS {versions.get('os', '?')}, and {versions.get('esp32', '?')} for the second chip.")
     # Where Knob OS keeps each pack (os/main/packs.cpp, stage()).
     places = {"console": "console.pack", "emit": "assets/emit.pack"}
     packs = [(places.get(part[0], f"games/{part[2]}"), part[2]) for part in parts if part[0] not in ("os", "esp32")]
     names = [chip.firmware for chip in chips.values()] + [name for _, name in packs]
-    print(f"Downloading {len(names)} files.")
-    got = {name: fetch(name, folder) for name in names}
-    print(f"Downloaded {megabytes(sum(path.stat().st_size for path in got.values()))}.\n")
+    with bar(f"Downloading {len(names)} files", len(names), sizes=False) as fetched:
+        got = {name: (fetch(name, folder), fetched(1))[0] for name in names}
+    good(f"Downloaded {megabytes(sum(path.stat().st_size for path in got.values()))}.")
     return {chip: got[chips[chip].firmware] for chip in chips}, [(place, got[name]) for place, name in packs]
 
 
 def install(firmware, packs, keep, first):
+    step("1 of 3  The main chip")
     port, mac = reach(main_chip, "Plug the knob in with its USB-C cable" if first else "Unplug that knob and plug in the next one")
     # Every step looks at the knob first and does only what is left to do, so a run that stopped
     # part way is carried on by running this again. A backup that stopped is carried on too:
@@ -84,14 +86,15 @@ def install(firmware, packs, keep, first):
         begun = sorted(path for path in backups.glob(f"* {name}") if not (path / chips[second_chip].backup).exists())
         if begun:
             folder = begun[-1]
-            print(f"Carrying on the backup in {folder}")
+            say(f"Carrying on the backup in {folder}")
         elif not has:
             folder = backups / f"{datetime.now():%Y-%m-%d %H%M} {name}"
             folder.mkdir(parents=True)
         else:
-            print("This knob is already a Pass the Knob, so there is nothing of what it was to back up.")
+            say("This knob is already a Pass the Knob, so there is nothing of what it was to back up.")
     set_up_chip(port, main_chip, firmware[main_chip], folder, has)
 
+    step("2 of 3  The card")
     cable = Cable()
     on_card = cable.files()
     # A card with only the release's files on it has nothing of what it was left to keep: a
@@ -101,24 +104,23 @@ def install(firmware, packs, keep, first):
     fill_card(cable, packs, on_card)
     cable.restart()
 
-    print("\nNow the second chip.")
+    step("3 of 3  The second chip")
     port, _ = reach(second_chip, turn_over)
     set_up_chip(port, second_chip, firmware[second_chip], folder, chip_has(port, firmware[second_chip]))
-    if folder:
-        print(f"\nThe backup is in {folder}")
+    return folder
 
 
 def restore():
     sets = sorted((path for path in backups.glob("*") if any((path / chip.backup).exists() for chip in chips.values())), reverse=True)
     if not sets:
         raise Problem(f"There are no backups in {backups}.")
-    for n, folder in enumerate(sets, 1):
-        print(f"  {n}. {folder.name}")
+    choose("The backups", [folder.name for folder in sets])
     choice = ask("Which one? ")
     if not choice.isdigit() or not 1 <= int(choice) <= len(sets):
         raise Problem("Nothing was put back.")
     folder = sets[int(choice) - 1]
 
+    step("The card")
     port, _ = reach(main_chip, "Plug the knob in with its USB-C cable")
     # The card first, while Knob OS is there to reach it: the main chip's own firmware goes back after.
     if (folder / "card").is_dir():
@@ -126,25 +128,27 @@ def restore():
         try:
             cable = Cable(wait=60)
         except Problem:
-            print("This knob isn't running Knob OS, so its card can't be reached over the cable and is left as it is.")
+            mind("This knob isn't running Knob OS, so its card can't be reached over the cable and is left as it is.")
         else:
-            print("Putting the card's backup back.")
             fill_card(cable, files, cable.files(), keep=())
             port = cable.restart()
     if (folder / chips[main_chip].backup).exists():
+        step("The main chip")
         write_chip(port, folder / chips[main_chip].backup)
     if (folder / chips[second_chip].backup).exists():
-        print("\nNow the second chip.")
+        step("The second chip")
         port, _ = reach(second_chip, turn_over)
         write_chip(port, folder / chips[second_chip].backup)
-    print("\nThe knob is as it was when it was backed up.")
+    finished("The knob is as it was when it was backed up.")
 
 
 def main():
-    print("Pass the Knob, for a Waveshare ESP32-S3 Knob.\n"
-          "  1. Make a knob a Pass the Knob, keeping a backup to put it back as it was\n"
-          "  2. Make a knob a Pass the Knob, with no backup (quickest)\n"
-          "  3. Put a knob back as it was, from a backup")
+    say()
+    choose("Pass the Knob, for a Waveshare ESP32-S3 Knob", [
+        "Make a knob a Pass the Knob, keeping a backup to put it back as it was",
+        "Make a knob a Pass the Knob, with no backup (quickest)",
+        "Put a knob back as it was, from a backup",
+    ])
     choice = ask("Which? [1] ") or "1"
     if choice == "3":
         return restore()
@@ -155,11 +159,12 @@ def main():
         firmware, packs = download_release(Path(folder))
         first = True
         while True:
-            install(firmware, packs, choice == "1", first)
-            print("\nDone. Unplug the knob: it starts as Pass the Knob, on its own Wi-Fi, \"Pass the Knob\".\n"
-                  "A home network, added at http://192.168.4.1/config from a phone on that Wi-Fi, lets it\n"
-                  "find the next release.")
-            if ask("\nSet up another knob? [y/N] ") != "y":
+            folder = install(firmware, packs, choice == "1", first)
+            finished("Done. Unplug the knob: it starts as Pass the Knob, on its own Wi-Fi, \"Pass the Knob\".\n"
+                     "A home network, added at http://192.168.4.1/config from a phone on that Wi-Fi, lets it\n"
+                     "find the next release."
+                     + (f"\n\nIts backup is in {folder}" if folder else ""))
+            if ask("Set up another knob? [y/N] ") != "y":
                 break
             first = False
 
@@ -170,6 +175,8 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         sys.exit("\nStopped.")
     except Problem as problem:
-        sys.exit(f"\n{problem}")
+        stopped(problem)
+        sys.exit(1)
     except Exception as e:  # esptool's own errors say what went wrong: show them, not a traceback.
-        sys.exit(f"\nThat didn't work: {e}")
+        stopped(f"That didn't work: {e}")
+        sys.exit(1)

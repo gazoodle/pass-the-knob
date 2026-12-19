@@ -10,7 +10,8 @@ from esptool.cmds import attach_flash, detect_chip, detect_flash_size, flash_siz
 from esptool.util import FatalError
 from serial.tools.list_ports import comports
 
-from .common import Problem, ask
+from .common import Problem
+from .speak import ask, bar, good, mind
 
 
 turn_over = "Unplug the knob, turn the USB-C plug over at the knob and plug it back in"
@@ -58,15 +59,15 @@ def plugged_in(plug):
             time.sleep(0.5)
         if len(new) == 1:
             device, description = new.popitem()
-            print(f"Found {device} ({description}).")
+            good(f"Found {device} ({description}).")
             return device
         if new:
-            print("More than one port appeared: " + ", ".join(new) + ". Unplug everything but the knob.")
+            mind("More than one port appeared: " + ", ".join(new) + ". Unplug everything but the knob.")
         else:
-            print("No new port appeared. The cable may be one that only charges, so try another, or another\n"
+            mind("No new port appeared. The cable may be one that only charges, so try another, or another\n"
                   "USB socket. In a virtual machine, connect the knob to it from its menu.")
             if sys.platform == "win32":
-                print("On Windows the second chip's serial bridge, a WCH CH340, needs WCH's driver, CH341SER:\n"
+                mind("On Windows the second chip's serial bridge, a WCH CH340, needs WCH's driver, CH341SER:\n"
                       "Device Manager shows it as \"USB Serial\" with a warning until it is installed.")
         ask("Press Enter to look again, or Ctrl-C to stop. ")
 
@@ -80,7 +81,7 @@ def reach(want, plug):
             reset_chip(found, "hard-reset")  # Out of its bootloader, so the firmware on it runs again.
         if name == want:
             return port, mac
-        print(f"That is {chips[name].words if name in chips else 'an ' + name}, and this step needs {chips[want].words}.")
+        mind(f"That is {chips[name].words if name in chips else 'an ' + name}, and this step needs {chips[want].words}.")
         plug = turn_over
 
 
@@ -113,8 +114,13 @@ def steadily(work):
                 if not (chip and chip.speed and chip.speed > slowest):
                     raise
                 chip.speed //= 2
-                print(f"\nThe port of {chip.words} lost data ({fault}) Starting that again at {chip.speed} baud, which is slower.")
+                mind(f"The port of {chip.words} lost data ({fault}) Starting that again at {chip.speed} baud, which is slower.")
     return done
+
+
+def named(chip):
+    """The chip's words as a sentence begins with them."""
+    return chip.words[0].upper() + chip.words[1:]
 
 
 # Where both firmwares say what they are: their name, version, when they were built and a hash
@@ -131,11 +137,12 @@ def chip_has(esp, chip, image):
 
 @steadily
 def back_up_chip(esp, chip, folder):
-    print(f"Backing up {chip.words}. This takes a few minutes.")
     # Under another name until it is whole, so a backup cut short is never put back.
     part = folder / (chip.backup + ".part")
-    read_flash(esp, 0, flash_size_bytes(chip.flash), str(part))
+    with bar(f"Backing up {chip.words}"):
+        read_flash(esp, 0, flash_size_bytes(chip.flash), str(part))
     part.rename(folder / chip.backup)
+    good(f"{named(chip)} is backed up.")
 
 
 @steadily
@@ -144,15 +151,16 @@ def write_chip(esp, chip, image):
         raise Problem(f"{image.name} is larger than {chip.words}'s flash. Nothing was changed.")
     # The whole chip is erased first, so nothing of the firmware before is left in a part of
     # the flash that the new one uses differently.
-    print(f"Writing {chip.words}. This takes a minute or two.")
-    write_flash(esp, [(0, str(image))], erase_all=True)
+    with bar(f"Writing {chip.words}"):
+        write_flash(esp, [(0, str(image))], erase_all=True)
+    good(f"{named(chip)} is written.")
 
 
 def set_up_chip(port, which, image, folder, has):
     """Writes the release's firmware, after a backup if one is kept and hasn't been made. A chip that has it already is left."""
     chip = chips[which]
     if has:
-        return print(f"{chip.words[0].upper()}{chip.words[1:]} already has this release's firmware, and is left as it is.")
+        return good(f"{named(chip)} already has this release's firmware, and is left as it is.")
     if folder and not (folder / chip.backup).exists():
         back_up_chip(port, folder)
     write_chip(port, image)
