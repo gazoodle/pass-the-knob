@@ -127,3 +127,28 @@ the cover through the final score and back home.
 | [Would I Lie to Yule?](https://github.com/gazoodle/pass-the-knob/issues/17) | The winking Santa cover opens a three-player gate. The secret bluff and private votes need a safe hand-off. |
 | [Noughts and crosses](https://github.com/gazoodle/pass-the-knob/issues/18) | The X and O cover already goes straight to the board with “Your go”. |
 | [Colossal Cave](https://github.com/gazoodle/pass-the-knob/issues/19) | This pack is hidden. With hidden packs enabled, the new cover leads to End of Road and Start exploring. |
+
+### Local checks for 2026.12.5
+
+The host ran the seven changed games above with no joined phones. The checks
+included opposite secret ratings, a second tap at the quiz reveal, skipping
+and reinstating a spoken answer, and matching a raptor bite to the highlighted
+piece. Noughts and crosses accepted a corner, ignored a second tap on it,
+finished, replayed and returned to the cover. Cave stayed out of the normal
+carousel. With hidden games enabled, we entered the well house, paged through
+long text, saved and resumed in the Debris Room.
+
+These were simulated inputs. Coaching, hand-offs between people and the
+Raptors refresh rate on the S3 still need checking in person.
+
+### Three-person Yule trial before implementation
+
+1. Number three places around the table. Use folded slips for two true stories
+   and one bluff. Use a blank slip on top to stand in for the pass screen.
+2. Pass clockwise. Only the next holder can lift the blank slip (hold), see
+   their role and cover it again (tap). Tell the stories aloud.
+3. Pass again to vote by number. Each holder records a private choice, covers
+   it and passes on. Reveal the votes and the bluffer together at the end.
+4. Repeat with a double tap, a backwards twist and an interrupted pass.
+   Record when anyone needs help or sees a prior choice. The shared screen
+   can show whose turn it is, but no private information.

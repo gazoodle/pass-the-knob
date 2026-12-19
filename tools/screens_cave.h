@@ -13,7 +13,7 @@ void colossal_cave(const std::string &folder) {
   board.net = {false, "", "http://192.168.1.50", 0, true};
   board.files["games/colossal-cave.pack"] = std::move(pack);
   Navigator navigator;
-  Engine engine(board, navigator);
+  Engine engine(board, navigator, /*show_hidden=*/true);
   int number = 0;
   const auto shot = [&](const std::string &name) {
     char file[64];
