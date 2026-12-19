@@ -29,6 +29,14 @@ if [ "$name" = console ]; then
   # The kit, which the knob serves to every page from this pack, and the pages built on it.
   built web
   cp web/version web/ignition.bin web/ignition.ms web/steam.bin "$stage/"
+  # The Inspector's two poses are the middle column of the Twiddle workshop.
+  for pose in inspector squint; do
+    y=0
+    [ "$pose" = inspector ] || y=512
+    sips -c 512 512 --cropOffset "$y" 512 docs/twiddle/workshop.png --out "$stage/pose.png" >/dev/null
+    tools/art "$stage/pose.png" "$stage/$pose"
+  done
+  rm "$stage/pose.png"
 elif [ "$name" = emit ]; then
   # The Emit Machine's film, a pack of its own so that a knob fetches its 86 MB only when it
   # changes. It is kept out of git, and tools/film fetches the cut git names if it isn't here.

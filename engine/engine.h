@@ -285,7 +285,7 @@ class Engine : public Events, private Console {
     fault_ = fault;
   }
   Network network() override { return board_.network(); }
-  bool picture(std::string_view game, std::vector<uint8_t> &into) override { return card_.picture(game, into); }
+  bool picture(std::string_view game, std::vector<uint8_t> &into, std::string_view file) override { return card_.picture(game, into, file); }
   std::string welcome_words() override { return card_.welcome_words(); }
   bool accepted() override { return card_.accepted(); }
   bool accept() override { return card_.accept(); }

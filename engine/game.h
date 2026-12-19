@@ -138,9 +138,9 @@ class Console {
   virtual bool accept() = 0;
   virtual About about() = 0;              // As Board::about().
   virtual const std::vector<Choice> &games() = 0;  // The games on the card, in order.
-  // The picture in a game's pack (its `art` file), or in the console's own pack for the name
+  // A picture in a game's pack (normally `art`), or in the console's own pack for the name
   // "": the whole screen, as Canvas::pixels() takes it. False, with nothing, if it has none.
-  virtual bool picture(std::string_view game, std::vector<uint8_t> &into) = 0;
+  virtual bool picture(std::string_view game, std::vector<uint8_t> &into, std::string_view file = "art") = 0;
   // The welcome the knob was given, in welcome/ on the card, which a factory reset keeps: its
   // words, empty if it has none, and its picture, as picture() gives one.
   virtual std::string welcome_words() = 0;

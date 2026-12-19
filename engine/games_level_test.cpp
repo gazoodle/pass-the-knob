@@ -75,8 +75,24 @@ void a_single_cover_survives_connections_and_the_menu() {
   assert(knob.navigator.page() == Page::game);
 }
 
+Knob::Card with_inspector() {
+  std::vector<uint8_t> open(screen_size * screen_size * 2, 0x42);
+  open[2 * (169 * screen_size + 179)] = 0;
+  return {{"games/only.pack", game_pack("Only")},
+          {"console.pack", make_pack({{"inspector", open}, {"squint", std::vector<uint8_t>(open.size(), 0x55)}})}};
+}
+
+void an_old_console_pack_keeps_the_cover() {
+  InGames knob({{"games/only.pack", game_pack("Only")}, {"console.pack", make_pack({{"inspector", {0}}})}});
+  const Frame cover = *knob.board->frame;
+  knob.board->advance(16000);
+  assert(*knob.board->frame == cover);
+  knob.board->tap(180, 180);
+  assert(knob.logged("Starting Only, because its page was tapped"));
+}
+
 void the_eye_waits_for_the_boot_zoom() {
-  auto fake = Knob::on(at_home, {{"games/only.pack", game_pack("Only")}});
+  auto fake = Knob::on(at_home, with_inspector());
   auto &board = *fake;
   Navigator navigator;
   navigator.hold_welcome();
@@ -92,7 +108,7 @@ void the_eye_waits_for_the_boot_zoom() {
 }
 
 void an_idle_cover_looks_around_then_gives_the_game_back() {
-  InGames knob({{"games/only.pack", game_pack("Only")}});
+  InGames knob(with_inspector());
   auto &board = *knob.board;
   const Frame cover = *board.frame;
   board.advance(14999);
@@ -100,8 +116,8 @@ void an_idle_cover_looks_around_then_gives_the_game_back() {
   board.advance(1001);
   const Frame eye = *board.frame;
   assert(eye != cover);
-  board.advance(1300);
-  assert(*board.frame != eye);
+  board.advance(2100);
+  assert(knob.pixel(179, 169) == 0x5555 && *board.frame != eye);
   board.tap(180, 180);
   assert(*board.frame == cover && !knob.logged("Starting Only, because its page was tapped"));
   board.advance(21000);
@@ -253,6 +269,7 @@ void the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring() {
 int main() {
   boot_browse_join_and_return();
   a_single_cover_survives_connections_and_the_menu();
+  an_old_console_pack_keeps_the_cover();
   the_eye_waits_for_the_boot_zoom();
   an_idle_cover_looks_around_then_gives_the_game_back();
   the_games_follow_the_card();

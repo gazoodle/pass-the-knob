@@ -30,7 +30,9 @@ codes and existing restrictions on settings and reset.
 ### 2. Make Trivia the worked example
 
 Trivia comes first. All eleven packs have illustrated covers. After 15
-seconds alone on a cover, the eye slides in, looks around and leaves.
+seconds alone on a cover, [The Inspector](twiddle/eye.html) slides in,
+looks around, blinks and squints. Tap to dismiss it or twist to browse.
+Both poses live in the console pack. An older pack keeps the cover visible.
 Check the title and focal point at arm's length on the round display.
 
 ![Round covers rendered by the engine and the idle eye](game-covers.png)

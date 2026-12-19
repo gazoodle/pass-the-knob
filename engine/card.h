@@ -51,11 +51,11 @@ class Card {
   }
 
   // Console::picture() and what follows it there (game.h).
-  bool picture(std::string_view game, std::vector<uint8_t> &into) {
+  bool picture(std::string_view game, std::vector<uint8_t> &into, std::string_view file) {
     into.clear();
     const std::string path = game.empty() ? own_pages : pack_path(std::string(game));
     Pack pack;
-    const Pack::File *art = open(path, pack) ? pack.find("art") : nullptr;
+    const Pack::File *art = open(path, pack) ? pack.find(file) : nullptr;
     if (!art) return false;
     if (art->size == picture_bytes && board_.read(path, art->offset, art->size, into) && into.size() == picture_bytes) return true;
 

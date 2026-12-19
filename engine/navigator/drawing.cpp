@@ -4,6 +4,7 @@
 // How the navigator's pages look, and what their codes and words say. navigator.cpp says which
 // page is showing.
 #include "../navigator.h"
+#include "inspector.h"
 
 #include <algorithm>
 #include <cmath>
@@ -69,46 +70,6 @@ void marker(Canvas &canvas, int count, int at) {
   for (int angle = 0; angle < 360; angle += 2) canvas.disc(on_ring(angle * degree), 1, faint);
   const double part = 360.0 / count;
   for (double angle = at * part; angle <= (at + 1) * part; angle += 0.5) canvas.disc(on_ring(angle * degree), 4, white);
-}
-
-// The glass stays still while the iris darts beneath it. A blink hides each change of scene.
-void eye(Canvas &canvas, int ms) {
-  const auto ease = [](int elapsed, int duration) {
-    const float t = std::clamp(float(elapsed) / duration, 0.f, 1.f);
-    return t * t * (3 - 2 * t);
-  };
-  const float open = ease(ms, 400) - ease(ms - 2460, 130) + ease(ms - 2590, 210) - ease(ms - 5500, 300);
-  const int gaze = -62 * ease(ms - 730, 320) + 123 * ease(ms - 1860, 270) - 65 * ease(ms - 3450, 440);
-  const int lift = 21 * ease(ms - 800, 300) - 52 * ease(ms - 1850, 320) + 30 * ease(ms - 3530, 420);
-  const int pupil = 50 + 16 * ease(ms - 2900, 900) - 12 * ease(ms - 4550, 630);
-  uint16_t row[screen_size];
-  for (int y = -middle; y < middle; ++y) {
-    for (int x = -middle; x < middle; ++x) {
-      const int d = x*x + y*y;
-      Colour &pixel = row[x + middle];
-      pixel = background;
-      if (d >= 177*177) continue;
-      const int lid = open * (182 - x*x / 235) - std::abs(y);
-      pixel = rgb(5, 12, 22);
-      if (lid <= 0) continue;
-      const int u = x - gaze, v = y - lift;
-      const int r2 = u*u + v*v;
-      const int light = std::min(lid * 9, 255 - d / 162);
-      if (r2 > 104*104) {
-        pixel = rgb(light * 9/10, light, std::min(light + 18, 255));
-      } else if (r2 > pupil*pupil && r2 < 100*100) {
-        // Project onto concentric rings for fine radial fibres and an amber inner edge.
-        const int r = std::sqrt(float(r2));
-        const int ray = (u * 451 + v * 937) / r;
-        const int fibre = (ray * ray / 7 + r / 5) & 63;
-        const int glow = std::min({255, (100 - r) * 10, (r - pupil) * 20}) * light / 255;
-        const int amber = std::max(0, 14 - (r - pupil)) * 14;
-        pixel = rgb((32 + amber) * glow / 255, (169 + fibre) * glow / 255, (202 + fibre / 2 - amber) * glow / 255);
-      }
-      if ((x+42)*(x+42) + (y+53)*(y+53) < 16*16 || (x+16)*(x+16) + (y+67)*(y+67) < 6*6) pixel = white;
-    }
-    canvas.pixels(0, y + middle, screen_size, 1, reinterpret_cast<const uint8_t *>(row));
-  }
 }
 
 }  // namespace
@@ -295,15 +256,33 @@ void Navigator::draw(Canvas &canvas) {
         eye_at_ = now + 15000;
         console_->wake_at(eye_at_);
       }
-      if (eye_at_ && now >= eye_at_) {
-        if (now - eye_at_ < 5800) {
-          console_->wake_at(now + 50);
-          return eye(canvas, now - eye_at_);
-        }
+      const auto cover = [&] {
+        game_page(canvas, console_->big_screens() ? "Hold for menu" : "Hold to join");
+        marker(canvas, static_cast<int>(console_->games().size()), game_);
+      };
+      if (!eye_at_ || now < eye_at_) return cover();
+      if (now - eye_at_ >= inspector::duration || console_->seats() || !console_->fault().empty()) {
         eye_at_ = Board::never;
+        return cover();
       }
-      game_page(canvas, console_->big_screens() ? "Hold for menu" : "Hold to join");
-      return marker(canvas, static_cast<int>(console_->games().size()), game_);
+
+      // Read both poses once, inside the cover cache's memory budget. An older
+      // console pack can still be on the card when the firmware is updated.
+      if (!pictures_.count("/inspector")) {
+        if (pictures_.size() > most_pictures - 3) pictures_.clear();
+        if (!console_->picture("", pictures_["/inspector"], "inspector") ||
+            !console_->picture("", pictures_["/squint"], "squint")) {
+          pictures_.erase("/inspector");
+          pictures_.erase("/squint");
+          eye_at_ = Board::never;
+          return cover();
+        }
+        eye_at_ = console_->now();
+      }
+      const int elapsed = console_->now() - eye_at_;
+      if (inspector::slide(elapsed)) cover();
+      console_->wake_at(console_->now() + 50);
+      return inspector::draw(canvas, elapsed, pictures_.at("/inspector"), pictures_.at("/squint"));
     }
     case Page::picked:
       game_page(canvas, "Picked by " + (console_->marshal() < 0 ? "the marshal" : leaderboard::fitted(plain_font, console_->seat_name(console_->marshal()), 130)));
