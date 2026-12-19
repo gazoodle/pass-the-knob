@@ -27,23 +27,39 @@ The owner wants to revisit [The Eye and other things that live in the dial](docs
 on the Mac. Add the earlier Eye ideas and any decisions there. The sketches are open for
 discussion, including how a player gets back to the game.
 
-**Going public** (2026-12-17): the tracked files and the history were searched for private
-material and none was found. `tools/release build` and `tools/release publish` are written;
-the owner's knob runs the release builds since that day, so `tools/push` no longer reaches it, and `publish` has never been run.
-What is left is in `BACKLOG.md`, under "Updates from a release" and the item before it.
-A new knob is flashed by `tools/flasher/`, one line from a release (`flash.py`'s header). It
-does the whole job: Knob OS, the card over the cable, the second chip. On 2026-12-18 every
-step ran on the owner's knob from a Mac, and all but the second chip from Ubuntu and Windows
-in virtual machines. Putting a backup back worked on the owner's third knob (2026-12-19), which
-is as Waveshare shipped it again. One clean run from a knob as shipped, from release 2026.12.3,
-is still owed (`BACKLOG.md` has what is open). 2026.12.2 made
-every knob it set up restart for ever once its card was filled, and is a prerelease now.
+**Releases and the flasher** (brought up to date on 2026-12-19). The repository is public and
+`tools/release publish` has made four releases:
+
+- 2026.12.1 (2026-12-18). Its Knob OS fails an update that wants Knob OS and any other part:
+  two HTTPS connections at once run it out of memory. Fixed in 2026.12.2-b1, where Knob OS is
+  fetched last.
+- 2026.12.2 (2026-12-18), a prerelease now. Its Knob OS made every knob restart for ever once
+  its card had been filled (`BACKLOG.md` has the cause).
+- 2026.12.3 (2026-12-18), Knob OS alone, with that put right.
+- 2026.12.4 (2026-12-19), the latest: Knob OS, the engine and every game changed, for the
+  games' covers and Trivia without phones, and the flasher's output is drawn by Rich. A knob
+  still on 2026.12.1 can't take it from its Update page and is set up with the flasher instead.
+
+A new knob is set up by `tools/flasher/`, one line from the latest release, and the README
+says how, what to expect and what has been tried. From a Mac the whole job has been done
+several times: a knob as Waveshare ships it, with and without a backup, and one knob put back
+from its backup (2026-12-19). From Ubuntu and Windows in virtual machines, all but the second
+chip. `BACKLOG.md` has what is open there.
+
+Next (owner, 2026-12-19): release 2026.12.5, set up two knobs from it and play,
+then draft an email or post for The Pi Hut. The first-use guide and seven game
+updates are committed locally. Nine visible games now work without phones.
+Would I Lie to Yule? still needs three connected players. See
+[the playtest notes](docs/pick-up-and-play.md) for the hand-off trial.
+
+Not yet seen: a release build finding a release on GitHub from its Update page since
+2026.12.1. The knob on the owner's USB cable on 2026-12-19 is a development build, which has
+no release address until it is given one (`CONFIG_KNOB_RELEASES` is in `os/sdkconfig.release`
+alone), and its log says so: "the knob has not been given a release's address". A knob set
+up by the flasher is a release build, and should show an Update page for a newer release
+once it has joined a home network and been switched on again.
+
 The Emit Machine's film is not in git: `tools/film` keeps it in the release `film` on GitHub.
-A knob on Knob OS before 2026.12.1-b24 files `emit.pack` as a game and refuses a release that
-has it, so the owner's knob takes the new Knob OS by its firmware address first.
-2026.12.1 is published (2026-12-18). Its Knob OS fails an update from GitHub that wants Knob OS
-and any other part: two HTTPS connections at once run it out of memory. Fixed in 2026.12.2-b1
-(Knob OS fetched last), so 2026.12.2 must change Knob OS alone, which such a knob can take.
 
 ## Where things stand
 
