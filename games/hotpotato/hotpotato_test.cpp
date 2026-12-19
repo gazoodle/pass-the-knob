@@ -255,6 +255,60 @@ void the_fuse_ticks_faster_and_goes_off_on_whoever_holds_the_knob() {
   assert(knob.board->serving == pack_path && knob.told(knob.hazel, "\"phase\":\"task\""));
 }
 
+void pass_without_names() {
+  Table knob;
+  knob.play();
+  const Frame solo = *knob.board->frame;
+  knob.board->turn(1);
+  const Frame passing = *knob.board->frame;
+  assert(solo != passing);
+  knob.fits_the_round_screen();
+  knob.light();
+  const auto lit = knob.board->now();
+  for (int pass = 0; pass < 3; ++pass) {
+    knob.work();
+    assert(knob.said("Pass it on"));
+    const Frame count = *knob.board->frame;
+    knob.tap();
+    knob.board->turn(-3);
+    assert(*knob.board->frame == count);
+    knob.arrive();
+  }
+  // A spectator gets the task, never the fuse or a made-up seat.
+  const int tv = knob.board->connect();
+  knob.board->say(tv, "display");
+  assert(knob.told(tv, R"("passing":true,"done":3)") && !knob.told(tv, "lives") && !knob.fuse_told());
+  knob.board->advance(lit + knob.fuse + 3 * count_ms - knob.board->now() - 1);
+  assert(knob.told(tv, R"("phase":"task")"));
+  knob.board->advance(1);
+  assert(knob.said("Bang after 3 passes"));
+  knob.tap();
+  assert(knob.told(tv, R"("phase":"bang")"));
+  knob.board->advance(hotpotato::settle_ms);
+  knob.fits_the_round_screen();
+  knob.tap();
+  assert(*knob.board->frame == passing);
+  knob.board->turn(-1);
+  assert(*knob.board->frame == solo);
+  knob.board->turn(1);
+  knob.hold();
+  assert(knob.board->serving == "console.pack");
+}
+
+void names_join_the_next_round() {
+  Table knob;
+  knob.play();
+  knob.board->turn(1);
+  knob.light();
+  const int phone = knob.player("Rowan");
+  knob.player("Hazel");
+  assert(knob.told(phone, R"("passing":true)") && !knob.told(phone, "lives"));
+  knob.board->advance(hotpotato::fuse_longest_ms + count_ms + hotpotato::settle_ms);
+  assert(knob.told(phone, R"("phase":"bang")"));
+  knob.tap();
+  assert(knob.told(phone, R"("phase":"spin")") && !knob.told(phone, "passing"));
+}
+
 void one_person_alone_does_as_many_as_they_can() {
   Table knob;
   knob.rowan = knob.player("Rowan");
@@ -346,5 +400,7 @@ int main(int count, char **arguments) {
   a_task_done_sends_the_knob_on_to_a_count();
   the_fuse_ticks_faster_and_goes_off_on_whoever_holds_the_knob();
   one_person_alone_does_as_many_as_they_can();
+  pass_without_names();
+  names_join_the_next_round();
   the_longest_names_fit_the_glass();
 }

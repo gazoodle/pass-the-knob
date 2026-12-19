@@ -105,6 +105,15 @@ void hotpotato_screens(const std::string &folder, const std::string &built) {
     board.advance(hotpotato::solo_ms), shot(board, "alone-best-yet");
     tap(board), shot(board, "alone-again");
     tap(board), board.advance(hotpotato::solo_ms + hotpotato::hands_off_ms), shot(board, "alone-not-the-best");
+    tap(board);
+    board.turn(1);
+    shot(board, "pass-ready");
+    Task first = Task::dealt(board.next_random + 1, -1, 0);
+    tap(board);
+    work(board, first, true);
+    shot(board, "pass-count");
+    board.advance(hotpotato::beats * hotpotato::beat_ms + hotpotato::fuse_longest_ms + hotpotato::settle_ms);
+    shot(board, "pass-bang");
   }
 
   // Two with the longest names there can be: the spin, the names, a fuse, the count as the

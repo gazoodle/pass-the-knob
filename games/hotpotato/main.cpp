@@ -66,12 +66,14 @@ void tell_all() {
   const bool solo = game.solo() && !spinner.on();
   Json json;
   json.open('{').key("phase").value(spinner.on() ? "spin" : phase_names[static_cast<int>(game.phase)]).key("solo").value(solo);
-  if (!game.solo() && !spinner.on()) {
+  if (game.passing && !spinner.on()) {
+    json.key("passing").value(true).key("done").value(game.done);
+  } else if (!game.solo() && !spinner.on()) {
     json.key("holder").value(game.holder).key("lives").open('[');
     for (const int lives : game.lives) json.value(lives);
     json.close(']');
-    if (game.phase == Phase::task) json.key("task").value(asks(game.task));
   }
+  if (!solo && game.phase == Phase::task) json.key("task").value(asks(game.task));
   if (solo && game.phase == Phase::over) json.key("done").value(game.done).key("best").value(static_cast<int>(best)).key("beaten").value(beaten);
   tell_everyone(json.close('}').text);
 }
@@ -130,11 +132,13 @@ void follow(Did did, Phase before) {
 
   if (before == Phase::ready && phase == Phase::task) {
     if (game.solo()) countdown(time, game.bang_at);
-    log(game.solo() ? "One person's time begins" : seat_name(game.holder) + " lit a fuse of " + std::to_string(game.fuse / 1000) + " seconds");
+    if (game.passing) log("Pass the potato");
+    else log(game.solo() ? "One person's time begins" : seat_name(game.holder) + " lit a fuse of " + std::to_string(game.fuse / 1000) + " seconds");
   }
   if (phase == Phase::task && before != Phase::task) next_tick = time + game.tick_ms(time);
-  if (phase == Phase::swap && before == Phase::task) log("The knob goes to " + seat_name(game.holder));
-  if (phase == Phase::bang && before == Phase::task) {
+  if (phase == Phase::swap && before == Phase::task) log(game.passing ? "Pass it on" : "The knob goes to " + seat_name(game.holder));
+  if (phase == Phase::bang && game.passing) log("Bang after " + std::to_string(game.done) + " passes");
+  else if (phase == Phase::bang && before == Phase::task) {
     const int lives = game.lives[game.holder];
     log("The fuse went off on " + seat_name(game.holder) + ", who has " + (lives == 1 ? "1 life" : std::to_string(lives) + " lives") + " left");
     report(false);
@@ -258,7 +262,8 @@ KNOB_EXPORT(start) void start() {
 // Someone who sits down is in the next game. A second person sitting down while one waits to
 // play alone makes it a game for the table.
 KNOB_EXPORT(seated) int seated(int) {
-  if (!spinner.on() && game.solo() && game.phase != Phase::task) set_up();
+  if (!spinner.on() && ((game.solo() && game.phase != Phase::task) ||
+      (game.passing && game.phase == Phase::ready && seats() >= 2))) set_up();
   tell_all();
   redraw();
   return 1;
@@ -266,6 +271,12 @@ KNOB_EXPORT(seated) int seated(int) {
 
 KNOB_EXPORT(turned) void turned(int detents) {
   if (spinner.on()) return spinner.turned(detents);
+  if (game.phase == Phase::ready && game.lives.empty()) {
+    game.passing = !game.passing;
+    click(Click::tick);
+    tell_all();
+    return redraw();
+  }
   const Phase before = game.phase;
   follow(game.turned(detents, now(), dice), before);
 }
@@ -276,7 +287,9 @@ KNOB_EXPORT(touched) void touched(int gesture, int x, int y, int, int) {
     return;
   }
   const Phase before = game.phase;
-  if ((before == Phase::over || (before == Phase::ready && game.solo())) && left_on_hold(gesture)) return;
+  if ((before == Phase::over || (before == Phase::ready && game.lives.empty()) ||
+       (before == Phase::bang && game.passing)) && left_on_hold(gesture)) return;
+  if (before == Phase::bang && game.passing && seats() >= 2 && is_tap(gesture) && now() >= game.until) return set_up();
 
   // After a game, a tap plays another: whoever went out lights the first fuse.
   if (before == Phase::over) {
@@ -316,11 +329,13 @@ KNOB_EXPORT(draw) void draw() {
 
   switch (game.phase) {
     case Phase::ready:
-      if (game.solo()) {
-        text(Font::title, "Hot Potato", middle, 112, hot);
-        text(Font::small, "On your own: as many as\nyou can in " + std::to_string(solo_ms / 1000) + " seconds", middle, 154, white);
-        text(Font::body, "Tap to start", middle, 242, gold);
-        if (best > 0) text(Font::note, "The best is " + std::to_string(best), middle, 276, faint);
+      if (game.lives.empty()) {
+        text(Font::title, game.passing ? "Pass it on" : "Solo", middle, 96, hot);
+        text(Font::small, game.passing ? "Do the task, then pass.\nHolding it at the bang?\nYou lose!" :
+             "How many can you do\nin 30 seconds?", middle, 134, white);
+        if (!game.passing && best > 0) text(Font::note, "Best: " + std::to_string(best), middle, 192, faint);
+        text(Font::body, "Tap to start", middle, 236, gold);
+        text(Font::small, game.passing ? "Twist for solo" : "Twist to pass it on", middle, 273, white);
         text(Font::note, "Hold to leave", middle, 308, faint);
       } else {
         text(Font::note, "Hot Potato", middle, 62, faint);
@@ -334,13 +349,23 @@ KNOB_EXPORT(draw) void draw() {
       return task();
 
     case Phase::swap:
-      text(Font::body, "Hand it to", middle, 92, faint);
-      name({Font::small, Font::body, Font::large, Font::heading, Font::title}, game.holder, 150, 300, gold);
+      if (game.passing) text(Font::title, "Pass it on!", middle, 128, gold);
+      else {
+        text(Font::body, "Hand it to", middle, 92, faint);
+        name({Font::small, Font::body, Font::large, Font::heading, Font::title}, game.holder, 150, 300, gold);
+      }
       text(Font::poster, std::to_string(game.beat(now())), middle, 264, white);
       return;
 
     case Phase::bang:
       text(Font::giant, "BANG!", middle, 132, white);
+      if (game.passing) {
+        text(Font::body, "You lose!", middle, 180, white);
+        text(Font::small, std::to_string(game.done) + (game.done == 1 ? " pass" : " passes"), middle, 215, white);
+        if (now() >= game.until) text(Font::small, "Tap to play again", middle, 270, gold);
+        text(Font::note, "Hold to leave", middle, 304, white);
+        return;
+      }
       name({Font::small, Font::body, Font::large}, game.holder, 182, 290, white);
       hearts(game.lives[game.holder], 230);
       if (now() >= game.until) text(Font::small, game.out() ? "Tap for the scores" : "Tap to go on", middle, 290, gold);

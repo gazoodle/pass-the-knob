@@ -190,7 +190,8 @@ enum class Phase {
 // need: one for a task, and one before it for a fuse.
 struct Game {
   Phase phase = Phase::ready;
-  std::vector<int> lives;  // Each seat's, in a game for the table. Empty when one person plays alone.
+  std::vector<int> lives;  // Only named players have lives.
+  bool passing = false;    // One shared knob, with no names or elimination.
   int holder = 0;          // The seat whose hands the knob is in, or is on its way to.
   Task task;
   int last = -1;           // The kind of the task before, so that none comes twice running.
@@ -200,11 +201,11 @@ struct Game {
   int64_t bang_at = 0;     // When it goes off, while a task is up.
   int64_t until = 0;       // When the knob has changed hands, or a bang's taps count again.
 
-  bool solo() const { return lives.empty(); }
+  bool solo() const { return lives.empty() && !passing; }
   int players() const { return std::max<int>(1, static_cast<int>(lives.size())); }
   int next() const { return (holder + 1) % players(); }
   // Whoever lost the last life has none left.
-  bool out() const { return !solo() && lives[holder] == 0; }
+  bool out() const { return !lives.empty() && lives[holder] == 0; }
   // The count while the knob changes hands: 3, 2, 1.
   int beat(int64_t now) const { return static_cast<int>(std::clamp<int64_t>((until - now + beat_ms - 1) / beat_ms, 1, beats)); }
   // How long until the fuse's next tick: shorter the more of it has burnt.
@@ -260,7 +261,7 @@ struct Game {
       if (solo()) {
         phase = Phase::over;
       } else {
-        --lives[holder];
+        if (!passing) --lives[holder];
         phase = Phase::bang, until = now + settle_ms;
       }
       return Did::bang;

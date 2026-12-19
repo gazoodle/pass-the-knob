@@ -71,6 +71,17 @@ function Round({ now }) {
 }
 
 function Play({ now }) {
+  if (now.passing) {
+    return (
+      <div className="hotpotato">
+        <h2 className="headline">{now.phase === 'bang' ? 'BANG!' : 'Pass it on!'}</h2>
+        {now.phase === 'ready' && <p className="instruction">Do the task and pass the Knob. Whoever holds it at the bang loses.</p>}
+        {now.phase === 'task' && <p className="task">{now.task}</p>}
+        {now.phase === 'swap' && <p className="instruction">Hand the Knob to the next person.</p>}
+        {now.phase === 'bang' && <p className="instruction">The holder loses after {now.done} {now.done === 1 ? 'pass' : 'passes'}.</p>}
+      </div>
+    );
+  }
   return (
     <div className="hotpotato">
       {now.phase === 'spin' && (
