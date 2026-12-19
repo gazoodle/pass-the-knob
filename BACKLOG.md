@@ -53,7 +53,10 @@ sections. Remove an item when it is done.
   - The flasher (`tools/flasher/`) doing the whole job on a knob. On 2026-12-18 every step
     ran on the owner's knob, on a Mac and in Ubuntu in a virtual machine, but never in one
     run from a knob as Waveshare ships it: do that before a knob goes to anyone. Putting a
-    backup back has not been run at all, nor anything on Windows (`flash.ps1`). The second
+    backup back worked (owner, 2026-12-19): the third knob, set up from release 2026.12.2
+    with its backup taken first, was put back by the flasher and runs Waveshare's firmware
+    again. One run from a knob as shipped on 2026.12.3, with no fault part way, is still
+    owed. The second
     chip failed in the virtual machine at 460800 baud, and the slowing down that answers it
     has not met a port that loses data. The erase shows no progress, which needs Knob OS to
     say something as it deletes. Since it was split into a package, which a release carries

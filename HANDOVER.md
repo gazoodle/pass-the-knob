@@ -34,8 +34,9 @@ What is left is in `BACKLOG.md`, under "Updates from a release" and the item bef
 A new knob is flashed by `tools/flasher/`, one line from a release (`flash.py`'s header). It
 does the whole job: Knob OS, the card over the cable, the second chip. On 2026-12-18 every
 step ran on the owner's knob from a Mac, and all but the second chip from Ubuntu and Windows
-in virtual machines. One run from a knob as Waveshare ships it, and putting a backup back,
-are the owner's next test, from release 2026.12.3 (`BACKLOG.md` has what is open). 2026.12.2 made
+in virtual machines. Putting a backup back worked on the owner's third knob (2026-12-19), which
+is as Waveshare shipped it again. One clean run from a knob as shipped, from release 2026.12.3,
+is still owed (`BACKLOG.md` has what is open). 2026.12.2 made
 every knob it set up restart for ever once its card was filled, and is a prerelease now.
 The Emit Machine's film is not in git: `tools/film` keeps it in the release `film` on GitHub.
 A knob on Knob OS before 2026.12.1-b24 files `emit.pack` as a game and refuses a release that
