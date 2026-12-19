@@ -7,7 +7,7 @@
 
 // Where the round has got to, at the top of the glass, in `room`.
 void draw_place(int room) {
-  line({Font::fine}, std::to_string(game.number()) + " of " + std::to_string(round_size) + " \xC2\xB7 " + categories[category].title, room, 44, faint);
+  line({Font::fine}, std::to_string(game.number()) + " of " + std::to_string(game.shared() ? shared_size : round_size) + " \xC2\xB7 " + categories[category].title, room, 44, faint);
 }
 
 // The question, in the middle of the rows from `top` down for `height`, no wider than `room`,
@@ -56,9 +56,14 @@ void paint() {
       break;
 
     case Phase::picking: {
-      text(Font::fine, "Round " + std::to_string(game.round() + 1) + " of " + std::to_string(game.rounds()), middle, 44, faint);
-      line({Font::small, Font::body, Font::large}, seat_name(game.quizmaster()), 260, 96, gold);
-      text(Font::note, "picks a category", middle, 126, faint);
+      if (game.shared()) {
+        text(Font::body, "Pick a category", middle, 98, gold);
+        text(Font::note, "Six questions", middle, 128, faint);
+      } else {
+        text(Font::fine, "Round " + std::to_string(game.round() + 1) + " of " + std::to_string(game.rounds()), middle, 44, faint);
+        line({Font::small, Font::body, Font::large}, seat_name(game.quizmaster()), 260, 96, gold);
+        text(Font::note, "picks a category", middle, 126, faint);
+      }
       const bool ending = chosen >= static_cast<int>(offer.size());
       line({Font::small, Font::body, Font::large, Font::heading}, ending ? "End the quiz here" : categories[offer[chosen]].title, 310, 200, ending ? urgent : white);
       dots(static_cast<int>(offer.size()) + may_end(), chosen, 232);
@@ -69,7 +74,7 @@ void paint() {
     case Phase::reading:
       draw_place(200);
       draw_question({Font::reading, Font::note, Font::small, Font::body}, 60, 210, 270);
-      text(Font::small, "Read it out, then tap", middle, 306, gold);
+      text(Font::small, game.shared() ? "Tap for the answer" : "Read it out, then tap", middle, 306, gold);
       break;
 
     case Phase::huddle: {
@@ -112,6 +117,12 @@ void paint() {
       draw_place(200);
       text(Font::note, "The answer", middle, 96, faint);
       line({Font::note, Font::small, Font::body, Font::large, Font::heading}, game.right(), 300, 148, gold);
+      if (game.shared()) {
+        text(Font::body, "Wrong", 108, 230, selected && !allowed ? urgent : faint);
+        text(Font::body, "Right", 252, 230, selected && allowed ? good : faint);
+        text(Font::small, selected ? "Tap to mark" : "Twist to choose", middle, 292, gold);
+        break;
+      }
       int got = 0;
       for (int seat = 0; seat < game.count(); ++seat) got += game.gained(seat) > 0;
       text(Font::small, got == 0 ? "Nobody got it" : got == 1 ? "1 team got it" : std::to_string(got) + " teams got it", middle, 210, white);
@@ -122,6 +133,13 @@ void paint() {
 
     // The final scores are the engine's leaderboard, as every game's are.
     case Phase::finished:
+      if (game.shared()) {
+        text(Font::body, "You got", middle, 102, faint);
+        text(Font::large, std::to_string(game.total()) + " out of " + std::to_string(shared_size), middle, 180, gold);
+        text(Font::small, "Tap to play again", middle, 262, white);
+        text(Font::reading, "Hold to leave", middle, 294, faint);
+        break;
+      }
       text(Font::plain, "Final scores", middle, 46, faint);
       leaderboard(66, 266, white, gold);
       if (game.teams() >= fewest) text(Font::body, go_words("Tap for a rematch"), middle, 296, white);

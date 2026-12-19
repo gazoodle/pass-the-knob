@@ -137,6 +137,15 @@ function Reveal({ now, me }) {
 function Play({ now, act }) {
   const flush = useRef(() => {});
   const { phase, quizmaster } = now;
+  if (now.total != null) return (
+    <div className="pubquiz">
+      <Context round={`${now.total} out of ${now.size}`} />
+      {phase === 'picking' && <p className="instruction">Pick a category on the Knob.</p>}
+      {phase === 'finished' && <h2 className="headline">Round over</h2>}
+      {now.question && <p className="headline">{now.question}</p>}
+      {phase === 'reveal' && <p className="headline answer">{now.right}</p>}
+    </div>
+  );
   const big = now.display;
   const me = big ? -1 : now.you;
   const team = me >= 0 && now.teams.includes(me);

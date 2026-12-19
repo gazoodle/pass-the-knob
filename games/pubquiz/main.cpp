@@ -58,6 +58,7 @@ int chosen = 0;           // Which of them the dial shows. One past the last end
 int category = 0;         // The round's.
 std::vector<int> coming;  // The round's questions still to be asked, by their numbers in the category.
 std::string question;     // The one being asked.
+bool selected = false;  // A second tap after revealing cannot mark an answer.
 bool allowed = false;     // What the dial shows for the answer being ruled on.
 bool handed = false;      // The knob is on its way to the quizmaster.
 
@@ -145,10 +146,10 @@ void begin_round(int which) {
   category = offer[which];
   Category &picked = categories[category];
   if (!picked.opened) picked.deck.open("deck-" + picked.id, picked.count), picked.opened = true;
-  log(seat_name(game.quizmaster()) + " picked " + picked.title + " for round " + std::to_string(game.round() + 1));
+  if (!game.shared()) log(seat_name(game.quizmaster()) + " picked " + picked.title + " for round " + std::to_string(game.round() + 1));
 
   coming.clear();
-  for (int slot = 0; slot < round_size; ++slot) coming.push_back(picked.deck.deal());
+  for (int slot = 0; slot < (game.shared() ? shared_size : round_size); ++slot) coming.push_back(picked.deck.deal());
   if (!picked.deck.keep()) log("The questions asked couldn't be kept on the card, so some may come round again");
 
   game.pick();
@@ -188,7 +189,8 @@ std::string state(int seat) {
 
   Json root;
   root.open('{').key("phase").value(phases[static_cast<int>(phase)]).key("missing").value(categories.empty());
-  root.key("length").value(game.length()).key("size").value(round_size).key("teams").open('[');
+  if (game.shared()) root.key("total").value(game.total());
+  root.key("length").value(game.length()).key("size").value(game.shared() ? shared_size : round_size).key("teams").open('[');
   for (int each = 0; each < game.count(); ++each)
     if (game.plays(each)) root.value(each);
   root.close(']').key("round").value(std::min(game.round() + 1, std::max(game.rounds(), 1))).key("rounds").value(game.rounds());
@@ -201,7 +203,7 @@ std::string state(int seat) {
     root.close(']');
   }
   if (asked) root.key("category").value(categories[category].title);
-  if (asked && phase != Phase::reading) root.key("question").value(question);
+  if (asked && (game.shared() || phase != Phase::reading)) root.key("question").value(question);
   if (timed) {
     root.key("thinking").open('[');
     for (int each = 0; each < game.count(); ++each)
@@ -300,6 +302,10 @@ void dots(int count, int lit, int row) {
 
 KNOB_EXPORT(start) void start() {
   read_categories();
+  if (!seats() && !categories.empty()) {
+    game.spoken_round();
+    make_offer();
+  }
   for (int seat = 0; seat < seats(); ++seat) game.join();
   update();
 }
@@ -346,8 +352,9 @@ KNOB_EXPORT(turned) void turned(int detents) {
     chosen = next;
     click(Click::tick);
     redraw();
-  } else if (phase == Phase::marking) {
-    if (allowed == (step > 0)) return;
+  } else if (phase == Phase::marking || (game.shared() && phase == Phase::reveal)) {
+    if ((phase == Phase::marking || selected) && allowed == (step > 0)) return;
+    selected = true;
     allowed = step > 0;
     click(Click::tick);
     redraw();
@@ -357,7 +364,7 @@ KNOB_EXPORT(turned) void turned(int detents) {
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   const Phase phase = game.phase();
   // Before a game and after one a hold leaves. During one, the engine's long hold stops it.
-  if ((phase == Phase::lobby || phase == Phase::finished) && left_on_hold(gesture)) return;
+  if ((phase == Phase::lobby || phase == Phase::finished || (game.shared() && phase == Phase::picking)) && left_on_hold(gesture)) return;
   // The taps that start the game and play it again are the table's go-ahead, which the
   // engine takes (go()). The rest are the quizmaster's.
   if (!is_tap(gesture)) return;
@@ -365,12 +372,22 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
     if (chosen < static_cast<int>(offer.size())) begin_round(chosen);
     else if (game.end()) over("The quizmaster ended the game");
   } else if (phase == Phase::reading) {
-    game.read(now());
+    if (game.shared()) {
+      selected = false;
+      game.reveal();
+    } else game.read(now());
   } else if (phase == Phase::marking) {
     game.mark(allowed);
     moved();
   } else if (phase == Phase::reveal) {
-    onwards();
+    if (game.shared()) {
+      if (!selected) return;
+      game.credit(allowed);
+      if (game.due()) ask_next();
+    } else onwards();
+  } else if (game.shared() && phase == Phase::finished) {
+    game.spoken_round();
+    make_offer();
   } else {
     return;
   }
@@ -379,6 +396,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
 }
 
 KNOB_EXPORT(said) void said(int seat, int size) {
+  if (game.shared()) return;
   const std::string_view words = message(size);
   const size_t space = std::min(words.find(' '), words.size());
   std::string_view rest = words.substr(std::min(space + 1, words.size()));

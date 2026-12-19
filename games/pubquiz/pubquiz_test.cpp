@@ -40,13 +40,15 @@ struct Knob {
   int rowan = 0, hazel = 0, ash = 0;  // The teams' phones, in seats 0, 1 and 2.
   int screen = 0;                     // A big screen.
 
-  explicit Knob(bool questions = true) {
+  explicit Knob(bool questions = true, bool teams = true) {
     board.net = {true, "Pass the Knob", "http://192.168.4.1", 1, false};
     board.files["games/pubquiz.pack"] = make_pack(questions ? pack : std::map<std::string, std::vector<uint8_t>>{{"title", pack["title"]}, {"game.wasm", pack["game.wasm"]}});
     engine = std::make_unique<Engine>(board, navigator);
-    rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
-    board.say(rowan, "marshal");  // Whoever holds the knob agrees that Rowan is the marshal.
-    board.tap(180, 180);
+    if (teams) {
+      rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
+      board.say(rowan, "marshal");
+      board.tap(180, 180);
+    }
     screen = board.connect();
     board.say(screen, "display");
     assert(navigator.page() == Page::game);
@@ -338,6 +340,24 @@ void no_question_comes_twice_and_what_was_asked_is_kept() {
   assert(dealt == 9);
 }
 
+void six_spoken_questions() {
+  Knob k(true, false);
+  assert(k.phase("picking"));
+  k.board.turn(1);
+  k.tap();
+  for (int index = 0; index < 6; ++index) {
+    assert(k.phase("reading") && !k.told(k.screen, R"("right":)"));
+    k.tap();
+    k.tap();
+    assert(k.phase("reveal") && k.told(k.screen, R"("right":)"));
+    k.board.turn(index % 2 ? 1 : -1);
+    k.tap();
+  }
+  assert(k.phase("finished") && k.told(k.screen, R"("total":3)"));
+  k.tap();
+  assert(k.phase("picking") && k.told(k.screen, R"("total":0)"));
+}
+
 void a_pack_with_no_questions_says_so() {
   Knob knob(false);
   assert(knob.told(knob.ash, R"("missing":true)") && knob.awaited().empty());
@@ -349,7 +369,7 @@ void a_pack_with_no_questions_says_so() {
 int main(int count, char **arguments) {
   assert(count == 2);
   const std::string built = arguments[1];
-  pack = {{"title", bytes_of("Pub Quiz\n")}, {"players", bytes_of("2-12\n")}, {"game.wasm", file_bytes(built + "/pubquiz.wasm")}, {"categories", file_bytes(built + "/pubquiz/categories")}};
+  pack = {{"title", bytes_of("Pub Quiz\n")}, {"players", bytes_of("0-12\n")}, {"game.wasm", file_bytes(built + "/pubquiz.wasm")}, {"categories", file_bytes(built + "/pubquiz/categories")}};
   assert(!pack["game.wasm"].empty() && !pack["categories"].empty());
   const std::string categories(pack["categories"].begin(), pack["categories"].end());
   for (size_t at = 0; at < categories.size(); at = categories.find('\n', at) + 1) {
@@ -364,5 +384,6 @@ int main(int count, char **arguments) {
   the_quizmaster_allows_a_near_miss_and_the_knob_goes_round();
   a_game_can_be_ended_between_questions_and_a_latecomer_waits_for_the_next();
   no_question_comes_twice_and_what_was_asked_is_kept();
+  six_spoken_questions();
   a_pack_with_no_questions_says_so();
 }

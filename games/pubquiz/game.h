@@ -35,6 +35,7 @@ namespace pubquiz {
 // The numbers to tune.
 inline constexpr int64_t huddle_ms = 60000;  // To settle on an answer, unaided.
 inline constexpr int64_t clue_ms = 45000;    // To answer again, while the quizmaster gives the clue.
+inline constexpr int shared_size = 6;
 inline constexpr int round_size = 3;         // Questions a quizmaster asks before the knob goes on.
 inline constexpr std::array<int, 3> lengths{1, 2, 3};  // What a game may be: rounds as quizmaster for each team.
 inline constexpr int unaided = 2, clued = 1;  // Points for a right answer before the clue, and after it.
@@ -95,6 +96,19 @@ class Game {
     int seat = nobody;
     bool second = false;
   };
+
+  bool shared() const { return total_ >= 0; }
+  int total() const { return total_; }
+  void spoken_round() {
+    total_ = asked_ = number_ = 0;
+    phase_ = Phase::picking;
+  }
+  void reveal() { phase_ = Phase::reveal; }
+  void credit(bool right) {
+    if (right) ++total_;
+    if (asked_ == shared_size) phase_ = Phase::finished;
+    else due_ = true;
+  }
 
   Phase phase() const { return phase_; }
   int count() const { return static_cast<int>(seats_.size()); }
@@ -288,6 +302,7 @@ class Game {
   }
 
  private:
+  int total_ = -1;  // A spoken round has a single score instead of teams.
   struct Team {
     bool out = false;           // Sitting out: a phone that is nobody's team.
     int points = 0, gained = 0;
