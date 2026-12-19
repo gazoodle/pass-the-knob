@@ -199,12 +199,72 @@ Other online stores are available too.
 
 ### I’ve bought a knob. Now what?
 
-The games don’t come with it. The plan is to put Knob OS on it over USB, then
-[connect it to your home Wi-Fi](#setting-up-at-home). The **Update** page on the
-dial will fetch the games and put them on the microSD card.
+The games don’t come with it, so the knob needs setting up once, from a computer, over
+its USB-C cable. One command does the whole job. Nothing is installed on your computer:
+the command fetches what it needs into a temporary folder.
 
-**First-time setup instructions — TBD.** We’ll put the steps here once we’ve
-tried them on a knob straight out of the box.
+On a Mac or Linux, in a terminal:
+
+    curl -fsSL https://github.com/gazoodle/pass-the-knob/releases/latest/download/flash.sh | sh
+
+On Windows, in PowerShell:
+
+    irm https://github.com/gazoodle/pass-the-knob/releases/latest/download/flash.ps1 | iex
+
+You need the knob, with the microSD card it came with still in it, and a USB-C cable
+that carries data. Some cables only charge, and the setup will say if it can’t find the knob.
+
+It asks what you want to do:
+
+1. Make the knob a Pass the Knob, keeping a backup so you can put it back as it was.
+2. The same with no backup, which is quicker.
+3. Put a knob back as it was, from a backup.
+
+Then it tells you what to do at each step, and waits for you:
+
+1. **The main chip.** It is backed up if you asked for that, and Knob OS is written to it.
+2. **The card.** It is backed up, erased and filled with the games, through the same cable.
+3. **The second chip.** The knob has two chips, and which way up the USB-C plug goes in
+   chooses the one your computer sees. You are asked to unplug the knob, turn the plug
+   over at the knob and plug it back in. If it finds the wrong chip it says so and asks again.
+
+When it has finished, unplug the knob. It starts as Pass the Knob, on its own Wi-Fi,
+with every game on it, and you can [pull up a chair](#pull-up-a-chair). If you
+[connect it to your home Wi-Fi](#setting-up-at-home), the **Update** page on the dial
+finds later releases itself, and you won’t need the computer again.
+
+#### What to expect
+
+- With no backup, expect ten minutes or so. Most of that is the games going onto the
+  card: there are about 100 MB of them, and the cable carries 0.5 to 0.8 MB a second.
+- A backup adds a few minutes for each chip, and the card as Waveshare ships it is a
+  few hundred MB of demo files at that same speed. Allow half an hour.
+- The backup is a folder in `Pass the Knob backups` in your home folder, named with the
+  date and the knob. Keep it if you might ever want Waveshare’s firmware back.
+- The knob’s screen says “Setting up” while its card is being worked on, and the knob
+  restarts a few times. That’s as it should be.
+- If it stops part way (a cable knocked out, say), run the command again. It looks at the
+  knob first and carries on from where it got to.
+- When one knob is done it offers to do another, which is handy if they’re presents.
+
+#### What has been tried
+
+It is new, and has been run on three knobs.
+
+- **On a Mac**: the whole job, several times, with and without a backup, including a
+  knob straight out of its box. One knob was backed up, set up, and then put back from
+  its backup, and came up running Waveshare’s firmware again.
+- **On Linux**: Ubuntu, in a virtual machine. The main chip and the card worked. The
+  second chip lost data at its usual speed, and the setup now slows down and tries again
+  when that happens. That cure has worked on a Mac but hasn’t been run on Linux since.
+- **On Windows**: Windows 11 on ARM, in a virtual machine. The main chip and the card
+  worked. The second chip’s USB bridge, a WCH CH340, needs WCH’s CH341SER driver, which
+  Windows doesn’t have built in, and nobody has finished a knob from Windows yet.
+- In a virtual machine the knob appears as a new USB device at each step, and has to be
+  given to the virtual machine each time. The setup waits while you do.
+
+If it goes wrong, [open an issue](https://github.com/gazoodle/pass-the-knob/issues)
+with what it said.
 
 ## A round of thanks
 
