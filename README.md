@@ -132,17 +132,17 @@ the room.
 ## What’s on your Knob?
 
 | Game | Players | How it goes |
-| --- | --- | --- |
-| [Horse Race](games/horserace/) | 1 on the Knob + up to 12 on phones | Gallop for the line. From the second race, tap to jump the hurdles. |
-| [Would I Lie to Yule?](games/yule/) | 3–12 | Tell a true story, bluff your way through a made-up one or catch a friend out. |
-| [Round the Houses](games/describe/) | 2–12 | Describe it without saying it. Play in pairs or take turns as quizmaster. |
-| [Starts With…](games/startswith/) | 2–12 | Spin a letter and write answers nobody else will think of. Then argue about whether “badger” counts as a reason to be late. |
-| [Trivia](games/trivia/) | 2–12 | Take turns picking a category. Everyone answers at once, then you see who picked what. |
-| [Pub Quiz](games/pubquiz/) | 2–12 teams, a phone each | Read the question out from the Knob. Teams type an answer, then get a clue for half the points. |
-| [How Much of a Knob?](games/howmuch/) | 2–12 | Putting your seat back on a plane. Perfectly reasonable (0) or absolute knob (10)? Give it a score in secret. Can the others guess what you gave it? |
-| [Hot Potato](games/hotpotato/) | 1–12 | Do what the Knob asks and pass it on before the fuse goes off. On your own? See how many you can do before the bang. |
-| [Ravenous Raptors](games/raptors/) | 1 on the Knob + up to 5 on phones | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
-| [Noughts and crosses](games/tictactoe/) | 1 | Just you against the Knob while everyone else reads the menu. |
+| :---: | --- | --- |
+| <a href="games/horserace/"><img src="docs/covers/horserace.png" width="184" alt=""><br>Horse&nbsp;Race</a> | 1 on the Knob + up to 12 on phones | Gallop for the line. From the second race, tap to jump the hurdles. |
+| <a href="games/yule/"><img src="docs/covers/yule.png" width="184" alt=""><br>Would&nbsp;I&nbsp;Lie&nbsp;to&nbsp;Yule?</a> | 3–12 | Tell a true story, bluff your way through a made-up one or catch a friend out. |
+| <a href="games/describe/"><img src="docs/covers/describe.png" width="184" alt=""><br>Round&nbsp;the&nbsp;Houses</a> | 2–12 | Describe it without saying it. Play in pairs or take turns as quizmaster. |
+| <a href="games/startswith/"><img src="docs/covers/startswith.png" width="184" alt=""><br>Starts&nbsp;With…</a> | 2–12 | Spin a letter and write answers nobody else will think of. Then argue about whether “badger” counts as a reason to be late. |
+| <a href="games/trivia/"><img src="docs/covers/trivia.png" width="184" alt=""><br>Trivia</a> | 1–12 | Pick a category and answer ten questions on the Knob. Friends can join on phones for individual scores. |
+| <a href="games/pubquiz/"><img src="docs/covers/pubquiz.png" width="184" alt=""><br>Pub&nbsp;Quiz</a> | 2–12 teams, a phone each | Read the question out from the Knob. Teams type an answer, then get a clue for half the points. |
+| <a href="games/howmuch/"><img src="docs/covers/howmuch.png" width="184" alt=""><br>How&nbsp;Much&nbsp;of&nbsp;a&nbsp;Knob?</a> | 2–12 | Putting your seat back on a plane. Perfectly reasonable (0) or absolute knob (10)? Give it a score in secret. Can the others guess what you gave it? |
+| <a href="games/hotpotato/"><img src="docs/covers/hotpotato.png" width="184" alt=""><br>Hot&nbsp;Potato</a> | 1–12 | Do what the Knob asks and pass it on before the fuse goes off. On your own? See how many you can do before the bang. |
+| <a href="games/raptors/"><img src="docs/covers/raptors.png" width="184" alt=""><br>Ravenous&nbsp;Raptors</a> | 1 on the Knob + up to 5 on phones | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
+| <a href="games/tictactoe/"><img src="docs/covers/tictactoe.png" width="184" alt=""><br>Noughts&nbsp;and&nbsp;crosses</a> | 1 | Just you against the Knob while everyone else reads the menu. |
 
 ## New — Pub Quiz
 
@@ -181,8 +181,8 @@ To make a game, start with the [SDK handbook](docs/game-sdk.md) or give your cod
 assistant the [Reversi brief](AI-GAME-DEVELOPMENT.md).
 
 <p align="center">
-  <img src="docs/first-twist.png" alt="Pass the Knob in silver lettering, with a blue dial in place of the O. Its screen reads “Twist the knob to begin”." /><br>
-  <em>The first game appears inside the O and fills the glass. Twist to start the zoom early.</em>
+  <img src="docs/first-twist.png" alt="Pass the Knob in silver lettering, with a blue dial in place of the O. The Trivia cover fills the dial." /><br>
+  <em>Trivia waits inside the O. Twist the Knob and the game fills the glass.</em>
 </p>
 
 AI helps behind the scenes. We use it to [draft quiz questions](games/trivia/questions-brief.md)
