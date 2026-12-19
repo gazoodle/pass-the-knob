@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // Ravenous Raptors as the knob runs it: a WebAssembly module (games/sdk/knob.h) around the
-// rules in game.h. The game is watched on a big screen. Whoever holds the knob turns their
-// raptor's head with a twist and munches with a tap, and the dial shows only which way that
-// head is turned and its stash. Every phone and big screen is told the same thing, the whole
-// pen, and the page (web/) draws it. A hold leaves for the knob's menu, except during a round.
+// rules in game.h. The holder looks into the pen from the bottom of the dial.
+#include <cmath>
 #include <utility>
 #include "game.h"
 #include "knob.h"
@@ -23,6 +21,7 @@ constexpr int knob_raptor = 0;
 constexpr int64_t tick_ms = 200;
 
 Game game;
+int bite = 0;
 // The game as it was before the round that is on, and how many were at the table then, for
 // the marshal to call the round back to.
 Before<Game> before;
@@ -78,7 +77,8 @@ void update() {
   // The dial is drawn again only when it has something new to show.
   const Raptor &mine = game.raptors()[knob_raptor];
   static Shown shown;
-  shown(game.phase(), seconds(game.go_at()), seconds(game.ends_at()), mine.aim, mine.stash, game.count());
+  if (game.phase() == Phase::playing) redraw();
+  else shown(game.phase(), seconds(game.go_at()), seconds(game.ends_at()), mine.aim, mine.stash, game.count());
 
   // The table passes on only what has changed. The seconds to the off are the engine's to
   // count, as a Get Ready on the dial and every page, and the round's time its to tell (knob.h).
@@ -125,7 +125,9 @@ KNOB_EXPORT(turned) void turned(int detents) {
 // go-ahead, which the engine takes.
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   if ((!timed() && left_on_hold(gesture)) || !is_tap(gesture) || game.phase() != Phase::playing) return;
-  if (game.munch(knob_raptor, now()) != 0) click(Click::tap);
+  if (now() < game.raptors()[knob_raptor].munch_at) return;
+  bite = game.munch(knob_raptor, now());
+  if (bite) click(Click::tap);
   update();
 }
 
@@ -177,14 +179,33 @@ KNOB_EXPORT(draw) void draw() {
       break;
 
     case Phase::playing: {
-      text(Font::body, std::to_string(seconds(game.ends_at())), middle, 52, faint);
-      text(Font::giant, std::to_string(mine.stash), middle, 150, gold);
-      // Where the head is turned: five spots, with the leans at the ends in red.
-      for (int aim = -2; aim <= 2; ++aim) {
-        const bool lean = std::abs(aim) == 2;
-        disc(middle + aim * 56, 216, aim == mine.aim ? 24 : 12, aim == mine.aim ? (lean ? red : gold) : dim);
+      constexpr int centre = 164;
+      const auto spot = [](int angle, int radius, int size, Colour colour) {
+        const double radians = angle * (2 * 3.14159265358979 / circle);
+        disc(middle - static_cast<int>(std::lround(radius * std::sin(radians))),
+             centre + static_cast<int>(std::lround(radius * std::cos(radians))), size, colour);
+      };
+      disc(middle, centre, 111, faint);
+      disc(middle, centre, 109, dim);
+      for (int i = 1; i < game.count(); ++i) spot(game.home(i), 111, 10, red);
+      const bool lean = std::abs(mine.aim) == 2;
+      const int head = -mine.aim * game.step();
+      const int target = game.target();
+      for (int i = -4; i <= 4; ++i) spot(head + i * game.step() / 8, 111, 4, lean ? red : gold);
+      for (const Food &piece : game.food()) spot(piece.angle, 89, 5, faint);
+      if (target >= 0) {
+        const int angle = game.food()[target].angle;
+        spot(angle, 89, 11, white);
+        spot(angle, 89, 8, gold);
       }
-      text(Font::body, std::abs(mine.aim) == 2 ? "Munch the fence!" : "Tap to munch", middle, 296, white);
+      spot(0, 119, 13, gold);
+      spot(0, 119, 6, dim);
+      text(Font::note, std::to_string(seconds(game.ends_at())) + "s", middle, 39, faint);
+      text(Font::giant, std::to_string(mine.stash), middle, 180, gold);
+      text(Font::reading, "Your stash", middle, 210, faint);
+      const char *hint = lean ? "Tap to raid" : target >= 0 ? "Tap to munch" : "Twist to aim";
+      if (now() < mine.munch_at) hint = bite == 1 ? "Got it!" : bite == 2 ? "Fence down!" : "Missed!";
+      text(Font::small, hint, middle, 323, white);
       break;
     }
 

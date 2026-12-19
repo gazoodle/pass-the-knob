@@ -144,7 +144,7 @@ the room.
 | <a href="games/pubquiz/"><img src="docs/covers/pubquiz.png" width="184" alt=""><br>Pub&nbsp;Quiz</a> | 1+ on the Knob, or 2–12 teams | Pick a category and answer six questions aloud. With a phone per team, submit private answers and get a clue for half points. |
 | <a href="games/howmuch/"><img src="docs/covers/howmuch.png" width="184" alt=""><br>How&nbsp;Much&nbsp;of&nbsp;a&nbsp;Knob?</a> | 2+ sharing the Knob, or 2–12 named players | Putting your seat back on a plane. Perfectly reasonable (0) or absolute knob (10)? Give it a score in secret. Can the others guess what you gave it? |
 | <a href="games/hotpotato/"><img src="docs/covers/hotpotato.png" width="184" alt=""><br>Hot&nbsp;Potato</a> | 1–12 | Do what the Knob asks and pass it on before the fuse goes off. On your own? See how many you can do before the bang. |
-| <a href="games/raptors/"><img src="docs/covers/raptors.png" width="184" alt=""><br>Ravenous&nbsp;Raptors</a> | 1 on the Knob + up to 5 on phones | Gobble up the food going round the pen and bite a hole in your neighbour’s fence. |
+| <a href="games/raptors/"><img src="docs/covers/raptors.png" width="184" alt=""><br>Ravenous&nbsp;Raptors</a> | 1 on the Knob + up to 5 on phones | Twist to aim at the food circling the pen. Tap to munch a highlighted piece or lean further to raid a neighbour’s fence. |
 | <a href="games/tictactoe/"><img src="docs/covers/tictactoe.png" width="184" alt=""><br>Noughts&nbsp;and&nbsp;crosses</a> | 1 | Just you against the Knob while everyone else reads the menu. |
 
 ## New — Pub Quiz

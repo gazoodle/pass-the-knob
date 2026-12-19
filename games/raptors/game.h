@@ -164,6 +164,9 @@ class Game {
     return 1;
   }
 
+  // The dial highlights the same piece munch() will take.
+  int target() const { return std::abs(raptors_[0].aim) == 2 ? -1 : within(0); }
+
   // The biggest stash. Every raptor with it has won.
   int best() const {
     int best = 0;

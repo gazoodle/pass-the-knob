@@ -9,6 +9,27 @@
 using namespace raptors;
 
 int main() {
+  // In a pen with no bots, nothing can take the highlighted piece before the tap.
+  Game pen;
+  pen.join("A");
+  pen.join("B");
+  assert(pen.next(0, 42));
+  bool ate = false, missed = false;
+  for (int64_t time = countdown_ms; time < countdown_ms + round_ms && !(ate && missed); time += munch_ms) {
+    pen.tick(time);
+    const int target = pen.target();
+    if (target < 0) {
+      assert(pen.munch(0, time) == 0);
+      missed = true;
+    } else {
+      const int id = pen.food()[target].id;
+      assert(pen.munch(0, time) == 1);
+      for (const Food &piece : pen.food()) assert(piece.id != id);
+      ate = true;
+    }
+  }
+  assert(ate && missed);
+
   // One person alone has the knob's raptor and two of the knob's own for company.
   Game game;
   assert(game.count() == fewest && game.players() == 1);
