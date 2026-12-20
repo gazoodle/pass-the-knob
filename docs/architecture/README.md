@@ -4,11 +4,11 @@
 
 The little card under the display is the reason you can give someone a new game as a single file. The firmware already knows how to run it. The card holds the rules, pictures and optional pages for the rest of the table.
 
-<img src="hardware.jpg" width="640" alt="Gary’s opened blue Knob. An orange ribbon connects the lifted circular LCD to the main board. The microSD card sits to the left.">
+<img src="hardware.jpg" width="640" alt="An opened blue Knob. An orange ribbon connects the lifted circular LCD to the main board. The microSD card sits to the left.">
 
 ## On the workbench
 
-Gary photographed this Waveshare ESP32-S3-Knob-Touch-LCD-1.8 with **no battery installed**. The view on the left shows the component side. On the right you can see the other side of the board and the separate base. The 512 MB marking belongs to this particular card. You can install a game over Wi-Fi without opening the case.
+This Waveshare ESP32-S3-Knob-Touch-LCD-1.8 was photographed with **no battery installed**. The view on the left shows the component side. On the right you can see the other side of the board and the separate base. The 512 MB marking belongs to this particular card. You can install a game over Wi-Fi without opening the case.
 
 <img src="parts.jpg" width="640" alt="The component side with a 512 MB microSD card, then the back of the board above the detached base with its empty central battery bay and USB-C connector.">
 

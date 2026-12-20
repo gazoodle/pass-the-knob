@@ -143,7 +143,7 @@ before board startup. It saved the timings and rolled back to b14.
 
 ### LED decision
 
-Gary chose A shifted down by one pixel to (296, 149), 0°, in panel coordinates.
+The owner chose A shifted down by one pixel to (296, 149), 0°, in panel coordinates.
 The source of truth is selected in [lamps.js](lamps.js). Use the
 [placement tool](leak.html?lamps) to drag, nudge, rotate or test a wipe.
 The emitter replaces the component between the right-hand pads in the artwork.
