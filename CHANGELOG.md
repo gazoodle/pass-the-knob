@@ -5,6 +5,15 @@ says how it is kept.
 
 ## Unreleased
 
+- **Licence: the permission to sell preloaded Knobs was withdrawn on 2026-12-20.** Releases
+  2026.12.1 to 2026.12.5 came with a file, `PRELOADED-KNOBS.md`, that allowed anyone to sell
+  Knobs with the software installed. It does not apply to this release or any later one.
+  The permission to play anywhere, in a pub or at a paid games night included, stays, in
+  `PLAYING-ANYWHERE.md`.
+- **The knob's Get Ready is a burning fuse.** It runs round the rim of the glass from gold
+  to red, "Go" lights the whole screen, and the clicks grow stronger each second and end
+  in a buzz. Before, it was a ring of dots and a click each second. Seen in pictures and
+  not yet felt on a knob.
 - **Every game says how it is played before it starts.** Each phone and the big screen
   show the same few lines, for the marshal to read out, until the game is started. After
   that they are one line under the play, "How to play", to open again.

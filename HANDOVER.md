@@ -48,6 +48,16 @@ Knob OS 2026.12.6-b1 and none yet played by people:
   with made-up teams and has not been played.
 - A low battery asks a running game for a break, which is how Trivia shows the warning
   between two questions.
+- The knob's Get Ready is a fuse round the rim (`engine/ready.h`), with clicks that grow to
+  a buzz at "Go", and a film takes its place when the console's pack has one
+  (`engine/film.h`). **Where the film goes:** make a video of 5 seconds, or 5.5 with its own
+  "Go", with the 3 coming up at 2 seconds for the shorter Get Ready, then
+  `tools/countdown <video>`, which writes `web/ready.bin`, then
+  `tools/pack console && tools/push console`. The current film is Sonar, 5 seconds with
+  the engine drawing "Go". The shorter countdown starts at frame 48. A stand-in played in
+  `tools/sim` at every frame. Not seen on a knob: how many frames a real card manages
+  (the log says "The countdown's film showed N frames" after each), and how the two new
+  haptic effects feel (`os/main/haptic.h`).
 - Not started: one declared role for the knob in each game, and thinning what a phone shows
   during a round. `engine/engine.h` is 475 lines and `os/main/board.cpp` 597: split before
   adding to either.
@@ -76,6 +86,12 @@ then draft an email or post for The Pi Hut. The first-use guide and seven game
 updates are committed locally. Nine visible games now work without phones.
 Would I Lie to Yule? still needs three connected players. See
 [the playtest notes](docs/pick-up-and-play.md) for the hand-off trial.
+
+**GitHub has no release (owner, 2026-12-20).** Releases 2026.12.1 to 2026.12.5 and their tags
+were deleted, there and here, because each carried the withdrawn permission to sell preloaded
+Knobs. Until the next release is published the README's flasher commands fail and a release
+build's Update page finds nothing. The `film` release is kept. The commits remain: 2026.12.5
+was 0d10c0e.
 
 Not yet seen: a release build finding a release on GitHub from its Update page since
 2026.12.1. The knob on the owner's USB cable on 2026-12-19 is a development build, which has

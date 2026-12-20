@@ -107,7 +107,7 @@ void a_race_is_counted_down_run_and_won() {
   assert(knob.said("Race 1 is about to start"));
   // The seconds to the off are the engine's to tell (engine/countdown.h).
   assert(knob.last(knob.rowan, "countdown") == R"({"countdown":{"starts":5000,"left":95000,"total":90000,"ready":5000}})");
-  // The dial is the engine's meanwhile: its wheel, on its own blue (engine/ready.h).
+  // The dial is the engine's meanwhile: its fuse, on its own blue (engine/ready.h).
   assert((*knob.board.frame)[0] == rgb(10, 22, 58));
 
   // Nothing counts before the off, on a phone or on the knob: the only click is the tick of
@@ -118,10 +118,10 @@ void a_race_is_counted_down_run_and_won() {
   knob.board.advance(1000);
   assert(knob.board.clicks.size() == clicks + 1 && knob.last(knob.rowan, "countdown") == R"({"countdown":{"starts":4000,"left":94000,"total":90000,"ready":5000}})");
   // At the off the race has no more to say of its time, and "Go" is said all the same, and
-  // felt once.
+  // felt once. The seconds grow in the hand, from a tick to a tap, and "Go" is a buzz.
   knob.board.advance(4000);
   assert(knob.last(knob.rowan, "countdown") == R"({"countdown":null,"go":true})");
-  assert(knob.board.clicks.size() == clicks + 5 && knob.board.clicks.back() == Click::tap);
+  assert((std::vector<Click>(knob.board.clicks.begin() + clicks, knob.board.clicks.end()) == std::vector<Click>{Click::tick, Click::firm, Click::firm, Click::tap, Click::buzz}));
   assert(knob.said("Race 1 is off") && knob.told(knob.hazel, "\"points\":0,\"waiting\":false},{\"name\":\"Rowan\",\"at\":0"));
 
   // The knob is rocked: each swing is felt, and spinning on is not.

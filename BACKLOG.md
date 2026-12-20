@@ -619,6 +619,17 @@ What was left open when they were built (2026-12-14, `CLAUDE.md`).
 - Not yet tried: a second controller, switching one off and on with the new bond, and the
   sticks and triggers on the knob.
 
+## Before selling Knobs
+
+- **Take the six franchise categories out of Trivia before any Knob is sold** (owner,
+  2026-12-20, who said "probably" and has not decided to sell): the two Harry Potter, the
+  two Friends and the two Gavin & Stacey ones, 353 of the 2,475 questions. They stay on the
+  owner's own gift Knobs, so they move to the private repository. How Trivia would take
+  categories from there has not been looked at. Questions about films and programmes in
+  the general categories stay. Look at `finish-the-line` and `who-said-it` then too, for
+  how much of a lyric or a script each quotes. Why: a category that is all one programme,
+  under its name, is the nearest thing here to trading on someone else's work.
+
 ## The prototype
 
 - **The prototype can be archived.** It was retired on 2026-12-12, and on 2026-12-13 the owner

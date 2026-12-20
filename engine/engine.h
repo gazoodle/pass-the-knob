@@ -32,6 +32,7 @@
 #include "board.h"
 #include "card.h"
 #include "countdown.h"
+#include "film.h"
 #include "game.h"
 #include "marshal.h"
 #include "pack.h"
@@ -146,6 +147,7 @@ class Engine : public Events, private Console {
   void card_changed(std::string_view path) override {
     board_.log("The card has a new " + std::string(path));
     games_ = card_.games(show_hidden_);
+    if (path == Card::own_pages) film_.forget();
     // A game that is running is started again from its new pack, which is what whoever sent
     // it wants to see. The table keeps its seats.
     if (loaded_ && path == Card::pack_path(playing_.name)) next_ = playing_, leaving_ = true;
@@ -266,13 +268,17 @@ class Engine : public Events, private Console {
     const uint64_t now = board_.now();
     table_.everyone(countdown_.json(now));
     tick_at_ = countdown_.next(now);
-    if (countdown_.count(now)) board_.click(Click::tick), went_ = false;
-    else if (countdown_.go(now) && !std::exchange(went_, true)) board_.click(Click::tap);
+    // The seconds grow in the hand, from a tick to a tap, and "Go" is a buzz.
+    if (const int count = countdown_.count(now)) board_.click(count > 3 ? Click::tick : count > 1 ? Click::firm : Click::tap), went_ = false;
+    else if (countdown_.go(now) && !std::exchange(went_, true)) {
+      board_.click(Click::buzz);
+      if (const int shown = film_.take_shown()) board_.log("The countdown's film showed " + std::to_string(shown) + " frames");
+    }
     arm();
   }
   // The Get Ready's wheel is drawn as it turns (ready.h), and the game's screen after its "Go".
   void frame() {
-    const uint64_t next = countdown_.next_frame(board_.now());
+    const uint64_t next = countdown_.next_frame(board_.now(), film_.have(board_, card_));
     if (frame_at_ != Board::never || next != Board::never) stale_ = true;
     frame_at_ = next;
     arm();
@@ -471,6 +477,7 @@ class Engine : public Events, private Console {
   uint64_t tick_at_ = Board::never;    // When the pages are next told it.
   uint64_t frame_at_ = Board::never;   // When its Get Ready is next drawn, while it has one.
   bool went_ = false;                  // Its "Go" has been felt.
+  ReadyFilm film_;                     // The film shown for its Get Ready, if the card has one.
   uint64_t pulse_at_ = Board::never;   // When its running down is next felt on the knob.
   bool felt_ = true;                   // The game has not said that its time isn't to be felt.
   uint64_t role_due_ = Board::never;   // The table's time that the wake was last set for.

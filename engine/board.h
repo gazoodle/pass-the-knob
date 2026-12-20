@@ -111,7 +111,9 @@ struct Pad {
 
 // What the hand feels. The board chooses the effect for each.
 // A faint one is the smallest there is, for something that comes a hundred times.
-enum class Click { tick, tap, faint };
+// A firm one is between a tick and a tap, and a buzz goes on for a moment: the seconds of a
+// Get Ready grow from a tick to a tap, and its "Go" is the buzz (owner, 2026-12-20).
+enum class Click { tick, tap, faint, firm, buzz };
 
 // What the board tells the engine. Every call is made on one thread, one at a time, and never
 // from inside a call the engine is making on the board. So the engine needs no locks.

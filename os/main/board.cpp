@@ -189,7 +189,8 @@ class Knob : public engine::Board {
   }
 
   void click(engine::Click click) override {
-    haptic::play(click == engine::Click::tick ? haptic::tick : click == engine::Click::faint ? haptic::faint : haptic::tap);
+    static constexpr uint8_t effects[] = {haptic::tick, haptic::tap, haptic::faint, haptic::firm, haptic::buzz};  // In Click's order.
+    haptic::play(effects[static_cast<int>(click)]);
   }
 
   bool send(int phone, std::string_view message) override {

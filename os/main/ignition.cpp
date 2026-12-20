@@ -11,6 +11,7 @@
 #include <memory>
 
 #include "../../engine/card.h"
+#include "../../engine/film.h"
 #include "board.h"
 #include "card_read.h"
 
@@ -37,29 +38,7 @@ bool dirty = true;
 
 // tools/ignition packs a palette and a stream of indices per frame. The last
 // record is the large still used for the approach to the O.
-bool unpack(const uint8_t *&p, const uint8_t *finish, uint16_t *out, int count) {
-  uint32_t bytes;
-  uint16_t palette[256];
-  if (finish - p < 4) return false;
-  std::memcpy(&bytes, p, sizeof bytes);
-  p += sizeof bytes;
-  if (bytes < sizeof palette || bytes > finish - p) return false;
-  const auto *end = p + bytes;
-  std::memcpy(palette, p, sizeof palette);
-  p += sizeof palette;
-  auto *limit = out + count;
-  while (p < end && out < limit) {
-    const int index = *p++;
-    if (index < 160) {
-      *out++ = palette[index];
-    } else {
-      const int run = index - 157;
-      if (p == end || run > limit - out) return false;
-      out = std::fill_n(out, run, palette[*p++]);
-    }
-  }
-  return p == end && out == limit;
-}
+using engine::film::unpack;
 
 void release() {
   heap_caps_free(frame);
