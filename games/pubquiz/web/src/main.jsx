@@ -114,7 +114,7 @@ const Ours = ({ now, me }) => (
 );
 
 // The reveal: the answer, and every team's answers with what they scored.
-function Reveal({ now, me }) {
+function Reveal({ now, me, act }) {
   const mine = now.marks.find(mark => mark.who === me);
   const verdict = !mine ? '' : mine.got === 2 ? 'Right, unaided: 2 points' : mine.got === 1 ? 'Right after the clue: 1 point' : 'Not this time';
   return (
@@ -129,6 +129,23 @@ function Reveal({ now, me }) {
             {mark.second && <Said words={mark.second} note={mark.got === 1 ? '+1, after the clue' : 'after the clue'} tone={mark.got === 1 ? 'good' : ''} />}
           </div>
         ))}
+        {/* The marshal may overrule the quizmaster's marks while the answer is showing. It is
+            shut until wanted, so that it is not in the way of the answers. */}
+        {me >= 0 && me === now.marshal && (
+          <details className="marshal">
+            <summary>Overrule a mark</summary>
+            {now.marks.map(mark => (
+              <div key={mark.who} className="row">
+                <Person seat={mark.who} />
+                {[2, 1, 0].map(got => (
+                  <button key={got} type="button" className="button second" disabled={got === mark.got} onClick={() => act.say(`rule ${mark.who} ${got}`)}>
+                    {got}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </details>
+        )}
       </section>
     </>
   );
@@ -166,7 +183,7 @@ function Play({ now, act }) {
     huddle: !team ? '' : now.settled ? 'Your answer is in.' : 'Confer, quietly. One answer from your team.',
     clue: !team ? '' : !now.again ? 'One of your team has seen the answer, so your first answer stands.' : now.settled ? 'Your team has finished.' : 'Listen to the clue. Your first answer still counts if it was right.',
     marking: 'The quizmaster is marking the answers on the knob.',
-    reveal: `A tap on the knob ${!last ? 'asks the next question' : now.round >= now.rounds ? 'shows the final scores' : 'passes it on'}.`,
+    reveal: `${giver(now)} ${!last ? 'asks the next question' : now.round >= now.rounds ? 'shows the final scores' : 'passes it on'}.`,
     finished: enough ? `${giver(now)} starts a rematch, with the same teams.` : 'It takes two teams for a rematch.',
   }[phase];
 
@@ -211,7 +228,7 @@ function Play({ now, act }) {
           <People seats={now.thinking} all />
         </section>
       )}
-      {phase === 'reveal' && <Reveal now={now} me={me} />}
+      {phase === 'reveal' && <Reveal now={now} me={me} act={act} />}
       {/* The knob says this to whoever holds it, and a big screen has the marks to fit. */}
       {phase === 'reveal' && !big && <p className="instruction">{note}</p>}
 

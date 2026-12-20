@@ -74,5 +74,19 @@ is the owner's to overrule.
   categories on offer, the question once it has been read, who is still conferring, and at
   the reveal every team's answers with what each won.
 
-Not yet tried by people or played on a knob. In `tools/sim` a table of three played a game
+## After a pub, 2026-12-19
+
+Four people played it as four teams and gave up, confused (owner, 2026-12-20).
+
+- **The quizmaster still moves with the knob, and is not the marshal** (owner, 2026-12-20:
+  the marshal is whoever's knob it is, and a quizmaster is a part in one game).
+- **One slip in an answer's spelling is right** (`slip()` in `game.h`). Why: "Micheal
+  Jackson" won nothing. This overrules the builder's choice that "Hummingbirds" was not
+  "Hummingbird".
+- **A ruling needs a twist before the tap.** Why: a tap alone marked a team wrong.
+- **The marshal overrules a mark while the answer shows**, from their phone (`overrule()`).
+- **Going on from an answer is a go-ahead**, the marshal's, or the knob's tap with no
+  marshal, in place of the quizmaster's tap. Why: "someone moved the game on".
+
+Played by four people in a pub on 2026-12-19, before the changes above. In `tools/sim` a table of three played a game
 of nine questions through on real pages on 2026-12-16, with a rematch and an early end.

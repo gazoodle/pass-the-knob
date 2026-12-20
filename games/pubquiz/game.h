@@ -291,6 +291,18 @@ class Game {
     return true;
   }
 
+  // The marshal overrules what a team won by the question whose answer is showing: nothing,
+  // the point for after the clue, or the two for unaided (owner, 2026-12-20). Why: the
+  // quizmaster rules alone and on the knob, and in a pub a team marked wrong had nobody to
+  // turn to. The marshal keeps the session in order, so it is theirs.
+  bool overrule(int seat, int gain) {
+    if (phase_ != Phase::reveal || due_ || !plays(seat) || (gain != 0 && gain != clued && gain != unaided)) return false;
+    Team &team = seats_[seat];
+    team.points += gain - team.gained;
+    team.gained = gain;
+    return true;
+  }
+
   // On from the answer: the round's next question is due, or the knob goes to the next team,
   // or every team has been quizmaster as often as the game is long and it is over.
   bool next() {

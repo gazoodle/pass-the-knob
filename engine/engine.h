@@ -129,7 +129,13 @@ class Engine : public Events, private Console {
   // page is told the power, which the marshal's controls show.
   void power(const Power &now) override {
     const int bars = now.source == Power::Source::battery ? now.bars : 4;
-    if (bars < std::min(bars_, 2)) low_ = true, board_.log("The knob warns that its battery is low: " + power_words(now));
+    if (bars < std::min(bars_, 2)) {
+      low_ = true;
+      board_.log("The knob warns that its battery is low: " + power_words(now));
+      // A game with breaks takes one at its next fair place, and the warning is shown there
+      // (low_shown()): Trivia has no go-ahead between its questions (owner, 2026-12-20).
+      if (loaded_) table_.pause(Table::nobody);
+    }
     else if (bars >= 2) low_ = false;
     bars_ = bars, power_ = now, stale_ = true;
     table_.everyone(power_json(now));
@@ -170,10 +176,11 @@ class Engine : public Events, private Console {
   // away. A game that asks for none, such as Yule, has no such pauses, and is asked at once.
   bool asked() const { return table_.knob_decides() && (!loaded_ || !gated_ || table_.awaited()); }
 
-  // Whether the battery's warning is on the screen. As the marshal's question does, it waits
-  // for a game's next go-ahead, so that it never comes up in the middle of a race or a
-  // question (owner, 2026-12-20). An empty battery doesn't wait.
-  bool low_shown() const { return low_ && (power_.bars <= 0 || !loaded_ || !gated_ || table_.awaited()); }
+  // Whether the battery's warning is on the screen. In a game it waits for the next go-ahead,
+  // so that it never comes up in the middle of a race or a question (owner, 2026-12-20). An
+  // empty battery doesn't wait. A game that asks for no go-ahead and takes no break, as Yule
+  // is, is not interrupted until then: the marshal's phone says it meanwhile.
+  bool low_shown() const { return low_ && (power_.bars <= 0 || !loaded_ || table_.awaited()); }
 
   // The knob's answer to whoever waits to be made the marshal.
   void answer(bool agreed) {

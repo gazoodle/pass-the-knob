@@ -237,10 +237,20 @@ void clock() {
   wake_at(timed ? time + (left > 0 ? (left - 1) % 1000 + 1 : 0) : -1);
 }
 
-// What the table gives its go-ahead for (knob.h): the start, with everyone ready, and a rematch.
+// What follows the answer that is showing, as the go-ahead for it and the dial say it.
+const char *following() {
+  return game.number() < round_size ? "Next question" : game.round() + 1 >= game.rounds() ? "Final scores" : "Pass the knob on";
+}
+
+// What the table gives its go-ahead for (knob.h): the start, with everyone ready, a rematch,
+// and going on from an answer (owner, 2026-12-20). Going on was the quizmaster's tap, and in
+// a pub someone's tap moved the table on before it had read the answers. It is the marshal's
+// now, or the knob's tap with no marshal, as every go-ahead is.
 void await() {
   const bool enough = !categories.empty() && game.teams() >= fewest;
-  go_ahead(!enough ? "" : game.phase() == Phase::lobby ? "Start the quiz" : game.phase() == Phase::finished ? "Rematch" : "", game.phase() == Phase::lobby);
+  const Phase phase = game.phase();
+  if (phase == Phase::reveal && !game.shared()) return go_ahead(following());
+  go_ahead(!enough ? "" : phase == Phase::lobby ? "Start the quiz" : phase == Phase::finished ? "Rematch" : "", phase == Phase::lobby);
 }
 
 // Shows the dial and the phones whatever has changed.
@@ -267,6 +277,12 @@ const std::pair<std::string_view, Act> acts[] = {
      }},
     {"out", [](int seat, int whose, std::string_view flag) { return (whose == seat || seat == marshal()) && (flag == "0" || flag == "1") && game.sit(whose, flag == "1"); }},
     {"length", [](int seat, int length, std::string_view) { return seat == marshal() && game.choose(length); }},
+    {"rule", [](int seat, int whose, std::string_view gain) {
+       if (seat != marshal() || gain.size() != 1 || !game.overrule(whose, gain[0] - '0')) return false;
+       log(seat_name(seat) + " overruled the mark for " + seat_name(whose) + ": " + std::string(gain) + " points");
+       report(false);
+       return true;
+     }},
     {"end", [](int seat, int, std::string_view) {
        if (seat != marshal() || !may_end() || !game.end()) return false;
        over("The marshal ended the game");
@@ -320,6 +336,7 @@ KNOB_EXPORT(seated) int seated(int) {
 
 // The go-ahead: the game starts, or is played again by the same teams.
 KNOB_EXPORT(go) void go() {
+  if (game.phase() == Phase::reveal) return onwards(), update();
   const bool first = game.phase() == Phase::lobby;
   if (categories.empty() || !(first ? game.start() : game.again())) return;
   log(std::string(first ? "A new game" : "A rematch") + " for " + std::to_string(game.teams()) + " teams, of " + std::to_string(game.rounds()) + " rounds");
@@ -386,7 +403,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
       if (!selected) return;
       game.credit(allowed);
       if (game.due()) ask_next();
-    } else onwards();
+    }
   } else if (game.shared() && phase == Phase::finished) {
     game.spoken_round();
     make_offer();

@@ -42,9 +42,12 @@ Knob OS 2026.12.6-b1 and none yet played by people:
   happening, as the one phone in the simulator had no go-ahead to give.
 - Finished games are kept in `state/records` with a phone's time (`record()` and `clock()`
   in `engine/engine.h`). Nothing reads the file yet.
-- Pub Quiz: one spelling slip is right, and a ruling needs a twist before the tap. Still to
-  do, with the owner: who the quizmaster is and whether it moves (he thinks it is not the
-  marshal), the marshal overruling a mark, and "next question" as a go-ahead.
+- Pub Quiz: one spelling slip is right, a ruling needs a twist before the tap, the marshal
+  overrules a mark from their phone at the reveal, and going on from an answer is a
+  go-ahead (`games/pubquiz/DECISIONS.md`). The overrule was looked at on a phone
+  with made-up teams and has not been played.
+- A low battery asks a running game for a break, which is how Trivia shows the warning
+  between two questions.
 - Not started: one declared role for the knob in each game, and thinning what a phone shows
   during a round. `engine/engine.h` is 475 lines and `os/main/board.cpp` 597: split before
   adding to either.

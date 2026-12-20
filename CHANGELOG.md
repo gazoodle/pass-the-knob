@@ -25,6 +25,13 @@ says how it is kept.
 - **Big screen: it keeps the whole screen when the game changes.** A television or an iPad
   that was full screen dropped back to the browser's window each time a game started or
   ended. Checked in Chromium on a computer, and not yet on a television or an iPad.
+- **Pub Quiz: the marshal can overrule a mark.** While an answer is showing, the marshal's
+  phone has "Overrule a mark" under the answers, which opens to give each team 2, 1 or 0.
+- **Pub Quiz: going on from an answer is a go-ahead.** The marshal gives it from their
+  phone, or a tap on the knob does if there is no marshal. Before, any tap on the knob
+  moved everyone on.
+- **Trivia: a low battery is warned of between two questions**, where the game rests as it
+  does for a break.
 - **Pub Quiz: the quizmaster's ruling on an answer needs a twist before the tap.** A tap
   alone used to mark the answer wrong.
 - **Pub Quiz: an answer with one slip in its spelling is right.** "Micheal Jackson" scores
