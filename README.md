@@ -198,11 +198,11 @@ are the ones around the table.
 - [The Pi Hut](https://thepihut.com/products/esp32-s3-1-8-knob-display-development-board)
 - [Waveshare](https://www.waveshare.com/esp32-s3-knob-touch-lcd-1.8.htm)
 
+Other online stores are available too.
+
 A Knob has a lithium battery in it. [Looking after your Knob’s battery](docs/battery-safety.md)
 says how to charge it and when to stop using it, and has a card to print for the box if
 you give one away.
-
-Other online stores are available too.
 
 ### I’ve bought a knob. Now what?
 
