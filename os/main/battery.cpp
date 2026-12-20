@@ -116,6 +116,14 @@ std::string report() {
 
 engine::Power level() { return read(millivolts()); }
 
+bool changed(engine::Power &now) {
+  static engine::Power told;
+  now = level();
+  const bool differs = now.source != told.source || now.bars != told.bars;
+  told = now;
+  return differs;
+}
+
 bool low() {
   const int mv = millivolts();
   return mv != 0 && mv < low_mv;

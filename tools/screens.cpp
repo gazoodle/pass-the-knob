@@ -342,6 +342,16 @@ void leaderboards(const std::string &folder) {
   save(*frame, folder + "/stopping.bmp");
   draw_stopping(canvas, "Wilhelmina's Would I Lie to Yule, the Boxing Day Edition Again", true);
   save(*frame, folder + "/stopping-long.bmp");
+
+  // A table that came back when the knob was switched on, and the battery's warnings.
+  draw_returned(canvas, 12, false);
+  save(*frame, folder + "/table-came-back.bmp");
+  draw_returned(canvas, 1, true);
+  save(*frame, folder + "/table-came-back-one.bmp");
+  draw_low(canvas, {Power::Source::battery, 1});
+  save(*frame, folder + "/battery-low.bmp");
+  draw_low(canvas, {Power::Source::battery, 0});
+  save(*frame, folder + "/battery-empty.bmp");
 }
 
 // The welcome a knob was given: words alone, longer words, and words on a picture. Then the

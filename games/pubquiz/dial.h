@@ -107,9 +107,9 @@ void paint() {
       line({Font::note, Font::small}, seat_name(ruling.seat), 250, 98, faint);
       text(Font::reading, ruling.second ? "said, after the clue" : "said", middle, 120, faint);
       line({Font::note, Font::small, Font::body, Font::large}, ruling.second ? game.second(ruling.seat) : game.first(ruling.seat), 320, 178, white);
-      text(Font::body, "Wrong", 108, 244, allowed ? dim : urgent);
-      text(Font::body, "Right", 252, 244, allowed ? good : dim);
-      text(Font::reading, "Twist to choose, tap to mark", middle, 296, faint);
+      text(Font::body, "Wrong", 108, 244, selected && !allowed ? urgent : dim);
+      text(Font::body, "Right", 252, 244, selected && allowed ? good : dim);
+      text(Font::reading, selected ? "Tap to mark" : "Is that right? Twist to choose", middle, 296, selected ? gold : faint);
       break;
     }
 

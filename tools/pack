@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 stage="${TMPDIR:-/tmp}/pass-the-knob-pack/$name"
 rm -rf "$stage"
 mkdir -p "$stage/web" build/packs
-cp LICENSE PRELOADED-KNOBS.md "$stage/"
+cp LICENSE PLAYING-ANYWHERE.md "$stage/"
 
 # Builds a folder's pages and puts them in the pack. Every page's package is in the one
 # workspace at the top of the repository, which is installed once.
@@ -50,6 +50,8 @@ else
   for about in description players hidden order version; do
     [ ! -f "$game/$about" ] || cp "$game/$about" "$stage/$about"
   done
+  # How the game is played, a line each, which its page shows before it starts (web/kit/HowTo.jsx).
+  [ ! -f "$game/how" ] || cp "$game/how" "$stage/web/how.txt"
   if [ -f "$game/prepare-pack" ]; then
     sh "$game/prepare-pack" "$stage"
   else

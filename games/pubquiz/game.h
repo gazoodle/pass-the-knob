@@ -15,10 +15,10 @@
 // second answer, because one of them has seen it. Every team is quizmaster as often as every
 // other, so that evens out.
 //
-// An answer that is the right one but for its capitals, accents, punctuation or a leading
-// "the" is marked here (same()). Anything else that was written is ruled on by the
-// quizmaster, on the knob, before the answer is shown: a misspelling, or another name for
-// the same thing. The table sees every answer and its mark at the reveal.
+// An answer that is the right one but for its capitals, accents, punctuation, a leading
+// "the" or one slip in its spelling is marked here (same()). Anything else that was written
+// is ruled on by the quizmaster, on the knob, before the answer is shown: a worse
+// misspelling, or another name for the same thing. The table sees every answer and its mark at the reveal.
 //
 // The rules know nothing of what the questions are: main.cpp reads them. Nothing here reads a
 // clock or rolls a die either, so game_test.cpp can check it.
@@ -79,7 +79,28 @@ inline std::string plain(std::string_view words) {
   }
   return all;
 }
-inline bool same(std::string_view one, std::string_view other) { return plain(one) == plain(other); }
+
+// One slip of the thumb apart: a letter wrong, missing or extra, or two neighbours swapped,
+// which is all that is left between the two once what they begin and end with alike is set
+// aside. Not for a short answer or one with a digit in it, where a letter is the difference
+// between Iran and Iraq, or 1966 and 1976.
+inline bool slip(std::string_view one, std::string_view other) {
+  const auto digit = [](char letter) { return letter >= '0' && letter <= '9'; };
+  if (one.size() < 5 || other.size() < 5) return false;
+  if (std::any_of(one.begin(), one.end(), digit) || std::any_of(other.begin(), other.end(), digit)) return false;
+
+  while (!one.empty() && !other.empty() && one.front() == other.front()) one.remove_prefix(1), other.remove_prefix(1);
+  while (!one.empty() && !other.empty() && one.back() == other.back()) one.remove_suffix(1), other.remove_suffix(1);
+  if (one.size() + other.size() == 1 || (one.size() == 1 && other.size() == 1)) return true;
+  return one.size() == 2 && other.size() == 2 && one[0] == other[1] && one[1] == other[0];
+}
+
+// Whether an answer is the right one. A misspelling by one slip is (owner, 2026-12-20, after
+// "Micheal Jackson" won nothing in a pub and nobody could put it right).
+inline bool same(std::string_view one, std::string_view other) {
+  const std::string first = plain(one), second = plain(other);
+  return first == second || slip(first, second);
+}
 
 // No more of an answer than `longest` characters, cut between two of them.
 inline std::string cut(std::string_view words) {

@@ -136,9 +136,11 @@ class Table : public Role {
   // the marshal seated, who never had one. The marshal may want to take the seat away before
   // a game is started that would wait for it.
   bool away(int seat) const { return has(seat) && seats_[seat].token != 0 && !present(seat); }
-  // Gives up every seat. Only for when no phone is counted, so none is left in a seat.
+  // Gives up every seat. A phone that was in one has none, and a big screen stays one.
   void empty() {
     seats_.clear();
+    for (auto &[phone, its] : phones_)
+      if (its >= 0) its = nobody;
     faces::clear(board_);
     watching_.clear();
     displayed_.clear();

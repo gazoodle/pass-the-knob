@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-import { useEffect, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { GoAhead } from './GoAhead.jsx';
+import { HowTo, useHow } from './HowTo.jsx';
 import { Marshal } from './Marshal.jsx';
 import { Nudged, taunts as plain, useSound } from './Nudge.jsx';
 import { Table } from './Person.jsx';
@@ -12,23 +13,27 @@ import { GetReady } from './Play.jsx';
 // under webkit's names on an iPad before iPadOS 16.4. Safari on an iPhone has none for a page,
 // and there the chip isn't shown. Only a tap may ask for it, and a refusal is said in the
 // console. The browser's own ways out (Esc, Safari's close button) are heard as events.
-const canFill = Boolean(document.fullscreenEnabled ?? document.webkitFullscreenEnabled);
-const filling = () => Boolean(document.fullscreenElement ?? document.webkitFullscreenElement);
+// A big screen that had the screen at a change of game is in a frame from then on, and the
+// page round it holds the screen (frame() in web/table.js), so it is that page's screen
+// which is asked for, given back and listened to.
+const holder = top.document;
+const canFill = Boolean(holder.fullscreenEnabled ?? holder.webkitFullscreenEnabled);
+const filling = () => Boolean(holder.fullscreenElement ?? holder.webkitFullscreenElement);
 const SCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'];
 const toldOfScreen = told => {
-  for (const name of SCREEN_EVENTS) document.addEventListener(name, told);
+  for (const name of SCREEN_EVENTS) holder.addEventListener(name, told);
   return () => {
-    for (const name of SCREEN_EVENTS) document.removeEventListener(name, told);
+    for (const name of SCREEN_EVENTS) holder.removeEventListener(name, told);
   };
 };
 // Whether the page has the whole screen now, for the Full chip and for what shows only then.
 export const useFilling = () => useSyncExternalStore(toldOfScreen, filling);
 function fill(on) {
-  const page = document.documentElement;
+  const page = holder.documentElement;
   // The webkit calls return nothing, and say nothing of a refusal.
   const asked = on
     ? page.requestFullscreen ? page.requestFullscreen() : page.webkitRequestFullscreen?.()
-    : document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen?.();
+    : holder.exitFullscreen ? holder.exitFullscreen() : holder.webkitExitFullscreen?.();
   Promise.resolve(asked).catch(err => console.warn(`Full screen ${on ? 'refused' : 'not left'}: ${err?.message ?? err}`));
 }
 
@@ -106,17 +111,34 @@ export function Page({ state, act, title, marshal = true, side, alone = false, t
     document.documentElement.classList.toggle('panes', panes);
   }, [big, panes]);
 
+  const told = state ? { ...state, act, taunts: lines } : { table: [], faces: [], act, taunts: lines };
   return (
-    <Table.Provider value={state ? { ...state, act, taunts: lines } : { table: [], faces: [], act, taunts: lines }}>
-      {state?.lost && <p className="lost" role="status">Lost touch with the knob. Trying again&hellip;</p>}
+    <Table.Provider value={told}>
+      <Framed big={big} panes={panes} alone={alone} title={title} marshal={marshal} side={side}>{children}</Framed>
+    </Table.Provider>
+  );
+}
+
+// The page inside the table's context, which the game's briefing reads (HowTo.jsx).
+function Framed({ big, panes, alone, title, marshal, side, children }) {
+  const { lost } = useContext(Table);
+  const state = useContext(Table).page !== undefined;
+  const how = useHow();
+  return (
+    <>
+      {lost && <p className="lost" role="status">Lost touch with the knob. Trying again&hellip;</p>}
       {!big && <GoAhead />}
       {big && canFill && <Full />}
       <main className={panes && alone ? 'page alone' : 'page'}>
         {title && <h1 className="headline">{title}</h1>}
-        <div className="play">{state ? children : <p className="note">Looking for the knob&hellip;</p>}</div>
+        <div className="play">
+          {state && how.open && <HowTo how={how} big={big} />}
+          {state ? children : <p className="note">Looking for the knob&hellip;</p>}
+        </div>
         {!big && !(panes && alone) && (
           <div className="side">
             {state && marshal && <Marshal />}
+            {state && !how.open && <HowTo how={how} />}
             {state && side}
             {/* The maker's name is not a link: on the knob's own Wi-Fi there is no internet
                 for it to lead to, and in a playtest on 2026-12-14 it took a player out of the
@@ -131,6 +153,6 @@ export function Page({ state, act, title, marshal = true, side, alone = false, t
       </main>
       {state && !big && <Nudged />}
       {state && <GetReady />}
-    </Table.Provider>
+    </>
   );
 }

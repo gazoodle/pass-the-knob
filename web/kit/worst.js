@@ -26,6 +26,7 @@ export const worst = {
   table,
   faces,
   away: [4],
+  power: { words: 'Battery low', bars: 1, usb: false },
   display: false,
   leaderboard: {
     final: true,

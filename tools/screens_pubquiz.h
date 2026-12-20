@@ -72,8 +72,11 @@ void pubquiz(const std::string &folder, const std::string &built) {
         shot("marking-right");
         tap();
         shot("marking-second");
+        board.turn(-1);
+        shot("marking-wrong");
         tap();
         shot("marking-after-the-clue");
+        board.turn(-1);
         tap();
       }
       shot("reveal-" + which);

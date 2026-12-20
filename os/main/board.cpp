@@ -391,6 +391,7 @@ class Knob : public engine::Board {
         break;  // Dealt with above.
       case Kind::beat:
         beat_all();
+        if (engine::Power power; battery::changed(power)) events_->power(power);
         break;
       case Kind::rotate:
         // The panel turns only what it is sent from now on, and the engine draws only on a

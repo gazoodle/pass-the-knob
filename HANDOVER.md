@@ -27,6 +27,28 @@ The owner wants to revisit [The Eye and other things that live in the dial](docs
 on the Mac. Add the earlier Eye ideas and any decisions there. The sketches are open for
 discussion, including how a player gets back to the game.
 
+**After the second pub evening** (2026-12-20, uncommitted when written; `CHANGELOG.md` lists
+it for owners). The owner's notes from the pub led to these, all on the development knob at
+Knob OS 2026.12.6-b1 and none yet played by people:
+
+- The battery's warning and the "Same table?" question are the engine's screens
+  (`engine/power.h`, `engine/stopping.h`), and the board tells the engine the power at its
+  heartbeat (`battery::changed()`). The knob was on USB, so no warning has been seen on a
+  knob, and the voltages are still `docs/battery-bench.md`'s.
+- A big screen that has the whole screen frames the next page (`frame()` in `web/table.js`).
+  Seen in headless Chromium only: the owner's television and iPad are the test.
+- Each game's `how` file is its briefing (`web/kit/HowTo.jsx`). The words are the builder's
+  and the owner has not read them. It shuts at the first go-ahead given, which was not seen
+  happening, as the one phone in the simulator had no go-ahead to give.
+- Finished games are kept in `state/records` with a phone's time (`record()` and `clock()`
+  in `engine/engine.h`). Nothing reads the file yet.
+- Pub Quiz: one spelling slip is right, and a ruling needs a twist before the tap. Still to
+  do, with the owner: who the quizmaster is and whether it moves (he thinks it is not the
+  marshal), the marshal overruling a mark, and "next question" as a go-ahead.
+- Not started: one declared role for the knob in each game, and thinning what a phone shows
+  during a round. `engine/engine.h` is 475 lines and `os/main/board.cpp` 597: split before
+  adding to either.
+
 **Releases and the flasher** (brought up to date on 2026-12-19). The repository is public and
 `tools/release publish` has made four releases:
 

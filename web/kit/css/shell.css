@@ -24,6 +24,19 @@
   margin: 0;
 }
 
+/* How the game is played (HowTo.jsx): open above the play before it starts, and a line under
+   it after. */
+.howto summary {
+  font-weight: 700;
+  cursor: pointer;
+}
+.how {
+  margin: 0.6em 0 0;
+  padding-left: 1.3em;
+}
+.how li {
+  margin-bottom: 0.45em;
+}
 .marshal summary {
   margin-top: 0.6em;
   font-weight: 700;

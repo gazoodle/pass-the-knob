@@ -38,6 +38,8 @@ struct Knob {
     for (auto &[path, bytes] : card) board.files[path] = std::move(bytes);
     board.files["games/trivia.pack"] = make_pack(questions ? pack : std::map<std::string, std::vector<uint8_t>>{{"title", pack["title"]}, {"game.wasm", pack["game.wasm"]}});
     engine = std::make_unique<Engine>(board, navigator);
+    // A knob that starts with a table asks whether it is the same one, and a tap says it is.
+    if (board.files.count("tmp/table")) board.tap(180, 180);
     if (phones) {
       rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
       board.say(rowan, "marshal");

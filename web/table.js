@@ -158,12 +158,13 @@ export function connect(page, show) {
   let retry = 500;
   let fresh = false; // The seat was taken just now, by a join, so the selfie this phone keeps goes with it.
   let shouts = {}; // On a big screen, what each seat is saying or thinking for the room, by seat.
+  let power = null; // The knob's power, once it has said: `words`, `bars` of 4 on its battery, and `usb` (engine/power.h).
   let sending = null; // The selfie on its way to the knob: whether it is this phone's own, the picture, and what settles it.
 
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
   const publish = () => {
     if (!table) return;
-    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts });
+    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts, power });
   };
   repaint = publish;
 
@@ -184,7 +185,24 @@ export function connect(page, show) {
       return;
     }
     sessionStorage.knobFollowed = Date.now();
-    location.replace('/');
+    if (window === top && (document.fullscreenElement ?? document.webkitFullscreenElement)) frame();
+    else location.replace('/');
+  };
+
+  // A browser takes the whole screen back from a page that is replaced, so a big screen left
+  // it at every change of game (owner, 2026-12-20, on a television and an iPad). A page that
+  // has the screen is therefore not replaced: it stops, hides what it showed and puts the
+  // knob's page in a frame over itself. Every later change of game replaces the page in the
+  // frame, and this one goes on holding the screen. The kit's Full chip works the outer
+  // page's screen from in there (web/kit/Page.jsx).
+  const frame = () => {
+    clearTimeout(quiet);
+    socket.onclose = null;
+    socket.close();
+    for (const part of document.body.children) part.style.display = 'none';
+    const inner = Object.assign(document.createElement('iframe'), { src: '/', title: 'Pass the Knob', allowFullscreen: true });
+    inner.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
+    document.body.append(inner);
   };
 
   // Whether it was sent.
@@ -255,6 +273,9 @@ export function connect(page, show) {
     socket.onopen = () => {
       retry = 500;
       socket.send(display ? 'display' : `hello ${stored.get()}`);
+      // The knob has no clock of its own that keeps the time, and dates what it records by a
+      // phone's (clock() in engine/engine.h).
+      socket.send(`time ${Date.now()} ${-new Date().getTimezoneOffset()}`);
       wait();
     };
     socket.onmessage = event => {
@@ -291,6 +312,9 @@ export function connect(page, show) {
         countdown = message.countdown;
         if (message.go) go ||= performance.now();
         else go = 0;
+        publish();
+      } else if (message.power) {
+        power = message.power;
         publish();
       } else if (message.leaderboard) {
         scores = message.leaderboard;
@@ -358,7 +382,8 @@ export function connect(page, show) {
     // Makes this a big screen, or a phone again, and starts the page afresh as that.
     display: on => {
       kept.set('knobDisplay', on ? '1' : '');
-      location.replace('/');
+      // The outer page, where this one is in a frame (frame(), above): that gives the screen back.
+      top.location.replace('/');
     },
   };
 }

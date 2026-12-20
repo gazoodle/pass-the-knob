@@ -8,7 +8,7 @@
 namespace engine {
 
 bool Engine::steam_allowed() {
-  return !loaded_ && !leaving_ && next_.name.empty() && !stopping_ && !asked() &&
+  return !loaded_ && !leaving_ && next_.name.empty() && !stopping_ && !low_shown() && !returned_ && !asked() &&
          codes_ == Codes::none && !waiting_ && !nudged_ && passing_ == Table::nobody &&
          !table_.awaited() && navigator_.allows_steam() && board_.steam_available();
 }
@@ -79,6 +79,22 @@ void Engine::touched(const Touch &touch) {
     }
     stopping_ = asks, stop_ = false, stale_ = true;
     board_.click(tap ? Click::tap : Click::tick);
+    return settle();
+  }
+  // The battery's warning goes with a tap, and the question of a table that came back is
+  // answered with one (stopping.h). Nothing else does anything to either.
+  if (low_shown() || returned_) {
+    if (!tap) return;
+    board_.click(Click::tap);
+    stale_ = true;
+    if (low_shown()) {
+      low_ = false;
+    } else if (returned_ = false; std::exchange(clear_, false)) {
+      board_.log("The table that came back was cleared on the knob");
+      table_.empty();
+      scores_.forget_evening();
+      navigator_.table_changed();
+    }
     return settle();
   }
   // The engine's own screens come first. A drag's movements are not an answer: the swipe
@@ -263,6 +279,8 @@ void Engine::settle() {
   if (!stale_) return;
   stale_ = false;
   if (stopping_) draw_stopping(canvas_, playing_.title, stop_);
+  else if (low_shown()) draw_low(canvas_, power_);
+  else if (returned_) draw_returned(canvas_, table_.seats(), clear_);
   else if (asked()) draw_asking(canvas_, table_.name(table_.asking()));
   else if (codes_ != Codes::none) {
     const bool second = codes_ == Codes::second || !board_.network().own;

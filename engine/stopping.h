@@ -17,7 +17,9 @@
 
 namespace engine {
 
-inline void draw_stopping(Canvas &canvas, const std::string &title, bool stop) {
+// A question with two answers, the engine's own: a twist chooses and a tap does it. `other`
+// is whether the second is chosen, and the first is always the one that changes nothing.
+inline void draw_choice(Canvas &canvas, const std::string &title, const char *keep, const char *change, bool other) {
   constexpr int middle = screen_size / 2, room = 300;
   const Colour dim = rgb(120, 132, 176);
   canvas.fill(rgb(10, 22, 58));  // The navigator's blue and gold.
@@ -28,9 +30,21 @@ inline void draw_stopping(Canvas &canvas, const std::string &title, bool stop) {
     if (Canvas::width(*larger, title) <= room) font = larger;
   canvas.text(*font, leaderboard::fitted(*font, title, room), middle, 96, white);
 
-  canvas.text(large_font, "Carry on", middle, 166, stop ? dim : leaderboard::gold);
-  canvas.text(large_font, "Stop the game", middle, 216, stop ? leaderboard::gold : dim);
+  canvas.text(large_font, keep, middle, 166, other ? dim : leaderboard::gold);
+  canvas.text(large_font, change, middle, 216, other ? leaderboard::gold : dim);
   canvas.text(small_font, "Twist to choose\nTap to do it", middle, 276, white);
+}
+
+inline void draw_stopping(Canvas &canvas, const std::string &title, bool stop) {
+  draw_choice(canvas, title, "Carry on", "Stop the game", stop);
+}
+
+// A knob switched on with a table still at it, kept from before it went off (table.h), asks
+// whether those people are still here (owner, 2026-12-20). Why: switched on the day after an
+// evening, the knob had yesterday's table, so its settings code, reset and About page were
+// out of its round, and nothing on it could send the table away.
+inline void draw_returned(Canvas &canvas, int seats, bool clear) {
+  draw_choice(canvas, seats == 1 ? "1 person was here" : std::to_string(seats) + " people were here", "Same table", "Clear the table", clear);
 }
 
 }  // namespace engine

@@ -76,7 +76,8 @@ function Seat({ seat }) {
 // foot of the page, so that the marshal has them in every game.
 export function Marshal() {
   const told = useContext(Table);
-  const { you, marshal, asking, table: names, page, act } = told;
+  const { you, marshal, asking, table: names, page, act, power } = told;
+  const low = power && !power.usb && power.bars <= 1;
   const secret = useRef({ at: 0, taps: 0 });
   const [steam, setSteam] = useState(false);
   function uncover() {
@@ -112,6 +113,13 @@ export function Marshal() {
     <section className="card marshal">
       <p className="instruction" style={{ touchAction: 'manipulation' }}
         onClick={marshal === you && page === '' ? uncover : undefined}>{said.words}</p>
+      {/* The marshal is usually whose knob it is, and can't see its About page while people play
+          (owner, 2026-12-20: "an underlying worry"). */}
+      {marshal === you && power && (
+        <p className={low ? 'note beckon gentle' : 'note'}>
+          The knob: {power.words}{low && '. Plug it in soon.'}
+        </p>
+      )}
       {steam && marshal === you && page === '' && (
         <button type="button" className="button second" onClick={() => {
           setSteam(false);

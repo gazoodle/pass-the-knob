@@ -39,6 +39,7 @@
 #include "passing.h"
 #include "picture.h"
 #include "ready.h"
+#include "power.h"
 #include "stopping.h"
 #include "table.h"
 #include "wasm_game.h"
@@ -56,6 +57,8 @@ class Engine : public Events, private Console {
     // The table comes back from the card (table.h), with its selfies. With nobody at it, the
     // selfies are nobody's.
     if (table_.seats() == 0) faces::clear(board_);
+    returned_ = table_.seats() > 0;
+    if (returned_) board_.log("Asking whether the table that came back is still here");
     games_ = card_.games(show_hidden_);
     board_.serve(Card::own_pages);
     navigator_.start(*this);
@@ -73,6 +76,8 @@ class Engine : public Events, private Console {
   void turned(int detents) override {
     if (steam_turn(detents)) return;
     if (stopping_) stop_ = detents > 0, stale_ = true, board_.click(Click::tick);
+    else if (low_shown()) board_.click(Click::tick);  // Only a tap puts the warning away.
+    else if (returned_) clear_ = detents > 0, stale_ = true, board_.click(Click::tick);
     else if (asked()) answer(false);
     else if (codes_ != Codes::none) codes_ = detents > 0 && board_.network().own ? Codes::second : Codes::first, stale_ = true;
     else if (nudged_) nudged_ = false, stale_ = true;
@@ -86,7 +91,7 @@ class Engine : public Events, private Console {
   void pad(int controller, const Pad &now) override {
     table_.pad_seen(controller, now.connected);
     const int seat = table_.seat_with_pad(controller);
-    const bool engine_screen = asked() || codes_ != Codes::none || waiting_ || nudged_ || passing_ != Table::nobody;
+    const bool engine_screen = low_shown() || returned_ || asked() || codes_ != Codes::none || waiting_ || nudged_ || passing_ != Table::nobody;
     if (seat != Table::nobody && !engine_screen && game().pad(seat, now)) {
       as_knob_.remember(controller, now);
       return settle();
@@ -96,8 +101,10 @@ class Engine : public Events, private Console {
   void joined(int phone) override {
     table_.joined(phone);
     if (countdown_.running()) board_.send(phone, countdown_.json(board_.now()));
+    if (power_.source != Power::Source::unknown) board_.send(phone, power_json(power_));
   }
   void said(int phone, std::string_view message) override {
+    if (message.substr(0, 5) == "time ") return clock(message.substr(5));
     const int marshal = table_.marshal(), asking = table_.asking();
     table_.said(phone, message, game());
     table_heard(marshal, asking);
@@ -116,6 +123,16 @@ class Engine : public Events, private Console {
   }
   void update_changed() override {
     navigator_.update_changed();
+    settle();
+  }
+  // The battery's last bar, and then its emptying, are each warned of once (power.h). Every
+  // page is told the power, which the marshal's controls show.
+  void power(const Power &now) override {
+    const int bars = now.source == Power::Source::battery ? now.bars : 4;
+    if (bars < std::min(bars_, 2)) low_ = true, board_.log("The knob warns that its battery is low: " + power_words(now));
+    else if (bars >= 2) low_ = false;
+    bars_ = bars, power_ = now, stale_ = true;
+    table_.everyone(power_json(now));
     settle();
   }
   // The board has one wake, which the engine shares between the game and the table.
@@ -152,6 +169,11 @@ class Engine : public Events, private Console {
   // or a turn: on 2026-12-14 a playtest's seven-year-old was asked mid-race and tapped it
   // away. A game that asks for none, such as Yule, has no such pauses, and is asked at once.
   bool asked() const { return table_.knob_decides() && (!loaded_ || !gated_ || table_.awaited()); }
+
+  // Whether the battery's warning is on the screen. As the marshal's question does, it waits
+  // for a game's next go-ahead, so that it never comes up in the middle of a race or a
+  // question (owner, 2026-12-20). An empty battery doesn't wait.
+  bool low_shown() const { return low_ && (power_.bars <= 0 || !loaded_ || !gated_ || table_.awaited()); }
 
   // The knob's answer to whoever waits to be made the marshal.
   void answer(bool agreed) {
@@ -264,7 +286,9 @@ class Engine : public Events, private Console {
   }
   void scored(bool final) override {
     scores_.scored(final);
-    if (final) board_.log(playing_.title + " is over, and its medals are given");
+    if (!final) return;
+    board_.log(playing_.title + " is over, and its medals are given");
+    record();
   }
   const Scores &scores() override { return scores_; }
   bool read(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
@@ -333,6 +357,7 @@ class Engine : public Events, private Console {
   void empty_table() {
     if (loaded_ || table_.seats() == 0) return;  // A game's end starts the time again.
     board_.log("The table is emptied: nobody has had a page open for ten minutes");
+    returned_ = false;
     table_.empty();
     scores_.forget_evening();
     navigator_.table_changed();
@@ -343,6 +368,35 @@ class Engine : public Events, private Console {
   // navigator hears of phones: a game from the card is told of seats. It hears of big screens
   // too, because its round leaves out the joining codes while one shows them.
   void phones_changed();
+
+  // The knob has no clock that keeps the time while it is off, so a phone tells it the time
+  // as it connects (web/table.js): its clock's milliseconds since 1970 and how many minutes
+  // ahead of UTC it is. The first to say something believable is taken, for this run.
+  void clock(std::string_view said) {
+    unsigned long long ms = 0;
+    int zone = 0;
+    if (started_ || std::sscanf(std::string(said).c_str(), "%llu %d", &ms, &zone) != 2) return;
+    if (ms < 1700000000000ull || ms > 4100000000000ull || zone < -14 * 60 || zone > 14 * 60) return;
+    started_ = ms - board_.now(), zone_ = zone;
+    board_.log("The knob has the time, from a phone");
+  }
+
+  // Every finished game is kept for posterity (owner, 2026-12-20), a line of JSON each in a
+  // file a factory reset clears with the rest of what the knob has learnt: when it ended, by
+  // a phone's clock, or 0 if no phone has said; the game; and its scores and the day's medals.
+  // ponytail: the file is read and written whole, and only its newest 64 KB are kept, about
+  // two hundred games. A board that can add to a file would lift that.
+  void record() {
+    static constexpr size_t most = 64 * 1024;
+    const std::string path = std::string(state_folder) + "/records";
+    std::vector<uint8_t> before;
+    board_.read(path, 0, most * 2, before);
+    std::string all(before.begin(), before.end());
+    all += "{\"at\":" + std::to_string(started_ ? started_ + board_.now() : 0) + ",\"zone\":" + std::to_string(zone_) +
+           ",\"game\":" + quoted(playing_.title) + ",\"scores\":" + scores_.json() + "}\n";
+    if (all.size() > most) all.erase(0, all.find('\n', all.size() - most) + 1);
+    if (!board_.write(path, all)) board_.log("The game's scores couldn't be kept on the card");
+  }
 
   // The names of those a go-ahead waits for, with commas between.
   std::string waited_for() {
@@ -386,6 +440,13 @@ class Engine : public Events, private Console {
   uint64_t take_at_ = Board::never;  // When the ring that takes a passed knob will be full, while a finger holds.
   bool took_ = false;             // The finger that took it is still down.
   bool gated_ = false;            // The game that is running has asked for a go-ahead (asked()).
+  bool returned_ = false;         // The table came back from the card, and whether it is still here is asked (stopping.h).
+  bool clear_ = false;            // And "Clear the table" is the choice a tap would make.
+  Power power_;                   // The knob's power, as its board last told it.
+  int bars_ = 4;                  // The bars it had then, with 4 for a knob that is plugged in.
+  bool low_ = false;              // Its battery's warning has yet to be tapped away (low_shown()).
+  uint64_t started_ = 0;          // The time when the board's clock was 0, in milliseconds since 1970, once a phone has said (clock()).
+  int zone_ = 0;                  // And how many minutes ahead of UTC that phone is.
   // The joining codes are showing, at the marshal's asking: the first, or the page's after the
   // Wi-Fi's on the knob's own Wi-Fi.
   enum class Codes { none, first, second };

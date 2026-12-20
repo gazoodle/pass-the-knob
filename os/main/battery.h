@@ -25,6 +25,11 @@ std::string report();
 // firmware's bands of voltage (docs/battery-bench.md).
 engine::Power level();
 
+// Whether the power is not what this last said it was, and what it is now. The board asks at
+// each of its heartbeats, every five seconds (owner, 2026-12-20, who approved that poll: a
+// battery has nothing that interrupts when it runs down), and tells the engine of a change.
+bool changed(engine::Power &now);
+
 // The knob is on its battery and that is low: too low to start writing a firmware on.
 bool low();
 

@@ -153,6 +153,17 @@ the next build of the parts a change touches, `2026.12.1-b3` to `2026.12.1-b4`: 
 every change, in place of the bump of a build number. `tools/version release` gives the
 release's version to every part built since the last release (its header says the rest).
 
+**Keep `CHANGELOG.md` up to date as changes are made** (owner, 2026-12-20, as Casa Mia does).
+With every change someone with a Knob could notice, in the same commit, add a line under
+`## Unreleased`: `- **<Part or game>: what is different now.**`, then a sentence or two on what
+it was like before, written for a Knob's owner and not for a developer. Say what has and
+hasn't been tried. Anything an owner must do after updating goes first, as
+`- **Breaking:** what changed. What to do.` Refactors, tests, tools and documents get no
+line. At a release the section is gone through before it is published: lines are merged,
+what no owner needs is cut, the heading becomes the release's version, and that text is
+the release's notes. Why: release notes were being written from commit messages at the
+last minute, and users should not be swamped with what doesn't concern them.
+
 `tools/pre-commit` runs `tools/test` before every commit, on what is staged, once linked into a clone
 (its header says how; this one has it since 2026-12-15). It adds about 20 seconds to a commit.
 
@@ -269,10 +280,10 @@ with `esptool.py write_flash 0 <that file>`.
 - **Original Pass the Knob software uses PolyForm Noncommercial 1.0.0** (`LICENSE`).
   Use `Copyright (c) 2026 Gazoodle` and `SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0`
   in first-party source headers. Keep upstream licences and notices on third-party material.
-  Keep the separate permission for credited sales of preloaded Knobs (`PRELOADED-KNOBS.md`).
-  The same file permits playing anywhere, a venue that keeps a Knob for its customers and a
-  paid host included (owner, 2026-12-16). Why: the README's pitch is the pub, and
-  "noncommercial" did not plainly cover a pub that owns a Knob.
+  `PLAYING-ANYWHERE.md` permits playing anywhere, a venue that keeps a Knob for its customers
+  and a paid host included (owner, 2026-12-16). Why: the README's pitch is the pub, and
+  "noncommercial" did not plainly cover a pub that owns a Knob. There is no permission to
+  sell Knobs with the software on them (owner, 2026-12-20, who withdrew it): don't put one back.
 - **Check the licence before importing code.** The panel table comes from ESPHome's MIT
   Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
   PolyForm firmware without separate permission. See `docs/licensing-plan.md`.

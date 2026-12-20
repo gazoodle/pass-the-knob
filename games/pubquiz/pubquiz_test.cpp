@@ -224,6 +224,10 @@ void a_question_is_read_out_answered_clued_and_marked() {
   knob.stick(knob.ash);
   assert(knob.phase("marking") && knob.last(knob.screen, "countdown") == R"({"countdown":null})");
   kept_quiet();
+  // A tap alone marks nothing: Right or Wrong is chosen with a twist first.
+  knob.tap();
+  assert(knob.phase("marking"));
+  knob.board.turn(-1);
   knob.tap();
   assert(knob.phase("reveal") && knob.told(knob.screen, "\"right\":" + quoted(right)));
   assert(knob.told(knob.ash, "\"marks\":[{\"who\":0,\"first\":" + quoted(right) + ",\"second\":\"\",\"got\":2},{\"who\":1,\"first\":\"Something else\",\"second\":" + quoted(right) +
@@ -247,14 +251,14 @@ void the_quizmaster_allows_a_near_miss_and_the_knob_goes_round() {
   // Hazel's answer is nearly right. Every team has answered, so the time ends, and the clue
   // is given for Hazel's sake. The quizmaster then allows the answer with a twist and a tap.
   knob.answer(knob.rowan, "  " + right + "!");
-  knob.answer(knob.hazel, right + "s");
+  knob.answer(knob.hazel, right + " ish");
   knob.answer(knob.ash, right);
   assert(knob.phase("clue"));
   knob.stick(knob.hazel), knob.stick(knob.ash);
   assert(knob.phase("marking"));
   knob.board.turn(1);
   knob.tap();
-  assert(knob.phase("reveal") && knob.told(knob.screen, "\"got\":2},{\"who\":1,\"first\":" + quoted(right + "s") + ",\"second\":\"\",\"got\":2},{\"who\":2"));
+  assert(knob.phase("reveal") && knob.told(knob.screen, "\"got\":2},{\"who\":1,\"first\":" + quoted(right + " ish") + ",\"second\":\"\",\"got\":2},{\"who\":2"));
   assert(knob.told(knob.hazel, R"("points":2)"));
   knob.tap();
 

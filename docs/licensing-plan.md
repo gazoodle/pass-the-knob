@@ -4,10 +4,8 @@ The original Pass the Knob software is available under the
 [PolyForm Noncommercial Licence 1.0.0](../LICENSE). This covers our firmware, engine,
 games, web pages, tools, original integration work and the three [Yule paintings](../games/yule/web/src/)
 (`christmas-room.webp`, `christmas-sleigh.webp` and `christmas-train.webp`).
-The [additional permission for preloaded Knobs](../PRELOADED-KNOBS.md) allows
-hardware sales with credit to Pass the Knob by Gazoodle and honest attribution.
-The same file permits playing anywhere, including at a venue that owns a Knob
-and at a games night someone is paid to run.
+The [additional permission](../PLAYING-ANYWHERE.md) allows playing anywhere,
+including at a venue that owns a Knob and at a games night someone is paid to run.
 The [README](../README.md#licence)
 explains the intent. The licence text is the unmodified [official download](https://polyformproject.org/licenses/noncommercial/1.0.0.txt).
 
@@ -21,7 +19,7 @@ SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
 Give anyone receiving a copy the terms or the [official licence URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
 and any applicable `Required Notice:` lines. The URL is on the Knob's About page.
-[tools/pack](../tools/pack) puts LICENSE and PRELOADED-KNOBS.md in each console
+[tools/pack](../tools/pack) puts LICENSE and PLAYING-ANYWHERE.md in each console
 and game archive. [tools/release](../tools/release) puts both beside the firmware downloads.
 If distributing a firmware image separately, include the terms or URL with it.
 
@@ -65,7 +63,7 @@ release and not after it.
 3. The games' modules: link maps of three games showed wasi-libc, libc++, libc++abi and
    compiler-rt's builtins. There is no audio in any pack.
 4. A release folder made from the release builds: every pack has `LICENSE`,
-   `PRELOADED-KNOBS.md`, `NOTICES.txt` and its version.
+   `PLAYING-ANYWHERE.md`, `NOTICES.txt` and its version.
 
 ## Where the content came from (owner, 2026-12-17)
 

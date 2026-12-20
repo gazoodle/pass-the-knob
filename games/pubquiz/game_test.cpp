@@ -33,7 +33,12 @@ void an_answer_is_compared_by_its_letters() {
   assert(plain("The Beatles") == "beatles" && same("the beatles", "BEATLES!") && same("Beatles, The", "Beatles the"));
   assert(same("Gavin & Stacey", "gavin and stacey") && same("A star", "star") && same("An owl", "owl"));
   assert(same("Pel\xC3\xA9", "pele") && same("BRONT\xC3\x8B", "bronte") && same("O\xE2\x80\x99""Brien", "O'Brien") && same("O'Brien", "obrien"));
-  assert(same("20p", "20 P") && !same("20p", "50p") && !same("Hummingbird", "Hummingbirds"));
+  assert(same("20p", "20 P") && !same("20p", "50p"));
+  // One slip in the spelling is still the answer, but not in a short one or a number.
+  assert(same("Micheal Jackson", "Michael Jackson") && same("Hummingbird", "Hummingbirds") && same("Shakespere", "Shakespeare"));
+  assert(same("Einstien", "Einstein") && same("Mozzart", "Mozart") && same("Dickons", "Dickens"));
+  assert(!same("Iran", "Iraq") && !same("1966", "1976") && !same("Apollo 11", "Apollo 13") && !same("Austria", "Australia"));
+  assert(!same("Micheal Jakson", "Michael Jackson") && !same("Paris", "London"));
   // An article alone is the whole answer, and nothing written is nothing.
   assert(plain("A") == "a" && plain("The") == "the" && plain(" ?! ").empty() && plain("").empty());
 
@@ -88,9 +93,9 @@ void the_clue_is_passed_over_when_nobody_could_gain_by_it() {
 void the_quizmaster_rules_on_what_is_not_plainly_right() {
   Game game = huddling(3);
   assert(game.pending().seat == nobody && !game.mark(true));
-  assert(game.answer(0, "Beetles") && game.answer(1, "The Fab Four") && game.tick(1000 + huddle_ms) && game.phase() == Phase::clue);
+  assert(game.answer(0, "Beetels") && game.answer(1, "The Fab Four") && game.tick(1000 + huddle_ms) && game.phase() == Phase::clue);
   // A first answer sent again is no second answer. A new one is.
-  assert(game.answer(1, "the fab four!") && game.answer(2, "Beatels") && game.close(9000) && game.phase() == Phase::marking);
+  assert(game.answer(1, "the fab four!") && game.answer(2, "Beetlz") && game.close(9000) && game.phase() == Phase::marking);
 
   // In seat order: each team's first answer, and its second only if the first was not right.
   assert(game.pending().seat == 0 && !game.pending().second && game.mark(true));

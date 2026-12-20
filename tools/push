@@ -64,8 +64,11 @@ class Server(http.server.HTTPServer):
 with Server(("", 0), Serve) as server:
     address = f"http://{here}:{server.server_port}/{file.name}"
     ask = {"url": address, "go": True} if what == "firmware" else {"pack": address}
-    with urllib.request.urlopen(urllib.request.Request(f"{knob}/config", json.dumps(ask).encode()), timeout=10) as answer:
-        print(answer.read().decode())
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"{knob}/config", json.dumps(ask).encode()), timeout=10) as answer:
+            print(answer.read().decode())
+    except urllib.error.HTTPError as refused:  # The knob says why in words.
+        sys.exit(f"tools/push: the knob refused: {refused.read().decode()}")
     while not taken:
         server.handle_request()
 

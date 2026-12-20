@@ -96,19 +96,24 @@ void stop() { film.reset(); }
 
 bool start(const engine::Frame &page) {
   if (film) return false;
+  // Why the film didn't play is said in the log: it used to fail with no word (2026-12-20).
+  const auto failed = [](const char *why) {
+    ESP_LOGW("emit", "The film wasn't played: %s", why);
+    return false;
+  };
   auto f = std::unique_ptr<Film>(new(std::nothrow) Film);
-  if (!f) return false;
+  if (!f) return failed("no memory for it");
   const auto path = std::string(board::card_root)+"/"+engine::Card::film;
   f->file.reset(fopen(path.c_str(),"rb"));
   engine::Pack pack;
   if (!f->file || !pack.open([&](uint64_t pos,size_t n,uint8_t *to) {
         return board::read_at(f->file.get(),pos,to,n);
-      })) return false;
+      })) return failed("assets/emit.pack is not on the card, or is not a pack");
   const auto *item = pack.find("emit.bin");
   Header header;
   if (!item || item->size<sizeof header ||
       !board::read_at(f->file.get(),item->offset,reinterpret_cast<uint8_t *>(&header),sizeof header) ||
-      !header.valid(item->size)) return false;
+      !header.valid(item->size)) return failed("the pack has no film in it that can be played");
   f->frames = header.frames;
   f->page = page;
   f->space = xSemaphoreCreateCounting(Film::depth,Film::depth);
@@ -116,7 +121,7 @@ bool start(const engine::Frame &page) {
   f->finished = xSemaphoreCreateBinary();
   if (!f->space || !f->ready || !f->finished ||
       xTaskCreatePinnedToCore(Film::produce,"emit",4608,f.get(),4,
-                              nullptr,1-xPortGetCoreID())!=pdPASS) return false;
+                              nullptr,1-xPortGetCoreID())!=pdPASS) return failed("no memory to run it");
   f->running = true;
   film = std::move(f);
   ESP_LOGI("emit","Opening %u indexed frames, %u bytes free in PSRAM",film->frames,

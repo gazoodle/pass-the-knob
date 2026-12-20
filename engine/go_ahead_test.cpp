@@ -33,6 +33,7 @@ struct Waiter : Game {
     if (message == "rest") console->go_ahead("", false, false);
     if (message == "long") console->go_ahead(std::string(41, 'x'), false, false);
     if (message == "break") console->pause();
+    if (message == "finish") console->score(0, "", 3), console->scored(true);
     if (message == "paused") heard += console->paused() ? "paused " : "playing ";
   }
   void woke() override {}
@@ -225,9 +226,112 @@ void a_break_is_asked_for_and_ends_with_a_go_ahead() {
   assert(knob.pause(knob.ash, "-1") && knob.logged("The Knob asked for a break"));
 }
 
+void a_low_battery_is_warned_of_once_for_each_step_down() {
+  Knob knob;
+  const auto told = [&](const std::string &what) { return knob.board.sent.at(knob.rowan).back() == what; };
+  knob.board.power_is(Power::Source::battery, 3);
+  assert(knob.games_screen() && told(R"({"power":{"words":"Battery three quarters","bars":3,"usb":false}})"));
+
+  // The last bar is warned of. A twist does nothing to it, the game hears neither, and a tap
+  // puts it away.
+  knob.board.power_is(Power::Source::battery, 1);
+  assert(!knob.games_screen() && knob.logged("The knob warns that its battery is low: Battery low"));
+  knob.board.turn(1);
+  assert(!knob.games_screen() && knob.game.heard.empty());
+  knob.board.tap(180, 180);
+  assert(knob.games_screen() && knob.game.heard.empty());
+
+  // It doesn't come again for the same bar, and does when the battery is empty. Plugging the
+  // knob in puts it away, and the next time the battery runs down is warned of afresh.
+  knob.board.power_is(Power::Source::battery, 1);
+  assert(knob.games_screen());
+  knob.board.power_is(Power::Source::battery, 0);
+  assert(!knob.games_screen());
+  knob.board.power_is(Power::Source::usb, 0);
+  assert(knob.games_screen() && told(R"({"power":{"words":"USB power","bars":0,"usb":true}})"));
+  knob.board.power_is(Power::Source::battery, 1);
+  assert(!knob.games_screen());
+
+  // A phone that joins is told the power as it is.
+  const int late = knob.board.connect();
+  assert(knob.board.sent.at(late).back().rfind(R"({"power":{"words":"Battery low")", 0) == 0);
+}
+
+void a_finished_game_is_kept_with_the_time_a_phone_gave() {
+  Knob knob;
+  const auto kept = [&] {
+    const auto &file = knob.board.files.at("state/records");
+    return std::string(file.begin(), file.end());
+  };
+  // With no phone's time, the game is kept undated.
+  knob.board.say(knob.rowan, "game finish");
+  assert(kept().rfind(R"({"at":0,"zone":0,"game":"","scores":{"board":[{"who":0,"name":"Rowan","points":3}],"final":true)", 0) == 0);
+
+  // Nonsense is not the time. The first phone to give one is believed, and the next game is
+  // kept under the first with the time it ended.
+  knob.board.say(knob.rowan, "time 12 0");
+  knob.board.say(knob.rowan, "time 1797800000000 60");
+  knob.board.say(knob.hazel, "time 1900000000000 0");
+  knob.board.advance(5000);
+  knob.board.say(knob.rowan, "game finish");
+  const std::string all = kept();
+  assert(std::count(all.begin(), all.end(), '\n') == 2 && all.find("\n{\"at\":1797800005000,\"zone\":60,") != std::string::npos);
+}
+
+// A knob that is switched on with a table kept from before asks whether it is the same one.
+struct Later {
+  FakeBoard board;
+  Waiter game;
+  std::unique_ptr<Engine> engine;
+  explicit Later(const Knob &before) {
+    board.files = before.board.files;
+    engine = std::make_unique<Engine>(board, game);
+  }
+  bool asks() const { return (*board.frame)[0] == warning; }
+  std::string table(int phone) const {
+    const auto &sent = board.sent.at(phone);
+    return *std::find_if(sent.rbegin(), sent.rend(), [](const std::string &message) { return message.rfind("{\"table\"", 0) == 0; });
+  }
+};
+
+void a_table_that_came_back_is_kept_or_cleared_on_the_knob() {
+  const Knob before;
+
+  // A tap on "Same table" keeps it, and the game hears nothing of the tap.
+  Later same(before);
+  assert(same.asks());
+  same.board.tap(180, 180);
+  assert(!same.asks() && same.game.heard.empty());
+  int phone = same.board.connect();
+  same.board.say(phone, "hello");
+  assert(same.table(phone).find("Hazel") != std::string::npos);
+
+  // A twist and a tap clear it, and a big screen that is open stays one.
+  Later cleared(before);
+  const int screen = cleared.board.connect();
+  cleared.board.say(screen, "display");
+  assert(cleared.asks());
+  cleared.board.turn(1);
+  cleared.board.tap(180, 180);
+  assert(!cleared.asks() && cleared.board.sent.count(screen) == 1);
+  phone = cleared.board.connect();
+  cleared.board.say(phone, "hello");
+  assert(cleared.table(phone).find("Hazel") == std::string::npos);
+  assert(std::find(cleared.board.logged.begin(), cleared.board.logged.end(), "The table that came back was cleared on the knob") != cleared.board.logged.end());
+
+  // Nothing is asked of a knob with nobody at it.
+  FakeBoard clean;
+  Waiter game;
+  Engine engine{clean, game};
+  assert((*clean.frame)[0] == games_own);
+}
+
 }  // namespace
 
 int main() {
+  a_low_battery_is_warned_of_once_for_each_step_down();
+  a_table_that_came_back_is_kept_or_cleared_on_the_knob();
+  a_finished_game_is_kept_with_the_time_a_phone_gave();
   a_break_is_asked_for_and_ends_with_a_go_ahead();
   with_no_marshal_the_knob_gives_the_go_ahead();
   with_a_marshal_the_go_ahead_is_theirs();

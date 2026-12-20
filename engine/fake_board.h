@@ -34,6 +34,7 @@ class FakeBoard : public Board {
 
   // The people. Each returns after the engine has dealt with it.
   void turn(int detents) { events().turned(detents); }
+  void power_is(Power::Source source, int bars) { events().power(power = {source, bars}); }
   void tap(int x, int y) { touch(Gesture::tap, {x, y}, {x, y}); }
   void pad(int controller, const Pad &now) { events().pad(controller, now); }
   void touch(Gesture gesture, Point down, Point up) { events().touched({gesture, down, up}); }

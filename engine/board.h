@@ -141,6 +141,10 @@ class Events {
   // has failed.
   virtual void update_changed() = 0;
 
+  // The knob's power is not as it was last told: its source, or the bars left in its battery.
+  // Told once at the start too. A board with nothing to read never tells it.
+  virtual void power(const Power &) {}
+
   // A controller has connected, gone, or changed what it is doing. Told on any change, so a
   // stick that is moving is told often.
   virtual void pad(int controller, const Pad &now) = 0;

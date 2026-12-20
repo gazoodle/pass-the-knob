@@ -58,7 +58,8 @@ int chosen = 0;           // Which of them the dial shows. One past the last end
 int category = 0;         // The round's.
 std::vector<int> coming;  // The round's questions still to be asked, by their numbers in the category.
 std::string question;     // The one being asked.
-bool selected = false;  // A second tap after revealing cannot mark an answer.
+bool selected = false;    // Right or Wrong has been chosen with a twist. Until it has, a tap marks nothing: a tap alone
+                          // marked a team wrong, by a quizmaster who didn't know what was being asked (a pub, 2026-12-19).
 bool allowed = false;     // What the dial shows for the answer being ruled on.
 bool handed = false;      // The knob is on its way to the quizmaster.
 
@@ -159,7 +160,7 @@ void begin_round(int which) {
 // The time to answer is over, or the quizmaster has ruled on an answer: the clue comes next,
 // or an answer to rule on, or the points are given and the answer is shown.
 void moved() {
-  allowed = false;
+  allowed = selected = false;
   if (game.phase() == Phase::clue) log("The clue for question " + std::to_string(game.asked()) + ", whose answer is " + game.right());
   if (game.phase() != Phase::reveal) return;
   int got = 0;
@@ -353,7 +354,7 @@ KNOB_EXPORT(turned) void turned(int detents) {
     click(Click::tick);
     redraw();
   } else if (phase == Phase::marking || (game.shared() && phase == Phase::reveal)) {
-    if ((phase == Phase::marking || selected) && allowed == (step > 0)) return;
+    if (selected && allowed == (step > 0)) return;
     selected = true;
     allowed = step > 0;
     click(Click::tick);
@@ -377,6 +378,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
       game.reveal();
     } else game.read(now());
   } else if (phase == Phase::marking) {
+    if (!selected) return click(Click::tick);
     game.mark(allowed);
     moved();
   } else if (phase == Phase::reveal) {

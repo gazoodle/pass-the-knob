@@ -10,6 +10,7 @@
 #include <string>
 #include "board.h"
 #include "canvas.h"
+#include "font.h"
 
 namespace engine {
 
@@ -48,6 +49,23 @@ inline void draw_power(Canvas &canvas, int left, int top, int scale, const Power
     return;
   }
   for (int bar = 0; bar < power.bars && bar < 4; ++bar) box(3 + bar * 6, 3, 5, 9, power.bars == 1 ? power_last : power_fill);
+}
+
+// The knob's warning that its battery is nearly gone (owner, 2026-12-20: "the knob itself
+// needs a way of giving low battery warning and not just simply powering off"). It stays
+// until it is tapped or the knob is plugged in.
+inline void draw_low(Canvas &canvas, const Power &power) {
+  constexpr int middle = screen_size / 2, scale = 4;
+  canvas.fill(rgb(10, 22, 58));
+  draw_power(canvas, middle - power_width * scale / 2, 72, scale, power);
+  canvas.text(large_font, power_words(power), middle, 176, power.bars <= 0 ? power_empty : power_last);
+  canvas.text(small_font, "Plug the knob in\nTap to carry on", middle, 246, white);
+}
+
+// What every page is told of the knob's power, for the marshal's controls.
+inline std::string power_json(const Power &power) {
+  return "{\"power\":{\"words\":\"" + power_words(power) + "\",\"bars\":" + std::to_string(power.bars) +
+         ",\"usb\":" + (power.source == Power::Source::usb ? "true" : "false") + "}}";
 }
 
 }  // namespace engine
