@@ -293,6 +293,16 @@ with `esptool.py write_flash 0 <that file>`.
   The owner may sell Knobs himself, which as the copyright holder needs no permission (owner,
   2026-12-20, who is thinking about it), so nothing here says the project is not for money:
   the README's "Make memories. Not money." and "A little word about money" are gone.
+- **No outside code goes into the Knob's own software** (owner, 2026-12-21): no pull requests
+  into the firmware, the engine, the kit, the pages or our games, and the README says so,
+  without saying anything of selling Knobs, which the owner has not decided. Why:
+  a merged contribution comes under the noncommercial licence, so the owner could not sell a
+  Knob that had it in, and he would rather not ask people to work for nothing on what he sells.
+- **A game someone else makes is theirs** (owner, 2026-12-21; `MAKING-GAMES.md`, an
+  additional permission as `PLAYING-ANYWHERE.md` is, drafted by the builder and not yet
+  read through by the owner): the SDK, the example and the kit may be used to make a pack
+  under any licence, sold or not, with nothing owed back. Open: `tools/pack` puts our
+  `LICENSE` into every pack it makes, a stranger's too.
 - **Check the licence before importing code.** The panel table comes from ESPHome's MIT
   Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
   PolyForm firmware without separate permission. See `docs/licensing-plan.md`.

@@ -277,6 +277,17 @@ the form of what is on this repo ... but you’re all smart folk, you’ll proba
 out without me ... and you can always point Claude or ChatGPT at it and get them to help
 too 😎
 
+## Your code, and your games
+
+- **The software is free for you to use, change and share** for anything
+  noncommercial, and to play anywhere.
+- **I’m not taking pull requests into the Knob’s own software.** I want to keep my
+  options open about where it goes, and I wouldn’t feel right taking your work for
+  nothing while I do. Bug reports, ideas and how your evening went are all very welcome.
+- **A game you make is yours.** Write one with the [SDK](docs/game-sdk.md) and you
+  choose its licence. You can give it away or sell it, and you owe nothing back.
+  [Permission to make your own games](MAKING-GAMES.md) says so properly.
+
 ## A round of thanks
 
 While getting ready to share Pass the Knob, we found two other people who’d also
@@ -309,7 +320,8 @@ night with one. Just leave our credit where the Knob shows it.
 Copyright © 2026 Gazoodle. The original Pass the Knob software and the three
 Christmas pictures in [Would I Lie to Yule?](games/yule/web/src/) are covered by
 the [PolyForm Noncommercial Licence 1.0.0](LICENSE) with [additional permission
-to play anywhere](PLAYING-ANYWHERE.md). If you share a copy,
+to play anywhere](PLAYING-ANYWHERE.md) and [to make your own games](MAKING-GAMES.md).
+If you share a copy,
 include the licence or [its official URL](https://polyformproject.org/licenses/noncommercial/1.0.0)
 and pass on any required notices.
 
