@@ -71,6 +71,24 @@ function Seat({ seat }) {
   );
 }
 
+// The knob's battery as its own About page draws it (`draw_power()` in engine/power.h): bars
+// in a case, the last one amber, the case red when empty, and a bolt alone on USB power,
+// where the cell can't be read (owner, 2026-12-21: "Why isn't it using a battery icon?").
+function Battery({ bars, usb }) {
+  const outline = !usb && bars <= 0 ? '#ff5c50' : 'currentColor';
+  return (
+    <svg className="battery" viewBox="0 0 31 15" role="img" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="28" height="14" rx="2" fill="none" stroke={outline} />
+      <rect x="29" y="4" width="2" height="7" fill={outline} />
+      {usb
+        ? <path d="M16 2 L10 8 H14 L13 13 L19 6.5 H15 Z" fill="#ffcc34" />
+        : [0, 1, 2, 3].slice(0, bars).map((bar) => (
+          <rect key={bar} x={3 + bar * 6} y="3" width="5" height="9" fill={bars === 1 ? '#ffae30' : '#4ede94'} />
+        ))}
+    </svg>
+  );
+}
+
 // The marshal's part of every player's page: who the marshal is, a way to ask to be, and for
 // the marshal the controls that put the table right (engine/table.h). Page puts it at the
 // foot of the page, so that the marshal has them in every game.
@@ -117,7 +135,7 @@ export function Marshal() {
           (owner, 2026-12-20: "an underlying worry"). */}
       {marshal === you && power && (
         <p className={low ? 'note beckon gentle' : 'note'}>
-          The knob: {power.words}{low && '. Plug it in soon.'}
+          <Battery bars={power.bars} usb={power.usb} /> {power.words}{low && '. Plug the knob in soon.'}
         </p>
       )}
       {steam && marshal === you && page === '' && (

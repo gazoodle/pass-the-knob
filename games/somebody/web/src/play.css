@@ -1,0 +1,51 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+  Well, Somebody Did's own play. Every rule is inside .somebody, so nothing here reaches the kit.
+*/
+
+/* The question is what the room reads, so it is the largest thing there. */
+.somebody .question {
+  margin: 0.6em 0;
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.somebody .question span {
+  color: var(--quiet);
+}
+.big .somebody .question {
+  font-size: 2.6em;
+}
+
+/* Yes and No side by side, big enough to hit without looking. */
+.somebody .answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8em;
+  margin: 1em 0 0.4em;
+}
+.somebody .answers .button {
+  padding: 0.9em 0;
+  font-size: 1.4em;
+}
+
+.somebody .tally {
+  margin: 0.2em 0;
+  font-size: 2em;
+  font-weight: 700;
+}
+.big .somebody .tally {
+  font-size: 4em;
+}
+.somebody .verdict {
+  margin: 0.4em 0;
+  color: var(--quiet);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+.somebody .verdict.good {
+  color: var(--gold);
+}

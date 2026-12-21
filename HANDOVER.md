@@ -89,9 +89,20 @@ Would I Lie to Yule? still needs three connected players. See
 
 **The knob hung three times on 2026-12-21** (Knob OS 2026.12.6-b3, in Pub Quiz with three
 phones), and after the first its pages never came back until it was switched off and on.
-Neither is understood. `BACKLOG.md` has the evidence and what 2026.12.6-b4 now keeps for the
-next one. The owner released 2026.12.6 that night all the same (2026-12-21), as there was no
-release at all, and its notes say a knob may restart itself.
+The owner released 2026.12.6 that night all the same (2026-12-21), as there was no release
+at all, and its notes say a knob may restart itself. Later that night one way to hang was
+found and mended in Knob OS 2026.12.7-b3, which is on the owner's knob and is not released:
+browsers that stop reading held the web server, the engine waited behind it, and the server
+could then wait on itself for ever. Whether that was the owner's hang is not known.
+2026.12.7-b1 and later keep the log through a watchdog restart, which 2026.12.6 does not,
+whatever its code says. `BACKLOG.md` has the evidence and what is left.
+
+**Four commits after 2026.12.6 are not pushed or released** (2026-12-21, made while the owner
+slept, who had allowed one release that night and no more): the hang's fix and the kept log,
+the battery's picture on the marshal's page, the big screen's briefing keeping its room in
+the horse race, Ravenous Raptors and Yule, and a twelfth game, Well, Somebody Did,
+which is built, played through in `tools/sim` and on the owner's knob (`BACKLOG.md`). The owner's knob has all of it but the game: Knob OS
+2026.12.7-b3 and the console's 2026.12.7-b2. A 2026.12.7 is the owner's to ask for.
 
 **Releases 2026.12.1 to 2026.12.5 and their tags were deleted from GitHub and from here**
 (owner, 2026-12-20), because each carried the withdrawn permission to sell preloaded Knobs.

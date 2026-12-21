@@ -6,7 +6,9 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <map>
+#include <set>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -49,6 +51,8 @@ bool read_at(FILE *file, uint64_t offset, size_t size, uint8_t *into) {
 // Which socket each phone is on. The server's task and the engine's both use it.
 std::mutex lock;
 std::map<int, int> sockets;  // By phone.
+std::set<int> behind;        // Sockets to close, because a message found no room (the outbox, below).
+std::set<int> asked;         // Sockets the server has been asked to close, until they are.
 int next_phone = 1;          // A number is never handed out twice.
 
 int phone_on(int socket) {
@@ -108,6 +112,8 @@ void closed(httpd_handle_t, int socket) {
     const std::lock_guard<std::mutex> guard(lock);
     phone = phone_on(socket);
     sockets.erase(phone);
+    behind.erase(socket);
+    asked.erase(socket);
   }
   if (phone != 0) {  // Not a page's connection, and not a phone the engine dropped.
     ESP_LOGI(tag, "Phone %d has gone", phone);
@@ -307,21 +313,66 @@ struct Outgoing {
   std::string message;
 };
 
-void deliver(void *arg) {
-  const std::unique_ptr<Outgoing> outgoing(static_cast<Outgoing *>(arg));
-  {
-    // The phone may have gone, and its socket been given to someone else, since this was queued.
-    const std::lock_guard<std::mutex> guard(lock);
-    const auto found = sockets.find(outgoing->phone);
-    if (found == sockets.end() || found->second != outgoing->socket) return;
-  }
+// What the engine has said and the server's task has yet to send, in order. The engine puts a
+// message here and goes on: it never waits for the server. Why: it used to hand each message
+// to the server's own queue and wait for room in it, so a server held up by browsers that
+// had stopped reading held the engine too, and the watchdog restarted the knob in the middle
+// of a game (the owner's knob, three times on 2026-12-21; shown with eight connections that
+// asked for a file and never read it).
+//
+// It holds no more than the server's queue did. A phone whose message finds no room is
+// behind, and is closed once the rest has gone, so that its page connects again and is told
+// everything afresh: a page must not go on showing what it missed the end of.
+constexpr size_t outbox_room = 48;
+std::deque<Outgoing> outbox;  // These two, and `behind` and `asked` above, are kept under `lock`.
+bool draining = false;        // The server's task has been asked to empty it, and has not finished.
 
-  httpd_ws_frame_t frame{};
-  frame.type = HTTPD_WS_TYPE_TEXT;
-  frame.payload = reinterpret_cast<uint8_t *>(outgoing->message.data());
-  frame.len = outgoing->message.size();
-  const esp_err_t err = httpd_ws_send_frame_async(server, outgoing->socket, &frame);
-  if (err != ESP_OK) ESP_LOGW(tag, "Couldn't send to phone %d: %s", outgoing->phone, esp_err_to_name(err));
+// Asks the server to close each of these, once: `asked` is who has been asked and has not
+// gone yet, and nothing more is queued for them. Why once: the server's queue has room for 48
+// requests, the server puts its own in it, and one that found it full used to wait for the
+// room that only the server's own task makes, which stopped the server for good.
+void ask_to_close(const std::set<int> &closing) {
+  for (const int socket : closing) {
+    const esp_err_t err = httpd_sess_trigger_close(server, socket);
+    if (err == ESP_ERR_NOT_FOUND) continue;  // It has gone already.
+    const std::lock_guard<std::mutex> guard(lock);
+    if (err == ESP_OK) asked.insert(socket);
+    else behind.insert(socket);  // No room in the server's queue: at the next emptying.
+  }
+}
+
+void drain(void *) {
+  while (true) {
+    Outgoing outgoing;
+    {
+      std::unique_lock<std::mutex> guard(lock);
+      if (outbox.empty()) {
+        const std::set<int> closing = std::move(behind);
+        behind.clear();
+        draining = false;
+        guard.unlock();
+        ask_to_close(closing);
+        return;
+      }
+      outgoing = std::move(outbox.front());
+      outbox.pop_front();
+      // The phone may have gone, and its socket been given to someone else, since this was said.
+      const auto found = sockets.find(outgoing.phone);
+      if (found == sockets.end() || found->second != outgoing.socket) continue;
+    }
+
+    httpd_ws_frame_t frame{};
+    frame.type = HTTPD_WS_TYPE_TEXT;
+    frame.payload = reinterpret_cast<uint8_t *>(outgoing.message.data());
+    frame.len = outgoing.message.size();
+    const esp_err_t err = httpd_ws_send_frame_async(server, outgoing.socket, &frame);
+    if (err == ESP_OK) continue;
+    // One that can't be sent to holds the server for seconds at each message, and everyone
+    // else's with it: it is closed, and its page connects again if it is still there.
+    ESP_LOGW(tag, "Couldn't send to phone %d: %s. Its connection is closed", outgoing.phone, esp_err_to_name(err));
+    const std::lock_guard<std::mutex> guard(lock);
+    behind.insert(outgoing.socket);
+  }
 }
 
 }  // namespace
@@ -351,21 +402,28 @@ void start() {
 }
 
 bool send(int phone, std::string_view message) {
-  int socket;
   {
     const std::lock_guard<std::mutex> guard(lock);
     const auto found = sockets.find(phone);
     if (found == sockets.end()) return false;
-    socket = found->second;
+    if (behind.count(found->second) || asked.count(found->second)) return false;  // It is being closed.
+    if (outbox.size() >= outbox_room) {
+      if (behind.insert(found->second).second) ESP_LOGW(tag, "The server is behind: phone %d misses a message, and is closed to start afresh", phone);
+      return false;
+    }
+    outbox.push_back({phone, found->second, std::string(message)});
+    if (draining) return true;
+    draining = true;
   }
 
-  auto outgoing = std::make_unique<Outgoing>(Outgoing{phone, socket, std::string(message)});
-  const esp_err_t err = httpd_queue_work(server, deliver, outgoing.get());
-  if (err != ESP_OK) {
-    ESP_LOGE(tag, "Couldn't queue a message for phone %d: %s", phone, esp_err_to_name(err));
-    return false;
-  }
-  outgoing.release();  // deliver() has it now.
+  // One request to empty the outbox is with the server at a time. It never waits: the queue
+  // refuses what it has no room for (CONFIG_HTTPD_QUEUE_WORK_BLOCKING is off).
+  const esp_err_t err = httpd_queue_work(server, drain, nullptr);
+  if (err == ESP_OK) return true;
+  // The message stays in the outbox, and goes when the next thing is said.
+  ESP_LOGE(tag, "Couldn't ask the server to send: %s", esp_err_to_name(err));
+  const std::lock_guard<std::mutex> guard(lock);
+  draining = false;
   return true;
 }
 

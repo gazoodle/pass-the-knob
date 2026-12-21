@@ -84,6 +84,7 @@ const std::map<std::string, std::vector<std::string>> said = {
     {"startswith", {"answer %q %a", "answer %q %a", "answer %q %a", "challenge %q %n", "same %q %n", "vote %q %b", "vote %q %b", "fine %q", "fine %q", "side %n %n", "length %b", "start"}},
     {"trivia", {"answer %q %n", "answer %q %n", "answer %q %n", "pick %q %n", "pick %q %n", "length %n", "length 10"}},
     {"pubquiz", {"answer %q %a", "answer %q %a", "answer %q %a", "stick %q", "stick %q", "out %n %b", "length %n", "end"}},
+    {"somebody", {"yes", "no", "yes", "no", "skip"}},
     {"colossal-cave", {"%c"}},
 };
 // Invented, as every name in this repository is, with the awkward ones a table might type.
@@ -169,6 +170,13 @@ class Monkey {
       find(std::string("How Much of a Knob? told ") + (it.display ? "a big screen" : "a phone") + " what was set before the reveal", phase);
     if (game() == "hotpotato" && message.find("fuse") != std::string_view::npos)
       find(std::string("Hot Potato told ") + (it.display ? "a big screen" : "a phone") + " of its fuse", phase);
+    if (game() == "somebody") {
+      // A phone is told its own answer while the question is out, and nobody else is told it.
+      if (message.find("\"mine\":") != std::string_view::npos && (it.display || it.seat < 0 || phase != "asking"))
+        find(std::string("Well, Somebody Did told ") + (it.display ? "a big screen" : it.seat < 0 ? "a phone with no seat" : "a phone") + " an answer it shouldn't have", phase);
+      if (message.find("\"yeses\":") != std::string_view::npos && phase != "reveal")
+        find("Well, Somebody Did told how many said yes before the reveal", phase);
+    }
     if (game() == "startswith" && phase == "writing")
       for (const auto &[seat, theirs] : written_)
         for (const std::string &answer : theirs)
@@ -266,7 +274,7 @@ class Monkey {
       if (kind == 'n') out += std::to_string(pick(10) == 0 ? any(std::vector<int>{-1, 12, 99}) : static_cast<int>(pick(static_cast<uint32_t>(seats_ + 1))));
       if (kind == 'q') out += std::to_string(pick(19));
       if (kind == 'b') out += std::to_string(pick(2));
-      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "pubquiz", "howmuch", "hotpotato", "colossal-cave", "nonesuch"});
+      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "pubquiz", "howmuch", "hotpotato", "somebody", "colossal-cave", "nonesuch"});
       if (kind == 's') for (uint32_t n = 1 + pick(6); n > 0; --n) out += "lrj"[pick(3)];
       if (kind == 'c') out += any(commands);
       if (kind == 'p') out += any(names);

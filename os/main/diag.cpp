@@ -12,6 +12,7 @@
 #include "board.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
+#include "esp_cache.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
@@ -38,6 +39,12 @@ static_assert(std::string_view(saved_path).substr(0, 3) == board::card_root);
 #ifndef CONFIG_SPIRAM_ALLOW_NOINIT_SEG_EXTERNAL_MEMORY
 #error "The kept log needs CONFIG_SPIRAM_ALLOW_NOINIT_SEG_EXTERNAL_MEMORY (os/sdkconfig.defaults)"
 #endif
+//
+// The other memory is reached through a cache, and a restart throws away what the cache has
+// not yet written to it: the first build of this kept nothing (seen on the knob, 2026-12-21).
+// So each line is written through as it is kept (keep()), and what changes all the time, such
+// as where the next byte goes and what the engine's task is at, is in the clock's memory,
+// which has no cache and is as small as it sounds.
 constexpr size_t kept_bytes = 32 * 1024;
 constexpr uint32_t whole = 0x4b6e6f62;  // The memory holds a run's log, and not what a power-up left in it.
 struct Kept {
@@ -48,9 +55,10 @@ struct Kept {
   int64_t since;
   int64_t barked;      // When the watchdog gave up, and what it said of whom.
   char starved[200];
-  char text[kept_bytes];
+  char *text;          // The log itself, kept_bytes of it.
 };
-EXT_RAM_NOINIT_ATTR Kept kept;
+RTC_NOINIT_ATTR Kept kept;
+EXT_RAM_NOINIT_ATTR char kept_text[kept_bytes];
 std::unique_ptr<std::string> before;  // What the last run left, if it ended badly, until recover() saves it.
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 vprintf_like_t usb = nullptr;
@@ -78,11 +86,16 @@ int keep(const char *format, va_list args) {
   if (length > 0) {
     const size_t size = std::min<size_t>(length, sizeof line - 1);  // A longer line is cut short.
     taskENTER_CRITICAL(&lock);
+    const size_t from = kept.next;
     for (size_t i = 0; i < size; ++i) {
       kept.text[kept.next] = line[i];
       if (++kept.next == kept_bytes) kept.next = 0, kept.wrapped = true;
     }
+    const bool round = kept.next < from;
     taskEXIT_CRITICAL(&lock);
+    // Through the cache, so that a restart finds it (above). All of it where the line went round the end.
+    esp_cache_msync(round ? kept_text : kept_text + from, round ? kept_bytes : size,
+                    ESP_CACHE_MSYNC_FLAG_DIR_C2M | ESP_CACHE_MSYNC_FLAG_TYPE_DATA | ESP_CACHE_MSYNC_FLAG_UNALIGNED);
   }
   return usb(format, args);
 }
@@ -108,7 +121,7 @@ void start() {
                      esp_reset_reason() != ESP_RST_SW;
 
   // What a run that crashed or hung left in memory, taken before this run writes over it.
-  if (fault && kept.mark == whole && kept.next < kept_bytes) {
+  if (fault && kept.mark == whole && kept.next < kept_bytes && kept.text == kept_text) {
     kept.starved[sizeof kept.starved - 1] = '\0';
     char said[480];
     const char *const doing = kept.doing != nullptr ? kept.doing : "not yet running";
@@ -123,6 +136,7 @@ void start() {
     append_log(*before);
   }
   kept.mark = whole;
+  kept.text = kept_text;
   kept.next = 0;
   kept.wrapped = false;
   kept.doing = nullptr;

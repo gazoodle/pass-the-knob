@@ -5,6 +5,37 @@ says how it is kept.
 
 ## Unreleased
 
+- **A new game: Well, Somebody Did.** The knob asks a "Have you ever…?", everyone answers
+  yes or no on their phone in secret, and the table agrees how many said yes and sets it on
+  the knob. Nobody is told who said what. Look for the new illustrated cover in the
+  carousel. It takes 3–12 players. Played through in a simulator on 2026-12-21,
+  and not yet at a table.
+
+- **Two [TV Night prototypes](docs/tv-night/README.md) to try in a browser.**
+  Queue three moves in the robot arena in *Three Moves to Scrap*, or dive into
+  *Whatever You Do, Don’t Ping*. Both run from a computer, separately from the
+  games installed on the Knob.
+
+- **Knob OS: a knob no longer hangs or loses its pages when a browser stops listening.** The
+  knob restarted itself in the middle of a game when phones or tabs had asked it for
+  something and stopped reading the answer, and a knob that got through that could be left
+  answering no page at all until it was switched off and on. Both were made to happen with
+  twenty-four connections from a computer, and no longer do. While such a browser holds the
+  knob up, pages can still wait for it, for up to twelve seconds each. Whether this is what
+  restarted the owner's knob three times on 2026-12-21 is not known.
+- **The big screen shows how to play in every game.** In 2026.12.6 the horse race and
+  Ravenous Raptors showed none of it on a big screen, and Would I Lie to Yule a sliver,
+  because the track, the pen and the lobby took the room. The instructions now keep more
+  than half of the screen, and what the game shows under them is cut off where it doesn't
+  fit, until the game starts. Looked at in a browser for all nine games, not on a television.
+- **The marshal's page has a picture of the knob's battery.** It is the one on the knob's
+  own About page: bars in a case, amber when one is left, and a bolt on USB power. Before,
+  it was words alone. Looked at in a browser with made-up states, not on a phone.
+- **Knob OS: `/log` shows the log of a run that hung.** When the knob's watchdog restarts
+  it, the log from before is kept, with what the knob was doing when it hung, and is saved
+  to the card at the next start. 2026.12.6 was meant to do this and kept nothing. Seen
+  working on a development build.
+
 ## 2026.12.6
 
 - **Every game says how it is played before it starts.** Each phone and the big screen
@@ -31,13 +62,11 @@ says how it is kept.
   could sit on "Looking for the knob…" for good, until its browser was closed, if it tried
   to connect while the knob was not answering. It now gives up after 12 seconds and tries
   again. Tried against a stand-in that never answers, and not yet on a knob that hung.
-- **The knob keeps its log through a crash or a hang.** `/log` shows the log of a run that
-  ended that way under the new run's, with what the knob was doing and what the watchdog
-  gave up on. Before, such a restart left nothing to say what had gone wrong. Switching the
-  knob off still loses it. Not yet seen working, as it takes a crash to see it.
 - **Known fault: a knob may restart itself in the middle of a game.** One did three times
-  in an evening of Pub Quiz with three phones, on the build before this one, and what
-  hung has not been found. If yours does, its `/log` now has the evidence.
+  in an evening of Pub Quiz with three phones, on the build before this one. It can be
+  made to happen by browsers that ask the knob for a large file and stop reading it, and
+  whether that is what happened that evening is not known. This release was meant to keep
+  the knob's log through such a restart, and that does not work in it: nothing is kept.
 - **Big screen: it keeps the whole screen when the game changes.** A television or an iPad
   that was full screen dropped back to the browser's window each time a game started or
   ended. Checked in Chromium on a computer, and not yet on a television or an iPad.

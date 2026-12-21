@@ -41,12 +41,12 @@ export const mocks = {
   // The marshal, with the games to pick from, a controller connected and the knob's holder named.
   marshal: { ...seated, marshal: worst.you, screens: 1, games, picked, knob: 'Great-aunt Maud', pads: worst.table.map((_, seat) => (seat === 0 ? 1 : -1)), controllers: [true, false, false, false] },
   // The marshal with no big screen, who is shown how to add one.
-  noscreen: { ...seated, marshal: worst.you, screens: 0, games, leaderboard: none },
+  noscreen: { ...seated, marshal: worst.you, screens: 0, games, power: { words: 'Battery half', bars: 2, usb: false }, leaderboard: none },
   // A go-ahead waited for (engine/table.h), which the console's page never has but every
   // game's does: as someone not ready, as someone ready, and as the marshal warned.
   unready: { ...seated, gate: { what: 'Start the next race', everyone: true, knob: false, waiting: [8, 9, 7], warned: false, back: false }, leaderboard: none },
   ready: { ...seated, gate: { what: 'Start the next race', everyone: true, knob: false, waiting: [9], warned: false, back: false }, leaderboard: none },
-  go: { ...seated, marshal: worst.you, gate: { what: 'Start the next race', everyone: true, knob: false, waiting: [9, 7, 10], warned: true, back: true }, leaderboard: none },
+  go: { ...seated, marshal: worst.you, power: { words: 'On USB power', bars: 0, usb: true }, gate: { what: 'Start the next race', everyone: true, knob: false, waiting: [9, 7, 10], warned: true, back: true }, leaderboard: none },
   // A big screen with nobody there, showing both joining codes.
   big: { ...worst, you: -1, name: '', display: true, marshal: -1, count: 0, table: [], faces: [], away: [], knob: 'The Knob', codes, picked: null, leaderboard: none },
   // A big screen with a full table, one code, a game picked and the evening's medals.

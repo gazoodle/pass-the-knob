@@ -109,6 +109,12 @@ What is here:
   its top, `main.cpp` the module and `web/` the page, on the kit (`web/src/main.jsx`, with
   its made-up states in `mock.js`). Played through in `tools/sim` on 2026-12-17 and not yet
   by people.
+- `games/somebody/`: Well, Somebody Did, the twelfth game:
+  a "Have you ever…?" that each phone answers yes or no in secret, and the table guesses on
+  the knob how many said yes. `game.h` is the rules, with the numbers to tune at its top,
+  `main.cpp` the module, `questions` its questions, `prepare-pack` what checks them and `web/`
+  the page, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played
+  through in `tools/sim` on 2026-12-21 and not yet by people.
 - `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?
   and Hot Potato use it.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
@@ -287,6 +293,16 @@ with `esptool.py write_flash 0 <that file>`.
   The owner may sell Knobs himself, which as the copyright holder needs no permission (owner,
   2026-12-20, who is thinking about it), so nothing here says the project is not for money:
   the README's "Make memories. Not money." and "A little word about money" are gone.
+- **No outside code goes into the Knob's own software** (owner, 2026-12-21): no pull requests
+  into the firmware, the engine, the kit, the pages or our games, and the README says so,
+  without saying anything of selling Knobs, which the owner has not decided. Why:
+  a merged contribution comes under the noncommercial licence, so the owner could not sell a
+  Knob that had it in, and he would rather not ask people to work for nothing on what he sells.
+- **A game someone else makes is theirs** (owner, 2026-12-21; `MAKING-GAMES.md`, an
+  additional permission as `PLAYING-ANYWHERE.md` is, drafted by the builder and not yet
+  read through by the owner): the SDK, the example and the kit may be used to make a pack
+  under any licence, sold or not, with nothing owed back. Open: `tools/pack` puts our
+  `LICENSE` into every pack it makes, a stranger's too.
 - **Check the licence before importing code.** The panel table comes from ESPHome's MIT
   Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
   PolyForm firmware without separate permission. See `docs/licensing-plan.md`.

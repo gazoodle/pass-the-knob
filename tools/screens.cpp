@@ -436,6 +436,7 @@ void modes(const std::string &folder) {
 #include "screens_pubquiz.h"
 #include "screens_howmuch.h"
 #include "screens_hotpotato.h"
+#include "screens_somebody.h"
 
 }  // namespace
 
@@ -456,6 +457,7 @@ int main(int count, char **arguments) {
   pubquiz(arguments[1], arguments[2]);
   howmuch(arguments[1], arguments[2]);
   hotpotato_screens(arguments[1], arguments[2]);
+  somebody(arguments[1], arguments[2]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);

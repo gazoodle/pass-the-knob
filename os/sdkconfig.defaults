@@ -32,12 +32,13 @@ CONFIG_LWIP_MAX_ACTIVE_TCP=48
 # Connections that have arrived and wait for the web server to take them: a table of phones
 # all loading a game's page at the same moment.
 CONFIG_LWIP_TCP_ACCEPTMBOX_SIZE=16
-# Each message for a phone is handed to the web server's task through a queue, which at
-# ESP-IDF's 6 overflowed when the table was told to nine phones at once, and the messages were
-# lost (measured 2026-12-14: "ctrl socket queue full"). With room for 48, and the engine made
-# to wait for room where there is none, nothing is dropped.
+# The web server's task is asked to do things through a queue, which at ESP-IDF's 6 overflowed
+# when the table was told to nine phones at once (measured 2026-12-14: "ctrl socket queue
+# full"). It has room for 48. Asking never waits for room (CONFIG_HTTPD_QUEUE_WORK_BLOCKING
+# stays off): the server's task asks itself to close connections, and when it waited for room
+# that only it makes, the server stopped for good (a stack trace of 2026-12-21). The engine's
+# messages wait in an outbox of their own instead (phones.cpp).
 CONFIG_LWIP_UDP_RECVMBOX_SIZE=48
-CONFIG_HTTPD_QUEUE_WORK_BLOCKING=y
 # How much a connection may have on its way before it waits to be answered. ESP-IDF's 5760
 # bytes is four packets, and a file left the knob at a quarter of a megabyte a second
 # (measured 2026-12-13). The mailbox must hold a window's worth of packets. The memory is only
