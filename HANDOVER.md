@@ -100,8 +100,8 @@ whatever its code says. `BACKLOG.md` has the evidence and what is left.
 **Four commits after 2026.12.6 are not pushed or released** (2026-12-21, made while the owner
 slept, who had allowed one release that night and no more): the hang's fix and the kept log,
 the battery's picture on the marshal's page, the big screen's briefing keeping its room in
-the horse race, Ravenous Raptors and Yule, and the rules of a tenth game to come, Well,
-Somebody Did (`BACKLOG.md`). The owner's knob has all of it but the game: Knob OS
+the horse race, Ravenous Raptors and Yule, and a twelfth game, Well, Somebody Did,
+which is built, hidden and played through in `tools/sim` (`BACKLOG.md`). The owner's knob has all of it but the game: Knob OS
 2026.12.7-b3 and the console's 2026.12.7-b2. A 2026.12.7 is the owner's to ask for.
 
 **Releases 2026.12.1 to 2026.12.5 and their tags were deleted from GitHub and from here**

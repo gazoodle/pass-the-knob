@@ -577,19 +577,18 @@ sections. Remove an item when it is done.
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
 
-- **Well, Somebody Did has its rules and nothing else** (begun 2026-12-21, from
-  `docs/game-ideas.md`). `games/somebody/game.h` is the rules, tested by `game_test.cpp`: a
-  "Have you ever…?", a private yes or no from each phone, and one guess from the table at how
-  many said yes, set on the knob. Who said what is forgotten when the answering closes.
-  `questions` is 52 to start with, each read after "Have you ever", written by the builder
-  and kept, all of them, by the owner (2026-12-21), who changed one word. Still to build: the module and its dial, the page where phones answer, the
-  pack's files with `hidden`, a `DECISIONS.md` and a turn in `tools/sim`. The builder's
-  choices, for the owner to overrule: three people at least, because with two a yes is
-  known to the other; eight questions to a round; two points for the exact number and one
-  for one out, as How Much of a Knob? scores; an answer can be changed until the last one
-  is in; and a tap on the knob closes the answering once three have answered, so that a
-  phone left in a pocket doesn't hold the table. `art.png` in that folder is not the
-  builder's.
+- **Well, Somebody Did is built and hidden** (2026-12-21, `games/somebody/`). It was played
+  through in `tools/sim` with three phones and a big screen, and has not been on a knob or
+  played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
+  overrule. Left to do:
+  - Unhide it once a table has played it.
+  - Someone seated with no phone counts towards the three, but can't answer, so a table
+    of three with one of them can't close a question, and only abandoning the game gets
+    out. The game isn't told when a page closes, so it can't count phones itself. The fix
+    is the engine telling a game when a seat's page opens or closes, or the knob letting
+    a question be put aside without a phone.
+  - The big screen shows the question and who is still to answer, and is otherwise bare
+    while the table answers.
 
 ## Tests and tools
 

@@ -43,11 +43,14 @@ void an_answer_can_be_changed_while_the_question_is_out() {
   Game game;
   game.begin(3);
   game.vote(0, true);
+  assert(game.answer_of(0) == 1 && game.answer_of(1) == -1);
   game.vote(0, false);
-  assert(game.in() == 1);
+  assert(game.in() == 1 && game.answer_of(0) == 0);
   game.vote(1, false);
   game.vote(2, false);
   assert(game.yeses == 0);
+  // Once the answering has closed, nobody's answer is to be had.
+  assert(game.answer_of(0) == -1 && game.answer_of(1) == -1 && !game.has_answered(0));
 }
 
 void only_those_at_the_table_when_it_began_answer() {

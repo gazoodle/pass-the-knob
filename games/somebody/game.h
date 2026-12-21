@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The rules of Well, Somebody Did, with nothing of the knob in them, so they are tested on
-// this computer (game_test.cpp). There is no module, dial or page yet: docs/game-ideas.md is
-// the idea, and BACKLOG.md says what is left.
+// this computer (game_test.cpp). main.cpp is the game as the knob runs it, and DECISIONS.md
+// says why it is as it is.
 //
 // The knob asks the table a "Have you ever…?", and everyone answers yes or no in private on
 // their phone. When the answers are in, the phones go down and the table agrees how many said
@@ -56,6 +56,8 @@ struct Game {
   // Whether this seat has answered it, which a phone and the table may be told. What they
   // answered is told to nobody.
   bool has_answered(int seat) const { return plays(seat) && (voted >> seat & 1); }
+  // What this seat answered, for its own phone alone: 1 yes, 0 no, -1 not yet, or not now.
+  int answer_of(int seat) const { return has_answered(seat) ? static_cast<int>(said_yes >> seat & 1) : -1; }
   // Whether the answering can be closed with someone still to answer: enough have for a yes
   // not to be known.
   bool can_close() const { return phase == Phase::asking && count(voted) >= fewest; }
