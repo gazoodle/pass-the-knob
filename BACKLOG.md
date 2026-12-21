@@ -577,6 +577,21 @@ sections. Remove an item when it is done.
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
 
+- **Well, Somebody Did has its rules and nothing else** (begun 2026-12-21, from
+  `docs/game-ideas.md`). `games/somebody/game.h` is the rules, tested by `game_test.cpp`: a
+  "Have you ever…?", a private yes or no from each phone, and one guess from the table at how
+  many said yes, set on the knob. Who said what is forgotten when the answering closes.
+  `questions` is 52 to start with, each read after "Have you ever", written by the builder
+  and not read by the owner, who is to bin any that would be awkward to answer in front of
+  everyone. Still to build: the module and its dial, the page where phones answer, the
+  pack's files with `hidden`, a `DECISIONS.md` and a turn in `tools/sim`. The builder's
+  choices, for the owner to overrule: three people at least, because with two a yes is
+  known to the other; eight questions to a round; two points for the exact number and one
+  for one out, as How Much of a Knob? scores; an answer can be changed until the last one
+  is in; and a tap on the knob closes the answering once three have answered, so that a
+  phone left in a pocket doesn't hold the table. `art.png` in that folder is not the
+  builder's.
+
 ## Tests and tools
 
 - **`tools/test` takes about 20 seconds** (2026-12-14), over its 15. Each game adds about a
