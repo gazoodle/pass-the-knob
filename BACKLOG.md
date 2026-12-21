@@ -582,8 +582,7 @@ sections. Remove an item when it is done.
   "Have you ever…?", a private yes or no from each phone, and one guess from the table at how
   many said yes, set on the knob. Who said what is forgotten when the answering closes.
   `questions` is 52 to start with, each read after "Have you ever", written by the builder
-  and not read by the owner, who is to bin any that would be awkward to answer in front of
-  everyone. Still to build: the module and its dial, the page where phones answer, the
+  and kept, all of them, by the owner (2026-12-21), who changed one word. Still to build: the module and its dial, the page where phones answer, the
   pack's files with `hidden`, a `DECISIONS.md` and a turn in `tools/sim`. The builder's
   choices, for the owner to overrule: three people at least, because with two a yes is
   known to the other; eight questions to a round; two points for the exact number and one
