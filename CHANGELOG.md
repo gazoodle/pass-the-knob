@@ -7,8 +7,14 @@ says how it is kept.
 
 - **A new game: Well, Somebody Did.** The knob asks a "Have you ever…?", everyone answers
   yes or no on their phone in secret, and the table agrees how many said yes and sets it on
-  the knob. Nobody is told who said what. It takes three or more. Played through in a
-  simulator on 2026-12-21, and not yet at a table.
+  the knob. Nobody is told who said what. Look for the new illustrated cover in the
+  carousel. It takes 3–12 players. Played through in a simulator on 2026-12-21,
+  and not yet at a table.
+
+- **Two [TV Night prototypes](docs/tv-night/README.md) to try in a browser.**
+  Queue three moves in the robot arena in *Three Moves to Scrap*, or dive into
+  *Whatever You Do, Don’t Ping*. Both run from a computer, separately from the
+  games installed on the Knob.
 
 - **Knob OS: a knob no longer hangs or loses its pages when a browser stops listening.** The
   knob restarted itself in the middle of a game when phones or tabs had asked it for
