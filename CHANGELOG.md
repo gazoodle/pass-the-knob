@@ -12,6 +12,12 @@ says how it is kept.
   twenty-four connections from a computer, and no longer do. While such a browser holds the
   knob up, pages can still wait for it, for up to twelve seconds each. Whether this is what
   restarted the owner's knob three times on 2026-12-21 is not known.
+- **The big screen shows how to play in every game.** In 2026.12.6 the horse race and
+  Ravenous Raptors showed none of it on a big screen, and Would I Lie to Yule a sliver,
+  because the track, the pen and the lobby took the room. The instructions now keep more
+  than half of the screen, and what the game shows under them is cut off where it doesn't
+  fit, until the game starts. Looked at in a browser for seven games, not on a television,
+  and not for How Much of a Knob? or Hot Potato.
 - **The marshal's page has a picture of the knob's battery.** It is the one on the knob's
   own About page: bars in a case, amber when one is left, and a bolt on USB power. Before,
   it was words alone. Looked at in a browser with made-up states, not on a phone.

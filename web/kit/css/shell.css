@@ -55,8 +55,15 @@
   display: flex;
   flex-direction: column;
 }
+/* The lines keep more than half of the height whatever the game shows under them, which is
+   cut off where it doesn't fit: a track of thirteen lanes took all of it and left them none. */
+.briefing > .play > :not(.brief) {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow: hidden;
+}
 .brief {
-  flex: 1;
+  flex: 1 0 55%;
   min-height: 0;
   display: flex;
   gap: 3em;
