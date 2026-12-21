@@ -39,6 +39,12 @@ is the owner's to overrule.
 - **After the clue every team but the quizmaster's may answer again, or stick.** A first
   answer that was right is two points whatever comes after it, and no phone is told it was
   right until the reveal.
+- **With two teams, the one with the knob only asks** (owner, 2026-12-21, who agreed the
+  builder's suggestion; `answers()` in `game.h`). The two ask each other a round in turn,
+  and each answers as many questions as the other. Why: with two people a team is one of
+  them, who could not read a question out from the knob, type an answer on a phone and then
+  give the clue. It may be what confused the four who played as four teams on 2026-12-20,
+  and with more than two teams it is still as below. Tried in the tests and not played.
 - **The quizmaster's team answers unaided, with the others, and has no second answer.**
   Their quizmaster hasn't seen the answer until the unaided answers are closed, so the two
   points are fair, and the one point after a clue their own teammate gives would not be.

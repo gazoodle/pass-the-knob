@@ -129,7 +129,7 @@ function Framed({ big, panes, alone, title, marshal, side, children }) {
       {lost && <p className="lost" role="status">Lost touch with the knob. Trying again&hellip;</p>}
       {!big && <GoAhead />}
       {big && canFill && <Full />}
-      <main className={panes && alone ? 'page alone' : 'page'}>
+      <main className={panes && alone ? 'page alone' : big && state && how.open && how.lines.length ? 'page briefing' : 'page'}>
         {title && <h1 className="headline">{title}</h1>}
         <div className="play">
           {state && how.open && <HowTo how={how} big={big} />}

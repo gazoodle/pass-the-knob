@@ -11,9 +11,11 @@
 #include "battery.h"
 #include "board.h"
 #include "esp_app_desc.h"
+#include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_system.h"
+#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "sdkconfig.h"
@@ -25,15 +27,45 @@ const char *const tag = "diag";
 constexpr char saved_path[] = "/sd/last-run.log";
 static_assert(std::string_view(saved_path).substr(0, 3) == board::card_root);
 
-// ponytail: the log is kept in memory and saved to the card only when the knob restarts itself
-// (save()). A crash's last lines are still lost, though the reason for the restart is said at
-// start-up. Write the log to the card as it goes if that isn't enough.
+// The log is kept in memory that a restart leaves as it was, and so is what the engine's task
+// was at and what the watchdog said as it gave up. A crash or a hang saves nothing, so the
+// next start finds them there and saves them (start(), recover()). Why: on 2026-12-21 the
+// owner's knob was restarted by its watchdog three times in an evening and nothing said
+// what had hung. Switching the knob off loses it, as that memory loses its power.
+//
+// The memory is the other memory, not the internal, which is short: sdkconfig.defaults
+// allows that, and without it this would be 32 KB of internal memory.
+#ifndef CONFIG_SPIRAM_ALLOW_NOINIT_SEG_EXTERNAL_MEMORY
+#error "The kept log needs CONFIG_SPIRAM_ALLOW_NOINIT_SEG_EXTERNAL_MEMORY (os/sdkconfig.defaults)"
+#endif
 constexpr size_t kept_bytes = 32 * 1024;
-char *kept = nullptr;
-size_t next = 0;       // Where the next byte goes.
-bool wrapped = false;  // The oldest bytes have been written over.
+constexpr uint32_t whole = 0x4b6e6f62;  // The memory holds a run's log, and not what a power-up left in it.
+struct Kept {
+  uint32_t mark;
+  size_t next;         // Where the next byte goes.
+  bool wrapped;        // The oldest bytes have been written over.
+  const char *doing;   // What the engine's task is at (doing()), and since when.
+  int64_t since;
+  int64_t barked;      // When the watchdog gave up, and what it said of whom.
+  char starved[200];
+  char text[kept_bytes];
+};
+EXT_RAM_NOINIT_ATTR Kept kept;
+std::unique_ptr<std::string> before;  // What the last run left, if it ended badly, until recover() saves it.
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 vprintf_like_t usb = nullptr;
+
+// The log that is kept, oldest first. A quick copy with the log held still, into room made first.
+void append_log(std::string &text) {
+  const size_t start = text.size();
+  text.resize(start + kept_bytes);
+  taskENTER_CRITICAL(&lock);
+  const size_t next = kept.next, old = kept.wrapped ? kept_bytes - next : 0;
+  std::memcpy(&text[start], kept.text + next, old);
+  std::memcpy(&text[start + old], kept.text, next);
+  taskEXIT_CRITICAL(&lock);
+  text.resize(start + old + next);
+}
 
 // Every log line comes through here, from any task: it is kept, then sent on to USB as before.
 int keep(const char *format, va_list args) {
@@ -47,8 +79,8 @@ int keep(const char *format, va_list args) {
     const size_t size = std::min<size_t>(length, sizeof line - 1);  // A longer line is cut short.
     taskENTER_CRITICAL(&lock);
     for (size_t i = 0; i < size; ++i) {
-      kept[next] = line[i];
-      if (++next == kept_bytes) next = 0, wrapped = true;
+      kept.text[kept.next] = line[i];
+      if (++kept.next == kept_bytes) kept.next = 0, kept.wrapped = true;
     }
     taskEXIT_CRITICAL(&lock);
   }
@@ -72,14 +104,50 @@ const char *reason() {
 }  // namespace
 
 void start() {
-  kept = static_cast<char *>(heap_caps_malloc(kept_bytes, MALLOC_CAP_SPIRAM));
-  if (kept != nullptr) usb = esp_log_set_vprintf(keep);
-
-  if (kept == nullptr) ESP_LOGE(tag, "No memory to keep the log in: /log will show the state only");
   const bool fault = esp_reset_reason() != ESP_RST_POWERON && esp_reset_reason() != ESP_RST_USB &&
                      esp_reset_reason() != ESP_RST_SW;
+
+  // What a run that crashed or hung left in memory, taken before this run writes over it.
+  if (fault && kept.mark == whole && kept.next < kept_bytes) {
+    kept.starved[sizeof kept.starved - 1] = '\0';
+    char said[480];
+    const char *const doing = kept.doing != nullptr ? kept.doing : "not yet running";
+    if (kept.barked != 0)
+      snprintf(said, sizeof said,
+               "Kept in memory from a run that ended because %s.\nThe engine's task was %s, and had been for %lld ms "
+               "when the watchdog gave up on:\n%s\n",
+               reason(), doing, (kept.barked - kept.since) / 1000, kept.starved);
+    else
+      snprintf(said, sizeof said, "Kept in memory from a run that ended because %s.\nThe engine's task was %s.\n\n", reason(), doing);
+    before = std::make_unique<std::string>(said);
+    append_log(*before);
+  }
+  kept.mark = whole;
+  kept.next = 0;
+  kept.wrapped = false;
+  kept.doing = nullptr;
+  kept.since = kept.barked = 0;
+  kept.starved[0] = '\0';
+  usb = esp_log_set_vprintf(keep);
+
   ESP_LOG_LEVEL(fault ? ESP_LOG_ERROR : ESP_LOG_INFO, tag, "Started because %s (reason %d)", reason(),
                 static_cast<int>(esp_reset_reason()));
+  if (before) ESP_LOGE(tag, "The log of the run that ended so was still in memory, and is saved once the card is up");
+  else if (fault) ESP_LOGE(tag, "Nothing of the run that ended so was left in memory");
+}
+
+void doing(const char *what) {
+  kept.doing = what;
+  kept.since = esp_timer_get_time();
+}
+
+void recover() {
+  if (!before) return;
+  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(saved_path, "wb"), fclose);
+  if (!file || fwrite(before->data(), 1, before->size(), file.get()) != before->size())
+    ESP_LOGE(tag, "Couldn't save the last run's log to %s", saved_path);
+  else ESP_LOGE(tag, "The last run's log is saved, and /log shows it below this one");
+  before.reset();
 }
 
 namespace {
@@ -99,17 +167,7 @@ std::string this_run() {
 #ifdef CONFIG_KNOB_DEV
   text.insert(text.find('\n') + 1, "A development build: its settings can be changed without the key\n");
 #endif
-  if (kept == nullptr) return text;
-
-  // Room first, then a quick copy with the log held still.
-  const size_t start = text.size();
-  text.resize(start + kept_bytes);
-  taskENTER_CRITICAL(&lock);
-  const size_t old = wrapped ? kept_bytes - next : 0;
-  std::memcpy(&text[start], kept + next, old);
-  std::memcpy(&text[start + old], kept, next);
-  taskEXIT_CRITICAL(&lock);
-  text.resize(start + old + next);
+  append_log(text);
   return text;
 }
 
@@ -134,3 +192,13 @@ void save() {
 }
 
 }  // namespace diag
+
+// The task watchdog's own hook, called from its interrupt as it gives up, just before the chip
+// restarts: when, and which tasks it had not heard from, are kept for the next start to say
+// (start()). Nothing may be logged from here.
+extern "C" void esp_task_wdt_isr_user_handler(void) {
+  diag::kept.barked = esp_timer_get_time();
+  diag::kept.starved[0] = '\0';
+  esp_task_wdt_print_triggered_tasks(
+      [](void *, const char *words) { strlcat(diag::kept.starved, words, sizeof diag::kept.starved); }, nullptr, nullptr);
+}

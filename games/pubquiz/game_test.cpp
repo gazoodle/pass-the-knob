@@ -81,6 +81,17 @@ void a_right_answer_unaided_is_two_points_and_after_the_clue_one() {
   assert(game.points(0) == 2 && game.points(1) == 1 && game.first_mark(2) == Mark::blank && game.second_mark(1) == Mark::right);
 }
 
+void with_two_teams_the_one_with_the_knob_only_asks() {
+  Game game = huddling(2);
+  assert(!game.answers(0) && game.answers(1) && !game.awaited(0) && !game.answer(0, "Beatles"));
+  // The other team's answer is all the time waits for, before the clue and after it.
+  assert(game.answer(1, "The Rolling Stones") && game.all_settled() && game.close(2000) && game.phase() == Phase::clue);
+  assert(game.answer(1, "Beatles") && game.all_settled() && game.close(3000) && game.mark(false) && game.phase() == Phase::reveal);
+  assert(game.gained(0) == 0 && game.gained(1) == clued);
+  // With three it answers, as ever.
+  assert(huddling(3).answers(0));
+}
+
 void the_clue_is_passed_over_when_nobody_could_gain_by_it() {
   Game game = huddling(3);
   // The quizmaster's team is wrong, and the others, who could have answered again, are right.
@@ -129,8 +140,8 @@ void the_knob_goes_round_the_teams_and_a_rematch_carries_on_round() {
 
 void a_game_may_be_ended_between_questions() {
   Game game = huddling(2);
-  assert(!game.end() && game.answer(0, "Beatles") && game.answer(1, "Beatles") && game.close(2000) && game.phase() == Phase::reveal);
-  assert(game.end() && game.phase() == Phase::finished && game.points(0) == 2 && game.points(1) == 2);
+  assert(!game.end() && game.answer(1, "Beatles") && game.close(2000) && game.phase() == Phase::reveal);
+  assert(game.end() && game.phase() == Phase::finished && game.points(0) == 0 && game.points(1) == 2);
   // With too few teams there is no rematch.
   assert(game.sit(1, true) && !game.again() && game.sit(1, false) && game.again() && game.quizmaster() == 1);
   assert(!game.end());  // Not before a question has been asked.
@@ -141,6 +152,7 @@ void a_game_may_be_ended_between_questions() {
 int main() {
   an_answer_is_compared_by_its_letters();
   a_game_takes_two_teams_and_a_length_the_rules_allow();
+  with_two_teams_the_one_with_the_knob_only_asks();
   a_right_answer_unaided_is_two_points_and_after_the_clue_one();
   the_clue_is_passed_over_when_nobody_could_gain_by_it();
   the_quizmaster_rules_on_what_is_not_plainly_right();

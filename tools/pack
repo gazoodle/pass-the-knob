@@ -54,6 +54,8 @@ else
   done
   # How the game is played, a line each, which its page shows before it starts (web/kit/HowTo.jsx).
   [ ! -f "$game/how" ] || cp "$game/how" "$stage/web/how.txt"
+  # Its picture as a browser shows it, for a big screen's briefing. The `art` below is the dial's.
+  [ ! -f "$game/art.png" ] || sips -s format jpeg -s formatOptions 80 -z 1024 1024 "$game/art.png" --out "$stage/web/art.jpg" >/dev/null
   if [ -f "$game/prepare-pack" ]; then
     sh "$game/prepare-pack" "$stage"
   else

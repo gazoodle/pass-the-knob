@@ -212,13 +212,13 @@ std::string state(int seat) {
     root.close(']');
   }
   if (team && asked && phase != Phase::reading && phase != Phase::reveal) {
-    root.key("mine").value(game.first(seat)).key("second").value(game.second(seat));
+    root.key("answers").value(game.answers(seat)).key("mine").value(game.first(seat)).key("second").value(game.second(seat));
     if (timed) root.key("settled").value(game.settled(seat)).key("again").value(game.may_again(seat));
   }
   if (phase == Phase::reveal) {
     root.key("right").value(game.right()).key("marks").open('[');
     for (int each = 0; each < game.count(); ++each) {
-      if (!game.plays(each)) continue;
+      if (!game.answers(each)) continue;  // With two teams, not the one that asked (game.h).
       root.open('{').key("who").value(each).key("first").value(game.first(each)).key("second").value(game.second(each));
       root.key("got").value(game.gained(each)).close('}');
     }

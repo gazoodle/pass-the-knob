@@ -270,6 +270,11 @@ export function connect(page, show) {
 
   const open = () => {
     socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    // The wait starts here and not when the socket opens. A knob that has hung, or is part way
+    // through starting, takes the connection and never answers it, and a socket that never
+    // opens never closes either: every page sat on "Looking for the knob" after the owner's
+    // knob hung on 2026-12-21, with nothing trying again, until the browser was restarted.
+    wait();
     socket.onopen = () => {
       retry = 500;
       socket.send(display ? 'display' : `hello ${stored.get()}`);

@@ -87,10 +87,15 @@ updates are committed locally. Nine visible games now work without phones.
 Would I Lie to Yule? still needs three connected players. See
 [the playtest notes](docs/pick-up-and-play.md) for the hand-off trial.
 
-**GitHub has no release (owner, 2026-12-20).** Releases 2026.12.1 to 2026.12.5 and their tags
-were deleted, there and here, because each carried the withdrawn permission to sell preloaded
-Knobs. Until the next release is published the README's flasher commands fail and a release
-build's Update page finds nothing. The `film` release is kept. The commits remain: 2026.12.5
+**The knob hung three times on 2026-12-21** (Knob OS 2026.12.6-b3, in Pub Quiz with three
+phones), and after the first its pages never came back until it was switched off and on.
+Neither is understood. `BACKLOG.md` has the evidence and what 2026.12.6-b4 now keeps for the
+next one. The owner released 2026.12.6 that night all the same (2026-12-21), as there was no
+release at all, and its notes say a knob may restart itself.
+
+**Releases 2026.12.1 to 2026.12.5 and their tags were deleted from GitHub and from here**
+(owner, 2026-12-20), because each carried the withdrawn permission to sell preloaded Knobs.
+2026.12.6 is the first without it. The `film` release is kept. The commits remain: 2026.12.5
 was 0d10c0e.
 
 Not yet seen: a release build finding a release on GitHub from its Update page since

@@ -47,6 +47,7 @@ function Teams({ now, me, act }) {
               {length === 1 ? 'Each team is quizmaster once' : `Each team is quizmaster ${length} times`}: {Math.max(now.teams.length, 2) * length * now.size} questions
             </Choice>
           ))}
+          {now.teams.length === 2 && <p className="note">With two teams, the one with the knob asks and the other answers, a round each in turn.</p>}
         </section>
       )}
       {marshal && (
@@ -174,14 +175,17 @@ function Play({ now, act }) {
   const ours = team && me === quizmaster;
   const last = now.nth >= now.size;
 
+  // With two teams the one with the knob only asks (../../game.h: answers()).
+  const asking = 'Your team asks this round and doesn’t answer. You answer when the knob goes over.';
+
   // What the game says of where it has got to.
   const note = {
     lobby: now.missing ? 'This game’s questions are missing from its pack.' : enough ? `${giver(now)} starts the quiz.` : 'It takes two teams.',
     passing: ours ? 'Your team asks this round’s questions. Whoever is to be quizmaster takes the knob and holds its glass.' : `This round’s questions are ${asker}’s to ask.`,
     picking: 'Say which you would like.',
     reading: ours ? 'One of your team is reading the question out from the knob.' : 'Listen: the question is being read out. You answer when it has been.',
-    huddle: !team ? '' : now.settled ? 'Your answer is in.' : 'Confer, quietly. One answer from your team.',
-    clue: !team ? '' : !now.again ? 'One of your team has seen the answer, so your first answer stands.' : now.settled ? 'Your team has finished.' : 'Listen to the clue. Your first answer still counts if it was right.',
+    huddle: !team ? '' : !now.answers ? asking : now.settled ? 'Your answer is in.' : 'Confer, quietly. One answer from your team.',
+    clue: !team ? '' : !now.answers ? asking : !now.again ? 'One of your team has seen the answer, so your first answer stands.' : now.settled ? 'Your team has finished.' : 'Listen to the clue. Your first answer still counts if it was right.',
     marking: 'The quizmaster is marking the answers on the knob.',
     reveal: `${giver(now)} ${!last ? 'asks the next question' : now.round >= now.rounds ? 'shows the final scores' : 'passes it on'}.`,
     finished: enough ? `${giver(now)} starts a rematch, with the same teams.` : 'It takes two teams for a rematch.',
@@ -220,9 +224,9 @@ function Play({ now, act }) {
         </section>
       )}
 
-      {timed && team && !now.settled && (phase === 'huddle' || now.again) && <Answer key={`${now.asked} ${phase}`} now={now} act={act} flush={flush} />}
-      {team && asked && phase !== 'reveal' && (now.mine || phase !== 'huddle') && <Ours now={now} me={me} />}
-      {timed && now.thinking.length > 0 && (big || !team || now.settled || (phase === 'clue' && !now.again)) && (
+      {timed && team && !now.settled && (phase === 'huddle' ? now.answers : now.again) && <Answer key={`${now.asked} ${phase}`} now={now} act={act} flush={flush} />}
+      {team && asked && now.answers && phase !== 'reveal' && (now.mine || phase !== 'huddle') && <Ours now={now} me={me} />}
+      {timed && now.thinking.length > 0 && (big || !team || !now.answers || now.settled || (phase === 'clue' && !now.again)) && (
         <section className="card">
           <p className="note">{phase === 'huddle' ? 'Still conferring' : 'Still to answer or stick'}</p>
           <People seats={now.thinking} all />

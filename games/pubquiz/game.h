@@ -7,8 +7,8 @@
 // with. A phone that is nobody's team sits out. The knob goes round the teams, and whoever
 // has it is quizmaster for a round: they pick its category and ask its questions.
 //
-// A question is read aloud from the knob, and then every team, the quizmaster's too, has a
-// time to settle on an answer and send it. That is their answer unaided. The knob then shows
+// A question is read aloud from the knob, and then every team, the quizmaster's too unless
+// there are only two, has a time to settle on an answer and send it. That is their answer unaided. The knob then shows
 // the answer to the quizmaster alone, who describes it without saying it, and every team but
 // their own may answer again or stick. A right answer unaided is two points, whatever the
 // team did next, and a right answer after the clue is one. The quizmaster's team has no
@@ -155,11 +155,16 @@ class Game {
   Mark second_mark(int seat) const { return seats_[seat].second_mark; }
   // Whether a team has answered, or stuck, in the time that is running.
   bool settled(int seat) const { return seats_[seat].settled; }
+  // Whether a team answers the question. With two teams the quizmaster's does not, so the
+  // two ask each other a round in turn (owner, 2026-12-21). Why: with two people a team is
+  // one of them, who could not read a question out from the knob, type an answer on a phone
+  // and then give the clue.
+  bool answers(int seat) const { return plays(seat) && !(seat == quizmaster_ && teams() == 2); }
   // Whether a team may answer again after the clue: every team but the quizmaster's.
   bool may_again(int seat) const { return plays(seat) && seat != quizmaster_; }
   // Whether the time that is running waits for this team.
   bool awaited(int seat) const {
-    return !seats_[seat].settled && (phase_ == Phase::huddle ? plays(seat) : phase_ == Phase::clue && may_again(seat));
+    return !seats_[seat].settled && (phase_ == Phase::huddle ? answers(seat) : phase_ == Phase::clue && may_again(seat));
   }
 
   // A phone sits down. One that does so once a game is on is nobody's team until it says so.

@@ -22,6 +22,7 @@
 #include "../../engine/power.h"
 #include "battery.h"
 #include "config.h"
+#include "diag.h"
 #include "esp_log.h"
 #include "esp_random.h"
 #include "esp_task_wdt.h"
@@ -50,6 +51,13 @@ const char *const fresh = ".new";  // On the end of a file's name while Board::w
 // waiting is enough, however many times it happened. The next three each carry a phone, then
 // a file's path on the card, as its message, and last a controller, by its number in `phone`.
 enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, beat, rotate, network, update, joined, said, gone, card, pad, settle };
+// What each is called in the report after a hang (diag::doing()).
+constexpr const char *handling[] = {
+    "handling a turn of the knob", "handling a finger", "handling a finger's check", "handling a hold", "handling a wake",
+    "handling the idle time", "handling a heartbeat", "handling the screen's turn", "handling the network's change",
+    "handling an update's news", "handling a phone joining", "handling what a phone said", "handling a phone going",
+    "handling what arrived for the card", "handling a controller", "handling a settle"};
+static_assert(sizeof handling / sizeof *handling == static_cast<int>(Kind::settle) + 1);
 constexpr int looks = static_cast<int>(Kind::update) + 1;
 struct Event {
   Kind kind;
@@ -537,18 +545,22 @@ void run() {
   ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
   while (true) {
     Event event;
+    diag::doing("drawing between two events");
     const int wait_ms = the_knob.animate();
+    diag::doing("waiting for an event");
     if (xQueueReceive(queue, &event, pdMS_TO_TICKS(wait_ms)) == pdTRUE) {
       // A page that is slow to appear is felt as a stutter, so each slow event is said.
       const int64_t began = esp_timer_get_time();
       const Kind kind = event.kind;
       the_knob.reading_us = the_knob.sending_us = 0;
+      diag::doing(handling[static_cast<int>(kind)]);
       the_knob.handle(event);
       const int64_t took = (esp_timer_get_time() - began) / 1000;
       if (took > 100)
         ESP_LOGW(tag, "Event %d took %lld ms: %lld reading the card, %lld sending the frame", static_cast<int>(kind), took,
                  the_knob.reading_us / 1000, the_knob.sending_us / 1000);
     }
+    diag::doing("letting go after an event");
     the_knob.let_go();
     esp_task_wdt_reset();
   }

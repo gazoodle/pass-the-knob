@@ -95,7 +95,7 @@ void paint() {
       text(Font::note, "The answer", middle, 96, faint);
       line({Font::note, Font::small, Font::body, Font::large, Font::heading}, game.right(), 300, 148, gold);
       text(Font::small, "Give a clue", middle, 204, white);
-      text(Font::reading, "Describe it without saying it.\nYour own team can't answer again.", middle, 232, faint);
+      text(Font::reading, game.answers(game.quizmaster()) ? "Describe it without saying it.\nYour own team can't answer again." : "Describe it without saying it.", middle, 232, faint);
       text(Font::note, waited_for(), middle, 296, white);
       break;
     }
