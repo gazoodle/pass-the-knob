@@ -95,3 +95,10 @@
   font-size: 0.85em;
   color: var(--quiet);
 }
+
+/* The knob's battery beside its words, in the marshal's controls. */
+.battery {
+  height: 1.4em;
+  margin-right: 0.2em;
+  vertical-align: -0.35em;
+}

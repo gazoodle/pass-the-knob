@@ -12,6 +12,9 @@ says how it is kept.
   twenty-four connections from a computer, and no longer do. While such a browser holds the
   knob up, pages can still wait for it, for up to twelve seconds each. Whether this is what
   restarted the owner's knob three times on 2026-12-21 is not known.
+- **The marshal's page has a picture of the knob's battery.** It is the one on the knob's
+  own About page: bars in a case, amber when one is left, and a bolt on USB power. Before,
+  it was words alone. Looked at in a browser with made-up states, not on a phone.
 - **Knob OS: `/log` shows the log of a run that hung.** When the knob's watchdog restarts
   it, the log from before is kept, with what the knob was doing when it hung, and is saved
   to the card at the next start. 2026.12.6 was meant to do this and kept nothing. Seen
