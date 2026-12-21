@@ -97,6 +97,13 @@ could then wait on itself for ever. Whether that was the owner's hang is not kno
 2026.12.7-b1 and later keep the log through a watchdog restart, which 2026.12.6 does not,
 whatever its code says. `BACKLOG.md` has the evidence and what is left.
 
+**Four commits after 2026.12.6 are not pushed or released** (2026-12-21, made while the owner
+slept, who had allowed one release that night and no more): the hang's fix and the kept log,
+the battery's picture on the marshal's page, the big screen's briefing keeping its room in
+the horse race, Ravenous Raptors and Yule, and the rules of a tenth game to come, Well,
+Somebody Did (`BACKLOG.md`). The owner's knob has all of it but the game: Knob OS
+2026.12.7-b3 and the console's 2026.12.7-b2. A 2026.12.7 is the owner's to ask for.
+
 **Releases 2026.12.1 to 2026.12.5 and their tags were deleted from GitHub and from here**
 (owner, 2026-12-20), because each carried the withdrawn permission to sell preloaded Knobs.
 2026.12.6 is the first without it. The `film` release is kept. The commits remain: 2026.12.5

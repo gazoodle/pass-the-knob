@@ -16,8 +16,7 @@ says how it is kept.
   Ravenous Raptors showed none of it on a big screen, and Would I Lie to Yule a sliver,
   because the track, the pen and the lobby took the room. The instructions now keep more
   than half of the screen, and what the game shows under them is cut off where it doesn't
-  fit, until the game starts. Looked at in a browser for seven games, not on a television,
-  and not for How Much of a Knob? or Hot Potato.
+  fit, until the game starts. Looked at in a browser for all nine games, not on a television.
 - **The marshal's page has a picture of the knob's battery.** It is the one on the knob's
   own About page: bars in a case, amber when one is left, and a bolt on USB power. Before,
   it was words alone. Looked at in a browser with made-up states, not on a phone.
