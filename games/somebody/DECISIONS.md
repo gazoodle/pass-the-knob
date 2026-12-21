@@ -6,8 +6,9 @@ What every game shares is in `CLAUDE.md`. Read this before changing the game.
   game built on 2026-12-21 at the owner's asking, "build it and try it in the sim"). The knob
   asks a "Have you ever…?", everyone answers yes or no in private on their phone, and the
   table agrees one number for how many said yes, which is set on the knob. The number is
-  shown and anyone may tell their story. The whole table scores. It is hidden (`hidden`)
-  until people have played it.
+  shown and anyone may tell their story. The whole table scores.
+  - **It is on the knob before people have played it** (owner, 2026-12-21: "Unhide it and
+    push to the knob"), for the owner to try. It was hidden until then.
   - **The questions are all kept** (owner, 2026-12-21, who read the 52 and changed one word:
     "pretended to know a band to look cool").
   - **Nobody's answer is shown or kept**, as the idea says. Each phone is told its own

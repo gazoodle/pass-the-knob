@@ -109,7 +109,7 @@ What is here:
   its top, `main.cpp` the module and `web/` the page, on the kit (`web/src/main.jsx`, with
   its made-up states in `mock.js`). Played through in `tools/sim` on 2026-12-17 and not yet
   by people.
-- `games/somebody/`: Well, Somebody Did, the twelfth game, hidden until people have played it:
+- `games/somebody/`: Well, Somebody Did, the twelfth game:
   a "Have you ever…?" that each phone answers yes or no in secret, and the table guesses on
   the knob how many said yes. `game.h` is the rules, with the numbers to tune at its top,
   `main.cpp` the module, `questions` its questions, `prepare-pack` what checks them and `web/`

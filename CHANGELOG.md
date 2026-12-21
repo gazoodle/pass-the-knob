@@ -5,6 +5,11 @@ says how it is kept.
 
 ## Unreleased
 
+- **A new game: Well, Somebody Did.** The knob asks a "Have you ever…?", everyone answers
+  yes or no on their phone in secret, and the table agrees how many said yes and sets it on
+  the knob. Nobody is told who said what. It takes three or more. Played through in a
+  simulator on 2026-12-21, and not yet at a table.
+
 - **Knob OS: a knob no longer hangs or loses its pages when a browser stops listening.** The
   knob restarted itself in the middle of a game when phones or tabs had asked it for
   something and stopped reading the answer, and a knob that got through that could be left

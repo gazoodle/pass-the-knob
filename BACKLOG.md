@@ -577,11 +577,10 @@ sections. Remove an item when it is done.
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
 
-- **Well, Somebody Did is built and hidden** (2026-12-21, `games/somebody/`). It was played
+- **Well, Somebody Did is built and on the owner's knob** (2026-12-21, `games/somebody/`). It was played
   through in `tools/sim` with three phones and a big screen, and has not been on a knob or
   played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
   overrule. Left to do:
-  - Unhide it once a table has played it.
   - Someone seated with no phone counts towards the three, but can't answer, so a table
     of three with one of them can't close a question, and only abandoning the game gets
     out. The game isn't told when a page closes, so it can't count phones itself. The fix
