@@ -200,6 +200,10 @@ are the ones around the table.
 
 Other online stores are available too.
 
+A Knob has a lithium battery in it. [Looking after your Knob](product/battery-safety.md)
+says how to charge it and when to stop using it. If you give a Knob away, there is
+[a leaflet to print, cut out and fold for its box](product/leaflet.md).
+
 ### I’ve bought a knob. Now what?
 
 The games don’t come with it, so the knob needs setting up once, from a computer, over
