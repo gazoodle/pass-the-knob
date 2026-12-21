@@ -269,6 +269,14 @@ It is new, and has been run on three knobs.
 If it goes wrong, [open an issue](https://github.com/gazoodle/pass-the-knob/issues)
 with what it said.
 
+## A word about support
+
+This is currently a hobby project; I’ll fix what I can when I can. I’d love to hear if
+you found the knob fun, or even if you didn’t. I can’t really offer support other than in
+the form of what is on this repo ... but you’re all smart folk, you’ll probably figure it
+out without me ... and you can always point Claude or ChatGPT at it and get them to help
+too 😎
+
 ## A round of thanks
 
 While getting ready to share Pass the Knob, we found two other people who’d also
