@@ -147,6 +147,57 @@ sections. Remove an item when it is done.
   a module, and nothing says who made it. Nor does it say which engine it needs, so a pack
   for a newer engine fails to load on an older one.
 
+## Cloning a Knob, and where a Knob came from
+
+Designed with the owner on 2026-12-21 and not built. Nothing here has been tried.
+
+- **Try two Knobs on a cable before anything is written.** Both run on battery, joined by a
+  C-to-C cable, with the cloner's port as a USB host. See whether the new Knob's S3
+  enumerates, and whether its serial bridge does with the plug turned over at its end. It is
+  not known that the bridge is powered with no 5 V on the cable. If it isn't, a clone gets
+  its second chip's firmware at the Mac (below), and one made elsewhere has no Xbox
+  controllers until the one-line installer is run.
+- **A Knob clones itself onto another over USB** (owner). Plug a new Knob in and hold on the
+  About page, which already looks for an update. If a Knob is found, whatever firmware it
+  has, the screen says "Clone the Knob?" and two taps, a twist left and a twist right start
+  it, with the update's ring for progress. The target is never backed up. Why: a £50 Knob
+  then makes the owner's gifts, and anyone's Knob can make another.
+  - Nothing is noticed by itself (owner): the port is a host only while the hold looks, and
+    only with no 5 V on it.
+  - Espressif's `esp-serial-flasher` (Apache-2.0) speaks esptool's protocol from one chip to
+    another over USB, and the card can be filled over `os/main/cable.h` once Knob OS is on.
+    Check both before relying on them.
+  - Refuse a target that isn't an ESP32-S3 with 16 MB of flash, and refuse on a low battery.
+  - A development build may clone itself for now (owner: refusing would be a nuisance while
+    the owner's own Knob is one). The signing tool is where that is caught.
+  - Everything on the card goes across (owner), so a gift's welcome and private games need
+    no second step, except `state/` and `tmp/`, which hold the cloner's table, its selfies
+    and its used questions. That is what a factory reset would leave. The exception was the
+    builder's, put to the owner the same day.
+- **A signed record of where a Knob came from**: its serial number, when it was made, its
+  battery and the like. The private key is kept on the owner's Mac, outside the repository,
+  and the public key is in the repository, so a Knob can check its record. The ledger of who
+  was given which Knob is private and stays outside the repository too.
+  - The builder's proposals, not yet agreed: ECDSA P-256, because mbedTLS is already in the
+    firmware and a browser checks it natively; the record as one opaque line (base64 of the
+    JSON, a dot, base64 of the signature), because a phone's clipboard changes pasted JSON;
+    the chip's MAC inside the signed part, so a copy fails on another Knob; kept in the
+    settings and put back by a factory reset; a version field, so a device key burnt into
+    the chip's fuses can be added if Knobs are sold. Until then a changed firmware can claim
+    anything on its own screen.
+  - The first gift, already given, takes its record pasted into a page of the marshal's that
+    is shown only while the Knob has none (owner).
+  - A clone is not authentic and says so (owner). It carries a record that it was cloned,
+    wrapping its parent's signed line. Its welcome says "Cloned from Knob No. 7" and its
+    About page that it is not authentic (owner, of the builder's wording).
+  - A clone becomes authentic by being plugged into the owner's Mac (owner), where a tool
+    reads its MAC over the cable, asks who it is for, signs and writes the record back.
+    Nothing on the network signs. The tool should refuse a gift record for a development
+    build (builder's).
+  - Later (owner: not now): the one-line installer could offer anyone a record of their own.
+    It would need a different key and a different kind of record, since the owner can't
+    vouch for a Knob he hasn't seen.
+
 ## Knob OS
 
 - **The Eye and other things that live in the dial**. Explore a character that reacts to the
