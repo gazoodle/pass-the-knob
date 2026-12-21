@@ -37,6 +37,45 @@
 .how li {
   margin-bottom: 0.45em;
 }
+/* On a big screen the briefing has the screen until the game starts: the game's name, big and
+   in the middle, then its picture beside the lines, which are as large as fits (HowTo.jsx),
+   and under them whatever the game shows while it waits, such as who has sat down. */
+.big .page.briefing {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+.briefing > .headline {
+  font-size: 5em;
+  text-align: center;
+}
+.briefing > .play {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.brief {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 3em;
+  align-items: center;
+  margin-bottom: 1.5em;
+}
+.brief img {
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 1.5em;
+  object-fit: cover;
+}
+.brief .how {
+  flex: 1;
+  align-self: stretch;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.25;
+}
 .marshal summary {
   margin-top: 0.6em;
   font-weight: 700;

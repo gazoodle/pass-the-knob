@@ -237,6 +237,18 @@ sections. Remove an item when it is done.
 
 ## The engine and the table
 
+- **A smaller film for the Get Ready** (owner, 2026-12-20, who put it off: "a detraction
+  from what I want to concentrate on"). `web/ready.bin` is 7.07 MB for 5 seconds because
+  every frame is kept whole (`engine/film.h`), and every update of the console's pages
+  fetches it. On the owner's knob it showed 54 of the 72 frames of Trivia's 3 seconds, 18 a
+  second, and he called it perfect. Measured on the same film on 2026-12-20: only the
+  pixels that changed, 4.31 MB, as 27% of them change each frame; the change from the last
+  frame deflated, 3.00 MB; Motion JPEG, 1.42 to 3.11 MB by quality; H.264, 0.28 MB.
+  Espressif list their software H.264 decoder at 320 by 192 at 23 to 27 frames a second on
+  an S3, which is about 12 at this size, so Motion JPEG with their `esp_new_jpeg` is the
+  one to try first: time the decode on a knob and look at the thin lines. Nothing was
+  decoded on a knob. The same film on phones and big screens was talked of too and needs
+  the source video, at 720 pixels or more for a television.
 - **The loose LCD and the micro-bot** (owner, 2026-12-17). Outside gameplay,
   an extraordinarily fast spin loosens the screen. It twists and tilts just
   enough to show a sliver of the real PCB, then swings fully away. The red
@@ -618,6 +630,46 @@ What was left open when they were built (2026-12-14, `CLAUDE.md`).
   been tried with more controllers.
 - Not yet tried: a second controller, switching one off and on with the new bond, and the
   sticks and triggers on the knob.
+
+## The knob's hangs of 2026-12-21
+
+- **Find what hung.** The owner's knob, on Knob OS 2026.12.6-b3, was restarted by its task
+  watchdog three times in an hour while he tried Pub Quiz with three phones, once just after
+  a third phone joined. No log was kept from before any of them. `tools/monkey` found nothing
+  in 30 runs. Knob OS 2026.12.6-b4 keeps the log through such a restart, with what the
+  engine's task was at and which tasks the watchdog gave up on (`os/main/diag.cpp`), and
+  `/log` shows it below the new run's. That has not been seen working, as nothing has hung
+  since: read `/log` after the next one before switching the knob off, which loses it.
+- **Pages did not come back after the first of those restarts.** Every phone and the big
+  screen said "Looking for the knob…" until the knob had been switched off and on twice. The
+  knob's log of that run has no "Phone connected" in its first two minutes, though this
+  computer read `/log` from it then, and Pub Quiz was started for the three seats that had
+  come back with no phone behind them. After a switching on, the same phones connected
+  within 16 seconds. One cause is found and mended (the console's 2026.12.6-b4,
+  `web/table.js`): a page's wait for the knob began only when its socket opened, so a socket
+  that a hung or starting knob took and never answered waited for ever. Safari on the
+  owner's Mac held one such connection through two restarts of the knob. Shown with a
+  server that never answers, in Chromium: one try before, and one every 12 seconds after.
+  Not yet seen to cure it in Safari, where one waiting socket may also hold up every other
+  tab's, which would explain all of them sticking: that is a guess.
+- **Crash reports from knobs in the field** (owner, 2026-12-21: "knobs in the field will
+  need a way to submit crash reports somehow"). The log of a run that crashed or hung is now
+  on the card after the next start. What is missing is a way for it to reach us: nothing is
+  sent anywhere, and a knob may never join a home network. To decide: whether the owner of
+  a knob sends it from a phone, from the settings or About page, or the knob offers to on a
+  home network, and what is taken out of it first, as the log names the home network and
+  the people at the table.
+
+## Before selling Knobs
+
+- **Take the six franchise categories out of Trivia before any Knob is sold** (owner,
+  2026-12-20, who said "probably" and has not decided to sell): the two Harry Potter, the
+  two Friends and the two Gavin & Stacey ones, 353 of the 2,475 questions. They stay on the
+  owner's own gift Knobs, so they move to the private repository. How Trivia would take
+  categories from there has not been looked at. Questions about films and programmes in
+  the general categories stay. Look at `finish-the-line` and `who-said-it` then too, for
+  how much of a lyric or a script each quotes. Why: a category that is all one programme,
+  under its name, is the nearest thing here to trading on someone else's work.
 
 ## The prototype
 

@@ -29,6 +29,8 @@ if [ "$name" = console ]; then
   # The kit, which the knob serves to every page from this pack, and the pages built on it.
   built web
   cp web/version web/ignition.bin web/ignition.ms web/steam.bin "$stage/"
+  # The film for a Get Ready, if one has been made (tools/countdown).
+  [ ! -f web/ready.bin ] || cp web/ready.bin "$stage/"
   # The Inspector's two poses are the middle column of the Twiddle workshop.
   for pose in inspector squint; do
     y=0
@@ -52,6 +54,8 @@ else
   done
   # How the game is played, a line each, which its page shows before it starts (web/kit/HowTo.jsx).
   [ ! -f "$game/how" ] || cp "$game/how" "$stage/web/how.txt"
+  # Its picture as a browser shows it, for a big screen's briefing. The `art` below is the dial's.
+  [ ! -f "$game/art.png" ] || sips -s format jpeg -s formatOptions 80 -z 1024 1024 "$game/art.png" --out "$stage/web/art.jpg" >/dev/null
   if [ -f "$game/prepare-pack" ]; then
     sh "$game/prepare-pack" "$stage"
   else

@@ -29,7 +29,7 @@ class Countdown {
  public:
   // The longest Get Ready, how long "Go" is shown once the time has begun, and how often the
   // dial's wheel is drawn while it turns.
-  static constexpr uint64_t longest_ready_ms = 5000, go_ms = 500, frame_ms = 100;
+  static constexpr uint64_t longest_ready_ms = 5000, go_ms = 500, frame_ms = 50, film_frame_ms = 1000 / 24;
 
   // The time begins and ends at these times on the board's clock. An end that is not after
   // the beginning is no countdown. `ready` asks for a Get Ready before it begins, which lasts
@@ -56,10 +56,19 @@ class Countdown {
   // Whether "Go" is showing: the time has just begun.
   bool go(uint64_t now) const { return (ready_ != 0 && now >= begins_ && now < begins_ + go_ms) || now < go_until_; }
   // When the dial is next to be drawn for it, if it is.
-  uint64_t next_frame(uint64_t now) const {
-    if (go(now)) return now < go_until_ ? go_until_ : begins_ + go_ms;
+  // A film (film.h) is drawn at its own rate, and through the "Go" as well.
+  uint64_t next_frame(uint64_t now, bool film) const {
+    const uint64_t every = film ? film_frame_ms : frame_ms;
+    if (go(now)) return film ? std::min(now + every, go_ends(now)) : go_ends(now);
     if (ready_ == 0 || now >= begins_) return Board::never;
-    return begins_ - now > ready_ ? begins_ - ready_ : std::min(now + frame_ms, begins_);
+    return begins_ - now > ready_ ? begins_ - ready_ : std::min(now + every, begins_);
+  }
+  // How far this moment is into a film of the longest Get Ready and the "Go" after it, or
+  // `Board::never` where the film has no frame for it.
+  uint64_t film_ms(uint64_t now) const {
+    // A time the game took back as it began is still at its "Go", which ends at `go_until_`.
+    if (now < go_until_) return now + longest_ready_ms + go_ms - go_until_;
+    return ready_ != 0 && now < begins_ + go_ms && now + longest_ready_ms >= begins_ ? now + longest_ready_ms - begins_ : Board::never;
   }
 
   // What a page is told: the milliseconds until it begins, until it ends, and its length, and
@@ -94,6 +103,7 @@ class Countdown {
   }
 
  private:
+  uint64_t go_ends(uint64_t now) const { return now < go_until_ ? go_until_ : begins_ + go_ms; }
   uint64_t begins_ = 0, ends_ = 0;
   uint64_t ready_ = 0;  // How long the Get Ready before it lasts, if it has one.
   uint64_t go_until_ = 0;  // "Go" is shown until then, for a time the game has since taken back.

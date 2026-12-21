@@ -39,6 +39,12 @@ is the owner's to overrule.
 - **After the clue every team but the quizmaster's may answer again, or stick.** A first
   answer that was right is two points whatever comes after it, and no phone is told it was
   right until the reveal.
+- **With two teams, the one with the knob only asks** (owner, 2026-12-21, who agreed the
+  builder's suggestion; `answers()` in `game.h`). The two ask each other a round in turn,
+  and each answers as many questions as the other. Why: with two people a team is one of
+  them, who could not read a question out from the knob, type an answer on a phone and then
+  give the clue. It may be what confused the four who played as four teams on 2026-12-20,
+  and with more than two teams it is still as below. Tried in the tests and not played.
 - **The quizmaster's team answers unaided, with the others, and has no second answer.**
   Their quizmaster hasn't seen the answer until the unaided answers are closed, so the two
   points are fair, and the one point after a clue their own teammate gives would not be.
@@ -74,5 +80,19 @@ is the owner's to overrule.
   categories on offer, the question once it has been read, who is still conferring, and at
   the reveal every team's answers with what each won.
 
-Not yet tried by people or played on a knob. In `tools/sim` a table of three played a game
+## After a pub, 2026-12-19
+
+Four people played it as four teams and gave up, confused (owner, 2026-12-20).
+
+- **The quizmaster still moves with the knob, and is not the marshal** (owner, 2026-12-20:
+  the marshal is whoever's knob it is, and a quizmaster is a part in one game).
+- **One slip in an answer's spelling is right** (`slip()` in `game.h`). Why: "Micheal
+  Jackson" won nothing. This overrules the builder's choice that "Hummingbirds" was not
+  "Hummingbird".
+- **A ruling needs a twist before the tap.** Why: a tap alone marked a team wrong.
+- **The marshal overrules a mark while the answer shows**, from their phone (`overrule()`).
+- **Going on from an answer is a go-ahead**, the marshal's, or the knob's tap with no
+  marshal, in place of the quizmaster's tap. Why: "someone moved the game on".
+
+Played by four people in a pub on 2026-12-19, before the changes above. In `tools/sim` a table of three played a game
 of nine questions through on real pages on 2026-12-16, with a rematch and an early end.

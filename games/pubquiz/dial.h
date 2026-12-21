@@ -95,7 +95,7 @@ void paint() {
       text(Font::note, "The answer", middle, 96, faint);
       line({Font::note, Font::small, Font::body, Font::large, Font::heading}, game.right(), 300, 148, gold);
       text(Font::small, "Give a clue", middle, 204, white);
-      text(Font::reading, "Describe it without saying it.\nYour own team can't answer again.", middle, 232, faint);
+      text(Font::reading, game.answers(game.quizmaster()) ? "Describe it without saying it.\nYour own team can't answer again." : "Describe it without saying it.", middle, 232, faint);
       text(Font::note, waited_for(), middle, 296, white);
       break;
     }
@@ -127,7 +127,7 @@ void paint() {
       for (int seat = 0; seat < game.count(); ++seat) got += game.gained(seat) > 0;
       text(Font::small, got == 0 ? "Nobody got it" : got == 1 ? "1 team got it" : std::to_string(got) + " teams got it", middle, 210, white);
       const bool last = game.number() >= round_size;
-      text(Font::small, !last ? "Tap for the next question" : game.round() + 1 >= game.rounds() ? "Tap for the final scores" : "Tap to pass the knob on", middle, 284, gold);
+      text(Font::small, go_words(!last ? "Tap for the next question" : game.round() + 1 >= game.rounds() ? "Tap for the final scores" : "Tap to pass the knob on"), middle, 284, gold);
       break;
     }
 

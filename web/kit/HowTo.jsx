@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Table } from './Person.jsx';
 
 // How the game that is running is played, before it is: every phone and big screen shows the
@@ -39,8 +39,47 @@ export function useHow() {
   return { lines: page ? lines : [], open, shut };
 }
 
+// The largest type at which the lines fit the space they are given, so that a big screen's
+// briefing nearly fills it whether a game has much to say or little (owner, 2026-12-21: "the
+// instructions should nearly fill the space"). The space is the page's to decide (shell.css),
+// and it changes as people sit down under it, so it is watched.
+function useFit(lines) {
+  const list = useRef(null);
+  useLayoutEffect(() => {
+    const fit = () => {
+      let size = 4;
+      do list.current.style.fontSize = `${(size -= 0.1)}em`;
+      while (size > 1 && list.current.scrollHeight > list.current.clientHeight);
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(list.current);
+    return () => watch.disconnect();
+  }, [lines]);
+  return list;
+}
+
+// A big screen's briefing: the game's picture, which its pack serves at /art.jpg (tools/pack),
+// beside the lines. Page gives it the screen, under the game's name (shell.css: `briefing`).
+function Brief({ lines }) {
+  const list = useFit(lines);
+  return (
+    <section className="brief">
+      {/* A pack with no picture has none here. */}
+      <img src="/art.jpg" alt="" onError={event => (event.target.hidden = true)} />
+      <ol className="how" ref={list}>
+        {lines.map(line => (
+          <li key={line}>{line}</li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 export function HowTo({ how, big = false }) {
   if (!how.lines.length) return null;
+  // A big screen has nothing to press, so it shows the lines or nothing.
+  if (big) return <Brief lines={how.lines} />;
   const list = (
     <ol className="how">
       {how.lines.map(line => (
@@ -48,8 +87,6 @@ export function HowTo({ how, big = false }) {
       ))}
     </ol>
   );
-  // A big screen has nothing to press, so it shows the lines or nothing.
-  if (big) return <section className="card">{list}</section>;
   return (
     <details className="card howto" open={how.open} onToggle={event => event.target.open !== how.open && how.shut(!event.target.open)}>
       <summary>How to play</summary>

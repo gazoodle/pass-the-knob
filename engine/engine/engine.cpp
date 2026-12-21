@@ -290,7 +290,7 @@ void Engine::settle() {
   else if (const uint64_t now = board_.now(); countdown_.count(now) || countdown_.go(now)) {
     // The number is at its largest for the first fifth of each of its seconds.
     const bool pulse = countdown_.count(now) && countdown_.next(now) - now > 800;
-    draw_ready(canvas_, countdown_.count(now), countdown_.left(now), pulse);
+    if (!film_.draw(board_, card_, *frame_, countdown_.film_ms(now))) draw_ready(canvas_, countdown_.count(now), countdown_.left(now), pulse);
   }
   else if (passing_ == Table::nobody) game().draw(canvas_);
   else draw_passing(canvas_, table_.name(passing_), passing_words_, take_at_ == Board::never ? 0 : 1000 - static_cast<int>(std::min<uint64_t>(take_at_ - std::min(take_at_, board_.now()), take_ms) * 1000 / take_ms));

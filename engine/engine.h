@@ -32,6 +32,7 @@
 #include "board.h"
 #include "card.h"
 #include "countdown.h"
+#include "film.h"
 #include "game.h"
 #include "marshal.h"
 #include "pack.h"
@@ -129,7 +130,13 @@ class Engine : public Events, private Console {
   // page is told the power, which the marshal's controls show.
   void power(const Power &now) override {
     const int bars = now.source == Power::Source::battery ? now.bars : 4;
-    if (bars < std::min(bars_, 2)) low_ = true, board_.log("The knob warns that its battery is low: " + power_words(now));
+    if (bars < std::min(bars_, 2)) {
+      low_ = true;
+      board_.log("The knob warns that its battery is low: " + power_words(now));
+      // A game with breaks takes one at its next fair place, and the warning is shown there
+      // (low_shown()): Trivia has no go-ahead between its questions (owner, 2026-12-20).
+      if (loaded_) table_.pause(Table::nobody);
+    }
     else if (bars >= 2) low_ = false;
     bars_ = bars, power_ = now, stale_ = true;
     table_.everyone(power_json(now));
@@ -140,6 +147,7 @@ class Engine : public Events, private Console {
   void card_changed(std::string_view path) override {
     board_.log("The card has a new " + std::string(path));
     games_ = card_.games(show_hidden_);
+    if (path == Card::own_pages) film_.forget();
     // A game that is running is started again from its new pack, which is what whoever sent
     // it wants to see. The table keeps its seats.
     if (loaded_ && path == Card::pack_path(playing_.name)) next_ = playing_, leaving_ = true;
@@ -170,10 +178,11 @@ class Engine : public Events, private Console {
   // away. A game that asks for none, such as Yule, has no such pauses, and is asked at once.
   bool asked() const { return table_.knob_decides() && (!loaded_ || !gated_ || table_.awaited()); }
 
-  // Whether the battery's warning is on the screen. As the marshal's question does, it waits
-  // for a game's next go-ahead, so that it never comes up in the middle of a race or a
-  // question (owner, 2026-12-20). An empty battery doesn't wait.
-  bool low_shown() const { return low_ && (power_.bars <= 0 || !loaded_ || !gated_ || table_.awaited()); }
+  // Whether the battery's warning is on the screen. In a game it waits for the next go-ahead,
+  // so that it never comes up in the middle of a race or a question (owner, 2026-12-20). An
+  // empty battery doesn't wait. A game that asks for no go-ahead and takes no break, as Yule
+  // is, is not interrupted until then: the marshal's phone says it meanwhile.
+  bool low_shown() const { return low_ && (power_.bars <= 0 || !loaded_ || table_.awaited()); }
 
   // The knob's answer to whoever waits to be made the marshal.
   void answer(bool agreed) {
@@ -259,13 +268,17 @@ class Engine : public Events, private Console {
     const uint64_t now = board_.now();
     table_.everyone(countdown_.json(now));
     tick_at_ = countdown_.next(now);
-    if (countdown_.count(now)) board_.click(Click::tick), went_ = false;
-    else if (countdown_.go(now) && !std::exchange(went_, true)) board_.click(Click::tap);
+    // The seconds grow in the hand, from a tick to a tap, and "Go" is a buzz.
+    if (const int count = countdown_.count(now)) board_.click(count > 3 ? Click::tick : count > 1 ? Click::firm : Click::tap), went_ = false;
+    else if (countdown_.go(now) && !std::exchange(went_, true)) {
+      board_.click(Click::buzz);
+      if (const int shown = film_.take_shown()) board_.log("The countdown's film showed " + std::to_string(shown) + " frames");
+    }
     arm();
   }
   // The Get Ready's wheel is drawn as it turns (ready.h), and the game's screen after its "Go".
   void frame() {
-    const uint64_t next = countdown_.next_frame(board_.now());
+    const uint64_t next = countdown_.next_frame(board_.now(), film_.have(board_, card_));
     if (frame_at_ != Board::never || next != Board::never) stale_ = true;
     frame_at_ = next;
     arm();
@@ -464,6 +477,7 @@ class Engine : public Events, private Console {
   uint64_t tick_at_ = Board::never;    // When the pages are next told it.
   uint64_t frame_at_ = Board::never;   // When its Get Ready is next drawn, while it has one.
   bool went_ = false;                  // Its "Go" has been felt.
+  ReadyFilm film_;                     // The film shown for its Get Ready, if the card has one.
   uint64_t pulse_at_ = Board::never;   // When its running down is next felt on the knob.
   bool felt_ = true;                   // The game has not said that its time isn't to be felt.
   uint64_t role_due_ = Board::never;   // The table's time that the wake was last set for.

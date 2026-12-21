@@ -28,7 +28,7 @@ const game = {
   points: 7,
 };
 const gate = (what, everyone = true) => ({ what, everyone, knob: false, waiting: [9, 7], warned: false, back: false });
-const big = { you: -1, name: '', display: true, points: undefined, mine: undefined, second: undefined, settled: undefined, again: undefined };
+const big = { you: -1, name: '', display: true, points: undefined, mine: undefined, second: undefined, answers: undefined, settled: undefined, again: undefined };
 const mine = { you: 9, name: worst.table[9] };  // The phone of the quizmaster's own team.
 // A question of 120 characters, and answers of 40.
 const long = {
@@ -37,8 +37,8 @@ const long = {
 };
 const longest = 'Wolfeschlegelsteinhausen in the snow, I ';
 const time = (left, total) => ({ countdown: { starts: 0, left, total } });
-const huddle = { ...game, ...long, phase: 'huddle', thinking: [0, 3, 6, 8, 9], mine: '', second: '', settled: false, again: true, ...time(41000, 60000) };
-const clue = { ...game, ...long, phase: 'clue', thinking: [0, 3, 6, 8], mine: longest, second: '', settled: false, again: true, ...time(30000, 45000) };
+const huddle = { ...game, ...long, phase: 'huddle', thinking: [0, 3, 6, 8, 9], mine: '', second: '', answers: true, settled: false, again: true, ...time(41000, 60000) };
+const clue = { ...game, ...long, phase: 'clue', thinking: [0, 3, 6, 8], mine: longest, second: '', answers: true, settled: false, again: true, ...time(30000, 45000) };
 const marks = [
   { who: 0, first: 'Oberndorf', second: '', got: 2 },
   { who: 2, first: longest, second: 'Oberndorf bei Salzburg, or near enough t', got: 1 },
@@ -103,6 +103,8 @@ export const mocks = {
   again: { ...clue, second: 'Oberndorf', settled: true, thinking: [0, 3, 6] },
   stuck: { ...clue, settled: true, thinking: [0, 3, 6] },
   asking: { ...clue, ...mine, mine: 'Graz', again: false, thinking: [0, 3, 6, 8] },
+  // With two teams, the one with the knob: it asks and doesn't answer.
+  only: { ...huddle, ...mine, answers: false, again: false, teams: [3, 9], thinking: [3] },
   marking: { ...game, ...long, phase: 'marking', mine: longest, second: 'Oberndorf' },
   // The answer: right after the clue, right unaided, wrong, and as the marshal at a round's end.
   reveal,

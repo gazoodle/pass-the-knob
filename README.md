@@ -289,8 +289,6 @@ We used AI to remove the labels for the blue board artwork.
 
 ## Licence
 
-### A little word about money
-
 Pass the Knob was made to get people talking, laughing and enjoying each other’s company.
 
 Buy a Knob. Build one for your mum. Make one for your mates. Invent new games.
@@ -298,13 +296,11 @@ Improve existing ones. Share what you’ve made.
 
 We’d absolutely love that.
 
-Waveshare make the hardware. Buy lots of it from them. They deserve your money.
+Waveshare make the hardware.
 
 **Want one behind the bar, or to run a games night with it?** Please do. A pub,
 café or club can keep Knobs for its customers, and you can be paid to host a
 night with one. Just leave our credit where the Knob shows it.
-
-**Make memories. Not money.**
 
 Copyright © 2026 Gazoodle. The original Pass the Knob software and the three
 Christmas pictures in [Would I Lie to Yule?](games/yule/web/src/) are covered by

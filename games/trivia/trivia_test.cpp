@@ -362,6 +362,28 @@ void a_break_is_taken_after_the_question() {
   assert(knob.phase("resting"));
 }
 
+void a_low_battery_is_warned_of_between_two_questions() {
+  Knob knob;
+  knob.begin();
+  knob.board.tap(180, 180);
+
+  // The warning waits for the question to be over, where the game rests as for a break.
+  knob.board.power_is(Power::Source::battery, 1);
+  assert(knob.asking() && knob.logged("The knob warns that its battery is low: Battery low"));
+  const Frame during = *knob.board.frame;
+  knob.board.tap(180, 180);  // Not the warning's tap: the question is still on the dial.
+  knob.board.advance(answer_ms + reveal_ms);
+  assert(knob.phase("resting") && knob.awaited() == "Carry on");
+  const Frame warning = *knob.board.frame;
+  assert((warning)[0] == rgb(10, 22, 58) && during != warning);
+
+  // A tap puts it away, and the game is carried on as after any break.
+  knob.board.tap(180, 180);
+  assert(*knob.board.frame != warning && knob.phase("resting"));
+  knob.go();
+  assert(knob.asking() && knob.number() == "2");
+}
+
 void a_game_asks_each_question_once_and_keeps_what_it_asked() {
   Knob knob;
   knob.begin();
@@ -451,6 +473,7 @@ int main(int count, char **arguments) {
   nobody_is_told_the_answer_until_the_time_is_up();
   the_dial_and_a_controller_answer_too();
   a_break_is_taken_after_the_question();
+  a_low_battery_is_warned_of_between_two_questions();
   a_game_asks_each_question_once_and_keeps_what_it_asked();
   a_childs_question_is_called_one_on_the_others_phones();
   a_pack_with_no_questions_says_so();

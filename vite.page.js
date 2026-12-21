@@ -13,6 +13,8 @@
 // both can be worked on without making a pack: with `?mock=<name>` for one of the page's
 // made-up states, or else with its connection passed on to a knob, which must be showing
 // that page. KNOB names the knob, and otherwise it is the one at its own Wi-Fi's address.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, mergeConfig } from 'vite';
 
@@ -65,7 +67,24 @@ export const page = (more = {}) =>
     mergeConfig(
       command === 'serve'
         ? {
-            plugins: [react()],
+            plugins: [
+              react(),
+              {
+                // What tools/pack puts beside a game's page, served from the game's folder: its
+                // briefing and its picture (web/kit/HowTo.jsx). The picture is the painting as
+                // it is, a PNG under a JPEG's name, which a browser shows all the same.
+                name: 'pack-files',
+                configureServer(server) {
+                  const files = { '/how.txt': '../how', '/art.jpg': '../art.png' };
+                  server.middlewares.use((request, response, next) => {
+                    const file = files[request.url.split('?')[0]];
+                    const path = file && join(server.config.root, file);
+                    if (!path || !existsSync(path)) return next();
+                    response.end(readFileSync(path));
+                  });
+                },
+              },
+            ],
             resolve: { alias: { kit: new URL('web/kit/index.js', import.meta.url).pathname } },
             server: { proxy: { '/ws': { target: knob, ws: true }, '/face': knob } },
           }

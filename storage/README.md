@@ -69,6 +69,12 @@ Only `title` and `game.wasm` must be there. A game with no `players` is for any 
 table is not the size a game says, the knob objects before it starts, and plays it all the
 same if asked again. A game with no `art` is given a picture the engine paints from its name.
 
+`console.pack` may have `ready.bin`, the film the knob shows for a Get Ready in place of the
+fuse it draws itself: 24 frames a second for the 5 seconds before a game's time begins, and
+half a second more for "Go" if the film has it. `tools/countdown <video>` makes it from a
+video as `web/ready.bin`, and `tools/pack console` puts it in the pack. `engine/film.h` says
+what the file is and plays it.
+
 `console.pack` has `web/` and a `version`, and may have an `art` for the knob's page that opens the games. Its
 `web/kit/` is React and the kit, which the knob serves at `/kit/` to every game's page
 (`docs/look-and-feel.md`). It

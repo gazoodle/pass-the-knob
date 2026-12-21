@@ -44,7 +44,7 @@ What is here:
   told, built on `seats.h`, the seats alone. `pads.h` makes a controller work the knob, and a
   controller the marshal gave a seat reaches the game instead. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
   evening's medals. `faces.h` keeps the selfies people take for their seats. `passing.h` is the screen shown while a game has asked for the knob to be
-  passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the one for stopping a game part way. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the one for stopping a game part way. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, `ready.h` the fuse drawn for a Get Ready and `film.h` the film that takes its place when `console.pack` has a `ready.bin` (`tools/countdown <video>` makes one), and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
   welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
@@ -284,6 +284,9 @@ with `esptool.py write_flash 0 <that file>`.
   and a paid host included (owner, 2026-12-16). Why: the README's pitch is the pub, and
   "noncommercial" did not plainly cover a pub that owns a Knob. There is no permission to
   sell Knobs with the software on them (owner, 2026-12-20, who withdrew it): don't put one back.
+  The owner may sell Knobs himself, which as the copyright holder needs no permission (owner,
+  2026-12-20, who is thinking about it), so nothing here says the project is not for money:
+  the README's "Make memories. Not money." and "A little word about money" are gone.
 - **Check the licence before importing code.** The panel table comes from ESPHome's MIT
   Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
   PolyForm firmware without separate permission. See `docs/licensing-plan.md`.
@@ -728,6 +731,15 @@ with `esptool.py write_flash 0 <that file>`.
     whirl and its own "3, 2, 1", and not Yule's briefing.
   - Only a big screen ticks (owner: phones ticking too "would be nasty"), once its sound
     button has been pressed. The knob clicks each second and at "Go".
+  - **The dial's is a fuse round the rim, and a film may take its place** (owner,
+    2026-12-20: the dial's was "nowhere near as impressive as the phone and tv", and "put
+    the mechanism in to play a known countdown movie so that all we have to do is to upload
+    one"). The fuse burns round the edge from gold to red, "Go" lights the whole glass, and
+    the clicks grow from a tick to a tap with a buzz at "Go". A `ready.bin` in
+    `console.pack` is shown in its place (`engine/film.h`, made by `tools/countdown`). One
+    film of 5 seconds serves both lengths, the shorter starting part way in, which was the
+    builder's in place of the owner's two films. Why a film: it is the same every time, so
+    it is rendered once and not drawn by the knob.
   - On a page the number grows by `scale` and throws a green glow that feathers out, after
     the pulsing clips in Casa Mia (owner). The dial's fonts are fixed sizes, so there the
     pulse is a step from 64 pixels to 96 for the first fifth of each second.

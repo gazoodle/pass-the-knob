@@ -117,6 +117,12 @@ struct Knob {
     board.say(hazel, "ready 1"), board.say(ash, "ready 1");
     board.say(rowan, "go");
   }
+  // On from an answer, which is the marshal's go-ahead: a tap on the knob gives nothing then.
+  void on() {
+    tap();
+    assert(phase("reveal"));
+    board.say(rowan, "go");
+  }
   // A question that nobody answers: read out, and both of its times run to the clock. Then
   // on from its answer.
   void unanswered() {
@@ -126,7 +132,7 @@ struct Knob {
     assert(phase("clue"));
     board.advance(clue_ms);
     assert(phase("reveal") && told(screen, "\"got\":0") && !told(screen, "\"got\":1") && !told(screen, "\"got\":2"));
-    tap();
+    on();
   }
   // A round nobody answers, from the knob on its way to the next quizmaster.
   void idle_round() {
@@ -236,8 +242,8 @@ void a_question_is_read_out_answered_clued_and_marked() {
   assert(knob.last(knob.screen, "leaderboard").find(R"("final":false)") != std::string::npos && knob.last(knob.screen, "leaderboard").find(R"({"who":0,"name":"Rowan","points":2})") != std::string::npos);
   assert(knob.logged("Question 1: the answer was " + right + ", and 2 of 3 teams got it"));
 
-  // A tap goes on to the round's next question, which the quizmaster reads out.
-  knob.tap();
+  // The marshal's go-ahead goes on to the round's next question, which the quizmaster reads out.
+  knob.on();
   assert(knob.phase("reading") && knob.value(knob.screen, "asked") == "2" && knob.value(knob.screen, "nth") == "2");
 }
 
@@ -260,7 +266,17 @@ void the_quizmaster_allows_a_near_miss_and_the_knob_goes_round() {
   knob.tap();
   assert(knob.phase("reveal") && knob.told(knob.screen, "\"got\":2},{\"who\":1,\"first\":" + quoted(right + " ish") + ",\"second\":\"\",\"got\":2},{\"who\":2"));
   assert(knob.told(knob.hazel, R"("points":2)"));
-  knob.tap();
+
+  // While the answer shows, the marshal overrules a mark from their phone, and nobody else may.
+  knob.board.say(knob.hazel, "game rule 1 0");
+  assert(knob.told(knob.hazel, R"("points":2)"));
+  knob.board.say(knob.rowan, "game rule 1 3");
+  assert(knob.told(knob.hazel, R"("points":2)"));
+  knob.board.say(knob.rowan, "game rule 1 1");
+  assert(knob.told(knob.hazel, R"("points":1)") && knob.logged("Rowan overruled the mark for Hazel: 1 points"));
+  knob.board.say(knob.rowan, "game rule 1 2");
+  assert(knob.told(knob.hazel, R"("points":2)"));
+  knob.on();
 
   // After the round's three questions the knob goes to the next team, and so on round.
   knob.unanswered(), knob.unanswered();
@@ -332,7 +348,7 @@ void no_question_comes_twice_and_what_was_asked_is_kept() {
       knob.tap();
       asked.insert(knob.value(knob.screen, "question"));
       knob.board.advance(huddle_ms + clue_ms);
-      knob.tap();
+      knob.on();
     }
   }
   assert(asked.size() == 9 && knob.phase("finished"));

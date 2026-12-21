@@ -134,6 +134,7 @@ extern "C" void app_main() {
   }
   start_settings();
   start_sd();
+  diag::recover();
   battery::start();
   engine::Board &knob = board::start(start_i2c());
 
