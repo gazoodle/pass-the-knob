@@ -633,13 +633,29 @@ What was left open when they were built (2026-12-14, `CLAUDE.md`).
 
 ## The knob's hangs of 2026-12-21
 
-- **Find what hung.** The owner's knob, on Knob OS 2026.12.6-b3, was restarted by its task
-  watchdog three times in an hour while he tried Pub Quiz with three phones, once just after
-  a third phone joined. No log was kept from before any of them. `tools/monkey` found nothing
-  in 30 runs. Knob OS 2026.12.6-b4 keeps the log through such a restart, with what the
-  engine's task was at and which tasks the watchdog gave up on (`os/main/diag.cpp`), and
-  `/log` shows it below the new run's. That has not been seen working, as nothing has hung
-  since: read `/log` after the next one before switching the knob off, which loses it.
+- **One way to hang is found and mended, and whether it was the owner's is not known**
+  (Knob OS 2026.12.7-b3, not released; 2026.12.6 as released has the fault). The web server
+  is one task. A connection that asks for a large file and stops reading holds it for 12.5
+  seconds, and eight of them for 100. The engine handed each message for a phone to the
+  server's queue and waited for room (`CONFIG_HTTPD_QUEUE_WORK_BLOCKING`), so it stopped
+  behind the server and the watchdog restarted the knob: the kept log said "The engine's
+  task was handling a heartbeat, and had been for 9596 ms". The engine's messages now wait
+  in an outbox of 48 (`os/main/phones.cpp`), a phone that finds no room is closed so that
+  its page connects again, and that setting is off, because with it the server's task also
+  waited on its own queue for ever (a stack trace: `httpd_req_cleanup` to
+  `httpd_sess_trigger_close` to `httpd_queue_work`), which is a knob that is up and answers
+  no page. Tried with 16 WebSockets listening and 8 connections that asked for
+  `/card/console.pack` and never read: the knob stayed up, answered again when they had
+  gone, and then took 26 new WebSockets. The owner's three hangs of 2026-12-21, on Knob OS
+  2026.12.6-b3 in Pub Quiz with three phones, left no log, so they may have been something
+  else: read `/log` after the next one.
+- **A browser that stops reading still holds every page up**, for 12.5 seconds each, though
+  the knob no longer hangs. The cure is to send files from a task of their own, or to give
+  up on a connection sooner (`send_wait_timeout`, where a phone at the edge of the Wi-Fi's
+  range must not be given up on). While the server is held, its log fills with ESP-IDF's
+  "ctrl socket queue full", hundreds of lines.
+- **The kept log's first line is spoilt**: about 64 bytes at its start are not text
+  (`os/main/diag.cpp`). The rest reads.
 - **Pages did not come back after the first of those restarts.** Every phone and the big
   screen said "Looking for the knob…" until the knob had been switched off and on twice. The
   knob's log of that run has no "Phone connected" in its first two minutes, though this

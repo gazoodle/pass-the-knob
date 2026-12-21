@@ -10,4 +10,4 @@ idf_component_register(
     EMBED_TXTFILES settings.html about.html help.html
     REQUIRES app_update esp_adc esp_app_format esp_http_client esp_https_ota json mbedtls esp_event esp_http_server esp_lcd esp_netif esp_wifi
              esp_driver_gpio esp_driver_i2c esp_driver_uart esp_driver_ledc esp_driver_spi esp_driver_sdmmc esp_driver_usb_serial_jtag
-             esp_timer fatfs nvs_flash pthread sdmmc)
+             esp_mm esp_timer fatfs nvs_flash pthread sdmmc)

@@ -5,6 +5,18 @@ says how it is kept.
 
 ## Unreleased
 
+- **Knob OS: a knob no longer hangs or loses its pages when a browser stops listening.** The
+  knob restarted itself in the middle of a game when phones or tabs had asked it for
+  something and stopped reading the answer, and a knob that got through that could be left
+  answering no page at all until it was switched off and on. Both were made to happen with
+  twenty-four connections from a computer, and no longer do. While such a browser holds the
+  knob up, pages can still wait for it, for up to twelve seconds each. Whether this is what
+  restarted the owner's knob three times on 2026-12-21 is not known.
+- **Knob OS: `/log` shows the log of a run that hung.** When the knob's watchdog restarts
+  it, the log from before is kept, with what the knob was doing when it hung, and is saved
+  to the card at the next start. 2026.12.6 was meant to do this and kept nothing. Seen
+  working on a development build.
+
 ## 2026.12.6
 
 - **Every game says how it is played before it starts.** Each phone and the big screen
@@ -31,13 +43,11 @@ says how it is kept.
   could sit on "Looking for the knob…" for good, until its browser was closed, if it tried
   to connect while the knob was not answering. It now gives up after 12 seconds and tries
   again. Tried against a stand-in that never answers, and not yet on a knob that hung.
-- **The knob keeps its log through a crash or a hang.** `/log` shows the log of a run that
-  ended that way under the new run's, with what the knob was doing and what the watchdog
-  gave up on. Before, such a restart left nothing to say what had gone wrong. Switching the
-  knob off still loses it. Not yet seen working, as it takes a crash to see it.
 - **Known fault: a knob may restart itself in the middle of a game.** One did three times
-  in an evening of Pub Quiz with three phones, on the build before this one, and what
-  hung has not been found. If yours does, its `/log` now has the evidence.
+  in an evening of Pub Quiz with three phones, on the build before this one. It can be
+  made to happen by browsers that ask the knob for a large file and stop reading it, and
+  whether that is what happened that evening is not known. This release was meant to keep
+  the knob's log through such a restart, and that does not work in it: nothing is kept.
 - **Big screen: it keeps the whole screen when the game changes.** A television or an iPad
   that was full screen dropped back to the browser's window each time a game started or
   ended. Checked in Chromium on a computer, and not yet on a television or an iPad.
