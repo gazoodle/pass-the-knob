@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Makes the leaflet that goes in the box with a Knob, docs/leaflet.pdf.
+
+It is one side of a sheet of A4: eight faces, each 65 mm square, in two rows of four. The
+block is cut out, folded in half along its length with the print outside, and then folded
+into a zigzag with the cover on top. docs/leaflet.md says so to whoever prints it.
+
+Run, with ReportLab and Pillow installed (pip install reportlab pillow):
+
+    python3 tools/leaflet
+
+The words come from three places, so that each is written once: docs/leaflet.md, the top of
+docs/battery-safety.md, and every game's title and description. A face that is a picture in
+docs/leaflet.md is that picture, filling the face. The faces with most words
+are set in the largest type from 6.5 pt down to 4.5 pt in which they all fit, and it says
+which. It stops if they don't fit at 4.5 pt: cut some.
+
+Where each face goes. The upper row is the side with the cover, and the lower row is the
+other side, printed upside down so that it is the right way up once the sheet is folded
+over. Opened out, the other side reads from left to right, starting inside the cover, so
+on the sheet its faces run from right to left.
+
+The type is Helvetica, which every PDF reader and printer has, so no font is needed here.
+"""
+import io
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image
+from reportlab.graphics import renderPDF
+from reportlab.graphics.barcode.qr import QrCodeWidget
+from reportlab.graphics.shapes import Drawing
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
+from reportlab.platypus import Paragraph
+
+ROOT = Path(__file__).resolve().parent.parent
+LEAFLET = ROOT / "docs" / "leaflet.md"
+CARE = ROOT / "docs" / "battery-safety.md"
+CARE_ENDS = "<!-- The card ends here"
+CARE_TURNS = "<!-- The leaflet's next face starts here"
+FACE = re.compile(r"<!-- face: (\w+) -->")
+
+SIDE = 65 * mm
+MARGIN = 3.5 * mm
+LARGEST, SMALLEST, STEP = 6.5, 4.5, 0.1
+
+# The sheet, as the docstring explains: the cover's side above, the other side below.
+UPPER = ["back", "care", "care2", "cover"]
+LOWER = ["know", "games", "phones", "start"]
+CENTRED = {"cover", "back"}
+
+
+def inline(text):
+    """Markdown's bold, and the three characters a paragraph's markup would trip on."""
+    text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+
+
+def blocks(text):
+    """A face's words as (kind, text): title, heading, bullet, step or paragraph."""
+    found, paragraph = [], []
+
+    def flush():
+        if paragraph:
+            found.append(("paragraph", " ".join(paragraph)))
+            paragraph.clear()
+
+    for line in text.splitlines():
+        line = line.strip()
+        step = re.match(r"(\d+)\. (.*)", line)
+        picture = re.match(r"!\[.*\]\((.+)\)", line)
+        if not line or line.startswith("<!--"):
+            flush()
+        elif picture:
+            flush()
+            found.append(("picture", picture.group(1)))
+        elif line.startswith("## "):
+            flush()
+            found.append(("heading", line[3:]))
+        elif line.startswith("# "):
+            flush()
+            found.append(("title", line[2:]))
+        elif line.startswith("- "):
+            flush()
+            found.append(("bullet", line[2:]))
+        elif step:
+            flush()
+            found.append(("step " + step.group(1), step.group(2)))
+        else:
+            paragraph.append(line)
+    flush()
+    return found
+
+
+def games():
+    """The games a knob shows, in its order, each in its own words."""
+    listed = []
+    for folder in (ROOT / "games").iterdir():
+        if (folder / "order").exists() and not (folder / "hidden").exists():
+            order = int((folder / "order").read_text().split()[0])
+            title = (folder / "title").read_text(encoding="utf-8").strip()
+            about = (folder / "description").read_text(encoding="utf-8").strip()
+            listed.append((order, f"**{title}** {about}"))
+    return [("heading", "The games")] + [("game", words) for _, words in sorted(listed)]
+
+
+def faces():
+    parts = FACE.split(LEAFLET.read_text(encoding="utf-8"))
+    found = {name: blocks(text) for name, text in zip(parts[1::2], parts[2::2])}
+
+    care = CARE.read_text(encoding="utf-8")
+    for mark in (CARE_ENDS, CARE_TURNS):
+        if mark not in care:
+            sys.exit(f"{CARE} has lost its '{mark}' comment.")
+    first, second = care.split(CARE_ENDS)[0].split(CARE_TURNS)
+    found["care"] = [("heading", text) if kind == "title" else (kind, text) for kind, text in blocks(first)]
+    found["care2"] = blocks(second.split("-->", 1)[1])
+    found["games"] = games()
+
+    missing = [name for name in UPPER + LOWER if name not in found]
+    if missing:
+        sys.exit(f"{LEAFLET} has no face called {', '.join(missing)}.")
+    return found
+
+
+def flowables(face, size, centred):
+    body = ParagraphStyle("body", fontName="Helvetica", fontSize=size, leading=size * 1.18,
+                          alignment=TA_CENTER if centred else 0)
+    indent = dict(leftIndent=size * 1.3, bulletIndent=size * 0.2, bulletFontName="Helvetica",
+                  bulletFontSize=size)
+    styles = {
+        "title": ParagraphStyle("title", parent=body, fontName="Helvetica-Bold", fontSize=15,
+                                leading=18, alignment=TA_CENTER, spaceAfter=4),
+        "heading": ParagraphStyle("heading", parent=body, fontName="Helvetica-Bold",
+                                  fontSize=size * 1.25, leading=size * 1.5, spaceBefore=size * 0.5),
+        "bullet": ParagraphStyle("bullet", parent=body, **indent),
+        "step": ParagraphStyle("step", parent=body, spaceBefore=size * 0.2, **indent),
+        "game": ParagraphStyle("game", parent=body, spaceBefore=size * 0.3),
+        "paragraph": ParagraphStyle("paragraph", parent=body, spaceBefore=size * 0.45),
+    }
+    made = []
+    for kind, text in face:
+        if kind == "bullet":
+            made.append(Paragraph(inline(text), styles[kind], bulletText="\u2022"))
+        elif kind.startswith("step"):
+            made.append(Paragraph(inline(text), styles["step"], bulletText=kind[5:] + "."))
+        else:
+            made.append(Paragraph(inline(text), styles[kind]))
+    return made
+
+
+def height(made):
+    """How tall a face's words are, with the space between them."""
+    total = 0
+    for index, flowable in enumerate(made):
+        total += flowable.wrap(SIDE - 2 * MARGIN, 10000)[1]
+        if index:
+            total += flowable.getSpaceBefore()
+        total += flowable.getSpaceAfter()
+    return total
+
+
+def fitted(found):
+    size = LARGEST
+    while size >= SMALLEST - 1e-6:
+        if all(height(flowables(found[name], size, False)) <= SIDE - 2 * MARGIN
+               for name in found if name not in CENTRED):
+            return size
+        size = round(size - STEP, 2)
+    sys.exit(f"The leaflet's words don't fit at {SMALLEST} pt. Cut some.")
+
+
+def code(page, address, across, y):
+    """A QR code for the address, its middle at across and its foot at y."""
+    widget = QrCodeWidget("https://" + address)
+    left, bottom, right, top = widget.getBounds()
+    side = 26 * mm
+    drawing = Drawing(side, side, transform=[side / (right - left), 0, 0, side / (top - bottom), 0, 0])
+    drawing.add(widget)
+    renderPDF.draw(drawing, page, across - side / 2, y)
+    return side
+
+
+def picture(path):
+    """A picture as a JPEG, which keeps the leaflet to a few hundred KB."""
+    packed = io.BytesIO()
+    Image.open(path).convert("RGB").save(packed, "JPEG", quality=92)
+    packed.seek(0)
+    return ImageReader(packed)
+
+
+def draw(page, name, face, size):
+    """One face, with its bottom left corner at the origin."""
+    for kind, text in face:
+        if kind == "picture":
+            page.drawImage(picture(LEAFLET.parent / text), 0, 0, SIDE, SIDE)
+            return
+
+    centred = name in CENTRED
+    made = flowables(face, 7 if centred else size, centred)
+    y = SIDE - MARGIN
+    if centred:
+        y = (SIDE + height(made)) / 2
+
+
+    if name == "back":
+        address = next(text for kind, text in face if text.startswith("github.com/"))
+        side = code(page, address, SIDE / 2, (SIDE + height(made) + 26 * mm) / 2 - 26 * mm + 2 * mm)
+        y = (SIDE + height(made) + side) / 2 - side
+
+    for index, flowable in enumerate(made):
+        tall = flowable.wrap(SIDE - 2 * MARGIN, 10000)[1]
+        if index:
+            y -= flowable.getSpaceBefore()
+        y -= tall
+        flowable.drawOn(page, MARGIN, y)
+        y -= flowable.getSpaceAfter()
+
+
+def marks(page, left, bottom):
+    """Where to cut, and where to fold: a long dashed line, and a tick at each short fold."""
+    right, top, middle = left + 4 * SIDE, bottom + 2 * SIDE, bottom + SIDE
+    tick, gap = 4 * mm, 1.5 * mm
+    page.setLineWidth(0.25)
+    page.setStrokeGray(0.4)
+
+    for x in (left, right):
+        page.line(x, bottom - gap, x, bottom - gap - tick)
+        page.line(x, top + gap, x, top + gap + tick)
+    for y in (bottom, top):
+        page.line(left - gap, y, left - gap - tick, y)
+        page.line(right + gap, y, right + gap + tick, y)
+
+    page.setDash(2, 2)
+    page.line(left - gap - 3 * tick, middle, left - gap, middle)
+    page.line(right + gap, middle, right + gap + 3 * tick, middle)
+    for fold in range(1, 4):
+        x = left + fold * SIDE
+        page.line(x, bottom - gap, x, bottom - gap - tick)
+        page.line(x, top + gap, x, top + gap + tick)
+    page.setDash()
+
+    page.setFont("Helvetica", 7)
+    page.setFillGray(0.4)
+    for line, words in enumerate((
+        "Print at 100% (actual size). Cut round the block at the solid marks.",
+        "Fold it in half along the long dashed line, with the print on the outside.",
+        "Then fold it into a zigzag at the three short dashed marks, with the cover on top.",
+    )):
+        page.drawCentredString((left + right) / 2, bottom - gap - tick - 12 - 9 * line, words)
+
+
+if __name__ == "__main__":
+    found = faces()
+    size = fitted(found)
+    wide, tall = landscape(A4)
+    page = canvas.Canvas(str(ROOT / "docs" / "leaflet.pdf"), pagesize=(wide, tall))
+    page.setTitle("Pass the Knob: the leaflet for the box")
+    page.setAuthor("Pass the Knob by Gazoodle")
+    left, bottom = (wide - 4 * SIDE) / 2, (tall - 2 * SIDE) / 2 + 6 * mm
+
+    for column, name in enumerate(UPPER):
+        page.saveState()
+        page.translate(left + column * SIDE, bottom + SIDE)
+        draw(page, name, found[name], size)
+        page.restoreState()
+    for column, name in enumerate(LOWER):
+        page.saveState()
+        page.translate(left + (column + 1) * SIDE, bottom + SIDE)
+        page.rotate(180)
+        draw(page, name, found[name], size)
+        page.restoreState()
+
+    marks(page, left, bottom)
+    page.save()
+    print(f"docs/leaflet.pdf, in {size:g} pt type.")

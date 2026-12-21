@@ -1,4 +1,4 @@
-# Looking after your Knob’s battery
+# Looking after your Knob
 
 Your Knob has a small rechargeable lithium polymer (LiPo) battery inside: 3.7 V, 600 or 800 mAh, a fraction of the size of a phone’s. Look after it as you would any rechargeable gadget.
 
@@ -7,13 +7,16 @@ Your Knob has a small rechargeable lithium polymer (LiPo) battery inside: 3.7 V,
 - Use a USB-C cable and an ordinary USB charger or port.
 - Charge it on a hard, flat surface such as a table. Not on a bed or a sofa, and not under anything.
 - Charge it while someone is in and awake. Unplug it when you go out or go to bed.
-- Charging is a job for a grown-up.
+- Charging is a job for a grown-up. Keep it out of small children’s reach while it charges.
 
 ## Day to day
 
 - Keep it away from heat: radiators, sunny windowsills, a parked car.
 - Keep it dry. Don’t open the case, and don’t crush, bend or pierce it.
 - After a hard knock or a soaking, stop using it until it has been checked.
+- Charge it every few months, even if nobody has played with it.
+
+<!-- The leaflet's next face starts here. -->
 
 ## Stop using it if
 
@@ -21,7 +24,7 @@ Your Knob has a small rechargeable lithium polymer (LiPo) battery inside: 3.7 V,
 - it gets hot, not just warm
 - it smells odd, hisses or leaks.
 
-Unplug it and don’t charge it again. Leave it on something that can’t burn, away from anything that can, and tell whoever gave it to you.
+Unplug it and don’t charge it again. Leave it on something that can’t burn, away from anything that can, and tell whoever gave it to you. If anything leaks from it, don’t touch it, and wash it off skin with soap and water.
 
 **Smoke or flames? Get everyone out, stay out and call 999.**
 
@@ -33,22 +36,12 @@ Never put it in a bin: batteries start fires in bin lorries. Take it to a recycl
 
 It was built by hand as a present, from a Waveshare development board. It hasn’t been through the safety tests a shop-bought product has.
 
-github.com/gazoodle/pass-the-knob
+<!-- The card ends here. tools/leaflet prints everything above this line. -->
 
-<!-- The card ends here. tools/battery-card prints everything above this line. -->
+## Printing it
 
-## Printing the card
-
-Everything above is also a card, 65 mm square, to go in the box with a Knob:
-
-- [One card](battery-card.pdf), on a page the size of the card.
-- [Twelve cards on a sheet of A4](battery-cards-a4.pdf), with marks to cut along.
-
-Print at 100%, or “actual size”, and not “fit to page”: the type is small, and scaling the
-page makes it smaller. A laser printer, or an inkjet at its best quality, keeps it readable.
-
-`python3 tools/battery-card` makes both again from this page, so change the words here and
-nowhere else.
+Everything above is two faces of [the leaflet that goes in the box with a Knob](leaflet.md).
+Change the words here and nowhere else, and make the leaflet again.
 
 ## If you’re building a Knob yourself
 
@@ -69,6 +62,8 @@ this page too.
 
 It is the advice fire services give for anything with a lithium battery, cut down to fit a card:
 
+- Yoto’s, Nintendo’s and Playdate’s own notices, for keeping a charging Knob from small
+  children, what to do about a leak, and charging one that isn’t used
 - [London Fire Brigade: batteries and chargers](https://www.london-fire.gov.uk/safety/the-home/electrical-items/batteries-and-chargers/)
 - [Scottish Fire and Rescue Service: lithium-ion batteries](https://www.firescotland.gov.uk/at-home/lithium-ion-batteries)
 - [GOV.UK: recycling batteries and electrical waste](https://www.gov.uk/guidance/consumer-products-recycling-batteries-and-electrical-waste)
