@@ -149,10 +149,16 @@ sections. Remove an item when it is done.
 
 ## Cloning a Knob, and where a Knob came from
 
-Designed with the owner on 2026-12-21 and not built. Nothing here has been tried.
+Designed with the owner on 2026-12-21. The record is part built, as the last item says, and
+the cloner is not started.
 
-- **Try two Knobs on a cable before anything is written.** Both run on battery, joined by a
-  C-to-C cable, with the cloner's port as a USB host. See whether the new Knob's S3
+- **Try two Knobs on a cable before the cloner is written.** A development build has a
+  throw-away for it, `/usb` (`os/main/usb_probe.cpp`, Knob OS 2026.12.7-b5): it makes the
+  port a host for 6 seconds and says what it found. Unplug the development Knob, join it to
+  another with a C-to-C cable, open http://pass-the-knob.local/usb on a phone, then turn the
+  plug over at the other Knob's end and open it again. Tried on 2026-12-21 only with a
+  computer on the cable, where it found nothing and gave the port back. The Knob had no
+  interrupt free at level 1 for the host, which the cloner will meet too. See whether the new Knob's S3
   enumerates, and whether its serial bridge does with the plug turned over at its end. It is
   not known that the bridge is powered with no 5 V on the cable. If it isn't, a clone gets
   its second chip's firmware at the Mac (below), and one made elsewhere has no Xbox
@@ -197,6 +203,23 @@ Designed with the owner on 2026-12-21 and not built. Nothing here has been tried
   - Later (owner: not now): the one-line installer could offer anyone a record of their own.
     It would need a different key and a different kind of record, since the owner can't
     vouch for a Knob he hasn't seen.
+- **What of the record is built** (2026-12-21, Knob OS 2026.12.7-b7): the format and what a
+  Knob says of it (`engine/provenance.h`), signing (`tools/provenance`), and the Knob keeping
+  its record, checking it and taking one at `/provenance` (`os/main/provenance.cpp`). On the
+  development Knob a trial record signed with the owner's key was kept and survived a
+  restart, and one for another Knob, a changed one and nonsense were refused. Left to do:
+  - The owner backs up `~/.config/pass-the-knob/provenance.key`, which the builder made on
+    2026-12-21 so that the Knob's check could be tried. Until a record that matters is
+    signed it can be thrown away and made again.
+  - Nothing shows the record but `/provenance`: the About pages (the dial's has eight rows already, so look at
+    `tools/screens` before adding a ninth), the welcome's line for a clone, and the marshal's page
+    for pasting one in, which can post to `/provenance`.
+  - A factory reset puts the record back (`restart_soon()` in `os/main/config.cpp`). Not
+    tried, because a reset would take the development Knob off the home network.
+  - The Mac's tool reaching a Knob over the cable (`os/main/cable.h`), to read its address
+    and write its record, and refusing a gift record for a development build.
+  - The development Knob holds a trial record, No. 0, and is in no ledger. It wants a real
+    one once the owner has chosen its number.
 
 ## Knob OS
 

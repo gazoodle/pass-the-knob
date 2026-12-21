@@ -19,6 +19,7 @@
 #include "esp_vfs_fat.h"
 #include "nvs_flash.h"
 #include "pins.h"
+#include "provenance.h"
 #include "screen.h"
 #include "update.h"
 #include <thread>
@@ -133,6 +134,7 @@ extern "C" void app_main() {
     cable::serve(start_i2c());
   }
   start_settings();
+  provenance::start();
   start_sd();
   diag::recover();
   battery::start();

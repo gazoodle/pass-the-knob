@@ -22,6 +22,8 @@
 #include "files.h"
 #include "link.h"
 #include "settings.h"
+#include "usb_probe.h"
+#include "provenance.h"
 #include "wifi.h"
 
 namespace phones {
@@ -266,7 +268,9 @@ void start_server() {
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
-  config.max_uri_handlers = 20;  // Twenty are registered: four here, ten by settings, three by files and three by the link.
+  // Twenty-three are registered: four here, ten by settings, three by files, three by the
+  // link, the USB probe's and two for the knob's record.
+  config.max_uri_handlers = 23;
   // A phone that went out of range or flat never closes its connection, and would count as
   // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
   // keepalive closes it within a minute.
@@ -293,6 +297,8 @@ void start_server() {
   settings::serve(server);  // Before the pages, whose pattern would take its addresses.
   files::serve(server);     // Likewise.
   link_to_esp32::start(server);  // Likewise.
+  usb_probe::serve(server);      // Likewise.
+  provenance::serve(server);     // Likewise.
 
   httpd_uri_t face{};
   face.uri = "/face/*";

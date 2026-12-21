@@ -50,7 +50,9 @@ What is here:
   welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
   page for each game on the card), the settings code and the factory reset. `picture.h` is the
   picture behind a page, and the one the engine paints where a pack has none. `guide.h` is
-  the words of "What next".
+  the words of "What next". `provenance.h` is the record of where a knob was made, which
+  `tools/provenance` signs with a key kept outside the repository and `os/main/provenance.cpp`
+  keeps and checks against `os/main/provenance.pem` (part built: `BACKLOG.md`).
 - `os/esp32/`: the second chip's firmware. It keeps its log and takes a new
   firmware, over its own Wi-Fi or through the S3 (below), and pairs with up to four Xbox
   controllers over Bluetooth, whose buttons it sends the S3 (`main/pads.cpp`, and

@@ -27,6 +27,11 @@ The owner wants to revisit [The Eye and other things that live in the dial](docs
 on the Mac. Add the earlier Eye ideas and any decisions there. The sketches are open for
 discussion, including how a player gets back to the game.
 
+**Cloning a Knob and the record of where it was made** (2026-12-21, uncommitted when
+written): `BACKLOG.md` has the design, what is built and what is left, under "Cloning a
+Knob, and where a Knob came from". The next step is the owner's: two Knobs on a cable and
+`/usb` on the development Knob, which decides how the second chip is cloned.
+
 **After the second pub evening** (2026-12-20, uncommitted when written; `CHANGELOG.md` lists
 it for owners). The owner's notes from the pub led to these, all on the development knob at
 Knob OS 2026.12.6-b1 and none yet played by people:

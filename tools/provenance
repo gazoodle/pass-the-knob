@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Signs the record of where a Knob was made (engine/provenance.h says what a record is).
+
+    tools/provenance init
+        Makes the maker's key, once, and writes its public half to os/main/provenance.pem,
+        which goes into the firmware so a Knob can check a record. The private half never
+        leaves this computer: back it up somewhere safe, because records can't be signed
+        without it.
+
+    tools/provenance sign --mac <the chip's address> [--for <who>] [--battery <notes>]
+                          [--serial <n>] [--made <date>]
+        Prints a record for that Knob, to paste into it, and writes it in the ledger with who
+        it is for. The serial number is the ledger's next unless one is given. Who it is for
+        is kept in the ledger only, and is not in the record. With --trial it is No. 0 and
+        the ledger is left alone, for trying a Knob without giving it a number.
+
+    tools/provenance check <record> [--mac <the chip's address>]
+        Says what a record holds and whether this key signed it.
+
+The key and the ledger are in ~/.config/pass-the-knob, or the folder KNOB_PROVENANCE names.
+Neither belongs in the repository: the ledger has real people's names in it.
+
+It needs openssl, which a Mac has.
+"""
+import argparse
+import base64
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+home = Path(os.environ.get("KNOB_PROVENANCE", Path.home() / ".config" / "pass-the-knob"))
+key = home / "provenance.key"
+ledger = home / "ledger.jsonl"
+public = Path(__file__).resolve().parent.parent / "os" / "main" / "provenance.pem"
+
+
+def stop(why):
+    sys.exit(f"provenance: {why}")
+
+
+def openssl(*words, data=None):
+    done = subprocess.run(["openssl", *words], input=data, capture_output=True)
+    if done.returncode != 0:
+        stop(f"openssl {words[0]} failed: {done.stderr.decode().strip()}")
+    return done.stdout
+
+
+def the_mac(text):
+    mac = re.sub(r"[:\-\s]", "", text).lower()
+    if not re.fullmatch(r"[0-9a-f]{12}", mac):
+        stop(f"'{text}' isn't a chip's address, which is twelve hex digits")
+    return mac
+
+
+def entries():
+    return [json.loads(line) for line in ledger.read_text().splitlines() if line.strip()] if ledger.exists() else []
+
+
+def init(args):
+    if key.exists():
+        stop(f"there is already a key at {key}. A new one would make every record signed so far the wrong maker's.")
+    home.mkdir(parents=True, exist_ok=True)
+    home.chmod(0o700)
+    key.touch(mode=0o600)
+    key.write_bytes(openssl("ecparam", "-name", "prime256v1", "-genkey", "-noout"))
+    out = Path(args.public) if args.public else public
+    out.write_bytes(openssl("ec", "-in", str(key), "-pubout"))
+    print(f"The key is {key}. Back it up, and keep it out of the repository.")
+    print(f"Its public half is {out}, which goes into the firmware.")
+
+
+def sign(args):
+    if not key.exists():
+        stop(f"there is no key at {key}. Make one with 'tools/provenance init'.")
+    mac = the_mac(args.mac)
+    before = entries()
+    if args.trial:
+        before, args.serial = [], None
+    serial = args.serial or max((entry["serial"] for entry in before), default=0) + 1
+    # A Knob keeps its number: signing one again, with a new battery say, is the same Knob.
+    for entry in before:
+        if entry["serial"] == serial and entry["mac"] != mac:
+            stop(f"No. {serial} is already the Knob {entry['mac']}")
+    if not args.serial:
+        serial = next((entry["serial"] for entry in before if entry["mac"] == mac), serial)
+
+    record = {"v": 1, "serial": 0 if args.trial else serial, "made": args.made, "mac": mac}
+    if args.battery:
+        record["battery"] = args.battery
+    said = json.dumps(record, separators=(",", ":")).encode()
+    signature = openssl("dgst", "-sha256", "-sign", str(key), data=said)
+    line = base64.b64encode(said).decode() + "." + base64.b64encode(signature).decode()
+
+    if not args.trial:
+        with ledger.open("a") as out:
+            out.write(json.dumps({**record, "for": args.to or "", "signed": datetime.datetime.now().isoformat(timespec="seconds"), "record": line}) + "\n")
+    print(line)
+
+
+def check(args):
+    try:
+        said, signature = (base64.b64decode(part, validate=True) for part in args.record.strip().split("."))
+        record = json.loads(said)
+    except ValueError:
+        stop("that isn't a record")
+    with tempfile.TemporaryDirectory() as folder:
+        pub, sig = Path(folder) / "pub.pem", Path(folder) / "sig"
+        pub.write_bytes(openssl("ec", "-in", str(key), "-pubout") if key.exists() else public.read_bytes())
+        sig.write_bytes(signature)
+        ours = subprocess.run(["openssl", "dgst", "-sha256", "-verify", str(pub), "-signature", str(sig)], input=said, capture_output=True).returncode == 0
+    print(json.dumps(record, indent=2))
+    if not ours:
+        stop("this key didn't sign it")
+    if args.mac and the_mac(args.mac) != record.get("mac"):
+        stop("it is signed, but for another Knob")
+    print("Signed by this key.")
+
+
+commands = {"init": init, "sign": sign, "check": check}
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parts = parser.add_subparsers(dest="command", required=True)
+part = parts.add_parser("init")
+part.add_argument("--public", help="where the public half goes, in place of the firmware's (for tests)")
+part = parts.add_parser("sign")
+part.add_argument("--mac", required=True)
+part.add_argument("--for", dest="to")
+part.add_argument("--battery")
+part.add_argument("--serial", type=int)
+part.add_argument("--trial", action="store_true")
+part.add_argument("--made", default=datetime.date.today().isoformat())
+part = parts.add_parser("check")
+part.add_argument("record")
+part.add_argument("--mac")
+args = parser.parse_args()
+commands[args.command](args)

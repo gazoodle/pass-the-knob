@@ -28,6 +28,7 @@
 #include "packs.h"
 #include "pads.h"
 #include "phones.h"
+#include "provenance.h"
 #include "screen.h"
 #include "update.h"
 #include "sdkconfig.h"
@@ -129,6 +130,9 @@ void restart_soon(void *what) {
     esp_wifi_stop();  // It keeps settings of its own, and must not write them while they are erased.
     nvs_flash_deinit();
     const esp_err_t err = nvs_flash_erase();
+    // Where the knob was made is something it was given, not something it learnt, so it is
+    // put back (provenance.h).
+    if (nvs_flash_init() == ESP_OK) provenance::restore(provenance::record());
     // What the games kept is something the knob has learnt, and goes too (engine/board.h).
     const std::lock_guard<std::mutex> guard(phones::card());
     if (!board::erase(std::string("/") + engine::state_folder)) ESP_LOGE(tag, "What the games kept on the card couldn't all be removed");

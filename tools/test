@@ -33,7 +33,13 @@ tools/wasm games/howmuch/main.cpp "$out/howmuch.wasm"
 tools/wasm games/hotpotato/main.cpp "$out/hotpotato.wasm"
 tools/wasm games/somebody/main.cpp "$out/somebody.wasm"
 
-for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game games/trivia/game games/pubquiz/game games/howmuch/game games/hotpotato/game games/somebody/game engine/board engine/pads engine/gestures engine/canvas engine/pack engine/release engine/countdown engine/table engine/table/role engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith games/trivia/trivia games/pubquiz/pubquiz games/howmuch/howmuch games/hotpotato/hotpotato games/somebody/somebody; do
+# A record of where a knob was made, signed as the owner's are but with a key made for the test.
+rm -rf "$out/provenance"
+KNOB_PROVENANCE="$out/provenance" python3 tools/provenance init --public "$out/provenance/pub.pem" >/dev/null
+KNOB_PROVENANCE="$out/provenance" python3 tools/provenance sign --mac aa:bb:cc:dd:ee:ff --serial 7 --made 2026-12-21 --for "Nobody" >"$out/provenance/line"
+KNOB_PROVENANCE="$out/provenance" python3 tools/provenance check "$(cat "$out/provenance/line")" --mac aabbccddeeff >/dev/null
+
+for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game games/trivia/game games/pubquiz/game games/howmuch/game games/hotpotato/game games/somebody/game engine/board engine/pads engine/gestures engine/canvas engine/pack engine/release engine/provenance engine/countdown engine/table engine/table/role engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith games/trivia/trivia games/pubquiz/pubquiz games/howmuch/howmuch games/hotpotato/hotpotato games/somebody/somebody; do
   c++ $flags "${test}_test.cpp" $engine -o "$out/$(basename "$test")-test"
   "$out/$(basename "$test")-test" "$out"
 done
