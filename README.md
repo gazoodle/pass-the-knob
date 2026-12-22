@@ -2,7 +2,9 @@
 
 [passtheknob.com](https://passtheknob.com)
 
-**Using tech to get off tech.**
+**Using tech to reconnect people three feet apart.**
+
+*Phones out. Heads up.*
 
 ## “Look at that lot. They’ve come out together and they’re all on their phones.”
 

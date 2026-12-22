@@ -1,0 +1,15 @@
+#!/bin/bash
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+set -euo pipefail
+cd "$(dirname "$0")"
+mkdir -p build
+cracker=${1:-build/IMG_1196.mp4}
+quiz=${2:-build/IMG_1199.mp4}
+# Align the blue rim at the cut. The quiz is slightly lower in the hand.
+ffmpeg -hide_banner -loglevel error -y -ss 3.5 -t 2 -i "$cracker" -ss 7.5 -t 2 -i "$quiz" \
+  -filter_complex "
+  [0:v]fps=24,crop=iw*0.94:ih*0.94:iw*0.032:0,scale=1920:1080,setsar=1[a];
+  [1:v]fps=24,crop=iw*0.94:ih*0.94:iw*0.03:ih*0.06,scale=1920:1080,setsar=1[b];
+  [a][b]concat=n=2:v=1:a=0[out]" \
+  -map '[out]' -an -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart build/match-cut.mp4

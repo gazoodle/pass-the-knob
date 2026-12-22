@@ -2,6 +2,12 @@
 
 What goes in the box with a Knob that is given or sold, beyond the Knob itself.
 
+## Marketing copy
+
+**Using tech to reconnect people three feet apart.**
+
+*Phones out. Heads up.*
+
 ## In this folder
 
 - [box-labels.pdf](box-labels.pdf) fits Avery L4715-20 sheets. Print both A4 pages
