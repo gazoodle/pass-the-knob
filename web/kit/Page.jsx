@@ -7,6 +7,7 @@ import { Marshal, MarshalPage } from './Marshal.jsx';
 import { Nudged, NudgeVoice, taunts as plain, useSound } from './Nudge.jsx';
 import { Table } from './Person.jsx';
 import { GetReady } from './Play.jsx';
+import { Practice } from './Practice.jsx';
 
 // The big screen over the whole of its device's screen, with the browser's bars gone: the
 // browser's Fullscreen API, as Casa Mia's Camera Commander has it (its commander/screen.ts),
@@ -159,6 +160,7 @@ function Framed({ big, panes, alone, title, marshal, side, children }) {
       </main>
       {state && !big && <MarshalPage />}
       {state && !big && <Nudged />}
+      {state && <Practice />}
       {state && <GetReady />}
     </>
   );

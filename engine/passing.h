@@ -42,7 +42,7 @@ inline void draw_passing(Canvas &canvas, const std::string &name, const std::str
     if (Canvas::width(*larger, to) <= room) font = larger;
   canvas.text(*font, leaderboard::fitted(*font, to, room), middle, 196, leaderboard::gold);
 
-  canvas.text(small_font, filled > 0 ? "Keep holding" : "Hold the glass to take it", middle, 268, white);
+  canvas.text(small_font, filled > 0 ? "Keep holding" : "Press and hold the screen", middle, 268, white);
 }
 
 }  // namespace engine

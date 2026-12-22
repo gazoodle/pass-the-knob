@@ -140,6 +140,13 @@ function Play({ now, act }) {
       {shown && now.young && <p className="instruction">An easy one, for the younger players.</p>}
       {/* The Get Ready is over the page meanwhile (the kit's), and the question comes after. */}
       {phase === 'ready' && <h2 className="headline">{now.category}</h2>}
+      {/* Whoever picked on this phone may change their mind until the question is out. It is
+          over the Get Ready, which would cover it. */}
+      {phase === 'ready' && now.undo && (
+        <button type="button" className="choice unpick" onClick={() => act.say('unpick')}>
+          ‹ Change category
+        </button>
+      )}
       {phase === 'resting' && <h2 className="headline">A break</h2>}
       {phase === 'finished' && <h2 className="headline">Final scores</h2>}
       {note && <p className="instruction">{note}</p>}

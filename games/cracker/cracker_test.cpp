@@ -4,8 +4,9 @@
 // Christmas Cracker played as the knob plays it: the real module (main.cpp) in a pack with a
 // little of each kind, started from the navigator on the fake board and passed on from
 // cracker to cracker. The rules have their own test (game_test.cpp). This one is about each
-// kind's taps, the knob being passed on with no names, the fish's film, what the phones are
-// told, and the longest of everything fitting the glass. Prints nothing and exits 0 when it
+// kind's taps, the joke after it, charades being asked about, the knob being passed on with
+// no names, the films of the pull and the fish, what the phones are told, and the longest of
+// everything fitting the glass. Prints nothing and exits 0 when it
 // passes. tools/test runs it with the folder the module was built into.
 #include "../../engine/test_film.h"
 #include "../../engine/test_knob.h"
@@ -16,8 +17,9 @@ namespace {
 
 std::vector<uint8_t> module;
 const std::string pack_path = "games/cracker.pack";
-constexpr uint16_t fish_colour = 0x1234;
+constexpr uint16_t fish_colour = 0x1234, pull_colour = 0x4321;
 constexpr uint64_t film_ms = 3 * 1000 / 24;  // A film of three frames.
+constexpr uint64_t pull_ms = 30 * 1000 / 24;  // A pull's film, which snaps at a second.
 
 // A question as games/trivia/make-questions writes one.
 std::string question(const std::string &asked, const std::vector<std::string> &its_answers) {
@@ -52,14 +54,28 @@ std::vector<uint8_t> pack(Files files) {
   return make_pack(files);
 }
 
+Files with_pulls(Files files) {
+  for (const char *name : {"classic", "squib"}) files["pull-" + std::string(name) + ".bin"] = film_of(std::vector<uint16_t>(30, pull_colour));
+  return files;
+}
+
 // A knob with the game on its card and nobody at its table, as the game needs nobody.
 struct Table : Knob {
-  explicit Table(const Files &files = usual()) : Knob(at_home, {{pack_path, pack(files)}}) {}
+  explicit Table(const Files &files = usual())
+      : Knob(at_home, {{pack_path, pack(files)}}), jokes(files.count("jokes")), charades(files.count("charades")) {}
+  bool jokes, charades;  // What the pack has.
 
-  void play() {
+  // Starts the game, and says whether charades are in where it asks.
+  void play(bool with_charades = true) {
     assert(navigator.page() == Page::game);
     for (int taps = 0; taps < 4 && board->serving != pack_path; ++taps) board->tap(180, 180);
     assert(board->serving == pack_path);
+    if (!charades) return;
+    assert(pulled() == 0);
+    fits_the_round_screen();
+    if (with_charades) board->turn(1);
+    tap();
+    assert(logged(with_charades ? "Charades are in" : "Charades are out"));
   }
   void tap() { board->tap(180, 180); }
   // Whoever is next holds the glass until the knob is theirs.
@@ -94,6 +110,19 @@ struct Table : Knob {
       fits_the_round_screen();
     }
     tap();
+    if (what != "joke") joke();
+  }
+
+  // Tells the joke that ends every cracker, where the pack has jokes.
+  void joke() {
+    if (jokes) {
+      assert(!passing());
+      fits_the_round_screen();
+      tap();
+      assert(!passing());
+      fits_the_round_screen();
+      tap();
+    }
     assert(passing());
   }
 };
@@ -104,7 +133,7 @@ void every_kind_comes_and_the_knob_is_passed_on_with_no_names() {
   assert(knob.pulled() == 1);  // Whoever started it has the first cracker, with nothing to do first.
 
   std::map<std::string, int> seen;
-  for (int cracker = 1; cracker <= 14; ++cracker) {
+  for (int cracker = 1; cracker <= 12; ++cracker) {
     assert(knob.pulled() == cracker);
     ++seen[knob.kind()];
     knob.finish();
@@ -116,8 +145,70 @@ void every_kind_comes_and_the_knob_is_passed_on_with_no_names() {
     knob.take();
     assert(knob.logged("The knob has been passed on"));
   }
-  assert(seen.size() == 7);
+  assert(seen.size() == 6 && !seen.count("joke"));  // The joke is in every one, after these.
   for (const auto &[kind, count] : seen) assert(count == 2);
+}
+
+// Charades are out unless whoever starts it twists them in.
+void charades_are_asked_about_and_out_unless_chosen() {
+  Table knob;
+  knob.play(false);
+  for (int cracker = 0; cracker < 24; ++cracker) {
+    assert(knob.kind() != "charade");
+    knob.finish();
+    knob.take();
+  }
+
+  // A pack with no charades doesn't ask.
+  Files none = usual();
+  none.erase("charades");
+  Table plain(none);
+  plain.play();
+  assert(plain.pulled() == 1);
+}
+
+// The cracker is pulled on the glass, the knob kicks at its snap, and a page is told what is
+// out only once it is. A tap skips it.
+void a_pull_plays_its_film_and_a_tap_skips_it() {
+  Table knob(with_pulls(usual()));
+  const int phone = knob.player("Rowan");
+  knob.play();
+  const size_t before = knob.board->clicks.size();
+  knob.board->advance(1);
+  assert(knob.pixel(180, 180) == pull_colour);
+  assert(knob.board->sent[phone].back().find(R"("kind")") == std::string::npos);
+  knob.tap();  // Skipped.
+  assert(knob.pixel(180, 180) != pull_colour && knob.board->sent[phone].back().find(R"("kind")") != std::string::npos);
+  assert(knob.board->clicks.size() == before);  // Skipped before its snap, which never comes.
+
+  knob.finish();
+  knob.take();
+  knob.board->advance(999);
+  const size_t snapping = knob.board->clicks.size();
+  knob.board->advance(2);
+  assert(knob.board->clicks.size() == snapping + 1);
+  knob.board->advance(pull_ms);
+  assert(knob.pixel(180, 180) != pull_colour);
+  knob.finish();
+}
+
+// The answer about charades is undone with a swipe to the right while the first cracker is
+// being pulled (engine/back.h): the question is asked again, and that cracker was never pulled.
+void the_answer_about_charades_is_undone_with_a_swipe_to_the_right() {
+  Table knob(with_pulls(usual()));
+  knob.play(false);
+  knob.board->advance(1);
+  assert(knob.pixel(180, 180) == pull_colour && knob.pulled() == 1);
+  knob.board->touch(Gesture::east, {120, 180}, {240, 180});
+  assert(knob.pixel(180, 180) != pull_colour && knob.logged("The answer about charades was undone"));
+  knob.board->turn(1);
+  knob.tap();
+  assert(knob.logged("Charades are in") && knob.pulled() == 2);
+
+  // Once the cracker is open it stays.
+  knob.tap();
+  knob.board->touch(Gesture::east, {120, 180}, {240, 180});
+  assert(knob.pulled() == 2 && std::count(knob.board->logged.begin(), knob.board->logged.end(), "The answer about charades was undone") == 1);
 }
 
 // The crackers are the table's business: a phone hears what kind is out, and none of it.
@@ -171,7 +262,30 @@ void the_fish_plays_its_film_when_the_knob_is_twisted() {
   assert(knob.ground() == ground && !knob.passing());
   knob.fits_the_round_screen();
   knob.tap();
-  assert(knob.passing());
+  knob.joke();
+}
+
+// A tap on the fish, which wants a twist, plays the console's film of how, and a twist then
+// sets the fish going.
+void a_tap_on_the_fish_shows_how_it_is_set_going() {
+  constexpr uint16_t help_colour = 0x2468;
+  Table knob;
+  knob.board->files[Card::own_pages] = make_pack({{"help-palm.bin", film_of(std::vector<uint16_t>(48, help_colour))}});
+  to_the_fish(knob);
+  const uint16_t ground = knob.ground();
+  knob.tap();
+  knob.board->advance(100);
+  assert(knob.ground() == help_colour && !knob.passing());
+  knob.board->advance(2000);
+  assert(knob.ground() == ground);
+
+  knob.tap();
+  knob.board->advance(100);
+  knob.board->turn(1);
+  knob.board->advance(1);
+  assert(knob.ground() == ground && !knob.passing());  // No fish film in this pack: the fortune is out.
+  knob.tap();
+  knob.joke();
 }
 
 void a_pack_with_no_films_tells_the_fortune_in_words() {
@@ -181,7 +295,7 @@ void a_pack_with_no_films_tells_the_fortune_in_words() {
   assert(!knob.passing());
   assert(std::any_of(knob.board->logged.begin(), knob.board->logged.end(), [](const std::string &line) { return line.rfind("The game has no film fish-", 0) == 0; }));
   knob.tap();
-  assert(knob.passing());
+  knob.joke();
 }
 
 void a_pack_with_the_fish_alone_still_plays() {
@@ -238,19 +352,38 @@ void a_secret_hides_itself_and_a_swipe_or_a_twist_shows_it_again() {
     knob.board->advance(Secret::slide_ms);
     assert(!knob.blind());
 
-    // A tap is still the only thing that ends it, and the next cracker is not behind a blind.
+    // A tap is still the only thing that ends it, and neither the joke after it nor the next
+    // cracker is behind a blind.
     knob.board->advance(Secret::look_ms);
     knob.tap();
-    assert(knob.passing());
+    assert(!knob.blind());
+    knob.joke();
     knob.take();
     assert(!knob.blind());
   }
 }
 
-void a_hold_leaves_for_the_menu() {
+// A hold leaves from the question about charades. On a cracker it asks whether to stop, since
+// a finger may be held there to keep a place in what is being read out (the engine's).
+void a_hold_leaves_only_from_the_question_and_asks_on_a_cracker() {
+  Table leaving;
+  for (int taps = 0; taps < 4 && leaving.board->serving != pack_path; ++taps) leaving.tap();
+  leaving.hold();
+  assert(leaving.board->serving != pack_path);
+
   Table knob;
   knob.play();
+  const Frame cracker = *knob.board->frame;
   knob.hold();
+  knob.board->touch(Gesture::released, {180, 180}, {180, 180});
+  assert(knob.board->serving == pack_path && *knob.board->frame != cracker);
+  knob.tap();  // "Carry on" is what a tap alone does.
+  assert(knob.board->serving == pack_path && *knob.board->frame == cracker);
+
+  knob.hold();
+  knob.board->touch(Gesture::released, {180, 180}, {180, 180});
+  knob.board->turn(1);
+  knob.tap();
   assert(knob.board->serving != pack_path);
 }
 
@@ -272,7 +405,7 @@ void the_longest_of_each_fits_the_glass() {
 
   Table knob(files);
   knob.play();
-  for (int cracker = 0; cracker < 7; ++cracker) {
+  for (int cracker = 0; cracker < 6; ++cracker) {
     knob.finish();
     knob.take();
   }
@@ -286,11 +419,15 @@ int main(int count, char **arguments) {
   assert(!module.empty());
 
   every_kind_comes_and_the_knob_is_passed_on_with_no_names();
+  charades_are_asked_about_and_out_unless_chosen();
+  a_pull_plays_its_film_and_a_tap_skips_it();
+  the_answer_about_charades_is_undone_with_a_swipe_to_the_right();
   a_phone_is_told_the_kind_and_none_of_the_contents();
   the_fish_plays_its_film_when_the_knob_is_twisted();
+  a_tap_on_the_fish_shows_how_it_is_set_going();
   a_pack_with_no_films_tells_the_fortune_in_words();
   a_pack_with_the_fish_alone_still_plays();
   a_secret_hides_itself_and_a_swipe_or_a_twist_shows_it_again();
-  a_hold_leaves_for_the_menu();
+  a_hold_leaves_only_from_the_question_and_asks_on_a_cracker();
   the_longest_of_each_fits_the_glass();
 }

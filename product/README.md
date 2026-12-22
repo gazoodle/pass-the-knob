@@ -15,8 +15,9 @@ What goes in the box with a Knob that is given or sold, beyond the Knob itself.
   on plain paper first. Both rulers should measure 100 mm. Hold the proof against
   the label stock to check the outlines. Centre the logo on the 70 mm lid,
   line the two grey ticks up with the front edge and fold the last 30 mm down.
-  The first sheet has 01/10 to 08/10. The second has 09/10, 10/10 and prototypes
-  P1 to P4, leaving two labels blank. These are box numbers, independent of
+  The first sheet has 01/10 to 08/10. The second has 09/10, 10/10, DEV and
+  P1 to P3, leaving two labels blank. For DEV and P1 to P3, cut along the thin
+  grey line and apply the lid and front separately. These are box numbers, independent of
   firmware serials. Run `tools/box-labels` to regenerate the sheets.
 
 - [leaflet.md](leaflet.md): the leaflet to print, cut out and fold for the box, with how to

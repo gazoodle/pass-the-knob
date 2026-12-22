@@ -68,6 +68,8 @@
 //   voices <list>        A screen's reply, passed only to the marshal with its number.
 //   records <skip>       From the marshal: asks for the finished games the knob has kept
 //                        (records.h), the newest first, after the newest `skip` of them.
+//   practice <answer>    From the marshal: an answer to one of the practice's questions
+//                        (practice.h), as a tap on the knob gives one.
 //   go                   From the marshal: the go-ahead the game waits for.
 //   back                 From the marshal: takes the game back a step, if it can go.
 // What a phone is told, as JSON:
@@ -233,6 +235,9 @@ class Table : public Role {
   // The phone the marshal asked for the records on since this was last asked, or nobody, and
   // how many of the newest to leave out.
   std::pair<int, int> take_records() { return std::exchange(records_, {nobody, 0}); }
+  // What the marshal answered one of the practice's questions with since this was last asked
+  // (practice.h), or nothing.
+  std::string take_practice() { return std::exchange(practice_, {}); }
   // The marshal asked for the game to be abandoned since this was last asked.
   bool take_abandon() { return std::exchange(abandon_, false); }
   // The seat the marshal took away since this was last asked, or nobody.
@@ -397,6 +402,7 @@ class Table : public Role {
   bool steam_ = false;
   std::pair<int, int> records_{nobody, 0};  // The marshal's phone that asked for the records, and how many to leave out.
   bool abandon_ = false;       // The marshal asked for the game to be abandoned.
+  std::string practice_;       // The marshal's answer to the practice's question, until the engine has heard.
   int unseated_ = nobody;      // The seat the marshal took away, until the engine has heard.
   int renamed_ = nobody;       // And the seat it renamed.
   Gate gate_;

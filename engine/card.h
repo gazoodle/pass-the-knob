@@ -114,8 +114,9 @@ class Card {
         continue;
       }
 
-      game.description = words(name, pack, "description", 160);
+      game.description = words(name, pack, "description", 240);
       std::replace(game.description.begin(), game.description.end(), '\n', ' ');
+      game.how = words(name, pack, "web/how.txt", 1200);
       const std::string players = words(name, pack, "players", 12);
       const int read = std::sscanf(players.c_str(), "%d-%d", &game.fewest, &game.most);
       if (read == 1) game.most = game.fewest;

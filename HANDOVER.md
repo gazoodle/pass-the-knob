@@ -7,6 +7,13 @@ changing it.
 
 ## What comes next
 
+**The practice round, going back and one list of questions asked** (2026-12-22) are built
+and have not been on a Knob or played by people. `docs/practice-round-brief.md` ends with
+what was built and every choice that was the builder's, and `BACKLOG.md` has what is left.
+`tools/test` passes and `tools/monkey` plays the practice round. Before a release, each
+game's practice is to be tried on the development Knob, and the owner is to read the words
+the knob says. How Much of a Knob?'s failure to load on 2026-12-22 is still not explained.
+
 **Gifts, their records and two releases** (2026-12-22). 2026.12.7 and 2026.12.8 were
 published that day. 2026.12.7 is everything since 2026.12.6: Christmas Cracker, Well,
 Somebody Did, the cloner, the marshal's page and the hang's fix. 2026.12.8 shows a welcome a
@@ -30,14 +37,23 @@ put back after, but **no gift has been made with it from end to end yet**: the f
 the test.
 
 Owed by the owner: a backup of `~/.config/pass-the-knob/provenance.key`, which has now signed
-a record on a Knob that has left. Asked for and not started: badges in the README, after Casa
-Mia's (stars, the release and the licence are plain; what a download counter should count is
-the question).
+a record on a Knob that has left. The README has four badges after Casa Mia's (owner, 2026-12-22): stars, downloads, the
+release and the licence. Downloads is every file of every release, whoever fetched it
+(owner: "downloads are downloads").
 
-The development Knob has Knob OS 2026.12.8-b1 and the same welcome, put there to try it.
+The development Knob has Knob OS 2026.12.9-b1 and the same welcome, put there to try it.
+2026.12.9-b1 draws the About page from what the second chip last said (`learn()` in
+`os/main/link.h`), not by asking it each time. Its facts came in 0.03 to 0.05 seconds over
+the web where they took 0.13 to 0.26. Not yet looked at on the dial, nor tried with the
+second chip stopping and starting.
 
-The Christmas box labels are in product/box-labels.pdf. Check alignment with
-product/box-labels-check.pdf on plain paper before using the Avery L4715-20 stock.
+**Knobs are with other people now** (owner, 2026-12-22; the ruling is the first of
+`CLAUDE.md`'s decisions): no release may break what works, releases go on until 2026-12-24
+and then none is published until the 27th or 28th. The owner has UX issues to raise
+before then.
+
+The Christmas box labels in product/box-labels.pdf align on Avery L4715-20 at
+100% scale. On page 2, cut DEV and P1 to P3 at the grey line. Fold 09/10 and 10/10.
 
 The leaflet and the final still after the film share the TM in tools/cold_forged.py.
 The 2026-12-22 PDF uses the game list from 5c39c6a to keep the six inside

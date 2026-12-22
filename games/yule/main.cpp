@@ -19,6 +19,7 @@
 #include <vector>
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 
 namespace {
 
@@ -266,6 +267,27 @@ void update(int turned) {
   knob::go_ahead("", false, phase == yule::Phase::stories || phase == yule::Phase::voting);
   const bool reading = phase == yule::Phase::briefing;
   knob::countdown(reading ? dealt_at : 0, reading ? dealt_at + reading_ms : 0);
+
+  // The practice round (games/sdk/practice.h) is one question: it is over when the game
+  // moves on from its reveal. Until then the knob says what each step is.
+  static bool revealed = false;
+  if (!knob::practising()) return;
+  if (phase == yule::Phase::reveal) revealed = true;
+  else if (revealed) return knob::practised();
+  switch (phase) {
+    case yule::Phase::lobby: return knob::coach("Whoever holds the knob is the quizmaster. Twist to choose a question and tap to deal it. This practice is one question.", "twist");
+    case yule::Phase::briefing: return knob::coach("Look at your phone. In secret, it tells you to tell a true story of your own, or gives you one to make up. One of you is the bluffer.");
+    case yule::Phase::stories: {
+      // A practice is played in the open, so the table is told who has the made-up story.
+      std::string bluffer;
+      for (int seat = 0; seat < game.participants(); ++seat)
+        if (game.role(seat) == yule::Role::bluffer) bluffer = knob::seat_name(seat);
+      return knob::coach("This once: " + bluffer + " is the bluffer. Everyone tells their story in turn, and the quizmaster taps for the next.");
+    }
+    case yule::Phase::voting: return knob::coach("Now vote on your phone for who you think was bluffing. The quizmaster taps when the votes are in.");
+    case yule::Phase::reveal: return knob::coach("The bluffer is shown, and who was fooled. In a game, the quizmaster twists on to the next question.");
+    default: return;
+  }
 }
 
 // The prototype placed a line by its top, and the engine's text is placed by its baseline.
@@ -351,7 +373,7 @@ KNOB_EXPORT(draw) void draw() {
     print(28, small, gold, "The bluffer was");
     const int y = wrapped(54, big, game.culprit(), 18, 38);
     scores(y + 8, (300 - y - 8) / 30);
-    hint("Turn for the next");
+    hint("Twist for the next");
     return;
   }
 
@@ -411,7 +433,7 @@ KNOB_EXPORT(draw) void draw() {
         break;
       }
       print(200, big, gold, pick == 0 ? "Start the round" : "Another question");
-      hint(game.ready_in() == game.participants() ? "Everyone is ready: tap" : "Turn to choose, tap to go");
+      hint(game.ready_in() == game.participants() ? "Everyone is ready: tap" : "Twist to choose, then tap");
       break;
     case yule::Phase::stories:
       title(game.question().title);
@@ -426,14 +448,14 @@ KNOB_EXPORT(draw) void draw() {
       } else {
         wrapped(120, big, game.name(game.speaker()), 18, 38);
         wrapped(210, small, game.question().prompt, 28, 24);
-        hint(game.turn() + 1 < game.participants() ? "Tap: next. Turn: back" : "Last one. Tap to vote");
+        hint(game.turn() + 1 < game.participants() ? "Tap: next. Twist: back" : "Last one. Tap to vote");
       }
       break;
     case yule::Phase::voting:
       title("Who is bluffing?");
       print(110, big, white, of(game.votes_in(), game.participants(), " votes"));
       if (pick == 0) {
-        hint(game.votes_in() == game.participants() ? "All in. Turn to reveal" : "Turn to reveal or go back");
+        hint(game.votes_in() == game.participants() ? "All in. Twist to reveal" : "Twist to reveal or go back");
       } else {
         print(190, big, gold, pick == 1 ? "Reveal the bluffer" : "Back to the stories");
         hint("Tap to choose this");
@@ -448,7 +470,7 @@ KNOB_EXPORT(draw) void draw() {
       }
       print(30, small, gold, "Final scores");
       scores(65, 8);
-      print(314, small, dim, "Turn for a new game");
+      print(314, small, dim, "Twist for a new game");
       break;
     case yule::Phase::reveal: break;  // Drawn above, with the chooser.
   }

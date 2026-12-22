@@ -94,6 +94,24 @@ void yule(const std::string &folder, const std::string &built) {
   board.turn(1), shot("yule-22-new-game");
 }
 
+// A game's credits rolling up its page, with the most words a game has (Pub Quiz's).
+void credits(const std::string &folder) {
+  FakeBoard board;
+  board.net = {false, "", "http://192.168.1.50", 0, true};
+  board.files["games/pubquiz.pack"] = make_pack({{"title", file_bytes("games/pubquiz/title")},
+                                                 {"description", file_bytes("games/pubquiz/description")},
+                                                 {"web/how.txt", file_bytes("games/pubquiz/how")},
+                                                 {"art", file_bytes("build/screens-art/pubquiz")},
+                                                 {"game.wasm", bytes_of("x")}});
+  Navigator navigator;
+  Engine engine(board, navigator);
+  board.advance(2000);
+  for (int second : {3, 6, 9, 14}) {
+    board.advance(second * 1000 - (board.now() - 2000));
+    save(*board.frame, folder + "/credits-" + std::to_string(second) + "s.bmp");
+  }
+}
+
 // The games level with tic-tac-toe on the card, then with nine games, eleven and fourteen,
 // which are marked by two rows of dots, and fifteen, by a ring, and a game of tic-tac-toe
 // with each of its screens.
@@ -359,6 +377,32 @@ void leaderboards(const std::string &folder) {
   draw_returned(canvas, 12, false);
   draw_mark(canvas, {Power::Source::battery, 0});
   save(*frame, folder + "/battery-empty-mark.bmp");
+  // The practice round: its question each way, the shortest and the longest thing it may say,
+  // what next, and its mark over a game's screen.
+  practice::draw_asking(canvas, true);
+  save(*frame, folder + "/practice-ask.bmp");
+  practice::draw_asking(canvas, false);
+  save(*frame, folder + "/practice-ask-no.bmp");
+  practice::draw_coach(canvas, "Tap.");
+  save(*frame, folder + "/practice-coach-short.bmp");
+  practice::draw_coach(canvas, "Whoever has the knob reads the question out, and every team writes an answer on its phone before the time is up.");
+  save(*frame, folder + "/practice-coach.bmp");
+  std::string longest;
+  while (longest.size() < Practice::longest_coach) longest += longest.size() % 10 ? "mmmm " : "WWWW ";
+  practice::draw_coach(canvas, longest.substr(0, Practice::longest_coach));
+  save(*frame, folder + "/practice-coach-longest.bmp");
+  for (int choice = 0; choice < 3; ++choice) practice::draw_over(canvas, choice), save(*frame, folder + "/practice-over-" + std::to_string(choice) + ".bmp");
+  draw_returned(canvas, 12, false);
+  practice::draw_tag(canvas);
+  save(*frame, folder + "/practice-tag.bmp");
+  // The "<" of a choice that a swipe to the right undoes, bright and dim (engine/back.h).
+  for (const bool bright : {true, false}) {
+    draw_returned(canvas, 12, false);
+    draw_back(canvas, bright);
+    save(*frame, folder + (bright ? "/back.bmp" : "/back-dim.bmp"));
+  }
+  draw_spent(canvas);
+  save(*frame, folder + "/battery-spent.bmp");
 }
 
 // The welcome a knob was given: words alone, longer words, and words on a picture. Then the
@@ -467,6 +511,7 @@ int main(int count, char **arguments) {
   hotpotato_screens(arguments[1], arguments[2]);
   somebody(arguments[1], arguments[2]);
   cracker(arguments[1], arguments[2]);
+  credits(arguments[1]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);

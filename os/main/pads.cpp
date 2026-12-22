@@ -9,6 +9,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "link.h"
 #include "lwip/sockets.h"
 
 namespace pads {
@@ -133,6 +134,7 @@ void listen(void *) {
       pressed = {};
     }
     ESP_LOGI(tag, "Listening to the second chip for controllers");
+    link_to_esp32::learn();  // It has started, perhaps with a new firmware.
 
     std::string pending;
     char buffer[256];
@@ -152,6 +154,7 @@ void listen(void *) {
       if (!was.names[n].empty()) board::pad_changed(n, engine::Pad{});
     close(s);
     ESP_LOGW(tag, "The second chip has stopped talking about controllers");
+    link_to_esp32::learn();  // If it has stopped altogether, the About pages say so.
     vTaskDelay(pdMS_TO_TICKS(1000));
   }
 }
@@ -159,7 +162,8 @@ void listen(void *) {
 }  // namespace
 
 void start() {
-  if (xTaskCreate(listen, "pads", 4096, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(tag, "There was no memory to listen for controllers");
+  // The stack has room for the HTTP request that link_to_esp32::learn() makes from this task.
+  if (xTaskCreate(listen, "pads", 6144, nullptr, 5, nullptr) != pdPASS) ESP_LOGE(tag, "There was no memory to listen for controllers");
 }
 
 Seen seen() {

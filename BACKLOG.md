@@ -21,8 +21,12 @@ sections. Remove an item when it is done.
   - Check the charger and its status signals against the schematic. Check GPIO 1
     against a meter with a cell fitted. Without one it has read 4.6 to 4.8 V.
     Verify the assumed divider in `os/main/battery.cpp`, check the bars' bands and
-    their slack against a measured discharge curve, and check the low-voltage update limit.
+    the window of readings against a measured discharge curve, and check the low-voltage update limit.
     Warn on the dial and the marshal's phone in time to plug in and carry on playing.
+  - The switch-off at 3.2 V (2026-12-22, `rest()` in `os/main/board.cpp`) puts only the S3
+    to sleep. The second chip stays on and goes on drawing from the cell: have the S3 tell
+    it to sleep too, and measure what the knob draws asleep. Try the switch-off on a knob:
+    that the screen stays dark, and that the switch brings it back.
   - Measure average battery current waiting for players, playing Trivia with six
     phones and a TV at full brightness, then at 50%, then with the second access
     point off, and finally asleep. Compare dimmed idle with sleep. Time a full
@@ -286,6 +290,11 @@ the cloner is built and has worked once.
     one once the owner has chosen its number.
 
 ## Knob OS
+
+- **Take the time from a time server when the knob is on a home network** (owner,
+  2026-12-22). The knob has the time only once a phone opens its page, so a knob left alone
+  on a home network has none, and its log is stamped with the time since it was switched on.
+  ESP-IDF has SNTP. The time from a phone stays for a knob on its own Wi-Fi.
 
 - **The Eye and other things that live in the dial**. Explore a character that reacts to the
   table, interactive screensavers and little toys. See [the ideas and first experiment](docs/the-eye.md).
@@ -720,6 +729,31 @@ the cloner is built and has worked once.
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
 
+- **The development Knob ran out of internal memory after 20 minutes of play** (found
+  2026-12-22 on Knob OS 2026.12.9-b12, not explained). After two practice rounds of
+  Christmas Cracker it had 31 KB of internal memory free, 7 KB at its lowest, and refused
+  every pack with "there was no memory to fetch it with": the 4 KB piece a fetch writes the
+  card from couldn't be had. A restart freed it (50 KB free after one). It is not known
+  whether the practice round, its help films or something else in that build holds the
+  memory. Play a practice round and watch "Internal memory free" at `/log` before a release.
+- **The practice round, going back and the shared list of questions asked have not been
+  on a Knob** (built 2026-12-22; `docs/practice-round-brief.md` ends with what was built).
+  Try each game's practice with people, and have the owner read the words the knob says.
+  - Going back covers three choices. The rest of the games' choices that are not reveals
+    are to be gone through: a length, a pairing, Starts With…'s sides, Yule's and Starts
+    With…'s move to the dial's kit (`games/sdk/choice.h`).
+  - No page says that a swipe on the knob goes back. Trivia's three seconds may be too
+    short to undo a pick in: a step after the pick ("You chose Animals. Tap to begin")
+    would lengthen it, and slow every round.
+  - Round the Houses' word is shown in a practice only where there is a big screen.
+  - The help films of a twist, a tap, a swipe and a pass are played in a practice. Outside
+    one they still have no wrong move that calls for them, and the welcome's "Twist the
+    knob to begin" is a likely place for the twist.
+  - `tools/playtest/run` has not been run on a practice round.
+- **The README's "Players" column is still written by hand**, beside each pack's `players`
+  file, which says less (found 2026-12-22, when the "How it goes" column was made the
+  `description`).
+
 - **Christmas Cracker is built and on the owner's knob** (2026-12-22, `games/cracker/`), with
   Knob OS 2026.12.7-b9, which it needs. It was played through in `tools/sim` and has not
   been played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
@@ -728,6 +762,9 @@ the cloner is built and has worked once.
     knob. The films are 4.7 seconds each and 17 MB together, and have not been watched on
     a knob: whether the card keeps up with 24 frames a second of them is not known.
   - The owner reading the 200 charades through.
+  - The films of a pull (2026-12-22): Codex is making them, and none has been on a knob.
+    A game can only tick or tap, so the deafening one gets a tap at its bang. The engine's
+    buzz would suit it, which a game can't ask for without a new firmware.
   - The briefing never shuts on a page, because it shuts at the first go-ahead and this
     game asks for none. On a big screen what kind of cracker is out is small under it.
     The kit wants a way for a game with no go-ahead to say it has begun.

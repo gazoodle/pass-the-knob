@@ -14,6 +14,7 @@
 #include <utility>
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 
 using namespace knob;
 using namespace horserace;
@@ -106,6 +107,16 @@ void update() {
   go_ahead(awaited[static_cast<int>(game.phase())], game.phase() != Phase::finished, before.kept());
 
   if (timed()) wake_at(now() + tick_ms);
+
+  // What the knob says of each step, while the game is practised (games/sdk/practice.h).
+  switch (game.phase()) {
+    case Phase::lineup: return coach("Everyone has a horse. This practice is two short races, and the second has hurdles.");
+    case Phase::countdown:
+      if (game.race() > 1) return;
+      return coach("On your phone, tap Left and Right in turn to gallop. The same side twice does nothing. Whoever holds the knob rocks it one way, then the other.", "twist");
+    case Phase::result: return coach("Places win points for the cup. Next come hurdles: your horse stops at each until you press Jump on your phone, or tap the knob.", "tap");
+    default: return;
+  }
 }
 
 // "1 rider", "5 riders".
@@ -161,6 +172,9 @@ KNOB_EXPORT(turned) void turned(int detents) {
 // on is now the table's go-ahead, which the engine takes.
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   if (!timed()) left_on_hold(gesture);
+  // In a race the knob is gripped and rocked, and a grip must not ask whether to stop the
+  // game, as a hold the game has no use for does (the engine's). Drawing again is the use.
+  else if (gesture == static_cast<int>(Gesture::hold)) redraw();
   else if (gesture == static_cast<int>(Gesture::tap) && game.jump(knob_rider)) click(Click::tap), redraw();
 }
 
@@ -191,6 +205,8 @@ KNOB_EXPORT(pad) int pad(int seat, int buttons, int, int, int, int, int, int lt,
 // The go-ahead: the first race or the next, or after the last a new cup's line-up.
 KNOB_EXPORT(go) void go() {
   Game was = game;
+  // A practice is a race without hurdles and one with.
+  if (practising() && game.race() >= 2 && (game.phase() == Phase::result || game.phase() == Phase::finished)) return practised();
   if (!game.next(now(), knob::random())) return;
   if (timed()) before.keep(was), seats_before = seats();
   if (game.phase() == Phase::lineup) new_cup();

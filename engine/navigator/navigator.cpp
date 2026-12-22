@@ -330,6 +330,7 @@ void Navigator::turned(int detents) {
     console_->click(Click::tick);
     return show(at_, "the knob was turned");
   }
+  if (!objecting_ && credits_twisted(detents)) return;
   if (browsing_) {
     const int count = static_cast<int>(console_->games().size());
     const int to = (game_ + (detents > 0 ? 1 : count - 1)) % count;

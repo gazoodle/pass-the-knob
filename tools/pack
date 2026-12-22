@@ -33,6 +33,8 @@ if [ "$name" = console ]; then
   cp web/version web/ignition.bin web/ignition.ms web/steam.bin "$stage/"
   # The film for a Get Ready, if one has been made (tools/countdown).
   [ ! -f web/ready.bin ] || cp web/ready.bin "$stage/"
+  # The help films, each showing how the knob is worked, where they have been made.
+  for film in web/help-*.bin; do [ ! -f "$film" ] || cp "$film" "$stage/"; done
   # The Inspector's two poses are the middle column of the Twiddle workshop.
   for pose in inspector squint; do
     y=0

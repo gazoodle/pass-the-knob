@@ -29,6 +29,8 @@ class FakeBoard : public Board {
   // A knob whose first instructions were accepted, unless the test takes that file away.
   std::map<std::string, std::vector<uint8_t>, std::less<>> files{{accepted_path, {'1'}}};
   bool writable = true;      // False for a card that can't be written to.
+  bool practice = false;     // Whether a game that has a practice round is asked about one first.
+  bool offers_practice() const override { return practice; }
   uint32_t next_random = 1;  // random() counts up from here, so a test can know what comes.
   Network net{true, "Fake Knob", "http://knob.test", 0, false};  // Change it with change().
 

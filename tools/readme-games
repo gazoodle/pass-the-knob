@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Keeps README.md's "How it goes" column the same as each game's `description` file.
+
+    tools/readme-games           writes each game's description into its row of the README
+    tools/readme-games --check   exits 1, naming the rows, if any differs (tools/test runs it)
+
+A game is put into words once (owner, 2026-12-22): `games/<game>/description` is what the
+knob, the phones and the README all say of it. Change that file, and run this.
+"""
+import re
+import sys
+from pathlib import Path
+
+root = Path(__file__).resolve().parent.parent
+readme = root / "README.md"
+row = re.compile(r'^(\| <a href="games/([a-z-]+)/">.*?</a> \| [^|]* \| )([^|]*)( \|)$', re.M)
+
+
+def main():
+    check = sys.argv[1:] == ["--check"]
+    if sys.argv[1:] and not check:
+        sys.exit(__doc__)
+    differ = []
+
+    def said(found):
+        words = (root / "games" / found[2] / "description").read_text().strip()
+        if words != found[3]:
+            differ.append(found[2])
+        return found[1] + words + found[4]
+
+    text = readme.read_text()
+    new, rows = row.subn(said, text)
+    if not rows:
+        sys.exit("tools/readme-games: README.md has no table of games that this can read")
+    if check and differ:
+        sys.exit("README.md says something else than games/<game>/description of: " + ", ".join(differ) + ". Run tools/readme-games.")
+    if not check:
+        readme.write_text(new)
+
+
+main()

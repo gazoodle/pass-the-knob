@@ -219,6 +219,13 @@ void dim(int to) {
   ESP_LOGI(tag, "Brightness %d%%", percent);
 }
 
+void off() {
+  // The pin is held low: asleep, nothing drives it, and high is on.
+  ledc_stop(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, 0);
+  gpio_hold_en(pins::backlight);
+  gpio_deep_sleep_hold_en();
+}
+
 void idle(bool dimmed) { light(dimmed ? dimmest : percent); }
 
 int brightness() { return percent; }

@@ -9,12 +9,20 @@
 //
 // The things are known by their numbers, 0 to count - 1, so one may be reworded where it
 // stands. A deck kept for another count is no use, and is shuffled afresh.
+//
+// A practice round keeps nothing (practice.h), so the game after it opens the deck where the
+// practice did. A practice therefore deals from the middle of what is left, or the game
+// would begin with what the practice had just shown (owner, 2026-12-22, who had the same
+// joke twice running in Christmas Cracker). That is why this includes practice.h, and so a
+// game with a deck has a practice round.
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
 #include "knob.h"
+#include "practice.h"
 
 namespace knob {
 
@@ -39,6 +47,7 @@ class Deck {
       for (size_t at = 0; at < count; ++at) order_[at] = static_cast<uint16_t>(at);
       shuffle();
     }
+    if (practising()) std::rotate(order_.begin() + dealt_, order_.begin() + dealt_ + (order_.size() - dealt_) / 2, order_.end());
   }
   size_t size() const { return order_.size(); }
   size_t dealt() const { return dealt_; }
@@ -57,6 +66,12 @@ class Deck {
   }
   int deal() {
     return deal([](int) { return true; });
+  }
+  // Whether anything still in the deck is wanted.
+  template <typename Wanted> bool any(Wanted wanted) const {
+    for (size_t at = dealt_; at < order_.size(); ++at)
+      if (wanted(order_[at])) return true;
+    return false;
   }
 
   // Keeps where the deck has got to: its size, how many have been dealt, and its order.

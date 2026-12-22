@@ -204,6 +204,9 @@ class Board {
   // Events go to this listener from now on. Called once, before anything else.
   virtual void listen(Events &events) = 0;
 
+  // Whether the knob asks "Practice round first?" before a game that has one (practice.h).
+  // It does, but for a board that plays games with nobody to ask, as most tests' is.
+  virtual bool offers_practice() const { return true; }
   virtual bool steam_available() const { return false; }
   virtual bool steaming() const { return false; }
   virtual bool start_emit(const Frame &) { return false; }
@@ -227,7 +230,8 @@ class Board {
   virtual std::string config_link() = 0;
 
   // What the About page says of the board, in the board's words, so that a page the board
-  // serves to a browser can say the same.
+  // serves to a browser can say the same. It answers at once with what the board knows, since
+  // a page is drawn from it, and update_changed() says when it knows something else.
   virtual About about() = 0;
 
   // Reads `size` bytes of a file on the card, by its path from the card's root, starting

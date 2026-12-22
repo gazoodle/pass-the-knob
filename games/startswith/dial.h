@@ -53,7 +53,7 @@ void draw_menu() {
   int row = middle - static_cast<int>(lines.size() - 1) * 23 + 9;
   for (int line = 0; line < static_cast<int>(lines.size()); ++line, row += 46)
     text(line == menu ? Font::large : Font::plain, lines[line].first, middle, row, line == menu ? gold : faint);
-  text(Font::fine, "Twist to choose, tap to do it", middle, 330, faint);
+  text(Font::fine, "Twist to choose, then tap", middle, 330, faint);
 }
 
 // The question being marked, and where the marking has got to.

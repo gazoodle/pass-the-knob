@@ -15,8 +15,9 @@ staged=$(mktemp -d "${TMPDIR:-/tmp}/pass-the-knob-staged.XXXXXX")
 trap 'rm -rf "$staged"' EXIT
 
 # Only what the tests build from, without the pictures, which are 435 MB and never read. The
-# last three are where the versions are kept that are in none of the folders (tools/version).
-git ls-files -z -- engine games tools os/CMakeLists.txt os/esp32/CMakeLists.txt web/version docs/emit/version ':!:*.png' ':!:*.jpg' ':!:*.jpeg' ':!:*.webp' |
+# three after the folders are where the versions are kept that are in none of them
+# (tools/version), and the README is what tools/readme-games checks.
+git ls-files -z -- engine games tools README.md os/CMakeLists.txt os/esp32/CMakeLists.txt web/version docs/emit/version ':!:*.png' ':!:*.jpg' ':!:*.jpeg' ':!:*.webp' |
   xargs -0 git checkout-index --prefix="$staged/" --
 # WAMR's source is fetched by ESP-IDF and never committed.
 mkdir -p "$staged/os"

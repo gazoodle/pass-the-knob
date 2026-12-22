@@ -44,9 +44,10 @@ void paint() {
         line({Font::small, Font::body, Font::large}, seat_name(game.picker()), 260, 96, gold);
         text(Font::note, "picks a category", middle, 126, faint);
       }
-      line({Font::small, Font::body, Font::large, Font::heading}, categories[offer[chosen]].title, 310, 200, white);
-      dots(offer.size(), chosen, 232);
-      text(Font::reading, "Twist to choose, tap to pick", middle, 282, faint);
+      std::vector<std::string> titles;
+      for (const int each : offer) titles.push_back(categories[each].title);
+      picking.draw(titles, chosen, gold);
+      text(Font::reading, "Twist to choose, then tap", middle, 282, faint);
       if (game.picker() != on_knob && seat_present(game.picker())) text(Font::fine, "or on their phone", middle, 306, faint);
       break;
     }
@@ -60,12 +61,11 @@ void paint() {
       draw_question();
       const bool locked = game.answered(on_knob);
       const int shown = locked ? game.answer(on_knob) : dial;
-      disc(middle, 186, 17, colours[shown]);
-      text(Font::small, std::string(1, names[shown]), middle, 193, black);
-      line({Font::reading, Font::note, Font::small, Font::body}, answers[shown], 300, 236, white);
-      dots(game.answers(), shown, 258);
-      const bool hint = !browsed && (total - left) % 8 < 3 && left > 5;
-      text(Font::small, locked ? "Answer locked in" : hint ? "Twist to browse" : "Tap to answer", middle, 292, locked ? good : gold);
+      std::vector<std::string> lettered;
+      for (int which = 0; which < game.answers(); ++which) lettered.push_back(std::string(1, names[which]) + "  " + answers[which]);
+      if (locked) answering.chip(lettered[shown], answering.row, colours[shown]);
+      else answering.draw(lettered, shown, colours[shown]);
+      text(Font::small, locked ? "Answer locked in" : "Twist to choose, then tap", middle, 300, locked ? good : gold);
       if (game.asked() < game.length())
         text(Font::fine, paused() ? "Break after this" : "Hold to pause or join", middle, 316, faint);
       break;
@@ -75,20 +75,15 @@ void paint() {
       draw_question();
       int got = 0;
       for (int who = on_knob; who < game.count(); ++who) got += game.answer(who) == game.right();
-      disc(middle, 186, 17, colours[game.right()]);
-      text(Font::small, std::string(1, names[game.right()]), middle, 193, black);
-      line({Font::reading, Font::note, Font::small, Font::body}, answers[game.right()], 300, 236, gold);
-      if (game.picker() == on_knob)
-        text(Font::note, std::to_string(game.points(on_knob)) + " out of " + std::to_string(game.asked()), middle, 270, faint);
-      else text(Font::note, got == 0 ? "Nobody got it" : got == 1 ? "1 got it right" : std::to_string(got) + " got it right", middle, 270, faint);
-      if (game.answered(on_knob)) {
-        const bool right = game.answer(on_knob) == game.right();
-        text(Font::small, right ? "You got it!" : "Not this time", middle, 304, right ? good : urgent);
-      } else if (game.picker() == on_knob) {
-        text(Font::small, "Time's up", middle, 304, urgent);
-      } else if (paused()) {
-        text(Font::reading, "A break comes next", middle, 302, faint);
-      }
+      // The whole rim says how it went for whoever answered on the knob, and the right
+      // answer is a green chip with a tick, under theirs in red if it was another.
+      const bool answered = game.answered(on_knob), right = answered && game.answer(on_knob) == game.right();
+      if (answered || game.picker() == on_knob) ring(60, 60, right ? good : urgent, dim);
+      answering.shown(answers[game.right()], answered && !right ? answers[game.answer(on_knob)] : std::string());
+      text(Font::body, right ? "You got it!" : answered ? "Not this time" : game.picker() == on_knob ? "Time's up" : got == 0 ? "Nobody got it" : got == 1 ? "1 got it right" : std::to_string(got) + " got it right",
+           middle, 280, right ? good : answered || game.picker() == on_knob ? urgent : white);
+      if (!active_table()) text(Font::reading, "Tap for the next question", middle, 310, gold);
+      else if (paused()) text(Font::reading, "A break comes next", middle, 310, faint);
       break;
     }
 

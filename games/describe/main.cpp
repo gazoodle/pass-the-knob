@@ -43,6 +43,7 @@
 #include <utility>
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 
 using namespace knob;
 using namespace describe;
@@ -233,7 +234,8 @@ std::string state(int seat) {
     for (const std::string &one : got) root.value(one);
     root.close(']');
   }
-  const bool sees = phase == Phase::playing && seat >= 0 && seat != game.guesser();
+  // A practice is played in the open, so there a big screen shows the word to the room.
+  const bool sees = phase == Phase::playing && ((seat >= 0 && seat != game.guesser()) || (practising() && seat == -2));
   if (sees) root.key("word").value(word).key("kind").value(kinds[word_kind]).key("number").value(word_number);
   return root.close('}').text;
 }
@@ -254,8 +256,21 @@ void clock() {
   wake_at(now() + (left_ms > 0 ? (left_ms - 1) % 1000 + 1 : 0));
 }
 
+// What the knob says of each step, while the game is practised (games/sdk/practice.h).
+void coached() {
+  switch (game.phase()) {
+    case Phase::pairing: return coach("Round the Houses is played in pairs. On your phone, tap who you want as your partner. This practice is one turn of three words.");
+    case Phase::passing: return coach("The knob goes to whoever describes next, who presses and holds the screen to take it.", "pass");
+    case Phase::ready: return coach("You describe and your partner guesses. Tap when you are both ready, and the turn starts after a countdown.", "tap");
+    case Phase::playing: return coach("Describe what the knob shows without saying it. Tap for each right guess, swipe to skip. This once, a big screen shows the word to the room.", "swipe");
+    default: return;
+  }
+}
+
 // Shows the dial and the phones whatever has changed, and keeps the turn's clock going.
 void update() {
+  // A practice is one turn, of three words at the most.
+  if (practising() && (game.phase() == Phase::over || (game.phase() == Phase::playing && game.right() + game.skipped() >= 3))) return practised();
   if (game.phase() == Phase::playing && word_number != game.word()) deal();
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
   redraw();
@@ -269,6 +284,7 @@ void update() {
            : phase == Phase::finished ? "Play again" : "",
            phase == Phase::pairing, before.kept());
   clock();
+  coached();
 }
 
 // What the dial and a phone both do.

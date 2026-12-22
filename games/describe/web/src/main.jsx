@@ -211,7 +211,7 @@ function Stage({ now }) {
       <Context round={`Round ${now.round}`} />
       {playing && <Countdown tick />}
       <div className="duo">
-        <Portrait seat={now.describer} saying={playing ? { words: '…' } : undefined} />
+        <Portrait seat={now.describer} saying={playing ? { words: now.word ?? '…' } : undefined} />
         {phase === 'ready' ? (
           <p className="between">is about to describe to</p>
         ) : (

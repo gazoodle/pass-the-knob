@@ -57,17 +57,19 @@ void paint() {
 
     case Phase::picking: {
       if (game.shared()) {
-        text(Font::body, "Pick a category", middle, 98, gold);
+        text(Font::body, "Choose a category", middle, 98, gold);
         text(Font::note, "Six questions", middle, 128, faint);
       } else {
         text(Font::fine, "Round " + std::to_string(game.round() + 1) + " of " + std::to_string(game.rounds()), middle, 44, faint);
         line({Font::small, Font::body, Font::large}, seat_name(game.quizmaster()), 260, 96, gold);
-        text(Font::note, "picks a category", middle, 126, faint);
+        text(Font::note, "chooses a category", middle, 126, faint);
       }
+      std::vector<std::string> titles;
+      for (const int each : offer) titles.push_back(categories[each].title);
+      if (may_end()) titles.push_back("End the quiz here");
       const bool ending = chosen >= static_cast<int>(offer.size());
-      line({Font::small, Font::body, Font::large, Font::heading}, ending ? "End the quiz here" : categories[offer[chosen]].title, 310, 200, ending ? urgent : white);
-      dots(static_cast<int>(offer.size()) + may_end(), chosen, 232);
-      text(Font::reading, ending ? "Tap for the final scores" : "Twist to choose, tap to pick", middle, 282, faint);
+      picking.draw(titles, chosen, ending ? urgent : gold);
+      text(Font::reading, ending ? "Tap for the final scores" : "Twist to choose, then tap", middle, 282, faint);
       break;
     }
 
@@ -107,9 +109,8 @@ void paint() {
       line({Font::note, Font::small}, seat_name(ruling.seat), 250, 98, faint);
       text(Font::reading, ruling.second ? "said, after the clue" : "said", middle, 120, faint);
       line({Font::note, Font::small, Font::body, Font::large}, ruling.second ? game.second(ruling.seat) : game.first(ruling.seat), 320, 178, white);
-      text(Font::body, "Wrong", 108, 244, selected && !allowed ? urgent : dim);
-      text(Font::body, "Right", 252, 244, selected && allowed ? good : dim);
-      text(Font::reading, selected ? "Tap to mark" : "Is that right? Twist to choose", middle, 296, selected ? gold : faint);
+      marking.pair("Wrong", "Right", selected ? allowed : -1, urgent, good);
+      text(Font::reading, "Is that right? Tap one", middle, 296, gold);
       break;
     }
 
@@ -118,9 +119,8 @@ void paint() {
       text(Font::note, "The answer", middle, 96, faint);
       line({Font::note, Font::small, Font::body, Font::large, Font::heading}, game.right(), 300, 148, gold);
       if (game.shared()) {
-        text(Font::body, "Wrong", 108, 230, selected && !allowed ? urgent : faint);
-        text(Font::body, "Right", 252, 230, selected && allowed ? good : faint);
-        text(Font::small, selected ? "Tap to mark" : "Twist to choose", middle, 292, gold);
+        marking.pair("Wrong", "Right", selected ? allowed : -1, urgent, good);
+        text(Font::small, "Did you get it? Tap one", middle, 296, gold);
         break;
       }
       int got = 0;

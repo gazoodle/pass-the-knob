@@ -39,16 +39,16 @@ struct Knob {
     board.files["games/trivia.pack"] = make_pack(questions ? pack : std::map<std::string, std::vector<uint8_t>>{{"title", pack["title"]}, {"game.wasm", pack["game.wasm"]}});
     engine = std::make_unique<Engine>(board, navigator);
     // A knob that starts with a table asks whether it is the same one, and a tap says it is.
-    if (board.files.count("tmp/table")) board.tap(180, 180);
+    if (board.files.count("tmp/table")) board.tap(180, 222);
     if (phones) {
       rowan = join("Rowan"), hazel = join("Hazel"), ash = join("Ash");
       board.say(rowan, "marshal");
-      board.tap(180, 180);
+      board.tap(180, 222);
     }
     screen = board.connect();
     board.say(screen, "display");
     assert(navigator.page() == Page::game);
-    board.tap(180, 180);
+    board.tap(180, 222);
     assert(board.serving == "games/trivia.pack");
   }
   int join(const std::string &name) {
@@ -135,7 +135,7 @@ struct Knob {
 void the_dial_plays_without_a_phone() {
   Knob knob({}, true, false);
   auto &board = knob.board;
-  const auto tap = [&] { board.tap(180, 180); };
+  const auto tap = [&] { board.tap(180, 222); };
   const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
   assert(knob.phase("picking") && knob.value(knob.screen, "length") == "10");
   for (int number = 1; number <= 10; ++number) {
@@ -153,7 +153,9 @@ void the_dial_plays_without_a_phone() {
       tap();
     }
     assert(knob.phase("reveal"));
-    board.advance(reveal_ms);
+    // The answer stays until its time is up, or until a tap, with nobody else playing.
+    if (number == 2) tap();
+    else board.advance(reveal_ms);
     if (number == 1) {
       assert(knob.phase("resting"));
       tap();
@@ -172,7 +174,7 @@ void the_dial_plays_without_a_phone() {
 void a_phone_can_join_the_dial_between_questions() {
   Knob knob({}, true, false);
   auto &board = knob.board;
-  const auto tap = [&] { board.tap(180, 180); };
+  const auto tap = [&] { board.tap(180, 222); };
   const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
   tap();
   assert(knob.asking());
@@ -222,7 +224,7 @@ void a_phone_can_join_the_dial_between_questions() {
 void a_late_phone_asks_to_be_the_marshal_at_a_break() {
   Knob knob({}, true, false);
   auto &board = knob.board;
-  const auto tap = [&] { board.tap(180, 180); };
+  const auto tap = [&] { board.tap(180, 222); };
   const auto is_marshal = [&](int phone) { return knob.last(phone, "table").find(R"("marshal":0)") != std::string::npos; };
   tap();
   assert(knob.asking());
@@ -244,9 +246,9 @@ void a_remembered_table_without_phones_can_play() {
   Knob before;
   Knob knob({{"tmp/table", before.board.files.at("tmp/table")}}, true, false);
   assert(knob.phase("picking") && knob.value(knob.screen, "picker") == "-1");
-  knob.board.tap(180, 180);
+  knob.board.tap(180, 222);
   assert(knob.asking());
-  knob.board.tap(180, 180);
+  knob.board.tap(180, 222);
   assert(knob.phase("reveal"));
 }
 
@@ -272,6 +274,17 @@ void the_marshal_sets_the_length_and_the_first_at_the_table_picks() {
   knob.board.say(knob.rowan, "game pick 0 " + std::to_string(all));  // One past the last.
   knob.board.say(knob.rowan, "game pick 1 2");  // Said at another question.
   assert(knob.phase("picking"));
+
+  // Whoever picked on a phone may change their mind there until the question is out, and
+  // nobody else may, the dial included.
+  knob.board.say(knob.rowan, "game pick 0 2");
+  assert(knob.phase("ready") && knob.told(knob.rowan, R"("undo":true)") && !knob.told(knob.hazel, "\"undo\""));
+  knob.board.say(knob.hazel, "game unpick");
+  knob.board.touch(Gesture::east, {120, 180}, {240, 180});
+  assert(knob.phase("ready"));
+  knob.board.say(knob.rowan, "game unpick");
+  assert(knob.phase("picking") && !knob.told(knob.rowan, "\"undo\""));
+
   knob.board.say(knob.rowan, "game pick 0 2");
   assert(knob.asking() && knob.number() == "1" && knob.answers().size() >= 2);
   assert(offer.find("\"" + knob.value(knob.screen, "category") + "\"") != std::string::npos);
@@ -280,7 +293,7 @@ void the_marshal_sets_the_length_and_the_first_at_the_table_picks() {
 void nobody_is_told_the_answer_until_the_time_is_up() {
   Knob knob;
   knob.begin();
-  knob.board.tap(180, 180);  // The dial picks what it shows, whoever's pick it is.
+  knob.board.tap(180, 222);  // The dial picks what it shows, whoever's pick it is.
   assert(knob.asking() && knob.last(knob.screen, "countdown") == R"({"countdown":{"starts":0,"left":20000,"total":20000,"ready":3000},"go":true})");
   const int right = knob.right(), wrong = (right + 1) % static_cast<int>(knob.answers().size());
 
@@ -320,15 +333,15 @@ void nobody_is_told_the_answer_until_the_time_is_up() {
 void the_dial_and_a_controller_answer_too() {
   Knob knob;
   knob.begin();
-  knob.board.tap(180, 180);
+  knob.board.tap(180, 222);
   assert(knob.phase("ready") && knob.answers().empty());  // Nobody is shown the question during its Get Ready.
   assert(knob.asking());
   const int right = knob.right();
 
   // Whoever holds the knob twists to an answer and taps, and is in the game from then.
   for (int twist = 0; twist < right; ++twist) knob.board.turn(1);
-  knob.board.tap(180, 180);
-  knob.board.turn(1), knob.board.tap(180, 180);  // It can't be changed.
+  knob.board.tap(180, 222);
+  knob.board.turn(1), knob.board.tap(180, 222);  // It can't be changed.
   assert(knob.told(knob.screen, R"("holder":true)") && knob.told(knob.screen, R"("answered":[-1])"));
 
   // Rowan gives Ash a controller, whose A, B, X and Y are the four answers. Ash's phone is
@@ -368,7 +381,7 @@ void the_dial_and_a_controller_answer_too() {
 void a_break_is_taken_after_the_question() {
   Knob knob;
   knob.begin();
-  knob.board.tap(180, 180);
+  knob.board.tap(180, 222);
   knob.board.say(knob.hazel, "pause");
   assert(knob.asking());  // Not during a question, which could be looked up.
   knob.board.advance(answer_ms + reveal_ms);
@@ -388,20 +401,20 @@ void a_break_is_taken_after_the_question() {
 void a_low_battery_is_warned_of_between_two_questions() {
   Knob knob;
   knob.begin();
-  knob.board.tap(180, 180);
+  knob.board.tap(180, 222);
 
   // The warning waits for the question to be over, where the game rests as for a break.
   knob.board.power_is(Power::Source::battery, 1);
   assert(knob.asking() && knob.logged("The knob warns that its battery is low: Battery low"));
   const Frame during = *knob.board.frame;
-  knob.board.tap(180, 180);  // Not the warning's tap: the question is still on the dial.
+  knob.board.tap(180, 222);  // Not the warning's tap: the question is still on the dial.
   knob.board.advance(answer_ms + reveal_ms);
   assert(knob.phase("resting") && knob.awaited() == "Carry on");
   const Frame warning = *knob.board.frame;
   assert((warning)[0] == rgb(10, 22, 58) && during != warning);
 
   // A tap puts it away, and the game is carried on as after any break.
-  knob.board.tap(180, 180);
+  knob.board.tap(180, 222);
   assert(*knob.board.frame != warning && knob.phase("resting"));
   knob.go();
   assert(knob.asking() && knob.number() == "2");
@@ -441,6 +454,12 @@ void a_game_asks_each_question_once_and_keeps_what_it_asked() {
   for (const auto &[path, bytes] : knob.board.files)
     if (path.find("state/trivia/deck-") == 0) ++decks, assert(bytes[2] == 10 && bytes[3] == 0);
   assert(decks == 1);
+  // And so is which ten they were, where Pub Quiz and Christmas Cracker find them (asked.h).
+  int marked = 0;
+  for (const auto &[path, bytes] : knob.board.files)
+    if (path.find("state/shared/shared-q-") == 0)
+      for (const uint8_t byte : bytes) marked += __builtin_popcount(byte);
+  assert(marked == 10);
 
   // Played again, the length is as it was, and the table starts from nothing.
   knob.board.say(knob.rowan, "go");
@@ -449,6 +468,37 @@ void a_game_asks_each_question_once_and_keeps_what_it_asked() {
 
 // With a child at the table three of a round's five are ones a child can answer, and the
 // phones of those who are no child say so. The child's phone and the big screen don't.
+// A category picked on the dial is undone with a swipe to the right until its question is
+// asked (engine/back.h): the table picks again, and nothing was dealt from the one undone.
+void a_pick_on_the_dial_is_undone_with_a_swipe_to_the_right() {
+  Knob knob({}, true, false);
+  auto &board = knob.board;
+  const auto dealt = [&] {
+    int all = 0;
+    for (const auto &[path, bytes] : board.files)
+      if (path.find("state/trivia/deck-") == 0) all += bytes[2];
+    return all;
+  };
+  assert(knob.phase("picking"));
+  board.touch(Gesture::east, {120, 180}, {240, 180});  // Nothing to undo yet, and the game hears it as any swipe.
+  assert(knob.phase("picking"));
+  board.tap(180, 222);
+  assert(knob.phase("ready") && dealt() == 5);
+  board.advance(500);
+  board.touch(Gesture::east, {120, 180}, {240, 180});
+  assert(knob.phase("picking") && dealt() == 0 && knob.logged("A swipe to the right took the game back a choice"));
+  board.advance(10000);
+  assert(knob.phase("picking"));  // The question that was coming doesn't.
+
+  // Once the question is out it is a reveal, and stays.
+  board.tap(180, 222);
+  assert(!knob.told(knob.screen, "\"undo\""));
+  board.advance(ready_ms);
+  assert(knob.asking());
+  board.touch(Gesture::east, {120, 180}, {240, 180});
+  assert(knob.asking() && dealt() == 5);
+}
+
 void a_childs_question_is_called_one_on_the_others_phones() {
   Knob knob;
   knob.board.say(knob.hazel, "age 1 8");
@@ -499,6 +549,7 @@ int main(int count, char **arguments) {
   a_break_is_taken_after_the_question();
   a_low_battery_is_warned_of_between_two_questions();
   a_game_asks_each_question_once_and_keeps_what_it_asked();
+  a_pick_on_the_dial_is_undone_with_a_swipe_to_the_right();
   a_childs_question_is_called_one_on_the_others_phones();
   a_pack_with_no_questions_says_so();
 }

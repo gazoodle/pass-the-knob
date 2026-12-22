@@ -20,6 +20,7 @@
 #include "deck.h"
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 #include "words.h"
 
 using namespace knob;
@@ -72,10 +73,22 @@ void await() {
            : game.phase == Phase::summary ? "Play again" : "");
 }
 
+// What the knob says of each step, while the game is practised (games/sdk/practice.h).
+void coached() {
+  if (lobby()) return coach("The knob asks a \"Have you ever\" question, and everyone answers on their phone in secret. This practice is one question.");
+  switch (game.phase) {
+    case Phase::asking: return coach("Answer yes or no on your phone. Nobody is ever told who said what. Tap the knob when everyone has answered.");
+    case Phase::guessing: return coach("Phones down. Agree how many of you said yes, twist the knob to that number and tap.", "twist");
+    case Phase::reveal: return coach("That's how many said yes. Spot on is 2 points for the table, and one out is 1. Tell the story if you like.");
+    default: return;
+  }
+}
+
 void update() {
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
   await();
   redraw();
+  coached();
 }
 
 void deal() {
@@ -147,6 +160,7 @@ KNOB_EXPORT(go) void go() {
   if (lobby()) {
     begin();
   } else if (game.phase == Phase::reveal || game.phase == Phase::summary) {
+    if (practising()) return practised();  // A practice is one question.
     const bool again = game.phase == Phase::summary;
     game.tap(seats());
     if (again) {

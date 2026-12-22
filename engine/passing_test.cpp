@@ -7,6 +7,8 @@
 // 0 when it passes. Run it with tools/test.
 #undef NDEBUG
 #include <cassert>
+#include "test_film.h"
+#include "test_pack.h"
 #include "engine.h"
 #include "fake_board.h"
 
@@ -96,6 +98,31 @@ void the_knob_is_passed_and_the_game_is_told_when_it_has_been() {
   assert(knob.game.heard == "passed 1 touched turned ");
 }
 
+// A tap or a twist on a passed knob shows how it is taken, where the card has that film, and
+// a hold takes it all the same.
+void a_tap_on_a_passed_knob_shows_how_it_is_taken() {
+  constexpr uint16_t help = 0x2468;
+  Knob knob;
+  knob.board.files[Card::own_pages] = make_pack({{"help-hold.bin", film_of(std::vector<uint16_t>(48, help))}});
+  knob.board.say(knob.rowan, "game pass 1");
+  const Frame pass = *knob.board.frame;
+
+  for (int twist = 0; twist < 2; ++twist) {
+    if (twist) knob.board.turn(1); else knob.board.tap(180, 180);
+    knob.board.advance(100);
+    assert((*knob.board.frame)[0] == help && knob.game.heard.empty());
+    knob.board.advance(2000);
+    assert(*knob.board.frame == pass);
+  }
+
+  knob.board.tap(180, 180);
+  knob.board.advance(100);
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  assert((*knob.board.frame)[0] != help);
+  knob.board.advance(take_ms);
+  assert(knob.game.heard == "passed 1 " && knob.games_screen());
+}
+
 void an_asking_can_be_taken_back_and_a_seat_must_be_there() {
   Knob knob;
   knob.board.say(knob.rowan, "game pass 7");
@@ -141,6 +168,7 @@ void a_game_knows_ages_and_phones_and_scores_a_pair() {
 }  // namespace
 
 int main() {
+  a_tap_on_a_passed_knob_shows_how_it_is_taken();
   the_knob_is_passed_and_the_game_is_told_when_it_has_been();
   an_asking_can_be_taken_back_and_a_seat_must_be_there();
   a_knob_is_passed_on_to_nobody_by_name();

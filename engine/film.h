@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
-// A film of whole screens, and the one that takes the place of the Get Ready's wheel (owner,
+// A film of whole screens from console.pack: the one that takes the place of the Get Ready's
+// wheel, and the help film that shows how a passed knob is taken (`help-hold.bin`, owner,
+// 2026-12-22). The Get Ready's first (owner,
 // 2026-12-20: "put the mechanism in to play a known countdown movie so that all we have to
 // do is to upload one"). It is `ready.bin` in console.pack, made by tools/countdown: 24
 // frames a second, the 5 seconds of the longest Get Ready and, if it has them, the half
@@ -77,7 +79,11 @@ std::vector<uint32_t> starts(Read &&read, size_t most, std::vector<uint8_t> &byt
 class ReadyFilm {
  public:
   static constexpr int fps = 24, most_frames = 24 * 6;
-  static constexpr char name[] = "ready.bin";
+  // The film's name in console.pack, and what it is for, as the log calls it.
+  explicit ReadyFilm(const char *name = "ready.bin", const char *of = "countdown") : name_(name), of_(of) {}
+
+  // How long the film lasts, or 0 with none.
+  uint64_t ms(Board &board, Card &card) { return have(board, card) ? (starts_.size() - 1) * 1000 / fps : 0; }
 
   // The card may have another film, or none: it is looked for again when next wanted.
   void forget() { looked_ = false, starts_.clear(); }
@@ -101,7 +107,7 @@ class ReadyFilm {
       if (film::unpack(from, from + size, frame.data(), static_cast<int>(frame.size()))) return ++shown_, true;
     }
 
-    board.log("Frame " + std::to_string(index) + " of the countdown's film can't be shown, so the knob draws its own");
+    board.log("Frame " + std::to_string(index) + " of the " + of_ + "'s film can't be shown, so the knob draws its own");
     starts_.clear();
     return false;
   }
@@ -112,19 +118,20 @@ class ReadyFilm {
  private:
   void look(Board &board, Card &card) {
     Pack pack;
-    const Pack::File *file = card.open(Card::own_pages, pack) ? pack.find(name) : nullptr;
+    const Pack::File *file = card.open(Card::own_pages, pack) ? pack.find(name_) : nullptr;
     if (!file) return;  // Most cards have none, and that is not worth a line of the log.
 
     // The frames' places are checked here, once, so that showing one only has to read it.
     const auto read = [&](uint64_t offset, size_t size, std::vector<uint8_t> &into) { return board.read(Card::own_pages, file->offset + offset, size, into); };
     starts_ = film::starts(read, most_frames, bytes_);
-    if (starts_.empty()) return board.log("The countdown's film is not one the knob can play, so it draws its own");
-    if (starts_.back() != file->size) return starts_.clear(), board.log("The countdown's film is not whole, so the knob draws its own");
+    if (starts_.empty()) return board.log("The " + of_ + "'s film is not one the knob can play, so it draws its own");
+    if (starts_.back() != file->size) return starts_.clear(), board.log("The " + of_ + "'s film is not whole, so the knob draws its own");
 
     at_ = file->offset;
-    board.log("The countdown has a film of " + std::to_string(starts_.size() - 1) + " frames");
+    board.log("The " + of_ + " has a film of " + std::to_string(starts_.size() - 1) + " frames");
   }
 
+  std::string name_, of_;
   bool looked_ = false;
   uint64_t at_ = 0;               // Where the film lies in console.pack.
   std::vector<uint32_t> starts_;  // Where each frame begins in it, and where the last ends. Empty with no film.

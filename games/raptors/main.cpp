@@ -7,6 +7,7 @@
 #include <utility>
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 
 using namespace knob;
 using namespace raptors;
@@ -61,10 +62,16 @@ void report() {
   finished();
 }
 
+constexpr int64_t practice_ms = 15000;
+
 // Moves the game on to now, and shows the dial and the phones whatever has changed.
 void update() {
   static Phase was = Phase::lineup;
   game.tick(now());
+  // A practice is half a minute, which is 15 seconds of a clock that goes at half speed while
+  // a round's time runs (games/sdk/practice.h), so the food goes slowly.
+  const int64_t ends_at = practising() ? game.go_at() + practice_ms : game.ends_at();
+  if (practising() && game.phase() == Phase::playing && now() >= ends_at) return practised();
 
   if (std::exchange(was, game.phase()) != game.phase()) {
     if (game.phase() == Phase::playing) log("A round is off, with " + std::to_string(game.count()) + " raptors");
@@ -83,7 +90,7 @@ void update() {
   // The table passes on only what has changed. The seconds to the off are the engine's to
   // count, as a Get Ready on the dial and every page, and the round's time its to tell (knob.h).
   tell_everyone(state());
-  get_ready(timed() ? game.go_at() : 0, timed() ? game.ends_at() : 0);
+  get_ready(timed() ? game.go_at() : 0, timed() ? ends_at : 0);
 
   // What the table gives its go-ahead for (knob.h). A round that is on can be called back,
   // until it has ended.
@@ -91,6 +98,10 @@ void update() {
   go_ahead(game.phase() == Phase::lineup ? "Start the round" : game.phase() == Phase::result ? "Go again" : "", true, before.kept());
 
   if (timed()) wake_at(now() + tick_ms);
+
+  // What the knob says of each step, while the game is practised.
+  if (game.phase() == Phase::lineup) coach("Each of you is a raptor at the edge of a pen, with food going round the middle. This practice is half a minute, with the food going slowly.");
+  if (game.phase() == Phase::countdown) coach("Turn your head left, ahead or right, and munch what is in front of you. On the knob, twist and tap. Munch at a neighbour's fence to break it.", "twist");
 }
 
 }  // namespace
@@ -124,6 +135,9 @@ KNOB_EXPORT(turned) void turned(int detents) {
 // A tap munches, in a round. Between rounds the tap that started one is now the table's
 // go-ahead, which the engine takes.
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
+  // In a round the knob is gripped, and a grip must not ask whether to stop the game, as a
+  // hold the game has no use for does (the engine's). Drawing again is the use.
+  if (timed() && gesture == static_cast<int>(Gesture::hold)) return redraw();
   if ((!timed() && left_on_hold(gesture)) || !is_tap(gesture) || game.phase() != Phase::playing) return;
   if (now() < game.raptors()[knob_raptor].munch_at) return;
   bite = game.munch(knob_raptor, now());
@@ -134,6 +148,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
 // The go-ahead: a round's countdown starts.
 KNOB_EXPORT(go) void go() {
   Game was = game;
+  if (practising() && game.phase() == Phase::result) return practised();  // The food ran out first.
   if (!game.next(now(), knob::random())) return;
   before.keep(was), seats_before = seats();
   update();

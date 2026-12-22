@@ -36,6 +36,10 @@ int rotation();
 void dim(int percent);
 int brightness();
 
+// Puts the backlight out and keeps it out through a deep sleep. Nothing puts it back but a
+// start of the chip.
+void off();
+
 // Dims the backlight as far as it goes while nobody is using the knob, and puts it back. Not
 // kept: the knob always starts at its set brightness.
 void idle(bool dimmed);

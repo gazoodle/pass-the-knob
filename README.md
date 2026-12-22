@@ -2,6 +2,13 @@
 
 [passtheknob.com](https://passtheknob.com)
 
+<p>
+<img src="https://img.shields.io/github/stars/gazoodle/pass-the-knob?style=for-the-badge&label=Stars&color=ffc440" alt="Stars">
+<a href="https://github.com/gazoodle/pass-the-knob/releases"><img src="https://img.shields.io/github/downloads/gazoodle/pass-the-knob/total?style=for-the-badge&label=Downloads&color=d92541" alt="Downloads"></a>
+<a href="https://github.com/gazoodle/pass-the-knob/releases/latest"><img src="https://img.shields.io/github/v/release/gazoodle/pass-the-knob?style=for-the-badge&label=Release&color=145995" alt="Latest release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/licence-PolyForm%20Noncommercial-2a3a70?style=for-the-badge" alt="Licence: PolyForm Noncommercial 1.0.0"></a>
+</p>
+
 **Using tech to reconnect people three feet apart.**
 
 *Phones out. Heads up.*
@@ -142,7 +149,7 @@ the room.
 | :---: | --- | --- |
 | <a href="games/horserace/"><img src="docs/covers/horserace.png" width="184" alt=""><br>Horse&nbsp;Race</a> | 1 on the Knob + up to 12 on phones | Gallop for the line. From the second race, tap to jump the hurdles. |
 | <a href="games/yule/"><img src="docs/covers/yule.png" width="184" alt=""><br>Would&nbsp;I&nbsp;Lie&nbsp;to&nbsp;Yule?</a> | 3–12 | Tell a true story, bluff your way through a made-up one or catch a friend out. |
-| <a href="games/cracker/"><img src="docs/covers/cracker.png" width="184" alt=""><br>Christmas&nbsp;Cracker</a> | Any number, sharing the Knob | Pass the Knob along and pull a cracker. Out falls a question for the table, a charade, a joke, a paper crown with a silly rule for everyone, a vote or the red fortune fish. |
+| <a href="games/cracker/"><img src="docs/covers/cracker.png" width="184" alt=""><br>Christmas&nbsp;Cracker</a> | Any number, sharing the Knob | Pass the Knob along and pull a cracker. Out fall a joke and something else: a question for the table, a word to describe, a paper crown with a silly rule for everyone, a "Would you rather…?", the red fortune fish or a charade. |
 | <a href="games/describe/"><img src="docs/covers/describe.png" width="184" alt=""><br>Round&nbsp;the&nbsp;Houses</a> | 2–12 | Describe it without saying it. Share the Knob and swap roles every minute, or join on phones to play in pairs. |
 | <a href="games/startswith/"><img src="docs/covers/startswith.png" width="184" alt=""><br>Starts&nbsp;With…</a> | 2+ sharing, or 2–12 on phones | Spin a letter and take turns calling out answers for a minute. With phones, write in secret and vote on disputed answers. |
 | <a href="games/trivia/"><img src="docs/covers/trivia.png" width="184" alt=""><br>Trivia</a> | 1–12 | Pick a category and answer ten questions on the Knob. Friends can join on phones for individual scores. |

@@ -43,7 +43,7 @@ void Table::said(int phone, std::string_view message, Game &game) {
     if (found->second != display || !has(marshal_) || rest.size() > 48 * 1024 || !words::utf8(rest)) return;
     for (const auto &[other, seat] : phones_)
       if (seat == marshal_) board_.send(other, "{\"screen\":" + std::to_string(phone) + ",\"voices\":" + quoted(rest) + "}");
-  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad" || word == "records" || word == "voice") {
+  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad" || word == "records" || word == "voice" || word == "practice") {
     // What only the marshal may say.
     if (!has(found->second) || found->second != marshal_) return board_.log("Only the marshal may say \"" + std::string(word) + "\"");
     if (word == "knob") name_knob(rest);
@@ -53,6 +53,7 @@ void Table::said(int phone, std::string_view message, Game &game) {
     else if (word == "codes") codes_ = true;
     else if (word == "steam") steam_ = true;
     else if (word == "abandon") abandon_ = true;
+    else if (word == "practice") practice_ = rest.substr(0, 8);
     else if (word == "pad") give_pad(rest);
     else if (word == "records") records_ = {phone, std::max(0, words::number(rest, 0))};
     else if (word == "voice") {

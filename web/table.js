@@ -158,6 +158,7 @@ export function connect(page, show) {
   let retry = 500;
   let fresh = false; // The seat was taken just now, by a join, so the selfie this phone keeps goes with it.
   let shouts = {}; // On a big screen, what each seat is saying or thinking for the room, by seat.
+  let practice = null; // The practice round, while a game is asked about one or has one (engine/practice.h).
   let power = null; // The knob's power, once it has said: `words`, `bars` of 4 on its battery, and `usb` (engine/power.h).
   let recording = null; // Settles the records() under way.
   let voiceListener = null;
@@ -166,7 +167,7 @@ export function connect(page, show) {
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
   const publish = () => {
     if (!table) return;
-    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts, power });
+    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts, power, practice });
   };
   repaint = publish;
 
@@ -321,6 +322,9 @@ export function connect(page, show) {
         countdown = message.countdown;
         if (message.go) go ||= performance.now();
         else go = 0;
+        publish();
+      } else if ('practice' in message) {
+        practice = message.practice;
         publish();
       } else if (message.power) {
         power = message.power;

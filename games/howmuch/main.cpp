@@ -23,6 +23,7 @@
 #include "deck.h"
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 #include "spinner.h"
 #include "words.h"
 
@@ -71,6 +72,19 @@ std::string named(Font font, const std::string &with, const char *without, int r
   return text_width(font, with) <= room ? with : without;
 }
 
+// What the knob says of each step, while the game is practised (games/sdk/practice.h).
+void coached() {
+  if (spinner.on()) return coach("Put the knob flat in the middle of the table and spin it. Whoever it points at goes first.", "palm");
+  switch (game.phase) {
+    case Phase::reading: return coach("Read it out to the table, then tap.");
+    case Phase::rating: return coach("Twist to what it deserves, from 0, perfectly reasonable, to 10, absolute knob, then tap. In a game it is your secret. This once the knob will tell.", "twist");
+    case Phase::handing: return coach(shared ? "Pass the knob to the next person, who holds the screen to take it." : "The knob goes to the next person, who presses and holds the screen to take it.", "pass");
+    case Phase::guessing: return coach("This once you are told: they gave it " + std::to_string(game.secret) + ". In a game, everyone but the scorer agrees a guess. Twist to it and tap.");
+    case Phase::reveal: return coach("The gold dot is what they gave it. Spot on is 2 points for the whole table, and one out is 1.");
+    default: return;
+  }
+}
+
 // Tells every phone and big screen where the game is. What was set is told only once both
 // are shown, and tools/monkey checks that.
 void tell_all() {
@@ -84,6 +98,7 @@ void tell_all() {
   if (game.phase == Phase::reveal) json.key("secret").value(game.secret).key("guess").value(game.guess).key("points").value(game.points());
   if (!shared && game.phase == Phase::summary) json.key("best").value(static_cast<int>(best[game.players])).key("beaten").value(beaten);
   tell_everyone(json.close('}').text);
+  coached();
 }
 
 // The next behaviour, for whoever has the knob.
@@ -192,6 +207,8 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
     if (gesture == static_cast<int>(Gesture::hold)) passed(0);
     return;
   }
+  // A practice is one behaviour.
+  if (is_tap(gesture) && practising() && game.phase == Phase::reveal) return practised();
   if (!is_tap(gesture) || behaviours.empty() || !game.tap(shared ? fewest : seats())) return;
   click(Click::tap);
 

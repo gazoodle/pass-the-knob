@@ -14,13 +14,14 @@
 //   - A game never fails (its module traps) and every game on the card can be started.
 //   - Everything a phone is told is UTF-8, JSON, and under the 64 KB a page takes.
 //   - Round the Houses' word goes to nobody but the adjudicator while a turn is played, and
-//     never to a big screen until it is over. Starts With… tells nobody another's answer
+//     never to a big screen until it is over, but in a practice round, which is in the open. Starts With… tells nobody another's answer
 //     while the table writes. Trivia tells nobody the right answer while a question is open.
 //     Pub Quiz tells nobody the answer, or another team's, until the reveal.
 //     How Much of a Knob? tells nobody what was set until both scores are shown.
 //     Hot Potato tells nobody anything of its fuse.
 //   - From any moment of any game, a hold, then perhaps a twist and a tap, leaves it.
 //   - Nothing takes more than 5 seconds, and nothing crashes.
+//   - A practice round keeps nothing on the card and no record of itself (engine/practice.h).
 //   - A phone that had a seat has it again after a power cut: the table is kept on the card
 //     (engine/table.h). Not a seat taken in the very write the cut fell in.
 //
@@ -67,6 +68,7 @@ std::map<std::string, Finding> findings;
 std::map<std::string, int> steps_in;
 std::map<std::string, std::set<std::string>> phases;
 std::map<std::string, std::map<std::string, int>> left_by;
+std::map<std::string, std::set<std::string>> practices;  // The practice round's stages a page was told.
 bool tracing = false, hidden = false;
 
 // The packs, read once and given to each run's card.
@@ -82,7 +84,7 @@ const std::map<std::string, std::vector<std::string>> said = {
     // Two pairs that will do with four at the table, which random seats seldom make.
     {"describe", {"ask %n", "pair %n %n", "pair 0 1", "pair 2 3", "split %n", "out %n %b", "adjudicate %b", "start", "right %n", "foul %n", "finish"}},
     {"startswith", {"answer %q %a", "answer %q %a", "answer %q %a", "challenge %q %n", "same %q %n", "vote %q %b", "vote %q %b", "fine %q", "fine %q", "side %n %n", "length %b", "start"}},
-    {"trivia", {"answer %q %n", "answer %q %n", "answer %q %n", "pick %q %n", "pick %q %n", "length %n", "length 10"}},
+    {"trivia", {"answer %q %n", "answer %q %n", "answer %q %n", "pick %q %n", "pick %q %n", "unpick", "length %n", "length 10"}},
     {"pubquiz", {"answer %q %a", "answer %q %a", "answer %q %a", "stick %q", "stick %q", "out %n %b", "length %n", "end"}},
     {"somebody", {"yes", "no", "yes", "no", "skip"}},
     {"colossal-cave", {"%c"}},
@@ -106,7 +108,9 @@ struct MonkeyBoard : FakeBoard {
   void drop(int phone) override;
   void log(std::string_view sentence) override;
   uint32_t random() override { return dice(); }
+  void kept(std::string_view path);
   bool write(std::string_view path, std::string_view bytes) override {
+    kept(path);
     const auto found = files.find(path);
     last = {std::string(path), found == files.end() ? std::nullopt : std::optional(found->second)};
     return FakeBoard::write(path, bytes);
@@ -146,6 +150,8 @@ class Monkey {
     Phone &it = open_[phone];
     if (message.substr(0, 9) == "{\"table\":") it.seat = number_at(message, "you").value_or(-1), seats_ = number_at(message, "count").value_or(0), marshal_ = number_at(message, "marshal").value_or(-1);
     if (const std::string token = string_at(message, "token"); !token.empty()) it.token = token;
+    if (message.substr(0, 12) == "{\"practice\":" && !game().empty())
+      practices[game()].insert(string_at(message, "stage") + (message.find("\"coach\":\"") != std::string_view::npos ? " coached" : ""));
     const std::string phase = string_at(message, "phase");
     if (phase.empty() || message.substr(0, 8) != "{\"game\":") return;
     phases[game()].insert(phase);
@@ -153,7 +159,8 @@ class Monkey {
 
     if (game() == "describe" && message.find("\"word\":") != std::string_view::npos) {
       // Everyone with a seat may see it but whoever guesses (owner, 2026-12-15).
-      const bool may = !it.display && it.seat >= 0 && number_at(message, "guesser") != it.seat;
+      // A practice is in the open, and there a big screen has it too.
+      const bool may = (!it.display && it.seat >= 0 && number_at(message, "guesser") != it.seat) || (it.display && engine_->practising());
       if (!(phase == "playing" && may))
         find("Round the Houses told the word to " + std::string(it.display ? "a big screen" : it.seat < 0 ? "a phone with no seat" : "whoever guesses"), phase);
     }
@@ -183,6 +190,10 @@ class Monkey {
           if (seat != it.seat && message.find(answer) != std::string_view::npos)
             find(std::string("Starts With… told ") + (it.display ? "a big screen" : "a player") + " another's answer while writing", answer);
   }
+  // The board is about to write this file.
+  void writing(std::string_view path) {
+    if (engine_ && engine_->practising() && path.rfind("state/", 0) == 0 && path != Practice::kept_path) find("something was kept on the card in a practice round", path);
+  }
   void dropped(int phone) { closed_.push_back(open_.at(phone)), open_.erase(phone); }
   void logged(std::string_view sentence) {
     if (tracing) std::cout << "  log " << sentence << '\n';
@@ -205,6 +216,7 @@ class Monkey {
   // The knob starts, on the card as it was, and the phones that were open find it again.
   void power_on(std::map<std::string, std::vector<uint8_t>, std::less<>> card) {
     board_ = std::make_unique<MonkeyBoard>(*this, dice_());
+    board_->practice = true;
     board_->net = {false, "", "http://knob.test", 0, true};
     board_->files = card.empty() ? packs : std::move(card);
     navigator_ = std::make_unique<Navigator>();
@@ -316,6 +328,8 @@ class Monkey {
         // takes a step back. Anyone else who tries is refused.
         {40, [&] { const int phone = any_phone(true); return phone ? say(phone, pick(4) ? "ready 1" : "ready 0") : "nobody seated"; }},
         {5, [&] { const int phone = any_phone(true); return phone ? say(phone, "pause") : "nobody seated"; }},
+        // The practice round's questions and its "Got it", which are the marshal's on a phone.
+        {40, [&] { const int phone = pick(8) == 0 || !host() ? any_phone(true) : host(); return phone ? say(phone, "practice " + any(std::vector<std::string>{"yes", "yes", "no", "got", "got", "got", "got", "real", "again", "leave", "nonsense"})) : "nobody seated"; }},
         {60, [&] { const int phone = pick(8) == 0 || !host() ? any_phone(true) : host(); return phone ? say(phone, pick(6) ? "go" : "back") : "nobody seated"; }},
         // Someone asks to be the marshal, and whoever holds the knob mostly agrees at once.
         {20, [&] { const int phone = any_phone(true); if (!phone) return std::string("nobody seated"); std::string did = say(phone, "marshal"); if (pick(4) != 0) board_->tap(180, 180), did += ", and a tap"; return did; }},
@@ -357,6 +371,7 @@ bool MonkeyBoard::send(int phone, std::string_view message) {
   monkey.heard(phone, message);
   return true;
 }
+void MonkeyBoard::kept(std::string_view path) { monkey.writing(path); }
 void MonkeyBoard::drop(int phone) {
   if (sent.count(phone)) monkey.dropped(phone);
   FakeBoard::drop(phone);
@@ -397,10 +412,11 @@ int main(int count, char **arguments) {
 
   std::printf("\nWhere it went\n");
   for (const auto &[game, steps_there] : steps_in) {
-    std::string seen, left;
+    std::string seen, left, practised;
+    for (const std::string &stage : practices[game]) practised += " " + stage;
     for (const std::string &phase : phases[game]) seen += " " + phase;
     for (const auto &[how, times] : left_by[game]) left += "  " + how + " ×" + std::to_string(times);
-    std::printf("  %-14s %6d steps; phases:%s\n  %14s left by:%s\n", game.c_str(), steps_there, seen.empty() ? " none" : seen.c_str(), "", left.empty() ? " never tried" : left.c_str());
+    std::printf("  %-14s %6d steps; phases:%s\n  %14s left by:%s\n  %14s practice:%s\n", game.c_str(), steps_there, seen.empty() ? " none" : seen.c_str(), "", left.empty() ? " never tried" : left.c_str(), "", practised.empty() ? " none" : practised.c_str());
   }
   std::printf("\n%s\n", findings.empty() ? "Nothing found" : "Found");
   for (const auto &[what, finding] : findings) std::printf("  %s\n    %d times, first at %s\n", what.c_str(), finding.count, finding.first.c_str());

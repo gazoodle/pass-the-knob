@@ -24,6 +24,7 @@ namespace engine {
 struct Choice {
   std::string name, title;
   std::string description;  // Its `description` file, as one line. Empty if it has none.
+  std::string how;          // Its `how` file, a line for each thing to know, as its page has it (web/how.txt).
   // Its `players` file: the fewest and the most seats at the table it is for. A game played
   // on the knob alone has 0 and 0, and suits any table: the rest watch, or take turns (owner,
   // 2026-12-14, after it objected to a table that only wanted noughts and crosses). `most` is
@@ -113,7 +114,8 @@ class Console {
   virtual void scored(bool final) = 0;
   virtual const Scores &scores() = 0;
 
-  // Reads a file from the game's own pack, as Board::read() reads one from the card.
+  // Reads a file from the game's own pack, as Board::read() reads one from the card. A help
+  // film (`help-<name>.bin`) the game's pack hasn't is read from console.pack.
   virtual bool read(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) = 0;
 
   // What the game keeps on the card, in a folder of its own under state/ (board.h), which a
@@ -122,6 +124,14 @@ class Console {
   // digits, - and _. Both are false for any other name.
   virtual bool save(std::string_view name, std::string_view bytes) = 0;
   virtual bool load(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) = 0;
+
+  // The practice round (practice.h). While the game practises, coach() says what the step
+  // it has come to is, which the dial and every page show until "Got it", with the game's
+  // clock standing still meanwhile. `film` may name one of the console's help films to show
+  // with it: hold, twist, tap, swipe, pass or palm. practised() says the practice is over.
+  // Neither does anything in a game that is not practising.
+  virtual void coach(std::string_view /*words*/, std::string_view /*film*/) {}
+  virtual void practised() {}
 
   // Ends the game. The navigator is running again once the game has finished with what it is
   // being told now. `fault` is empty when the game ends as it meant to, and otherwise says
@@ -201,6 +211,14 @@ class Game {
   // False keeps it, which is the answer of a game that holds seats by their numbers.
   virtual bool unseated(int) { return false; }
 
+  // Whether the game has a practice round, and practise() tells it, before start(), that
+  // this is one (practice.h).
+  virtual bool practises() { return false; }
+  virtual void practise() {}
+  // Whether what was just chosen can be undone, and undo() undoes it (back.h).
+  virtual bool undoable() { return false; }
+  virtual void undo() {}
+
   // Draws the whole screen. Called after start(), and after any call above in which the game
   // asked to be redrawn.
   virtual void draw(Canvas &canvas) = 0;
@@ -211,6 +229,8 @@ class Game {
   virtual void network_changed() {}
   virtual void games_changed() {}
   virtual void update_changed() {}
+  // Whether what it is showing is an install's own page, with how far it has got.
+  virtual bool shows_install() const { return false; }
   virtual void table_changed() {}
 };
 

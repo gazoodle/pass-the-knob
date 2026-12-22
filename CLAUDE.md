@@ -43,7 +43,7 @@ What is here:
   phone whom the marshal seats, how old each has said they are, and what each phone was last
   told, built on `seats.h`, the seats alone. `pads.h` makes a controller work the knob, and a
   controller the marshal gave a seat reaches the game instead. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
-  evening's medals. `faces.h` keeps the selfies people take for their seats. `passing.h` is the screen shown while a game has asked for the knob to be
+  evening's medals. `faces.h` keeps the selfies people take for their seats. `practice.h` is the practice round a game may have, and `back.h` the swipe to the right that undoes a choice. `passing.h` is the screen shown while a game has asked for the knob to be
   passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the one for stopping a game part way. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, `ready.h` the fuse drawn for a Get Ready and `film.h` the film that takes its place when `console.pack` has a `ready.bin` (`tools/countdown <video>` makes one), and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
@@ -123,13 +123,20 @@ What is here:
   with a rule for the table, or a vote. `game.h` is the rules, `main.cpp` the module,
   `charades`, `jokes`, `decrees` and `votes` what it ships with, a line each,
   `prepare-pack` what checks them and adds Trivia's questions and Round the Houses' words,
-  and `web/` the page, on the kit. The fish's films are `fish-<move>.bin` there, which
-  `tools/countdown` makes. Played through in `tools/sim` on 2026-12-22 and not yet by people.
+  and `web/` the page, on the kit. The fish's films are `fish-<move>.bin` there, and the pull's
+  `pull-<name>.bin`, which `tools/countdown` makes. Played through in `tools/sim` on 2026-12-22 and not yet by people.
 - `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?
   and Hot Potato use it.
 - `games/sdk/secret.h`: something on the dial for whoever holds the knob alone, which hides
   itself after a moment and comes back for a look on a swipe or a twist. Christmas Cracker
   uses it for a charade and for the thing to describe.
+- `games/sdk/choice.h`: a choice on the dial, the same in every game: the one chosen in a
+  chip with its neighbours above and below, a pair side by side, and the right answer shown.
+  Trivia, Pub Quiz and Christmas Cracker use it.
+- `games/sdk/practice.h`: what a game with a practice round includes, to say what each step
+  is. Every game but Noughts and crosses and Colossal Cave uses it.
+- `games/sdk/asked.h`: which of a list's things have been out in any game that deals from
+  it. Trivia, Pub Quiz and Christmas Cracker use it for Trivia's questions.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
   kept on the card. Trivia, Pub Quiz and How Much of a Knob? use it. Round the Houses still
   has its own (`BACKLOG.md`).
@@ -283,6 +290,17 @@ with `esptool.py write_flash 0 <that file>`.
   `~/esp/backups/knob-esp32-shipped-2026-12-12.bin`.
 
 ## Decisions (owner, 2026-12-12)
+
+- **Knobs are with other people now, and a release must not break them** (owner,
+  2026-12-22, the day the first numbered Knob was given). A published release is offered to
+  every Knob that is switched on at home, so nothing that works on a Knob today may stop
+  working or get worse, least of all close to Christmas. Releases go on until 2026-12-24,
+  and then none is published until the 27th or 28th. In those days the owner expects only
+  to record what needs addressing. Why: people are given a Knob for Christmas with nobody
+  there to help, and a fault sent to them then can't be put right until they update again.
+  - Before a release, what changed is tried on a Knob that stays with the owner, as the
+    welcome's fix of 2026.12.8 was on the development Knob. This was the builder's, not yet
+    agreed.
 
 - **The main line is between portable code and board code.** Knob OS is everything that
   touches the chip. Knob Engine is portable, host-tested C++ with no board headers: the table
@@ -558,6 +576,26 @@ with `esptool.py write_flash 0 <that file>`.
   screen, or else a placeholder the engine paints from the game's name (`engine/picture.h`).
   The games' own page takes its picture from `console.pack`. The engine darkens any picture
   towards the bottom so the words can be read on it.
+- **A game is put into words once, and the knob rolls them up its page as credits** (owner,
+  2026-12-22, after the first person to play Christmas Cracker didn't know what to do, and
+  after finding the README, the pack and the phones each had their own words: "DRY
+  anyone?"). `games/<game>/description` is the one sentence or two that says what a game is,
+  and `how` is how it is played, a line for each thing to know. The phones' list of games and
+  the README's "How it goes" column say the `description` (`tools/readme-games` writes the
+  column, and `tools/test` fails if they differ), and the phones' briefing says the `how`.
+  On the knob, 2 seconds after a game's page in the games is come to, its `description` and
+  `how` roll slowly up from under the game's name, over its picture, which is darkened
+  behind them, with the rest of the page as it is (owner: "coming out from underneath the
+  game title, over the game artwork"). They roll once, and again when the page is twisted
+  away from and back to, and the eye waits until they have rolled (`credits()` in
+  `engine/navigator/drawing.cpp`). A game writes no instructions of its own into its dial.
+  The speed, the size and the tint were the builder's, to be tuned on the knob.
+- **While a firmware is being written, the knob says "Updating" and draws nothing else**
+  (2026-12-22, the builder's, after two hangs and the owner switching off a knob whose
+  screen showed nothing; `busy_installing()` in `engine/engine.h`). No game or page is woken
+  until it ends. The knob's own update page, with its ring, is the exception. Why: drawing
+  that reads the card while the firmware is written hung the engine until the watchdog
+  restarted the knob on its old firmware, and a game's credits draw all the time.
 - **The table gathers first, then whoever holds the knob chooses the game** (owner,
   2026-12-13). A game says who it is for in its pack's `players` file. The knob never prevents
   a game: if the table is the wrong size it objects once, before the game starts, and a second
@@ -653,8 +691,21 @@ with `esptool.py write_flash 0 <that file>`.
   percentage has gone from both About pages (owner: "Bars"). The browser's pages have the
   words alone (owner: the dial is enough for today). Why: the percentage was a straight line
   that the bench didn't support, and without the picture a knob on its battery gives no
-  warning that it is about to stop. The words for each number of bars and the 30 mV a bar
-  is kept for on the way down were the builder's.
+  warning that it is about to stop. The words for each number of bars were the builder's.
+  - **The bars are made from half a minute of readings, and on the battery only go down**
+    (owner, 2026-12-22: "we allow a set of readings across a small time window so that it
+    doesn't do weird stuff"; `Gauge` in `os/main/battery.cpp`). They follow the highest of
+    the last six readings, nothing is said of the cell until there are six, and a bar that
+    has gone comes back only after the knob has been plugged in. Why: that day a cell at
+    3.68 V was read once more than 100 mV low and the knob warned that it was empty, and a
+    cell at the edge of its last bar was warned of four times. Six, and the highest of
+    them, were the builder's. The 30 mV a bar was kept for on the way down has gone.
+  - **The knob switches itself off at 3.2 V** (owner, 2026-12-22; `rest()` in
+    `os/main/board.cpp`), by the same half minute of readings: a last page for five seconds,
+    its log saved, and then a deep sleep that only its switch ends. Why: that day a knob left
+    to run down took its 600 mAh cell to 2.6 V and then tried to start again and again. It
+    had run 2 hours 20 minutes idle from 4.02 V, with 50 minutes on its last bar and 52 on
+    red. The second chip is not switched off (`BACKLOG.md`).
   - **A low battery warns, and then stays as a small picture at the top of the glass**
     (owner, 2026-12-22, after the factory firmware's red empty battery got him to charge it;
     `marked()` in `engine/power.h`). The warning is a page that a tap puts away, with a buzz,
@@ -733,6 +784,35 @@ with `esptool.py write_flash 0 <that file>`.
   `games/sdk/knob.h`). When the marshal gives a go-ahead too soon, the knob lists who is not
   ready and says they say so on their phones, until it is touched or they are. Why: whoever
   held the knob in a playtest was the one not ready, looking at a knob that told her nothing.
+- **Every game has a practice round, and it is the engine's** (owner, 2026-12-22, after
+  someone who played alone asked for "an open or example round"; built the same day,
+  `engine/practice.h`, not tried on a Knob). The knob asks "Practice round first?", says
+  what each step is and waits for "Got it", doubles every timer, and keeps no points,
+  medals, records or used-up questions. Why: Knobs are given as presents with nobody there
+  who knows the games. `docs/practice-round-brief.md` ends with what was built and which
+  choices were the builder's.
+- **A choice that is not a reveal is undone with a swipe to the right** (owner,
+  2026-12-22, after someone picked a Pub Quiz category and couldn't back out; built the
+  same day, `engine/back.h`, not tried on a Knob). The engine draws a "<" that pulses at
+  the left of the glass while a game says it can undo, and gives the swipe to the game's
+  `undo()`. Trivia's and Pub Quiz's category and Christmas Cracker's charades question
+  have it, and the other games' choices are in `BACKLOG.md`.
+- **Games that ask the same questions share one list of those asked** (owner, 2026-12-22,
+  who was asked a question in one game that he had had in another; `games/sdk/asked.h`).
+  What a game keeps under a name beginning `shared-` is in `state/shared/`.
+- **A hold a game has no use for asks whether to stop it** (owner, 2026-12-22: "hold needs
+  to work everywhere", and of the long hold, "I never knew that"). The engine asks when a
+  game neither clicked, drew, paused nor left on being told a hold (`stirred_` in
+  `engine/engine.h`). A game that is gripped as it is played draws again on a hold to keep
+  it: a horse race, a round of Ravenous Raptors and Hot Potato's hand-over, which was the
+  builder's. The long hold below still stops any game. Every game's credits end by saying so.
+- **A choice on the dial is the kit's** (owner, 2026-12-22, after someone didn't see that a
+  twist would show another Trivia answer; `games/sdk/choice.h`): the chosen one large in a
+  chip, the others smaller above and below, and a tap on one takes it. A right answer is
+  "bold and in your face": a green chip with a tick. Yule and Starts With… are not on it yet.
+- **A game's credits follow a twist** (owner, 2026-12-22): a twist while they roll moves
+  them and they wait, and after three seconds with no twist they roll on and the twist is
+  the games' again. The owner ruled out a twist past their end going to the next game.
 - **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14;
   built 2026-12-15, engine 0.13.0, `engine/stopping.h`): a long hold, a prompt, a twist and a
   tap. Why: the owner has had to turn the knob off and on to get out of a game. A long hold
@@ -913,6 +993,18 @@ with `esptool.py write_flash 0 <that file>`.
     hears. Leaving a game from the pass screen with a hold is gone: the knob is taken first.
   - The times are the builder's, to be tuned on the knob. Hold-then-twist is the fallback
     if a gripping palm takes it.
+  - **The pass screen says "Press and hold the screen"** (owner, 2026-12-22; it said "Hold
+    the glass to take it"). Why: the first player asked what "hold the glass" meant. "The glass" is
+    our word for the screen, and nobody else's. The words were the builder's.
+  - **Help films show how the knob is worked** (owner, 2026-12-22): short films, which
+    Codex made, of a hold, a twist, a tap, a swipe, a pass and a spin on an open palm,
+    `web/help-<name>.bin` in `console.pack`. They are for when it is clear that people don't
+    know what is expected. The first is played: a tap, a twist or a swipe on a passed knob
+    does nothing, so it plays `help-hold.bin`, once for each such try, and a hold takes the
+    knob all the same (`show_how_to_take()` in `engine/engine.h`). A game plays one by its
+    name, as it plays a film of its own (owner: "Well fix the help films then"), and
+    Christmas Cracker plays `help-palm.bin` for a tap on its fish. The other four are not
+    played yet (`BACKLOG.md`).
   - **Where passing the knob is all a game waits for, the pass is the go-ahead** (owner,
     2026-12-16, for Round the Houses between turns: `games/describe/DECISIONS.md`). Why: the
     go-ahead rule above was made because whoever tapped quickest drove a game on, and here

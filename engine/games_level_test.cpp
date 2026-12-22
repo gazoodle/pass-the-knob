@@ -212,6 +212,106 @@ void an_idle_cover_looks_around_then_gives_the_game_back() {
   assert(*board.frame == code);
 }
 
+// How a game is played rolls up over its picture after a pause, once, with the rest of the
+// page left as it is, and rolls again when the page is come back to. A game with nothing to
+// say of itself keeps its page as it is.
+void a_games_credits_roll_up_its_page() {
+  InGames knob({{"games/alpha.pack", game_pack("Alpha", {{"description", bytes_of("A game of letters.\n")}, {"web/how.txt", bytes_of("Pass the knob round.\nRead it out to everyone, and tap when it is done.\n")}})},
+                {"games/beta.pack", game_pack("Beta")}});
+  auto &board = *knob.board;
+  const Frame cover = *board.frame;
+  board.advance(1999);
+  assert(*board.frame == cover);
+  board.advance(3000);
+  const Frame rolling = *board.frame;
+  assert(rolling != cover);
+  board.advance(1000);
+  assert(*board.frame != rolling && *board.frame != cover);
+
+  // Only the picture above the game's name has changed.
+  for (int y = 0; y < screen_size; ++y)
+    if (y >= 200) assert(std::equal(cover.begin() + y * screen_size, cover.begin() + (y + 1) * screen_size, board.frame->begin() + y * screen_size));
+
+  // It is over in a minute at most, and then nothing more is drawn.
+  board.advance(60000);
+  assert(*board.frame == cover);
+  const int shown = board.shown;
+  board.advance(60000);
+  assert(board.shown == shown);
+
+  // The next game has none, and coming back rolls this one's again.
+  board.turn(1);
+  const Frame beta = *board.frame;
+  board.advance(5000);
+  assert(*board.frame == beta);
+  board.turn(-1);
+  assert(*board.frame == cover);
+  board.advance(2500);
+  assert(*board.frame != cover);
+}
+
+// A twist while they roll moves them and they wait there. Left alone they roll on, and the
+// twist is the games' again.
+void a_twist_takes_the_credits_in_hand() {
+  InGames knob({{"games/alpha.pack", game_pack("Alpha", {{"description", bytes_of("A game of letters.\n")}, {"web/how.txt", bytes_of("Pass the knob round.\nRead it out to everyone, and tap when it is done.\n")}})},
+                {"games/beta.pack", game_pack("Beta")}});
+  auto &board = *knob.board;
+  const Frame cover = *board.frame;
+  // The game's name and what is under it, which the credits leave alone.
+  const auto on_alpha = [&] { return std::equal(cover.begin() + 200 * screen_size, cover.end(), board.frame->begin() + 200 * screen_size); };
+  board.advance(4000);
+  const Frame rolling = *board.frame;
+  board.turn(1);
+  const Frame moved = *board.frame;
+  assert(moved != rolling && on_alpha());
+  board.advance(2000);
+  assert(*board.frame == moved);
+  board.turn(-1);
+  assert(*board.frame != moved && on_alpha());
+
+  board.advance(3500);
+  assert(*board.frame != moved && on_alpha());
+  board.turn(1);
+  assert(!on_alpha());
+}
+
+// While a firmware is written from the settings page, the knob says so and nothing rolls.
+void a_firmware_being_written_stops_the_credits() {
+  InGames knob({{"games/alpha.pack", game_pack("Alpha", {{"web/how.txt", bytes_of("Pass the knob round.\n")}})}});
+  auto &board = *knob.board;
+  const Frame cover = *board.frame;
+  Update writing;
+  writing.installing = true;
+  board.offer(writing);
+  const Frame updating = *board.frame;
+  assert(updating != cover);
+  const int shown = board.shown;
+  board.advance(20000);
+  assert(*board.frame == updating && board.shown == shown);
+
+  // It failed: the page is back, and its words roll.
+  board.offer({});
+  board.advance(1);
+  assert(*board.frame != updating);
+}
+
+// The eye waits for the words to have rolled, and then looks in.
+void the_eye_waits_for_the_credits() {
+  std::string how;
+  for (int line = 0; line < 20; ++line) how += "Pass the knob round the table.\n";  // A minute of reading.
+  auto card = with_inspector();
+  card["games/only.pack"] = game_pack("Only", {{"web/how.txt", bytes_of(how)}});
+  InGames knob(card);
+  auto &board = *knob.board;
+  const Frame cover = *board.frame;
+  const auto below = [&] { return std::equal(cover.begin() + 200 * screen_size, cover.end(), board.frame->begin() + 200 * screen_size); };
+  board.advance(30000);
+  assert(*board.frame != cover && below());
+  bool looked = false;
+  for (int tenth = 0; tenth < 600 && !looked; ++tenth) board.advance(100), looked = !below();
+  assert(looked && board.now() > 60000);
+}
+
 void the_games_follow_the_card() {
   InGames knob({{"games/alpha.pack", game_pack("Alpha")}, {"games/beta.pack", game_pack("Beta")}});
   knob.board->turn(1);
@@ -355,6 +455,10 @@ int main() {
   a_given_welcome_follows_the_film_until_the_knob_is_touched();
   the_eye_waits_for_the_boot_zoom();
   an_idle_cover_looks_around_then_gives_the_game_back();
+  a_games_credits_roll_up_its_page();
+  a_twist_takes_the_credits_in_hand();
+  the_eye_waits_for_the_credits();
+  a_firmware_being_written_stops_the_credits();
   the_games_follow_the_card();
   the_knob_objects_when_the_table_is_the_wrong_size();
   a_page_with_no_picture_is_given_one();

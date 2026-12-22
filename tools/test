@@ -15,6 +15,7 @@ engine=$(engine_objects)
 
 # The games the tests run are real modules, compiled as they are for the knob.
 tools/wasm engine/testdata/probe.cpp "$out/probe.wasm"
+tools/wasm engine/testdata/practice_probe.cpp "$out/practice_probe.wasm"
 tools/wasm games/yule/main.cpp "$out/yule.wasm"
 tools/wasm games/tictactoe/main.cpp "$out/tictactoe.wasm"
 tools/wasm games/horserace/main.cpp "$out/horserace.wasm"
@@ -40,7 +41,10 @@ KNOB_PROVENANCE="$out/provenance" python3 tools/provenance init --public "$out/p
 KNOB_PROVENANCE="$out/provenance" python3 tools/provenance sign --mac aa:bb:cc:dd:ee:ff --serial 7 --made 2026-12-21 --for "Nobody" >"$out/provenance/line"
 KNOB_PROVENANCE="$out/provenance" python3 tools/provenance check "$(cat "$out/provenance/line")" --mac aabbccddeeff >/dev/null
 
-for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game games/trivia/game games/pubquiz/game games/howmuch/game games/hotpotato/game games/somebody/game games/cracker/game engine/board engine/pads engine/gestures engine/canvas engine/pack engine/release engine/provenance engine/countdown engine/table engine/table/role engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith games/trivia/trivia games/pubquiz/pubquiz games/howmuch/howmuch games/hotpotato/hotpotato games/somebody/somebody games/cracker/cracker; do
+# A game is put into words once: the README says what its `description` does.
+python3 tools/readme-games --check
+
+for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game games/trivia/game games/pubquiz/game games/howmuch/game games/hotpotato/game games/somebody/game games/cracker/game engine/board engine/pads engine/gestures engine/canvas engine/pack engine/release engine/provenance engine/countdown engine/table engine/table/role engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/practice engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith games/trivia/trivia games/pubquiz/pubquiz games/howmuch/howmuch games/hotpotato/hotpotato games/somebody/somebody games/cracker/cracker; do
   c++ $flags "${test}_test.cpp" $engine -o "$out/$(basename "$test")-test"
   "$out/$(basename "$test")-test" "$out"
 done

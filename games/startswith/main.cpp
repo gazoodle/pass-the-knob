@@ -35,6 +35,7 @@
 #include <utility>
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 #include "words.h"
 
 using namespace knob;
@@ -237,12 +238,26 @@ void await() {
   go_ahead(what, phase == Phase::sides || (phase == Phase::marked && !last), before.kept());
 }
 
+// What the knob says of each step, while the game is practised (games/sdk/practice.h).
+void coached() {
+  switch (game.phase()) {
+    case Phase::sides: return coach("The knob is spun for a letter, and everyone answers questions with something that starts with it. This practice is three questions.");
+    case Phase::spin: return coach("Whoever has the knob gives it a twist, and it spins to a letter.", "twist");
+    case Phase::countdown: return coach("On your phone, answer each question with something that starts with the letter. It ends when every box is full or the time is up.");
+    case Phase::marking: return coach("Now the answers, a question at a time. Challenge one you don't believe on your phone, and the table votes on it.");
+    case Phase::marked: return coach("A point for each answer that stood and that nobody else gave.");
+    default: return;
+  }
+}
+
 // Shows the dial and the phones whatever has changed.
 void update() {
+  if (practising() && game.phase() == Phase::finished) return practised();  // One round, and it is over.
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
   redraw();
   clock();
   await();
+  coached();
 }
 
 // The knob goes to whoever spins next.
@@ -360,7 +375,7 @@ KNOB_EXPORT(start) void start() {
   if (load("set", 0, &kept, 1) == 1 && kept >= 0 && kept < sets) first_set = kept;
   // A short game unless the marshal says otherwise (owner, 2026-12-15): twelve rounds of
   // eighteen is a long evening, and the paper game people know is three of twelve.
-  game.choose(short_game);
+  game.choose(practising() ? Length{1, 3} : short_game);  // A practice is one letter and three questions.
   new_game();
   if (!seats() && !asks.empty()) game.speak();
   update();
@@ -382,6 +397,7 @@ KNOB_EXPORT(passed) void passed(int) {
 // played again.
 KNOB_EXPORT(go) void go() {
   const Game was = game;
+  if (practising() && game.phase() == Phase::marked) return practised();
   if (game.phase() == Phase::sides) {
     if (begin()) before.keep(was);
   } else if (game.phase() == Phase::marked && game.next(now())) {

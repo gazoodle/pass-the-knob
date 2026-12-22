@@ -207,3 +207,13 @@ html:not(.panes) .trivia .pad .answer > span:not(.voters) {
   gap: 0.5em 2em;
   font-size: 1.3em;
 }
+
+/* Changing a pick, which is offered while the kit's Get Ready covers the page (z-index 90). */
+.unpick {
+  position: fixed;
+  left: 1em;
+  right: 1em;
+  bottom: 1.5em;
+  z-index: 91;
+  background: var(--ground);
+}

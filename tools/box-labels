@@ -46,10 +46,17 @@ def label(page, logo, number):
     # when the part below the two ticks bends down over the lid.
     page.drawImage(logo, -LOGO / 2, (LENGTH + FRONT - LOGO) / 2, LOGO, LOGO, mask="auto")
     page.setStrokeGray(0.72)
-    page.setLineWidth(0.14)
-    for side in (-1, 1):
-        edge = side * WIDTH / 2
-        page.line(edge - side * 0.55, FRONT, edge - side * 2.55, FRONT)
+    if number == "DEV" or number.startswith("P"):
+        # These boxes need the front and lid stickers cut apart.
+        edition = "Development" if number == "DEV" else "Prototype"
+        page.setLineWidth(0.09)
+        page.line(-WIDTH / 2, FRONT, WIDTH / 2, FRONT)
+    else:
+        edition = "First Edition"
+        page.setLineWidth(0.14)
+        for side in (-1, 1):
+            edge = side * WIDTH / 2
+            page.line(edge - side * 0.55, FRONT, edge - side * 2.55, FRONT)
 
     navy, blue = "#101D31", "#145995"
     page.setFillColor(navy)
@@ -67,7 +74,6 @@ def label(page, logo, number):
     page.setFont("Helvetica", 3.7)
     page.drawCentredString(0, 13.4, "passtheknob.com")
 
-    edition = "Prototype" if number.startswith("P") else "First Edition"
     page.setFillColor(navy)
     page.setFont("Helvetica-Bold", 2.85)
     page.drawCentredString(0, 5.75, f"Christmas 2026  ·  {edition}  ·  {number}")
@@ -129,7 +135,7 @@ def main():
     calibration()
     page = document("box-labels")
     logo = emblem()
-    numbers = [f"{i:02d}/10" for i in range(1, 11)] + [f"P{i}" for i in range(1, 5)]
+    numbers = [f"{i:02d}/10" for i in range(1, 11)] + ["DEV", "P1", "P2", "P3"]
     for first in range(0, len(numbers), 8):
         for slot, number in enumerate(numbers[first:first + 8]):
             page.saveState()

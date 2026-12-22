@@ -58,4 +58,14 @@ export const mocks = {
   },
   // And with one person, whose portrait is as large as it gets.
   bigone: { ...seated, you: -1, name: '', display: true, marshal: -1, count: 1, table: ['Élodie'], faces: [worst.faces[1]], away: [], codes: [], leaderboard: none },
+  // The practice round (web/kit/Practice.jsx): its question on the marshal's phone and on
+  // another's, the longest thing the knob can say of a step, the tag while it is played, and
+  // what next, with a big screen's view of a step.
+  practiceask: { ...seated, marshal: worst.you, practice: { stage: 'ask', yes: true }, leaderboard: none },
+  practiceasked: { ...seated, practice: { stage: 'ask', yes: false }, leaderboard: none },
+  practicecoach: { ...seated, marshal: worst.you, practice: { stage: 'on', coach: 'Whoever holds the knob reads the question out, and then everyone answers on their own phone before the time runs out. Nobody says theirs aloud.' }, leaderboard: none },
+  practicecoached: { ...seated, practice: { stage: 'on', coach: 'Twist to choose.' }, leaderboard: none },
+  practising: { ...seated, practice: { stage: 'on' }, leaderboard: none },
+  practiceover: { ...seated, marshal: worst.you, practice: { stage: 'over', choice: 0 }, leaderboard: none },
+  bigcoach: { ...seated, you: -1, name: '', display: true, codes: [], practice: { stage: 'on', coach: 'Whoever holds the knob reads the question out, and then everyone answers on their own phone before the time runs out. Nobody says theirs aloud.' }, leaderboard: none },
 };

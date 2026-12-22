@@ -26,6 +26,7 @@
 #include "diag.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "esp_sleep.h"
 #include "esp_task_wdt.h"
 #include "esp_app_desc.h"
 #include "esp_timer.h"
@@ -324,7 +325,10 @@ class Knob : public engine::Board {
   // A knob found on the cable is offered before a release: it was looked for just now, by hand.
   engine::Update update() override {
     const engine::Update other = clone::state();
-    return other.news.empty() ? update::state() : other;
+    engine::Update now = other.news.empty() ? update::state() : other;
+    // A firmware fetched from the settings page is an install too, which the engine shows.
+    now.installing = now.installing || update::writing();
+    return now;
   }
   void look_for_update() override { update::look(), clone::look(); }
   void install_update() override { clone::state().news.empty() ? update::install() : clone::start(); }
@@ -353,6 +357,34 @@ class Knob : public engine::Board {
   void beat_all() {
     for (const int phone : phones_) phones::send(phone, beat());
     beat_timer_.set(now() + beat_ms, now());
+  }
+
+  // While a firmware is being written, the knob, the glass and a controller reach nothing,
+  // however the install was started. The gestures are still followed, so that a finger that
+  // is down when it ends isn't taken for a new one. Why: on 2026-12-22 a twist during an
+  // install started from a computer hung the engine for nine seconds on the page it turned
+  // to, and the watchdog restarted the knob on its old firmware. The knob's own update page
+  // locked its twist already (engine/navigator).
+  static bool locked() { return update::writing(); }
+
+  // The battery is at its end (battery.cpp): the knob says so, keeps its log for the next
+  // start and sleeps for good, which only its switch ends. Why: on 2026-12-22 a knob left to
+  // run down took its cell to 2.6 V, which wears it, and then tried to start again and again
+  // on what was left, which is how a card is spoilt part way through a write.
+  [[noreturn]] void rest() {
+    ESP_LOGW(tag, "%s The knob switches itself off to spare the cell", battery::report().c_str());
+    const auto last = std::make_unique<engine::Frame>();
+    engine::Canvas canvas(*last);
+    engine::draw_spent(canvas);
+    screen::idle(false);
+    screen::show(last->data());
+    haptic::play(haptic::buzz);
+
+    esp_task_wdt_reset();
+    vTaskDelay(pdMS_TO_TICKS(5000));  // Long enough to read, and well inside the watchdog's time.
+    diag::save();
+    screen::off();
+    esp_deep_sleep_start();  // With nothing set to wake it.
   }
 
   // Something happened that the screen should be seen for: it is given its brightness back,
@@ -384,7 +416,7 @@ class Knob : public engine::Board {
       case Kind::turned:
         if (const int detents = knob::take()) {
           if (screen::introducing()) screen::descend(detents);
-          else events_->turned(detents);
+          else if (!locked()) events_->turned(detents);
         }
         break;
       case Kind::finger:
@@ -395,7 +427,7 @@ class Knob : public engine::Board {
         if (finger_ && now() - finger_at_ >= release_ms) lifted();
         break;
       case Kind::hold:
-        if (const auto touch = gestures_.held(now())) events_->touched(*touch);
+        if (const auto touch = gestures_.held(now()); touch && !locked()) events_->touched(*touch);
         hold_timer_.set(gestures_.hold_at(), now());  // A finger that stays on holds long next.
         break;
       case Kind::wake:
@@ -408,13 +440,15 @@ class Knob : public engine::Board {
       case Kind::idle:
         break;  // Dealt with above.
       case Kind::beat:
-        beat_all();
+        // The battery is read before the beat is sent, not while the radio is busy with it.
         if (engine::Power power; battery::changed(power)) {
           // A beat is not somebody being there, but a battery running out is shown at the
           // screen's own brightness: a knob left on a table had its warning dimmed.
           if (engine::marked(power, false)) stir();
           events_->power(power);
         }
+        if (battery::spent()) rest();
+        beat_all();
         break;
       case Kind::rotate:
         // The panel turns only what it is sent from now on, and the engine draws only on a
@@ -445,7 +479,7 @@ class Knob : public engine::Board {
         arrived(*message);
         break;
       case Kind::pad:
-        events_->pad(event.phone, event.pad);
+        if (!locked()) events_->pad(event.phone, event.pad);
         break;
       case Kind::settle:
         xSemaphoreGive(settled);
@@ -505,7 +539,7 @@ class Knob : public engine::Board {
     if (!finger_) {
       finger_ = true;
       gestures_.down({x, y}, time);
-    } else if (const auto touch = gestures_.moved({x, y})) {
+    } else if (const auto touch = gestures_.moved({x, y}); touch && !locked()) {
       events_->touched(*touch);
     }
     finger_at_ = time;
@@ -518,7 +552,7 @@ class Knob : public engine::Board {
     finger_ = false;
     release_timer_.set(never, time);
     hold_timer_.set(never, time);
-    if (const auto touch = gestures_.up(time)) events_->touched(*touch);
+    if (const auto touch = gestures_.up(time); touch && !locked()) events_->touched(*touch);
   }
 
   engine::Events *events_ = nullptr;

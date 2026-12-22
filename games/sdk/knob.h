@@ -99,7 +99,9 @@ inline constexpr int screen_size = 360;
 
 // As engine/board.h, which says exactly what each is.
 enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving };
-enum class Click { tick, tap };
+// What the hand feels, from weakest: faint, tick, firm, tap, and buzz, which goes on for a
+// moment. An engine before 2026.12.9 gives a tick for faint, firm and buzz.
+enum class Click { tick, tap, faint, firm, buzz };
 
 // The engine's fonts, all Roboto: 40 pixels bold, 26 and 20 medium, 30 and 20 regular, then
 // 12, 14 and 16 medium, 48, 64 and 96 bold, and 36 medium. Those seven need engine 0.2.2: an
@@ -205,6 +207,8 @@ inline void pass(int seat, std::string_view words) { knob_pass_saying(seat, word
 // Inside draw() the frame for `ms` into it becomes the whole screen, and nothing is drawn
 // once it is over. The game keeps its time, with now() and wake_at(). A game that uses it
 // doesn't load on an engine before 2026.12.7.
+// The console's help films can be played too, each showing one way the knob is worked:
+// help-hold.bin, help-twist.bin, help-tap.bin, help-swipe.bin, help-pass.bin and help-palm.bin.
 inline int film(std::string_view name, int64_t ms) { return knob_film(name.data(), static_cast<uint32_t>(name.size()), ms); }
 // What the phones in a seat are to show: a JSON object, which the game's page is given as it
 // is. Seat -1 is every phone with no seat, and seat -2 every big screen: a television or an

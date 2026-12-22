@@ -23,6 +23,9 @@ What the pack holds (main.cpp reads it):
   q-<id>       the category's questions, each in RECORD bytes so that the game reads one
                without reading the rest: the question, the right answer and the wrong ones,
                with tabs between, then spaces, then a new line.
+  n-<id>       with --open only: how many questions the category has in all, and then for
+               each one written its number among them, counting from 0, two bytes each. It
+               is how a question asked in one game is known in another (games/sdk/asked.h).
 """
 import json
 import re
@@ -77,7 +80,7 @@ def main():
     for line in (HERE / "categories").read_text(encoding="utf-8").splitlines():
         category, title = line.split("\t")
         path = HERE / "questions" / f"{category}.jsonl"
-        levels, records, number = "", b"", 0
+        levels, records, number, numbers = "", b"", 0, []
         for number, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             question = json.loads(text)
             found = faults(question, category)
@@ -92,13 +95,14 @@ def main():
             wrong += len(found)
             if asked_open and (LEANS.search(question["question"]) or len(question["wrong"]) < 2):
                 continue
+            numbers.append(number - 1)
             levels += str(question["level"])
             records += record.ljust(RECORD - 1) + b"\n"
         if number < 40:
             print(f"{path.name}: {number} questions, and a category has at least 40", file=sys.stderr)
             wrong += 1
         if category not in skipped:
-            written.append((category, title, levels, records))
+            written.append((category, title, levels, records, [number, *numbers]))
         skipped.discard(category)
     for category in sorted(skipped):
         print(f"--skip names {category}, which is not a category", file=sys.stderr)
@@ -108,9 +112,11 @@ def main():
 
     if arguments:
         into = Path(arguments[0])
-        (into / "categories").write_text("".join(f"{category}\t{title}\t{levels}\n" for category, title, levels, _ in written), encoding="utf-8")
-        for category, _, _, records in written:
+        (into / "categories").write_text("".join(f"{category}\t{title}\t{levels}\n" for category, title, levels, _, _ in written), encoding="utf-8")
+        for category, _, _, records, numbers in written:
             (into / f"q-{category}").write_bytes(records)
+            if asked_open:
+                (into / f"n-{category}").write_bytes(b"".join(each.to_bytes(2, "little") for each in numbers))
 
 
 main()

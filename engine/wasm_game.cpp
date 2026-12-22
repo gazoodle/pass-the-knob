@@ -94,6 +94,13 @@ class WasmGame : public Game {
   }
   void passed(int seat) override { call("passed", {static_cast<uint32_t>(seat)}); }
   void go() override { call("go"); }
+  bool practises() override { return find("practise") != nullptr; }
+  void practise() override { practising_ = true, call("practise"), practising_ = false; }
+  bool undoable() override {
+    uint32_t can = 0;
+    return call("undoable", {}, &can) && can != 0;
+  }
+  void undo() override { call("undo"); }
   bool back() override {
     uint32_t went = 0;
     return call("back", {}, &went) && went != 0;
@@ -147,6 +154,9 @@ class WasmGame : public Game {
     const wasm_function_inst_t function = find(name);
     if (!function) return false;
     if (failed_) return true;
+    // Nothing reaches a game that hasn't started, which one waiting for the practice round's
+    // question to be answered hasn't: it has no console to call yet.
+    if (!console_ && !practising_) return true;
 
     uint32_t values[10] = {};  // The answer comes back in the first.
     std::copy(arguments.begin(), arguments.end(), values);
@@ -171,6 +181,7 @@ class WasmGame : public Game {
   wasm_module_inst_t instance_ = nullptr;
   wasm_exec_env_t env_ = nullptr;
   Console *console_ = nullptr;
+  bool practising_ = false;  // Inside practise(), the one call that comes before start().
   Canvas *canvas_ = nullptr;
   bool failed_ = false;
 
@@ -186,7 +197,8 @@ std::string_view text(const char *start, uint32_t size) { return std::string_vie
 // that the whole of it lies in the module's memory before any of these is called.
 void redraw(wasm_exec_env_t env) { WasmGame::of(env).console().redraw(); }
 void click(wasm_exec_env_t env, int32_t click) {
-  WasmGame::of(env).console().click(click == static_cast<int32_t>(Click::tap) ? Click::tap : Click::tick);
+  // Any of the board's clicks. A number that isn't one, from a newer game, is a tick.
+  WasmGame::of(env).console().click(click >= 0 && click <= static_cast<int32_t>(Click::buzz) ? static_cast<Click>(click) : Click::tick);
 }
 void log(wasm_exec_env_t env, const char *sentence, uint32_t size) { WasmGame::of(env).console().log(text(sentence, size)); }
 int64_t now(wasm_exec_env_t env) { return static_cast<int64_t>(WasmGame::of(env).console().now()); }
@@ -253,6 +265,10 @@ int32_t load(wasm_exec_env_t env, const char *name, uint32_t name_size, int64_t 
   std::memcpy(into, bytes.data(), bytes.size());
   return static_cast<int32_t>(bytes.size());
 }
+void coach(wasm_exec_env_t env, const char *words, uint32_t size, const char *film, uint32_t film_size) {
+  WasmGame::of(env).console().coach(text(words, size), text(film, film_size));
+}
+void practised(wasm_exec_env_t env) { WasmGame::of(env).console().practised(); }
 
 // The Canvas, as a module calls it. Only inside draw().
 void fill(wasm_exec_env_t env, int32_t colour) {
@@ -369,6 +385,10 @@ NativeSymbol console[] = {
     NATIVE("clock_felt", clock_felt, "(i)"),
     // Engine 2026.12.7.
     NATIVE("film", film, "(*~I)i"),
+    // Engine 2026.12.9. A game calls these only once it has been told practise(), which an
+    // older engine never says, so a pack that has them still plays on one.
+    NATIVE("coach", coach, "(*~*~)"),
+    NATIVE("practised", practised, "()"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

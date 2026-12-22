@@ -103,7 +103,8 @@ void start_sd() {
     char text[32];
     if (mv > 0) {
       // The About page's picture and words (engine/power.h), three times the size.
-      const engine::Power level = battery::level();
+      engine::Power level;
+      battery::changed(level);
       engine::draw_power(dial, 133, 55, 3, level);
       dial.text(engine::small_font, engine::power_words(level), 180, 128, engine::white);
       std::snprintf(text, sizeof text, "%d.%03d V", mv / 1000, mv % 1000);

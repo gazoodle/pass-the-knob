@@ -42,6 +42,8 @@
 #include "ready.h"
 #include "records.h"
 #include "power.h"
+#include "back.h"
+#include "practice.h"
 #include "stopping.h"
 #include "table.h"
 #include "wasm_game.h"
@@ -84,7 +86,9 @@ class Engine : public Events, private Console {
     else if (codes_ != Codes::none) codes_ = detents > 0 && board_.network().own ? Codes::second : Codes::first, stale_ = true;
     else if (nudged_) nudged_ = false, stale_ = true;
     else if (waiting_) wait_on();
+    else if (practice_.screen()) practice_turned(detents);
     else if (passing_ == Table::nobody) game().turned(detents);
+    else show_how_to_take();
     settle();
   }
   void touched(const Touch &touch) override;
@@ -93,7 +97,7 @@ class Engine : public Events, private Console {
   void pad(int controller, const Pad &now) override {
     table_.pad_seen(controller, now.connected);
     const int seat = table_.seat_with_pad(controller);
-    const bool engine_screen = low_shown() || returned_ || asked() || codes_ != Codes::none || waiting_ || nudged_ || passing_ != Table::nobody;
+    const bool engine_screen = low_shown() || returned_ || asked() || codes_ != Codes::none || waiting_ || nudged_ || practice_.screen() || passing_ != Table::nobody;
     if (seat != Table::nobody && !engine_screen && game().pad(seat, now)) {
       as_knob_.remember(controller, now);
       return settle();
@@ -104,6 +108,7 @@ class Engine : public Events, private Console {
     table_.joined(phone);
     if (countdown_.running()) board_.send(phone, countdown_.json(board_.now()));
     if (power_.source != Power::Source::unknown) board_.send(phone, power_json(power_));
+    if (practice_.stage != Practice::Stage::off) board_.send(phone, practice_.json());
   }
   void said(int phone, std::string_view message) override {
     if (message.substr(0, 5) == "time ") return clock(message.substr(5));
@@ -124,9 +129,20 @@ class Engine : public Events, private Console {
     settle();
   }
   void update_changed() override {
+    installing_ = board_.update().installing;
+    stale_ = true;
+    arm();
     navigator_.update_changed();
     settle();
   }
+  // A firmware is being written and the knob's own update page isn't what shows it. The
+  // knob then says so and draws nothing else, and no game or page is woken, until it ends.
+  // Why: drawing that reads the card while the firmware is written hung the engine until the
+  // watchdog restarted the knob on its old firmware (twice on 2026-12-22, with a game's
+  // credits rolling), and with nothing on the screen the owner took a knob for off and
+  // switched it off part way.
+  bool practising() const { return practice_.on(); }
+  bool busy_installing() const { return installing_ && (loaded_ || !navigator_.shows_install()); }
   // The battery's last bar, and then its emptying, are each warned of once (power.h). Every
   // page is told the power, which the marshal's controls show.
   void power(const Power &now) override {
@@ -149,7 +165,7 @@ class Engine : public Events, private Console {
   void card_changed(std::string_view path) override {
     board_.log("The card has a new " + std::string(path));
     games_ = card_.games(show_hidden_);
-    if (path == Card::own_pages) film_.forget();
+    if (path == Card::own_pages) film_.forget(), help_.forget(), own_looked_ = false, own_ = Pack();
     // A game that is running is started again from its new pack, which is what whoever sent
     // it wants to see. The table keeps its seats.
     if (loaded_ && path == Card::pack_path(playing_.name)) next_ = playing_, leaving_ = true;
@@ -169,7 +185,10 @@ class Engine : public Events, private Console {
     });
   }
   std::string kept_path(std::string_view name) const {
-    return std::string(state_folder) + "/" + playing_.name + "/" + std::string(name);
+    // A name that begins "shared-" is kept where every game finds it, so that games which
+    // deal from the same things, as three do from Trivia's questions, deal from one place
+    // (owner, 2026-12-22, who was asked a question in one that he had had in another).
+    return std::string(state_folder) + "/" + (name.substr(0, 7) == "shared-" ? "shared" : playing_.name) + "/" + std::string(name);
   }
 
   Game &game() { return loaded_ ? *loaded_ : navigator_; }
@@ -212,118 +231,47 @@ class Engine : public Events, private Console {
   void table_heard(int marshal, int asking);
 
   // Console.
-  void redraw() override { stale_ = true; }
-  void click(Click click) override { board_.click(click); }
+  void redraw() override { stale_ = stirred_ = true; }
+  void click(Click click) override { stirred_ = true, board_.click(click); }
   void log(std::string_view sentence) override { board_.log(sentence); }
-  uint64_t now() override { return board_.now(); }
-  void wake_at(uint64_t time) override {
-    game_wake_ = time;
-    arm();
-  }
+  // A game's times are its own clock's, which is the board's but in a practice (practice.h).
+  uint64_t now() override { return practice_.clock.game(board_.now()); }
+  void wake_at(uint64_t time) override;
   uint32_t random() override { return board_.random(); }
   int seats() override { return table_.seats(); }
   std::string seat_name(int seat) override { return table_.name(seat); }
   int seat_age(int seat) override { return table_.age(seat); }
   bool seat_present(int seat) override { return table_.present(seat); }
   int marshal() override { return table_.marshal(); }
-  void go_ahead(std::string_view what, bool everyone, bool back) override {
-    // A game arrives over the air, so what it asks the phones to show is checked.
-    if (what.size() > 40 || !words::utf8(what)) return board_.log("A go-ahead was not asked for: the knob can't show what it is for");
-    if (what != table_.awaited_for()) waiting_ = nudged_ = false;
-    if (!what.empty()) gated_ = true;
-    const bool was = asked();
-    table_.go_ahead(what, everyone, back);
-    if (asked() != was) stale_ = true;  // The marshal's question comes up at a go-ahead (asked()).
-  }
-  void pause() override { table_.pause(Table::nobody); }
+  void go_ahead(std::string_view what, bool everyone, bool back) override;
+  void pause() override { stirred_ = true, table_.pause(Table::nobody); }
   bool paused() override { return table_.paused(); }
-  void pass(int seat, std::string_view words) override {
-    if (seat >= table_.seats()) return board_.log("The knob was not passed: the game named a seat nobody is in");
-    passing_ = seat == on ? on : std::max(seat, Table::nobody);
-    passing_words_ = words;
-    take_at_ = Board::never;
-    stale_ = true;
-    if (seat >= 0) board_.log("The knob is to go to " + table_.name(seat));
-    if (seat == on) board_.log("The knob is to be passed on");
-  }
+  void pass(int seat, std::string_view words) override;
   void tell(int seat, std::string_view state) override { table_.tell(seat, state); }
   void nudge(int seat) override { table_.nudge(seat); }
-  void countdown(uint64_t begins, uint64_t ends, bool ready) override {
-    if (!countdown_.set(begins, ends, ready, board_.now())) return;
-    pulse_at_ = felt_ ? countdown_.next_pulse(board_.now()) : Board::never;
-    tick(), frame();
-  }
-  void clock_felt(bool felt) override {
-    felt_ = felt;
-    pulse_at_ = felt_ ? countdown_.next_pulse(board_.now()) : Board::never;
-    arm();
-  }
+  void countdown(uint64_t begins, uint64_t ends, bool ready) override;
+  // The game's time, on the board's clock.
+  void count(uint64_t begins, uint64_t ends, bool ready);
+  void clock_felt(bool felt) override;
   // The time running down is felt on the knob, faster towards its end, which is a tap
   // (Countdown::next_pulse()).
-  void pulse() {
-    board_.click(pulse_at_ >= countdown_.ends() ? Click::tap : Click::tick);
-    pulse_at_ = felt_ ? countdown_.next_pulse(board_.now()) : Board::never;
-    arm();
-  }
+  void pulse();
   // Every page is told the game's time, and the next second of it is waited for. Each second
   // of a Get Ready is felt, and so is its "Go".
-  void tick() {
-    const uint64_t now = board_.now();
-    table_.everyone(countdown_.json(now));
-    tick_at_ = countdown_.next(now);
-    // The seconds grow in the hand, from a tick to a tap, and "Go" is a buzz.
-    if (const int count = countdown_.count(now)) board_.click(count > 3 ? Click::tick : count > 1 ? Click::firm : Click::tap), went_ = false;
-    else if (countdown_.go(now) && !std::exchange(went_, true)) {
-      board_.click(Click::buzz);
-      if (const int shown = film_.take_shown()) board_.log("The countdown's film showed " + std::to_string(shown) + " frames");
-    }
-    arm();
-  }
+  void tick();
   // The Get Ready's wheel is drawn as it turns (ready.h), and the game's screen after its "Go".
-  void frame() {
-    const uint64_t next = countdown_.next_frame(board_.now(), film_.have(board_, card_));
-    if (frame_at_ != Board::never || next != Board::never) stale_ = true;
-    frame_at_ = next;
-    arm();
-  }
+  void frame();
   std::string knob_name() override { return table_.knob_name(); }
-  void score(int who, std::string_view name, int points) override {
-    // A game arrives over the air, so what it reports is checked. A name that isn't UTF-8
-    // would close every phone's connection when it was told to them.
-    const bool seat = who >= 0 && who < table_.seats();
-    const bool made_up = who == Scores::spare && !name.empty() && words::utf8(name) && words::letters(name) <= Table::longest_name;
-    if (!seat && who != Scores::knob && !made_up) return board_.log("A score was left off the leaderboard: it was for nobody the knob knows");
-    scores_.score(who, seat ? table_.name(who) : who == Scores::knob ? table_.knob_name() : std::string(name), points);
-  }
-  void score_pair(int one, int other, int points) override {
-    const int seats = table_.seats();
-    if (one < 0 || other < 0 || one >= seats || other >= seats || one == other) return board_.log("A pair's score was left off the leaderboard: they are not two seats");
-    scores_.score_pair(one, table_.name(one), other, table_.name(other), points);
-  }
-  void scored(bool final) override {
-    scores_.scored(final);
-    if (!final) return;
-    board_.log(playing_.title + " is over, and its medals are given");
-    record();
-  }
+  void score(int who, std::string_view name, int points) override;
+  void score_pair(int one, int other, int points) override;
+  void scored(bool final) override;
   const Scores &scores() override { return scores_; }
-  bool read(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
-    into.clear();
-    const Pack::File *file = loaded_ ? pack_.find(name) : nullptr;
-    if (!file || offset > file->size) return false;
-    return board_.read(Card::pack_path(playing_.name), file->offset + offset, std::min<uint64_t>(size, file->size - offset), into);
-  }
-  bool save(std::string_view name, std::string_view bytes) override {
-    return loaded_ && plain(name) && bytes.size() <= most_kept && board_.write(kept_path(name), bytes);
-  }
-  bool load(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
-    into.clear();
-    return loaded_ && plain(name) && board_.read(kept_path(name), offset, size, into);
-  }
-  void quit(std::string_view fault) override {
-    leaving_ = true;
-    fault_ = fault;
-  }
+  bool read(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) override;
+  bool save(std::string_view name, std::string_view bytes) override;
+  bool load(std::string_view name, uint64_t offset, size_t size, std::vector<uint8_t> &into) override;
+  void coach(std::string_view words, std::string_view film) override;
+  void practised() override;
+  void quit(std::string_view fault) override;
   Network network() override { return board_.network(); }
   bool picture(std::string_view game, std::vector<uint8_t> &into, std::string_view file) override { return card_.picture(game, into, file); }
   std::string welcome_words() override { return card_.welcome_words(); }
@@ -343,12 +291,7 @@ class Engine : public Events, private Console {
   int phones() override { return table_.phones(); }
   int unnamed() override { return table_.unnamed(); }
   int big_screens() override { return table_.big_screens(); }
-  std::vector<std::string> away() override {
-    std::vector<std::string> names;
-    for (int seat = 0; seat < table_.seats(); ++seat)
-      if (table_.away(seat)) names.push_back(table_.name(seat));
-    return names;
-  }
+  std::vector<std::string> away() override;
   void play(const Choice &game) override { next_ = game; }
   const std::string &fault() override { return fault_; }
 
@@ -360,7 +303,20 @@ class Engine : public Events, private Console {
 
   void arm() {
     const uint64_t ring = take_at_ == Board::never ? Board::never : std::min(take_at_, board_.now() + take_frame_ms);
-    board_.wake_at(std::min({game_wake_, empty_at_, tick_at_, frame_at_, pulse_at_, table_.due(), ring}));
+    const uint64_t help = help_from_ == Board::never ? Board::never : board_.now() + 1000 / ReadyFilm::fps;
+    const uint64_t coached = practice_.film_from == Board::never ? Board::never : board_.now() + 1000 / ReadyFilm::fps;
+    board_.wake_at(std::min({busy_installing() ? Board::never : practice_.clock.real(game_wake_), empty_at_, tick_at_, frame_at_, pulse_at_, back_at_, table_.due(), ring, help, coached}));
+  }
+
+  // Someone tapped or twisted a knob that is being passed, which does nothing, so they don't
+  // know that it is taken with a hold: the help film shows them, once for each such try
+  // (owner, 2026-12-22, after "what's hold the glass mean?"). Nothing without the film.
+  void show_how_to_take() {
+    if (take_at_ != Board::never || help_from_ != Board::never || !help_.ms(board_, card_)) return;
+    help_from_ = board_.now();
+    board_.log("The knob shows how it is taken");
+    stale_ = true;
+    arm();
   }
 
   // Starts the ten minutes after which the table empties, if nobody has a page open.
@@ -415,6 +371,17 @@ class Engine : public Events, private Console {
   // Loads a game from its pack and starts it. False, with fault() saying why, if it can't be.
   bool start(const Choice &game);
 
+  // The practice round (practice.h). begin() starts the game that was loaded, or first asks
+  // whether to practise it. time_practice() puts the game's countdown on the board's clock.
+  void begin();
+  void practise();
+  void tell_practice();
+  void time_practice();
+  void got_it();
+  void practice_answer(std::string_view answer);
+  void practice_turned(int detents);
+  void practice_touched(const Touch &touch);
+
 
 
 
@@ -445,6 +412,8 @@ class Engine : public Events, private Console {
   std::string passing_words_;     // The game's line for that screen.
   uint64_t take_at_ = Board::never;  // When the ring that takes a passed knob will be full, while a finger holds.
   bool took_ = false;             // The finger that took it is still down.
+  bool stirred_ = false;          // The game did something with what it was last told: clicked, drew, paused or left.
+  bool held_open_ = false;        // The finger whose hold asked whether to stop is still down.
   bool gated_ = false;            // The game that is running has asked for a go-ahead (asked()).
   bool returned_ = false;         // The table came back from the card, and whether it is still here is asked (stopping.h).
   bool clear_ = false;            // And "Clear the table" is the choice a tap would make.
@@ -465,12 +434,21 @@ class Engine : public Events, private Console {
   Canvas canvas_{*frame_};
   bool stale_ = false;
 
-  uint64_t game_wake_ = Board::never;  // The wake the game asked for.
+  uint64_t game_wake_ = Board::never;  // The wake the game asked for, by its own clock.
+  Practice practice_;                  // The practice round, while a game is asked about one or has one.
+  Practice::Next practice_next_ = Practice::Next::ask;  // How the game that starts next is to start.
+  ReadyFilm coach_film_;               // The help film that goes with what the knob is saying.
   Countdown countdown_;                // The game's time, if it is running one.
   uint64_t tick_at_ = Board::never;    // When the pages are next told it.
   uint64_t frame_at_ = Board::never;   // When its Get Ready is next drawn, while it has one.
   bool went_ = false;                  // Its "Go" has been felt.
+  bool installing_ = false;  // A firmware is being written (busy_installing()).
+  Pack own_;                 // console.pack's list of files, read when a game first asks for a help film.
+  bool own_looked_ = false;
+  ReadyFilm help_{"help-hold.bin", "pass"};  // How a passed knob is taken, if the card has that film.
+  uint64_t help_from_ = Board::never;   // When it began to play, while it does.
   ReadyFilm film_;                     // The film shown for its Get Ready, if the card has one.
+  uint64_t back_at_ = Board::never;    // When the "<" of a choice that can be undone next pulses (back.h).
   uint64_t pulse_at_ = Board::never;   // When its running down is next felt on the knob.
   bool felt_ = true;                   // The game has not said that its time isn't to be felt.
   uint64_t role_due_ = Board::never;   // The table's time that the wake was last set for.

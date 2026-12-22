@@ -54,7 +54,7 @@ cases = {
              "update": "New: Knob OS, the second chip, the knob's pages and 12 games. The Update page on the knob's screen installs it.",
              "welcome": "Happy Christmas to Ann and Bob, with love from all of us at number twelve. Pass it round, and enjoy!", "welcome_bare": True},
     # No card, a battery that can't be read, and someone who came without the key.
-    "bare": {"version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 0, "power": "Not known", "card": "No card",
+    "bare": {"version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 0, "power": "Reading…", "card": "No card",
              "address": "http://192.168.4.1", "second": "Not answering", "second_address": "",
              "where": "On its own Wi-Fi, Pass the Knob.", "allowed": False,
              "update": "None, because the knob has not been given a home network."},

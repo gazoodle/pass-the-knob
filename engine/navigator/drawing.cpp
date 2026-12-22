@@ -123,6 +123,119 @@ bool Navigator::backdrop(Canvas &canvas, const std::string &of) {
   return true;
 }
 
+// How a game is played, rolling up its page as a film's credits do (owner, 2026-12-22, after
+// the first person to play Christmas Cracker didn't know what to do). The page stays as it
+// is, and the words come out from under the game's name and roll up over its picture, which
+// is darkened behind them while they do: "coming out from underneath the game title, over the
+// game artwork [with a suitable background tint so it's legible]". They are the game's own
+// `description` and `how`, which its page on a phone shows too, so a game is put into words
+// once. They wait pause_ms after the page is come to and roll once: a twist away and back
+// rolls them again. Call it after the page is drawn. The speed, the size and the tint are the
+// builder's, to be tuned on the knob.
+namespace {
+// The credits' numbers, to tune on the knob. The words have the picture from the top of the
+// glass to the game's name, at `foot`, though the rim cuts their ends off near the top (owner).
+constexpr int credits_pause_ms = 2000, credits_hand_ms = 3000, fade_ms = 400, pixels_a_second = 24, room = 262, gap = 16;
+constexpr int foot = 200, feather = 56, edge = 34;
+}  // namespace
+
+// A twist while the credits roll moves them, a line a click, and they wait where they are
+// put (owner, 2026-12-22, for someone who couldn't read them as fast as they rolled). With
+// no twist for a while they roll on, and the twist is the games' again. False if the twist
+// was not the credits'.
+bool Navigator::credits_twisted(int detents) {
+  const uint64_t now = console_->now();
+  const int64_t end = static_cast<int64_t>(foot + credits_tall_) * 1000;
+  if (credits_for_.empty() || credits_lines_.empty() || credits_let_go_ || now < credits_from_ + credits_pause_ms || credits_at_ >= end) return false;
+
+  credits_at_ = std::clamp<int64_t>(credits_at_ + static_cast<int64_t>(detents) * small_font.line() * 1000, 0, static_cast<int64_t>(foot / 2 + credits_tall_) * 1000);
+  credits_hand_ = credits_tick_ = now;
+  console_->click(Click::tick);
+  console_->redraw();
+  return true;
+}
+
+void Navigator::credits(Canvas &canvas) {
+  constexpr int pause_ms = credits_pause_ms;
+  // With people at the table the words stop under the line that says so. The dark goes to
+  // the top, and thins out towards the name.
+  const int top = console_->seats() ? 64 : 0;
+  const Font &font = small_font;
+  const Choice &game = chosen();
+  const uint64_t now = console_->now();
+  if (credits_for_ != game.name) {
+    credits_for_ = game.name;
+    credits_from_ = now;
+    credits_lines_.clear();
+    if (!game.how.empty()) {
+      // Each thing to know is wrapped to the glass, with a space between them.
+      const std::string all = game.description + "\n" + game.how + "\nTo stop a game, press and hold the screen.";
+      for (size_t at = 0; at < all.size();) {
+        const size_t end = std::min(all.find('\n', at), all.size());
+        std::string line;
+        for (size_t word = at; word < end;) {
+          const size_t space = std::min(all.find(' ', word), end);
+          const std::string longer = line + (line.empty() ? "" : " ") + all.substr(word, space - word);
+          if (!line.empty() && Canvas::width(font, longer) > room) {
+            credits_lines_.push_back(line);
+            line = all.substr(word, space - word);
+          } else {
+            line = longer;
+          }
+          word = space + 1;
+        }
+        if (!line.empty()) credits_lines_.push_back(line), credits_lines_.push_back("");
+        at = end + 1;
+      }
+    }
+    int tall = 0;
+    for (const std::string &words : credits_lines_) tall += words.empty() ? gap : font.line();
+    credits_tall_ = tall, credits_at_ = 0, credits_tick_ = now + pause_ms, credits_hand_ = 0, credits_let_go_ = false;
+    credits_until_ = credits_lines_.empty() ? now : now + pause_ms + static_cast<uint64_t>(foot + tall) * 1000 / pixels_a_second;
+  }
+  // They roll by the clock, but for a while after a twist, when they wait where it put them.
+  const int64_t end = static_cast<int64_t>(foot + credits_tall_) * 1000;
+  const bool rolling = !credits_lines_.empty() && credits_at_ < end && now >= credits_from_ + pause_ms;
+  const bool in_hand = credits_hand_ && now < credits_hand_ + credits_hand_ms;
+  if (rolling) {
+    if (credits_hand_ && !in_hand) credits_let_go_ = true;
+    if (!in_hand) credits_at_ += static_cast<int64_t>(now - std::min(credits_tick_, now)) * pixels_a_second;
+    credits_tick_ = now;
+    credits_until_ = now + static_cast<uint64_t>(std::max<int64_t>(end - credits_at_, 0) / pixels_a_second) + (in_hand ? credits_hand_ + credits_hand_ms - now : 0);
+  }
+  // The eye doesn't look in while there is reading to do.
+  if (eye_at_ && eye_at_ != Board::never && eye_at_ > now && eye_at_ < credits_until_ + 3000) eye_at_ = credits_until_ + 3000;
+  const uint64_t eye = eye_at_ > now ? eye_at_ : Board::never;
+  if (now >= credits_until_) return console_->wake_at(eye);
+  if (now < credits_from_ + pause_ms) return console_->wake_at(std::min(credits_from_ + pause_ms, eye));
+
+  // The picture is darkened where the words go, softly as it comes and goes.
+  const int since = static_cast<int>(now - credits_from_) - pause_ms, left = static_cast<int>(credits_until_ - now);
+  const int strength = std::min({since, left, fade_ms}) * 16 / fade_ms, into = static_cast<int>(credits_at_ / 1000);
+  Frame &frame = canvas.frame();
+  for (int y = 0; y < foot; ++y) {
+    const int soft = std::min(foot - y, feather), keep = 16 - 12 * strength * soft / (16 * feather);
+    for (int x = 0; x < screen_size; ++x) {
+      uint16_t &pixel = frame[y * screen_size + x];
+      pixel = static_cast<uint16_t>(((pixel >> 11) * keep / 16) << 11 | (((pixel >> 5) & 63) * keep / 16) << 5 | ((pixel & 31) * keep / 16));
+    }
+  }
+
+  // What lies above and below is kept and put back, so that a line comes out from under the
+  // game's name and goes in under the rim, and nothing else on the page is written over.
+  const int above = std::max(top - edge, 0);
+  credits_kept_.assign(frame.begin() + above * screen_size, frame.begin() + top * screen_size);
+  credits_kept_.insert(credits_kept_.end(), frame.begin() + foot * screen_size, frame.begin() + (foot + edge) * screen_size);
+  int baseline = foot + font.ascent - into;
+  for (const std::string &words : credits_lines_) {
+    if (!words.empty() && baseline > top - edge + font.ascent && baseline - font.ascent < foot) canvas.text(font, words, middle, baseline, white);
+    baseline += words.empty() ? gap : font.line();
+  }
+  std::copy(credits_kept_.begin(), credits_kept_.begin() + (top - above) * screen_size, frame.begin() + above * screen_size);
+  std::copy(credits_kept_.begin() + (top - above) * screen_size, credits_kept_.end(), frame.begin() + foot * screen_size);
+  console_->wake_at(now + 50);
+}
+
 // A game's page, in the games or picked: its picture, name and what it is, with `top` above.
 void Navigator::game_page(Canvas &canvas, const std::string &top) {
   backdrop(canvas, chosen().name);
@@ -168,6 +281,8 @@ std::string Navigator::code() const {
 
 void Navigator::draw(Canvas &canvas) {
   canvas.fill(background);
+  // A game's credits begin again whenever its page is come back to.
+  if (holding_welcome_ || (page() != Page::game && page() != Page::picked)) credits_for_.clear();
 
   // A page that is a code (marshal.h draws it). On the knob's own Wi-Fi the two joining codes
   // are numbered, as steps, and the Wi-Fi is named. A home network is not named, and no code
@@ -258,6 +373,7 @@ void Navigator::draw(Canvas &canvas) {
       }
       const auto cover = [&] {
         game_page(canvas, console_->big_screens() ? "Hold for menu" : "Hold to join");
+        credits(canvas);
         marker(canvas, static_cast<int>(console_->games().size()), game_);
       };
       if (!eye_at_ || now < eye_at_) return cover();
@@ -286,6 +402,7 @@ void Navigator::draw(Canvas &canvas) {
     }
     case Page::picked:
       game_page(canvas, "Picked by " + (console_->marshal() < 0 ? "the marshal" : leaderboard::fitted(plain_font, console_->seat_name(console_->marshal()), 130)));
+      credits(canvas);
       break;
     case Page::objection:
       canvas.text(body_font, wrapped(chosen().title, 18), middle, 88, accent);

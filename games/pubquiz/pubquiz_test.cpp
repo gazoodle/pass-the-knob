@@ -294,6 +294,31 @@ void the_quizmaster_allows_a_near_miss_and_the_knob_goes_round() {
   knob.take();
 }
 
+// A hold the game has no use for asks whether to stop it (the engine's), and the long hold
+// that the same finger becomes answers nothing.
+void a_hold_part_way_asks_whether_to_stop() {
+  Knob knob;
+  knob.go();
+  knob.take();
+  knob.tap();
+  assert(knob.phase("reading"));
+  const Frame question = *knob.board.frame;
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  const Frame asked = *knob.board.frame;
+  assert(asked != question);
+  knob.board.touch(Gesture::long_hold, {180, 180}, {180, 180});
+  assert(*knob.board.frame == asked);
+  knob.board.touch(Gesture::released, {180, 180}, {180, 180});
+  knob.tap();  // "Carry on" is what a tap alone does.
+  assert(*knob.board.frame == question && knob.phase("reading"));
+
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.touch(Gesture::released, {180, 180}, {180, 180});
+  knob.board.turn(1);
+  knob.tap();
+  assert(knob.board.serving == "console.pack");
+}
+
 void a_game_can_be_ended_between_questions_and_a_latecomer_waits_for_the_next() {
   Knob knob;
   knob.go();
@@ -358,6 +383,36 @@ void no_question_comes_twice_and_what_was_asked_is_kept() {
   for (const auto &[path, bytes] : knob.board.files)
     if (path.find("state/pubquiz/deck-") == 0) dealt += bytes[2];
   assert(dealt == 9);
+  // And so is which nine they were, by Trivia's numbers, where Trivia and Christmas Cracker
+  // find them (asked.h).
+  int marked = 0;
+  for (const auto &[path, bytes] : knob.board.files)
+    if (path.find("state/shared/shared-q-") == 0)
+      for (const uint8_t byte : bytes) marked += __builtin_popcount(byte);
+  assert(marked == 9);
+}
+
+// The quizmaster's pick is undone with a swipe to the right until the question has been read
+// out (engine/back.h), and nothing was dealt from the category undone.
+void the_quizmasters_pick_is_undone_with_a_swipe_to_the_right() {
+  Knob knob;
+  knob.go();
+  knob.take();
+  const auto dealt = [&] {
+    int all = 0;
+    for (const auto &[path, bytes] : knob.board.files)
+      if (path.find("state/pubquiz/deck-") == 0) all += bytes[2];
+    return all;
+  };
+  knob.tap();
+  assert(knob.phase("reading") && dealt() == 3);
+  knob.board.touch(Gesture::east, {120, 180}, {240, 180});
+  assert(knob.phase("picking") && dealt() == 0 && knob.value(knob.screen, "asked") == "0");
+  knob.tap();
+  knob.tap();
+  assert(knob.phase("huddle"));
+  knob.board.touch(Gesture::east, {120, 180}, {240, 180});
+  assert(knob.phase("huddle") && dealt() == 3);
 }
 
 void six_spoken_questions() {
@@ -397,13 +452,17 @@ int main(int count, char **arguments) {
     pack[name] = file_bytes(built + "/pubquiz/" + name);
     assert(!pack[name].empty());
     every_question.append(pack[name].begin(), pack[name].end());
+    pack["n" + name.substr(1)] = file_bytes(built + "/pubquiz/n" + name.substr(1));
+    assert(pack["n" + name.substr(1)].size() == 2 + pack[name].size() / 256 * 2);
   }
 
   a_team_is_a_seat_and_a_spare_phone_sits_out();
   a_question_is_read_out_answered_clued_and_marked();
   the_quizmaster_allows_a_near_miss_and_the_knob_goes_round();
+  a_hold_part_way_asks_whether_to_stop();
   a_game_can_be_ended_between_questions_and_a_latecomer_waits_for_the_next();
   no_question_comes_twice_and_what_was_asked_is_kept();
+  the_quizmasters_pick_is_undone_with_a_swipe_to_the_right();
   six_spoken_questions();
   a_pack_with_no_questions_says_so();
 }

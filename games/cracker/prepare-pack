@@ -14,8 +14,9 @@ python3 "$game/../trivia/make-questions" --skip=film-harry-potter,book-harry-pot
 for list in charades jokes decrees votes; do awk '{ sub(/\r$/, "") } NF' "$game/$list" > "$1/$list"; done
 cat "$game"/../describe/lists/* | awk '{ sub(/\r$/, "") } NF && !seen[$0]++' > "$1/words"
 
-# The fortune fish's films, where they have been made (tools/countdown makes one from a video).
-for film in "$game"/fish-*.bin; do [ ! -f "$film" ] || cp "$film" "$1/"; done
+# The fortune fish's films and the pull's, where they have been made (tools/countdown makes
+# one from a video).
+for film in "$game"/fish-*.bin "$game"/pull-*.bin; do [ ! -f "$film" ] || cp "$film" "$1/"; done
 
 # What the dial has room for (main.cpp's screens, as tools/screens draws the longest), and
 # the five things a charade may be. A line that breaks these stops the pack, and says which.

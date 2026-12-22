@@ -30,7 +30,10 @@
 //   end                         Between two questions: the game ends with the scores as they are.
 #include <charconv>
 #include <utility>
+#include "choice.h"
+#include "asked.h"
 #include "deck.h"
+#include "practice.h"
 #include "game.h"
 #include "knob.h"
 
@@ -49,12 +52,24 @@ struct Category {
   std::string id, title;
   size_t count = 0;     // How many questions it has.
   Deck deck;
+  Asked asked;          // Those asked in any game that asks Trivia's questions (asked.h),
+  std::vector<uint16_t> numbers;  // by Trivia's number for each of this category's: `n-<id>`.
   bool opened = false;  // Its deck has been read from the card.
 };
 std::vector<Category> categories;  // Empty if the pack's are missing.
 Game game;
+// The game and the picked category as they were before the quizmaster's pick, which a swipe
+// to the right undoes until the first question has been read out (engine/back.h). Not where
+// the table shares the dial, because there the question is on show already.
+struct {
+  bool can = false;
+  Game game;
+  Category category;
+} before;
 std::vector<int> offer;   // The categories a round is picked from.
 int chosen = 0;           // Which of them the dial shows. One past the last ends the game.
+// Where a choice is on the dial (choice.h): the categories, and Wrong and Right.
+constexpr Choice picking{200}, marking{236};
 int category = 0;         // The round's.
 std::vector<int> coming;  // The round's questions still to be asked, by their numbers in the category.
 std::string question;     // The one being asked.
@@ -79,7 +94,7 @@ void read_categories() {
   for (int got; (got = read("categories", text.size(), part, sizeof part)) > 0;) text.append(part, got);
   for (const std::string &line : split(text, '\n')) {
     const std::vector<std::string> parts = split(line, '\t');
-    if (parts.size() == 3 && !parts[2].empty()) categories.push_back({parts[0], parts[1], parts[2].size(), {}, false});
+    if (parts.size() == 3 && !parts[2].empty()) categories.push_back({parts[0], parts[1], parts[2].size(), {}, {}, {}, false});
   }
   if (categories.empty()) log("The pack has no questions, so the game can't be played");
 }
@@ -146,12 +161,25 @@ void make_offer() {
 void begin_round(int which) {
   category = offer[which];
   Category &picked = categories[category];
-  if (!picked.opened) picked.deck.open("deck-" + picked.id, picked.count), picked.opened = true;
+  if (!picked.opened) {
+    picked.deck.open("deck-" + picked.id, picked.count), picked.opened = true;
+    // Trivia's count of the category's questions, and then its number for each of these. A
+    // pack without them shares nothing.
+    std::vector<uint16_t> numbers(picked.count + 1);
+    if (read("n-" + picked.id, 0, numbers.data(), numbers.size() * 2) == static_cast<int>(numbers.size() * 2))
+      picked.asked.open("q-" + picked.id, numbers[0]), picked.numbers.assign(numbers.begin() + 1, numbers.end());
+  }
+  before = {!game.shared(), game, picked};
   if (!game.shared()) log(seat_name(game.quizmaster()) + " picked " + picked.title + " for round " + std::to_string(game.round() + 1));
 
   coming.clear();
-  for (int slot = 0; slot < (game.shared() ? shared_size : round_size); ++slot) coming.push_back(picked.deck.deal());
-  if (!picked.deck.keep()) log("The questions asked couldn't be kept on the card, so some may come round again");
+  bool kept = true;
+  for (int slot = 0; slot < (game.shared() ? shared_size : round_size); ++slot) {
+    const auto number = [&](int which) { return picked.numbers.empty() ? picked.count : picked.numbers[which]; };
+    coming.push_back(deal_fresh(picked.deck, [&](int which) { return !picked.asked.has(number(which)); }, [](int) { return true; }));
+    kept = picked.asked.mark(number(coming.back())) && kept;
+  }
+  if (!picked.deck.keep() || !kept) log("The questions asked couldn't be kept on the card, so some may come round again");
 
   game.pick();
   ask_next();
@@ -171,6 +199,7 @@ void moved() {
 
 // On from the answer: the next question, the knob to the next team, or the end.
 void onwards() {
+  if (practising()) return practised();  // A practice is one question.
   if (!game.next()) return;
   if (game.due()) ask_next();
   else if (game.phase() == Phase::finished) over("The game is over");
@@ -253,12 +282,28 @@ void await() {
   go_ahead(!enough ? "" : phase == Phase::lobby ? "Start the quiz" : phase == Phase::finished ? "Rematch" : "", phase == Phase::lobby);
 }
 
+// What the knob says of each step, while the game is practised (games/sdk/practice.h).
+void coached() {
+  switch (game.phase()) {
+    case Phase::lobby: return coach("Pub Quiz: teams, with one phone each. The knob goes round, and whoever has it is quizmaster. This practice is one question.");
+    case Phase::passing: return coach("The knob goes to this round's quizmaster, who presses and holds the screen to take it.", "pass");
+    case Phase::picking: return coach("Quizmaster: twist to a category and tap. You choose it, so there is no need to read the list out.", "twist");
+    case Phase::reading: return coach("Quizmaster: read the question out, then tap. The teams' phones show it once you have.");
+    case Phase::huddle: return coach("Teams: type one answer on your phone and send it. Right first time is 2 points. A small spelling slip doesn't matter.");
+    case Phase::clue: return coach("Quizmaster: you can see the answer now. Give a clue without saying it. Teams answer again for 1 point, or stick.");
+    case Phase::marking: return coach("Quizmaster: the knob isn't sure of this answer. Tap Right or Wrong, or twist to one and tap.");
+    case Phase::reveal: return coach("The answer, and what each team got for it. In a game, the next question follows.");
+    default: return;
+  }
+}
+
 // Shows the dial and the phones whatever has changed.
 void update() {
   for (int seat = -2; seat < seats(); ++seat) tell(seat, state(seat));
   redraw();
   clock();
   await();
+  coached();
 }
 
 // What a phone may say, and what is done about it: the number that followed the word, and
@@ -304,13 +349,6 @@ std::string wrapped(Font font, std::string_view words, int room) {
 void line(std::initializer_list<Font> fonts, std::string_view words, int room, int baseline, Colour colour) {
   const Font font = largest(fonts, words, room);
   text(font, fit(font, std::string(words), room), middle, baseline, colour);
-}
-
-// A row of dots, one for each of `count`, with the one chosen lit. Many dots stand closer,
-// so that a row of every category stays on the glass.
-void dots(int count, int lit, int row) {
-  const int pitch = std::min(18, 300 / std::max(count, 1));
-  for (int dot = 0; dot < count; ++dot) disc(middle + (2 * dot - count + 1) * pitch / 2, row, dot == lit ? 5 : 3, dot == lit ? white : dim);
 }
 
 #include "dial.h"
@@ -379,7 +417,7 @@ KNOB_EXPORT(turned) void turned(int detents) {
   }
 }
 
-KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
+KNOB_EXPORT(touched) void touched(int gesture, int x, int y, int, int) {
   const Phase phase = game.phase();
   // Before a game and after one a hold leaves. During one, the engine's long hold stops it.
   if ((phase == Phase::lobby || phase == Phase::finished || (game.shared() && phase == Phase::picking)) && left_on_hold(gesture)) return;
@@ -387,6 +425,8 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   // engine takes (go()). The rest are the quizmaster's.
   if (!is_tap(gesture)) return;
   if (phase == Phase::picking) {
+    // A tap on the one above or below the one chosen takes that one (choice.h).
+    chosen = picking.tapped(static_cast<int>(offer.size()) + may_end(), chosen, y);
     if (chosen < static_cast<int>(offer.size())) begin_round(chosen);
     else if (game.end()) over("The quizmaster ended the game");
   } else if (phase == Phase::reading) {
@@ -395,11 +435,14 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
       game.reveal();
     } else game.read(now());
   } else if (phase == Phase::marking) {
+    // A tap on Wrong or on Right marks it so, with no twist.
+    if (const int on = marking.pair_tapped(x, y); on >= 0) selected = true, allowed = on == 1;
     if (!selected) return click(Click::tick);
     game.mark(allowed);
     moved();
   } else if (phase == Phase::reveal) {
     if (game.shared()) {
+      if (const int on = marking.pair_tapped(x, y); on >= 0) selected = true, allowed = on == 1;
       if (!selected) return;
       game.credit(allowed);
       if (game.due()) ask_next();
@@ -411,6 +454,17 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
     return;
   }
   click(Click::tap);
+  update();
+}
+
+KNOB_EXPORT(undoable) int undoable() { return before.can && game.phase() == Phase::reading && game.asked() == before.game.asked() + 1; }
+KNOB_EXPORT(undo) void undo() {
+  if (!undoable()) return;
+  before.can = false;
+  game = before.game;
+  Category &picked = categories[category] = before.category;
+  if (!picked.deck.keep() || !picked.asked.keep()) log("The questions asked couldn't be kept on the card, so some may come round again");
+  log("The pick of " + picked.title + " was undone");
   update();
 }
 

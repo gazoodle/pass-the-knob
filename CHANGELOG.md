@@ -5,6 +5,112 @@ says how it is kept.
 
 ## Unreleased
 
+- **Every game but Noughts and crosses: a practice round.** Before a game starts the Knob
+  asks "Practice round first?", with Yes chosen the first time a game is played on it and
+  No after that. In a practice the Knob and every page say what each step is and wait for
+  "Got it", which is a tap on the Knob or a button on the marshal's phone. Nothing starts
+  while that is being read, everything timed lasts twice as long, what a game keeps
+  secret is told this once, and no points, medals,
+  records or used-up questions are kept. At its end the Knob asks whether to play for
+  real, practise again or leave. Before, a game began at once, and the first person to
+  play one alone didn't know what to do. Played by `tools/monkey` and looked at in
+  pictures, not tried by people or on a Knob. The words it says are the builder's.
+- **A choice can be undone with a swipe to the right**, while a "<" pulses at the left of
+  the screen: the category in Trivia until its first question is asked (or "Change category" on the
+  phone that picked it), the category in
+  Pub Quiz until the quizmaster has read the question out, and "Play charades too?" in
+  Christmas Cracker while the first cracker is being pulled. Before, a slip of the finger
+  stood. Not tried on a Knob.
+- **Christmas Cracker: a hold on a cracker asks "Carry on" or "Stop the game"**, with a
+  twist and a tap to answer. Before, any hold left the game at once, so a finger held on a
+  question to keep a place in it ended the game. A hold still leaves from "Play charades
+  too?", which says so. Looked at in `tools/test`, not tried on a Knob.
+- **Christmas Cracker: "Would you rather…?" is answered with hands.** The card says "Read
+  both out, then count to three", "Put one hand up for" the first "and two hands for" the
+  second, and "1 … 2 … 3 …". Before, it asked for one finger or two. And a charade or a
+  word to describe says "Swipe any way to skip", where it said "Swipe for another one" and
+  the practice round's film showed a swipe upwards. Looked at in pictures, not on a Knob.
+- **Trivia, Pub Quiz, How Much of a Knob? and Christmas Cracker: a game no longer begins
+  with what its practice round has just shown.** A practice uses nothing up, so the game
+  after it dealt the same joke, question or word first. A practice now takes from further
+  on in the shuffle. What a practice showed can still come later in the evening.
+- **Trivia, Pub Quiz and Christmas Cracker share one list of the questions already asked**,
+  so a question asked in one doesn't come in another until all of its category have.
+  Before, each kept its own. Not tried on a Knob.
+- **The films of a twist, a tap, a swipe and a pass are played**, in a practice round,
+  before the words about the step they show. Not tried on a Knob.
+- **Every game: a choice shows what is above and below it, and a tap on one takes it.**
+  The one chosen is large in a chip with its neighbours smaller, in Trivia's answers and
+  categories and Pub Quiz's categories. Wrong and Right, and Yes and No, are two chips that
+  a tap takes without a twist. Before, one choice showed at a time over a row of dots, and
+  people didn't see that a twist would show another. Seen in pictures, not on a Knob.
+- **Trivia and Christmas Cracker: the right answer is a green chip with a tick.** In Trivia
+  a wrong answer is above it in red with a cross and the whole rim lights green or red.
+  Played on the Knob alone, a tap on the answer goes to the next question, where there was
+  an eight-second wait. Seen in pictures, not on a Knob.
+- **A game's credits follow a twist.** While they roll up a game's page, a twist moves them
+  a line at a time and they wait there. Left alone for three seconds they roll on, and the
+  twist chooses a game again. Not tried on a Knob.
+- **A hold asks "Stop the game?" in any game.** It took a two-second hold that nothing
+  mentioned. Where a game has its own use for a hold, as Trivia's break has, and while the
+  Knob is gripped in a race, a round of Ravenous Raptors or a Hot Potato hand-over, it is
+  still the two-second hold. Every game's credits now end by saying so. Not tried on a Knob.
+- **Christmas Cracker: 48 crowns and 50 "Would you rather…?"**, where there were 10 and 12,
+  which a table of eight would have seen twice in an evening. A charade or a word to
+  describe that is no good to whoever has it is swapped with a swipe while it still shows.
+
+- **The Knob switches itself off before its battery is run flat.** At 3.2 volts it shows
+  "Battery empty" for a few seconds and goes dark. Charge it, then switch it off and on.
+  Before, it ran until the battery gave out, which wears the battery, and then tried to start
+  again and again on what was left. Not yet tried on a Knob.
+
+- **The Knob: every game says how it is played before you start it.** Stay on a game's
+  page for two seconds and its instructions roll slowly up over its picture, as a film's
+  credits do, for whoever holds the Knob to read out. Twist on or tap to play whenever you like.
+  Before, a table with no phones or big screen was told nothing. Tried on the computer, not
+  yet on a Knob.
+
+- **The Knob: it says "Updating. Keep me switched on" while a firmware from the settings
+  page is being written.** Before, the screen gave no sign, and a Knob could hang part way
+  and restart on its old firmware. Not yet tried on a Knob.
+
+- **The Knob: passing it says "Press and hold the screen", and shows how.** It said "Hold the
+  glass to take it", which people didn't understand. A tap or a twist there now plays a
+  short film of a finger held on the screen, and a tap on Christmas Cracker's fortune fish
+  plays one of the Knob resting on a palm. Not yet tried on a Knob.
+
+- **Every game words a choice the same way: "Twist to choose, then tap".** Yule, Trivia, Pub
+  Quiz and Starts With… each had their own, and Yule said "Turn" where the rest say "Twist".
+  Christmas Cracker's first screen now says "Hold to leave", as the others do.
+
+- **Christmas Cracker: every cracker holds a joke and something else, and charades are
+  asked about first.** As with a real cracker, whoever takes the knob gets a question, a
+  word to describe, the fortune fish, a crown, a "Would you rather…?" or a charade, and then a joke to read
+  out. Whoever starts the game is asked "Play charades too?": they mean getting up to act,
+  which doesn't suit everyone at the lunch table, so the answer starts on No. Each cracker
+  is pulled on the glass with a bang you feel, and says what it is and how to tell the
+  table. Before, a cracker was one thing, the joke was one of them, and the contents were
+  simply there. Played once on a Knob, before the last of these changes.
+
+- **Knob OS: the knob does nothing while a firmware is being written, however the install
+  was started.** A twist, a touch and a controller are all ignored until it has finished.
+  Before, only an install started from the Knob's own update page locked the twist, and a
+  twist during one started from the settings page could hang the Knob, which then restarted
+  on its old firmware. Not yet tried on a Knob.
+
+- **The Knob: its battery is no longer judged from one reading.** The bars are made from
+  half a minute of readings, and on the battery they only go down until the Knob is plugged
+  in. For the first half minute after it is switched on or unplugged, the About page says
+  "Reading…" for the power. Before, one low reading could warn that a battery was empty when it had
+  a bar left, and a battery at the edge of its last bar was warned of again and again.
+  Not yet tried on a Knob.
+
+- **The Knob: its About page is drawn at once.** It used to ask the second chip for its
+  version each time the page was drawn, with the page before it left on the glass
+  meanwhile, for a second if the second chip didn't answer. The Knob now asks when the
+  second chip starts or stops, and the page changes if the answer does. The settings and
+  About pages on a phone load sooner for the same reason.
+
 ## 2026.12.8
 
 - **The Knob: a welcome it was given is shown when it is switched on.** After the opening

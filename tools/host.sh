@@ -27,7 +27,7 @@ engine_objects() {
   # The QR library is C, and third-party, so it is not held to our warnings.
   cc -c engine/third_party/qrcodegen/qrcodegen.c -o "$out/qrcodegen.o"
   objects="$out/qrcodegen.o"
-  for source in fonts/font_data canvas navigator/navigator navigator/drawing table/table engine/engine wasm_game; do
+  for source in fonts/font_data canvas navigator/navigator navigator/drawing table/table engine/engine engine/practice engine/console wasm_game; do
     c++ $flags -c "engine/$source.cpp" -o "$out/$(basename "$source").o"
     objects="$objects $out/$(basename "$source").o"
   done

@@ -130,6 +130,13 @@ class Game {
     return true;
   }
 
+  // The right answer has been seen, and whoever plays on the knob alone taps to go on.
+  bool seen(int64_t now) {
+    if (phase_ != Phase::reveal) return false;
+    ends_at_ = now;
+    return true;
+  }
+
   // The clock. True if anything changed. The question is asked when the Get Ready is over. When the right answer has been shown for long
   // enough the game goes on: it is over, or it rests if a break was asked for, or the next
   // round is picked, or the round's next question is due.

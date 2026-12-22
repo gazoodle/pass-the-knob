@@ -18,7 +18,7 @@ namespace engine {
 inline std::string power_words(const Power &power) {
   static constexpr const char *left[] = {"Battery empty", "Battery low", "Battery half", "Battery three quarters", "Battery full"};
   if (power.source == Power::Source::usb) return "USB power";
-  if (power.source == Power::Source::unknown || power.bars < 0 || power.bars > 4) return "Not known";
+  if (power.source == Power::Source::unknown || power.bars < 0 || power.bars > 4) return "Reading…";
   return left[power.bars];
 }
 
@@ -60,6 +60,26 @@ inline void draw_low(Canvas &canvas, const Power &power) {
   draw_power(canvas, middle - power_width * scale / 2, 72, scale, power);
   canvas.text(large_font, power_words(power), middle, 176, power.bars <= 0 ? power_empty : power_last);
   canvas.text(small_font, "Plug the knob in\nTap to carry on", middle, 246, white);
+}
+
+// What the knob shows while a firmware is being written that its own update page didn't
+// start (Engine::busy_installing()). Nothing on it moves and nothing is read from the card.
+inline void draw_installing(Canvas &canvas) {
+  constexpr int middle = screen_size / 2;
+  canvas.fill(rgb(10, 22, 58));
+  canvas.text(title_font, "Updating", middle, 150, white);
+  canvas.text(body_font, "Keep me\nswitched on", middle, 204, rgb(255, 196, 64));
+  canvas.text(small_font, "I restart when it is done", middle, 286, white);
+}
+
+// The knob's last page, shown for a few seconds before it switches itself off to spare the
+// cell. Only the knob's switch brings it back, which is why it says so.
+inline void draw_spent(Canvas &canvas) {
+  constexpr int middle = screen_size / 2, scale = 4;
+  canvas.fill(black);
+  draw_power(canvas, middle - power_width * scale / 2, 72, scale, {Power::Source::battery, 0});
+  canvas.text(large_font, "Battery empty", middle, 176, power_empty);
+  canvas.text(small_font, "Charge the knob, then\nswitch it off and on", middle, 246, white);
 }
 
 // Once the warning is tapped away, the picture stays at the top of the glass, small, over

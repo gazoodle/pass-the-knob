@@ -2,10 +2,10 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
-// Christmas Cracker's screens for tools/screens.cpp: crackers are pulled until each kind has
-// been out, with the longest of each that a pack takes, and each is drawn with its second
-// half where it has one, and then the knob being passed on. Included inside that file's
-// namespace.
+// Christmas Cracker's screens for tools/screens.cpp: the question of charades, then crackers
+// are pulled until each kind has been out, with the longest of each that a pack takes, and
+// each is drawn with its second half where it has one, then the joke that ends every
+// cracker, and then the knob being passed on. Included inside that file's namespace.
 
 void cracker(const std::string &folder, const std::string &built) {
   const auto question = [](std::string line) { return line.resize(255, ' '), line + "\n"; };
@@ -26,13 +26,17 @@ void cracker(const std::string &folder, const std::string &built) {
   Navigator navigator;
   Engine engine(board, navigator);
   for (int taps = 0; taps < 4 && board.serving != "games/cracker.pack"; ++taps) board.tap(180, 180);
+  save(*board.frame, folder + "/cracker-charades.bmp");
+  board.turn(1);
+  save(*board.frame, folder + "/cracker-charades-in.bmp");
+  board.tap(180, 180);
 
-  for (int pulled = 0; pulled < 7; ++pulled) {
+  for (int pulled = 0; pulled < 6; ++pulled) {
     std::string kind;
     for (const std::string &line : board.logged)
       if (line.rfind("Cracker ", 0) == 0) kind = line.substr(line.rfind(' ') + 1);
     save(*board.frame, folder + "/cracker-" + kind + ".bmp");
-    if (kind == "trivia" || kind == "joke" || kind == "fish") {
+    if (kind == "trivia" || kind == "fish") {
       if (kind == "fish") board.turn(1); else board.tap(180, 180);
       save(*board.frame, folder + "/cracker-" + kind + "-second.bmp");
     }
@@ -42,6 +46,10 @@ void cracker(const std::string &folder, const std::string &built) {
       board.advance(4000);  // The blind is down.
       save(*board.frame, folder + "/cracker-" + kind + "-hidden.bmp");
     }
+    board.tap(180, 180);
+    if (!pulled) save(*board.frame, folder + "/cracker-joke.bmp");
+    board.tap(180, 180);
+    if (!pulled) save(*board.frame, folder + "/cracker-joke-second.bmp");
     board.tap(180, 180);
     if (!pulled) save(*board.frame, folder + "/cracker-pass-on.bmp");
     board.touch(Gesture::hold, {180, 180}, {180, 180});

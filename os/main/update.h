@@ -46,4 +46,9 @@ std::string words();
 // boot. It takes as long as the fetch does, and the knob runs what it ran until it restarts.
 esp_err_t firmware(const std::string &url);
 
+// Whether a firmware is being written at this moment, whoever asked for it: the knob's own
+// update page, /config or a computer. The board lets nothing reach the engine from the knob
+// while it is.
+bool writing();
+
 }  // namespace update

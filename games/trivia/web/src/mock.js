@@ -77,6 +77,8 @@ export const mocks = {
   nobody: { ...family, mine: 0, chose: [[0, 2], [3, 4], [], [1, 5]] },
   // A break, and the end.
   ready: { ...game, phase: 'ready', category: 'Sport', countdown: { starts: 3000, left: 23000, total: 20000, ready: 3000 } },
+  // The phone that picked, which may change its mind.
+  readyundo: { ...game, phase: 'ready', category: 'Sport', undo: true, countdown: { starts: 3000, left: 23000, total: 20000, ready: 3000 } },
   resting: { ...game, phase: 'resting', category: 'Sport', gate: gate('Carry on') },
   finished: { ...game, phase: 'finished', number: 20, leaderboard: { ...board, final: true }, gate: { ...gate('Play again'), everyone: false } },
 

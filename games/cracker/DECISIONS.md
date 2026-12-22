@@ -53,8 +53,38 @@ What every game shares is in `CLAUDE.md`. Read this before changing the game.
     knob. "No electronic count, tie-break or correct answer." The twelve in `votes` are
     the owner's. Most "should work for someone aged six and someone aged ninety", and none
     is about the people at the table. A pair is a line, so it is never split.
+- **A cracker is a joke and something else** (owner, 2026-12-22: "On Xmas day everyone gets
+  a joke and a toy, so we'll do the same"). The something else comes first and the joke
+  last, so a turn ends on the groan, and the joke is no longer a kind in the bag. Why one
+  cracker with both, and not two dips each: the game knows no names, so it couldn't tell who
+  had had their joke. That and the order were the builder's, which the owner took.
+- **Charades are asked about at the start, and are out unless chosen** (owner, 2026-12-22:
+  many charades "need you to get up and perform which a) some people don't like and b)
+  might be disruptive to the lunch"). Whoever starts the game twists between Yes and No and
+  taps. Starting on No was the builder's: a game can't tell whether a big screen is there,
+  and Christmas lunch is what the game is for.
+- **A cracker is pulled on the glass in a film** (owner, 2026-12-22: without one "it's not
+  obvious what you're expected to do"). Codex makes five, so they vary: a classic, the damp
+  squib, a deafening one, a tug of war and a posh one in glitter (`pull-<name>.bin`). Each
+  ends on the cards' dark red, so its contents spill out onto the card. The film is
+  watched, not worked, so "it goes straight in" still stands.
+  - These were the builder's: one at random and not the same twice running; the knob taps
+    at the snap, 1 second in and 1.5 for the tug of war, and only ticks for the squib; a
+    tap skips the film; and a page isn't told what kind is out until it is. A game has no
+    buzz to give the deafening one (`BACKLOG.md`).
+- **The game has no pages of its own that say how it is played** (owner, 2026-12-22, after
+  the first player played it and didn't know what she was supposed to do). The builder first gave it two
+  pages before the charades question, which said again what its `how` file says, and the
+  owner called that out as not DRY. They are gone: the knob rolls every game's `how` up its
+  page in the games as credits (`CLAUDE.md`).
+- **The question is "Play charades too?", Yes or No** (owner, 2026-12-22: the first player "didn't know
+  what the heck we meant about Charades. In or Out? What?"), with "You get up and act out a
+  film, a book or a song" under it. The words were the builder's.
+- **Each card says what it is, and under that how to tell the room** (owner, 2026-12-22:
+  "Each thing then needs to announce what it is and how to tell the room"). The words were
+  the builder's.
 - **The builder's choices, which are the owner's to overrule** (2026-12-22):
-  - The kinds come from a bag of one of each, so they come evenly and never the same kind
+  - The kinds other than the joke come from a bag of one of each, so they come evenly and never the same kind
     twice running. Within a kind nothing comes again until all of it has, from one evening
     to the next (`games/sdk/deck.h`).
   - The words to describe are all of Round the Houses' lists, the easy ones too.
@@ -91,3 +121,28 @@ What every game shares is in `CLAUDE.md`. Read this before changing the game.
   the "on" where a name goes until the owner called it nasty the same day), and a game playing a film from its own
   pack (`knob::film()`, the Get Ready's film format, which `tools/countdown <video> <file>`
   makes). A knob needs that firmware to play the game: an older one doesn't load it.
+- **The vote is called "Would you rather…?"** (owner, 2026-12-22, from the first person to
+  play it: "Vote on…" was confusing, and that is the game's name everywhere else). The pack's
+  file and the code still say `votes`.
+- **A charade or a word that is no good to whoever has it is swapped with a swipe, while it
+  still shows** (owner, 2026-12-22, after someone was given "Ganges" to describe and didn't
+  know what it was). Why not a meaning for each word: there are over a thousand and none are
+  written. Once it has hidden, a swipe is a look at it again, as before.
+- **"Would you rather…?" is answered with hands, not fingers** (owner, 2026-12-22, after
+  playing it): "Read both out, then count to three", "Put one hand up for" the first "and
+  two hands for" the second, and "1 … 2 … 3 …". The numbers 1 and 2 over the two are gone.
+- **A swipe that swaps is called a skip, and the dial says any way does it** (owner,
+  2026-12-22: the practice's film shows a swipe up, and the words didn't say that any swipe
+  skips). "Swipe any way to skip" was the builder's, as the longest that clears the ring.
+- **A hold on a cracker asks whether to stop** (owner, 2026-12-22: someone may hold "their
+  finger on a question to keep their place in a reading text"). The game does nothing with
+  a hold there, so the engine asks "Carry on" or "Stop the game" (`engine/stopping.h`). The
+  owner's word was "Abandon game?", and the engine's question was left as it is. A hold
+  still leaves at once from "Play charades too?", which was the builder's.
+- **A practice deals from the middle of what is left in each deck** (2026-12-22, the
+  builder's, in `games/sdk/deck.h`), after the owner had the same joke in a practice and
+  then first in the game. A practice keeps nothing, so the game opened each deck where the
+  practice had.
+- **There are 48 crowns and 50 "Would you rather…?"** (owner, 2026-12-22: "about 40-50 of
+  each"), where there were 10 and 12. The builder wrote the new ones and the owner has not
+  read them.

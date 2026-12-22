@@ -16,7 +16,7 @@ const out = {
   joke: 'Whoever has the knob has a joke to read out.',
   fish: 'The fortune fish is telling the fortune of whoever has the knob.',
   crown: 'Whoever has the knob wears the paper crown, and has a rule for everyone.',
-  vote: 'A Christmas vote. On three, show one finger or two.',
+  vote: 'Would you rather…? On three, put one hand up for the first, or two for the second.',
 };
 
 function Cracker() {

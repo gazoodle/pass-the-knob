@@ -24,6 +24,7 @@
 // (engine/stopping.h).
 #include "game.h"
 #include "knob.h"
+#include "practice.h"
 #include "spinner.h"
 
 using namespace knob;
@@ -59,6 +60,29 @@ std::string asks(const Task &task) {
   return "";
 }
 
+// The practice round (games/sdk/practice.h): three tasks with no fuse, and then one short
+// fuse that everyone can see, on the dial's edge and on every page as the game's time.
+constexpr int practice_tasks = 3;
+constexpr int64_t no_fuse_ms = 60 * 60 * 1000, shown_fuse_ms = 10000;
+bool fuse_shown() { return practising() && !game.solo() && game.done >= practice_tasks && game.phase == Phase::task; }
+
+// What the knob says of each step, while the game is practised.
+void coached() {
+  if (!practising()) return;
+  if (spinner.on()) return coach("Put the knob flat in the middle of the table and spin it. Whoever it points at goes first.", "palm");
+  switch (game.phase) {
+    case Phase::ready:
+      if (game.lives.empty()) return coach("Twist to choose: pass it round the table, or solo against the clock. Then tap.", "twist");
+      return coach("Tap to light the fuse. In a game nobody can see how long it is. In this practice the first three tasks have no fuse.");
+    case Phase::task:
+      if (fuse_shown()) return coach("Now a fuse of 10 seconds, shown round the edge. Whoever has a task in front of them when it goes off loses a life.");
+      return coach(game.solo() ? "Do each task as fast as you can. How many can you do before the time runs out?" : "Do what the knob says, as fast as you can. When it's done, the knob goes to the next person.");
+    case Phase::swap: return coach("Hand the knob on while it counts 3, 2, 1. Nothing done to it counts until then, and the fuse waits.");
+    case Phase::bang: return coach("Bang! In a game that is a life lost, and it is over when someone has none left. Tap to go on.");
+    default: return;
+  }
+}
+
 // Tells every phone and big screen where the game is. The fuse is never in it, and
 // tools/monkey checks that.
 void tell_all() {
@@ -76,6 +100,7 @@ void tell_all() {
   if (!solo && game.phase == Phase::task) json.key("task").value(asks(game.task));
   if (solo && game.phase == Phase::over) json.key("done").value(game.done).key("best").value(static_cast<int>(best)).key("beaten").value(beaten);
   tell_everyone(json.close('}').text);
+  coached();
 }
 
 // Asks to be woken when the dial next has news: a tick of the fuse or its end, a beat of the
@@ -130,6 +155,13 @@ void follow(Did did, Phase before) {
   const bool arrived = before == Phase::swap && phase == Phase::task;
   click(did == Did::done || did == Did::bang || arrived ? Click::tap : Click::tick);
 
+  if (practising() && !game.solo()) {
+    // No fuse to speak of, until three tasks are done and the knob is on its way to the fourth.
+    if (before == Phase::ready && phase == Phase::task) game.fuse = no_fuse_ms, game.bang_at = time + no_fuse_ms;
+    if (did == Did::done && game.done == practice_tasks) game.fuse = game.left = shown_fuse_ms;
+    if (before == Phase::bang && phase != Phase::bang) return practised();
+    countdown(fuse_shown() ? game.bang_at - game.fuse : 0, fuse_shown() ? game.bang_at : 0);
+  }
   if (before == Phase::ready && phase == Phase::task) {
     if (game.solo()) countdown(time, game.bang_at);
     if (game.passing) log("Pass the potato");
@@ -205,6 +237,7 @@ void task() {
     ring(static_cast<int>((game.bang_at - now() + 999) / 1000), static_cast<int>(solo_ms / 1000), hot, dim);
     text(Font::note, std::to_string(game.done) + " done", middle, 326, faint);
   }
+  if (fuse_shown()) ring(static_cast<int>((game.bang_at - now() + 999) / 1000), static_cast<int>(shown_fuse_ms / 1000), hot, dim);
   const char *const twist = task.heading() > 0 ? "Twist right" : "Twist left";
   if (task.kind != Kind::spots) text(Font::title, task.kind == Kind::wind ? twist : asks(task), middle, 100, task.kind == Kind::hands_off ? hot : white);
 
@@ -289,7 +322,12 @@ KNOB_EXPORT(touched) void touched(int gesture, int x, int y, int, int) {
   const Phase before = game.phase;
   if ((before == Phase::over || (before == Phase::ready && game.lives.empty()) ||
        (before == Phase::bang && game.passing)) && left_on_hold(gesture)) return;
+  // A practice ends with its bang, or with one person's time.
+  if (practising() && is_tap(gesture) && (before == Phase::over || (before == Phase::bang && now() >= game.until))) return practised();
   if (before == Phase::bang && game.passing && seats() >= 2 && is_tap(gesture) && now() >= game.until) return set_up();
+  // While the knob is counted across it is gripped, and a grip must not ask whether to stop
+  // the game, as a hold the game has no use for does (the engine's). Drawing again is the use.
+  if (before == Phase::swap && gesture == static_cast<int>(Gesture::hold)) return redraw();
 
   // After a game, a tap plays another: whoever went out lights the first fuse.
   if (before == Phase::over) {

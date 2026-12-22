@@ -19,12 +19,19 @@
 namespace link_to_esp32 {
 
 // What the second chip says of itself, as the About pages show it: its firmware's version and
-// where its own pages are. Asked of it each time, which takes a second if it doesn't answer,
-// and the version is then "Not answering" with no address.
+// where its own pages are. While it doesn't answer the version is "Not answering", with no
+// address.
 struct About {
   std::string version, address;
 };
+// What it last said, at once: the About page is drawn from this on the engine's task, where a
+// second spent asking was a second with the last page still on the glass (owner, 2026-12-22).
 About about();
+// Asks it now, which takes up to a second, and keeps the answer for about(). The board is told
+// (board::update_changed()) if it differs from what was kept. Never from the engine's task.
+// It is asked when its connection for controllers comes up or ends (pads.cpp), which is when
+// it has started or stopped, and by an update, which must know what it runs now.
+About learn();
 
 // Replaces the second chip's firmware with this file, which it checks and then restarts into.
 // False, with why, if it didn't take it, and then it runs what it ran before.

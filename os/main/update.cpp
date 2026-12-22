@@ -77,7 +77,7 @@ std::string version_of(const std::string &pack_path) {
 std::map<std::string, std::string> installed(bool &second) {
   std::map<std::string, std::string> has{{"os", esp_app_get_description()->version}};
 
-  const link_to_esp32::About chip = link_to_esp32::about();
+  const link_to_esp32::About chip = link_to_esp32::learn();
   second = !chip.address.empty();
   if (second) has["esp32"] = chip.version;
 
@@ -185,8 +185,18 @@ void looking(void *at_start) {
 // abandoned, and the knob goes on booting what it runs.
 struct Slot {
   esp_https_ota_handle_t handle = nullptr;
+  // While one of these lives a firmware is being written, whoever asked for it (writing()).
+  inline static std::atomic<int> open{0};
+  // The engine is told as one begins and ends, and shows that the knob is updating.
+  Slot() {
+    ++open;
+    board::update_changed();
+  }
+  Slot(const Slot &) = delete;
   ~Slot() {
     if (handle) esp_https_ota_abort(handle);
+    --open;
+    board::update_changed();
   }
 
   // Fetches the firmware at the address into the slot and checks it arrived whole.
@@ -440,6 +450,8 @@ std::string words() {
   if (!now.news.empty()) return "New: " + now.news + ". The Update page on the knob's screen installs it.";
   return looked;
 }
+
+bool writing() { return Slot::open > 0; }
 
 esp_err_t firmware(const std::string &url) {
   Slot slot;

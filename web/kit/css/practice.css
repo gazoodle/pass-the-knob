@@ -1,0 +1,44 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+*/
+
+/* The practice round (Practice.jsx). Its questions, and what the knob says of a step, are
+   over the whole page, as the Get Ready is and under it, so that nothing in the play can be
+   pressed until they are answered. The tag is a strip at the foot while a game practises,
+   out of the way of the go-ahead's bar and the marshal's chip at the top. */
+.practice {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.8em;
+  padding: 1.5em;
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--ground) 94%, transparent);
+  text-align: center;
+}
+.practice .headline,
+.practice p {
+  margin: 0;
+  max-width: 24em;
+  overflow-wrap: anywhere;
+}
+.practice .answers {
+  display: grid;
+  gap: 0.6em;
+  min-width: min(16em, 100%);
+}
+.practice-tag {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 8;
+  margin: 0;
+  padding: 0.3em 0.5em max(0.3em, env(safe-area-inset-bottom));
+  text-align: center;
+  font-weight: 700;
+  background: var(--gold);
+  color: var(--on-gold);
+}

@@ -5,7 +5,9 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <string>
+#include "board.h"
 #include "esp_http_client.h"
 #include "esp_netif.h"
 #include "eppp_link.h"  // After esp_netif.h, which it needs and doesn't include.
@@ -146,26 +148,46 @@ esp_err_t test(httpd_req_t *req) {
 }
 #endif
 
-}  // namespace
+// What the second chip last said of itself, for about(). It has said nothing until learn() has asked.
+std::mutex about_lock;
+About kept{"Not answering", ""};
 
-About about() {
+About ask() {
   esp_http_client_config_t config{};
   config.url = "http://10.207.31.2/about";
-  // ponytail: a knob whose second chip is silent draws its About page a second late each time.
-  // Have the second chip say when it starts, if that is ever seen.
   config.timeout_ms = 1000;
   const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> client(esp_http_client_init(&config), esp_http_client_cleanup);
   if (!client || esp_http_client_open(client.get(), 0) != ESP_OK) return {"Not answering", ""};
   const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> open(client.get(), esp_http_client_close);
   if (esp_http_client_fetch_headers(client.get()) < 0 || esp_http_client_get_status_code(client.get()) != 200) return {"Not answering", ""};
 
-  // Its own buffer, because this is asked from the engine's task as well as the web server's.
+  // Its own buffer, because this is asked from tasks other than the web server's.
   char words[128];
   const int got = esp_http_client_read_response(client.get(), words, sizeof words);
   const std::string said(words, std::max(got, 0));
   const size_t first = said.find('\n'), second = said.find('\n', first + 1);
   if (first == std::string::npos || second == std::string::npos) return {"Not answering", ""};
   return {said.substr(0, first), said.substr(first + 1, second - first - 1)};
+}
+
+}  // namespace
+
+About about() {
+  const std::lock_guard<std::mutex> guard(about_lock);
+  return kept;
+}
+
+About learn() {
+  const About now = ask();
+  bool differs;
+  {
+    const std::lock_guard<std::mutex> guard(about_lock);
+    differs = now.version != kept.version || now.address != kept.address;
+    kept = now;
+  }
+  // The About page may be on the screen, drawn with what was kept before.
+  if (differs) board::update_changed();
+  return now;
 }
 
 bool image(std::string &into, std::string &why) {
