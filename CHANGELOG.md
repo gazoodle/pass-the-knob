@@ -5,6 +5,8 @@ says how it is kept.
 
 ## Unreleased
 
+## 2026.12.8
+
 - **The Knob: a welcome it was given is shown when it is switched on.** After the opening
   film, a Knob that was given its own words or picture at `/config` shows them until it is
   twisted or tapped, and then its games. In 2026.12.7 a Knob with games on its card went
