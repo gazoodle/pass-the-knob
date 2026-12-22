@@ -93,7 +93,8 @@ class Navigator : public Game {
   void table_changed() override;
   void update_changed() override;
   void draw(Canvas &canvas) override;
-  // On a blank card, keep the welcome visible through the boot zoom.
+  // Keeps the welcome visible through the boot zoom and until the knob is touched: on a blank
+  // card, and on any card whose knob was given a welcome of its own. Said before the engine starts.
   void hold_welcome() { introducing_ = holding_welcome_ = true; }
   void intro_finished() override {
     introducing_ = false;

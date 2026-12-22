@@ -127,6 +127,51 @@ void an_old_console_pack_keeps_the_cover() {
   assert(knob.logged("Starting Only, because its page was tapped"));
 }
 
+// After the film, a knob that was given a welcome shows it over the games until it is touched.
+// One with no welcome of its own shows its games at once, as before.
+void a_given_welcome_follows_the_film_until_the_knob_is_touched() {
+  const Knob::Card games = {{"games/only.pack", game_pack("Only")}};
+  const auto started = [](Knob::Card card, Navigator &navigator) {
+    auto board = Knob::on(at_home, std::move(card));
+    navigator.hold_welcome();
+    return board;
+  };
+
+  Navigator plain;
+  auto ungiven = started(games, plain);
+  Engine first(*ungiven, plain);
+  first.intro_finished();
+  const Frame cover = *ungiven->frame;
+  assert(plain.page() == Page::game);
+
+  Knob::Card given = games;
+  given[welcome_words_path] = bytes_of("Merry Christmas");
+  for (const bool tapped : {false, true}) {
+    Navigator navigator;
+    auto board = started(given, navigator);
+    Engine engine(*board, navigator);
+    engine.intro_finished();
+    const Frame welcome = *board->frame;
+    assert(welcome != cover && navigator.page() == Page::game);
+
+    if (tapped) board->tap(180, 180); else board->turn(1);
+    assert(*board->frame == cover && navigator.page() == Page::game);
+  }
+
+  // A picture alone, or the knob's own words left off, is a welcome it was given too.
+  for (const char *path : {welcome_art_path, welcome_bare_path}) {
+    Knob::Card card = games;
+    card[path] = path == std::string(welcome_bare_path) ? bytes_of("1") : std::vector<uint8_t>(screen_size * screen_size * 2, 0x21);
+    Navigator navigator;
+    auto board = started(card, navigator);
+    Engine engine(*board, navigator);
+    engine.intro_finished();
+    assert(*board->frame != cover);
+    board->turn(1);
+    assert(*board->frame == cover);
+  }
+}
+
 void the_eye_waits_for_the_boot_zoom() {
   auto fake = Knob::on(at_home, with_inspector());
   auto &board = *fake;
@@ -307,6 +352,7 @@ int main() {
   boot_browse_join_and_return();
   a_single_cover_survives_connections_and_the_menu();
   an_old_console_pack_keeps_the_cover();
+  a_given_welcome_follows_the_film_until_the_knob_is_touched();
   the_eye_waits_for_the_boot_zoom();
   an_idle_cover_looks_around_then_gives_the_game_back();
   the_games_follow_the_card();

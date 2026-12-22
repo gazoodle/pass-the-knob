@@ -13,8 +13,9 @@
                           [--serial <n>] [--made <date>]
         Prints a record for that Knob, to paste into it, and writes it in the ledger with who
         it is for. The serial number is the ledger's next unless one is given. Who it is for
-        is kept in the ledger only, and is not in the record. With --trial it is No. 0 and
-        the ledger is left alone, for trying a Knob without giving it a number.
+        is in the record too, as `for`, so that a Knob can say it one day (owner, 2026-12-22).
+        With --trial it is No. 0 and the ledger is left alone, for trying a Knob without
+        giving it a number.
 
     tools/provenance check <record> [--mac <the chip's address>]
         Says what a record holds and whether this key signed it.
@@ -94,6 +95,8 @@ def sign(args):
     record = {"v": 1, "serial": 0 if args.trial else serial, "made": args.made, "mac": mac}
     if args.battery:
         record["battery"] = args.battery
+    if args.to:
+        record["for"] = args.to
     said = json.dumps(record, separators=(",", ":")).encode()
     signature = openssl("dgst", "-sha256", "-sign", str(key), data=said)
     line = base64.b64encode(said).decode() + "." + base64.b64encode(signature).decode()

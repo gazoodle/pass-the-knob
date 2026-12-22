@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Print the Christmas 2026 boxes on Avery L4715-20 at actual size.
+
+uv run --no-project --with reportlab --with pillow python -B tools/box-labels
+"""
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
+
+from cold_forged import trade_mark
+
+ROOT = Path(__file__).resolve().parents[1]
+# Measured on the portrait sheet. Each design runs sideways across it.
+LEFT, TOP, GUTTER = 4, 13, 2.5
+WIDTH, LENGTH = 67.7, 99.1
+FRONT, LOGO = 30, 62
+
+
+def emblem():
+    image = Image.open(ROOT / "docs/cold-forged.png").convert("RGB")
+    trade_mark(image)
+    mask = Image.new("L", image.size)
+    ImageDraw.Draw(mask).ellipse((0, 0, image.width - 1, image.height - 1), fill=255)
+    image.putalpha(mask)
+    return ImageReader(image)
+
+
+def heart(page):
+    path = page.beginPath()
+    path.moveTo(0, 0)
+    path.curveTo(-0.5, 0.55, -2.1, 1.6, -2.1, 2.65)
+    path.curveTo(-2.1, 3.95, -0.55, 4.2, 0, 3.12)
+    path.curveTo(0.55, 4.2, 2.1, 3.95, 2.1, 2.65)
+    path.curveTo(2.1, 1.6, 0.5, 0.55, 0, 0)
+    page.drawPath(path, fill=1, stroke=0)
+
+
+def label(page, logo, number):
+    # Local origin at the centre of the bottom edge. The front reads upright
+    # when the part below the two ticks bends down over the lid.
+    page.drawImage(logo, -LOGO / 2, (LENGTH + FRONT - LOGO) / 2, LOGO, LOGO, mask="auto")
+    page.setStrokeGray(0.72)
+    page.setLineWidth(0.14)
+    for side in (-1, 1):
+        edge = side * WIDTH / 2
+        page.line(edge - side * 0.55, FRONT, edge - side * 2.55, FRONT)
+
+    navy, blue = "#101D31", "#145995"
+    page.setFillColor(navy)
+    page.setFont("Helvetica-Bold", 4.35)
+    left, right = "Created with", "in the UK"
+    offset = (page.stringWidth(left) - page.stringWidth(right)) / 2
+    page.drawRightString(offset - 3.45, 20.2, left)
+    page.drawString(offset + 3.45, 20.2, right)
+    page.saveState()
+    page.translate(offset, 19.9)
+    page.setFillColor("#D92541")
+    heart(page)
+    page.restoreState()
+    page.setFillColor(blue)
+    page.setFont("Helvetica", 3.7)
+    page.drawCentredString(0, 13.4, "passtheknob.com")
+
+    edition = "Prototype" if number.startswith("P") else "First Edition"
+    page.setFillColor(navy)
+    page.setFont("Helvetica-Bold", 2.85)
+    page.drawCentredString(0, 5.75, f"Christmas 2026  ·  {edition}  ·  {number}")
+
+
+def document(name):
+    page = Canvas(str(ROOT / "product" / (name + ".pdf")), pagesize=A4, invariant=1)
+    page.setTitle(f"Pass the Knob | {name} | Avery L4715-20")
+    page.setAuthor("Gazoodle")
+    page.setViewerPreference("PrintScaling", "None")
+    return page
+
+
+def position(page, slot):
+    row, column = divmod(slot, 2)
+    page.scale(mm, mm)
+    page.translate(LEFT + column * (LENGTH + GUTTER), A4[1] / mm - TOP - (row + 0.5) * WIDTH)
+    page.rotate(-90)
+
+
+def calibration():
+    page = document("box-labels-check")
+    for slot in range(8):
+        page.saveState()
+        position(page, slot)
+        page.setLineWidth(0.15)
+        page.rect(-WIDTH / 2, 0, WIDTH, LENGTH)
+        page.setStrokeGray(0.6)
+        page.circle(0, (LENGTH + FRONT) / 2, LOGO / 2)
+        page.setDash(1.5, 1.5)
+        page.line(-WIDTH / 2, FRONT, WIDTH / 2, FRONT)
+        page.setFont("Helvetica-Bold", 5)
+        page.drawCentredString(0, 62, str(slot + 1))
+        page.setFont("Helvetica", 3)
+        page.drawCentredString(0, 55, "62 mm logo")
+        page.drawCentredString(0, 14, "30 mm front")
+        page.restoreState()
+
+    page.scale(mm, mm)
+    page.setFont("Helvetica-Bold", 3)
+    page.drawString(10, 288, "TOP  /  A4   100%")
+    page.drawRightString(200, 288, "L4715-20   /   Plain paper")
+    page.drawCentredString(105, 6, "Check both 100 mm lines, then hold this sheet against the labels with the top edges together.")
+    for x, y, angle in [(55, 288, 0), (LEFT + LENGTH + GUTTER / 2, 98.5, 90)]:
+        page.saveState()
+        page.translate(x, y)
+        page.rotate(angle)
+        page.setLineWidth(0.2)
+        page.line(0, 0, 100, 0)
+        for tick in range(0, 101, 10):
+            half = 2 if tick in (0, 100) else 0.8
+            page.line(tick, -half, tick, half)
+        page.drawCentredString(50, 2, "100 mm")
+        page.restoreState()
+    page.save()
+
+
+def main():
+    calibration()
+    page = document("box-labels")
+    logo = emblem()
+    numbers = [f"{i:02d}/10" for i in range(1, 11)] + [f"P{i}" for i in range(1, 5)]
+    for first in range(0, len(numbers), 8):
+        for slot, number in enumerate(numbers[first:first + 8]):
+            page.saveState()
+            position(page, slot)
+            label(page, logo, number)
+            page.restoreState()
+        page.showPage()
+    page.save()
+
+
+if __name__ == "__main__":
+    main()

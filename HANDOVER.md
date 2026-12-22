@@ -7,6 +7,9 @@ changing it.
 
 ## What comes next
 
+The Christmas box labels are in product/box-labels.pdf. Check alignment with
+product/box-labels-check.pdf on plain paper before using the Avery L4715-20 stock.
+
 The leaflet and the final still after the film share the TM in tools/cold_forged.py.
 The 2026-12-22 PDF uses the game list from 5c39c6a to keep the six inside
 panels unchanged. Regenerating with Cracker included currently reduces the

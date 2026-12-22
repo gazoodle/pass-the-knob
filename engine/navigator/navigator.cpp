@@ -29,7 +29,11 @@ void Navigator::start(Console &console) {
   arrange();
   tell_phones();
   if (console.games().empty()) return show(0, "the knob started");
-  holding_welcome_ = false;
+  // A welcome the knob was given follows the film too, until the knob is touched. Until
+  // 2026.12.8 only a blank card's was held, so on a card with games a given welcome was never
+  // seen at a start (owner, 2026-12-22). The knob's own welcome is not held over the games.
+  std::vector<uint8_t> picture;
+  holding_welcome_ = holding_welcome_ && (!welcome_.empty() || bare_ || console.welcome_picture(picture));
   game_ = std::max(0, index_of("trivia"));
   if (!accepted_) return show(first(Page::what_next), "the knob started");
   home("the knob started");
@@ -244,7 +248,14 @@ void Navigator::touched(const Touch &touch) {
   // factory reset is under way, where anything but what is asked for must cancel it.
   const bool across = touch.gesture == Gesture::west || touch.gesture == Gesture::east;
   if (across && (reset_ == Reset::idle || reset_ == Reset::done)) return turned(touch.gesture == Gesture::west ? 1 : -1);
-  if (holding_welcome_) return;  // A tap must never operate a hidden page.
+  if (holding_welcome_) {
+    // A tap must never operate a hidden page. Over the games it puts the welcome away, as a
+    // twist does: a welcome with a picture and no words says nothing of twisting.
+    if (console_->games().empty()) return;
+    holding_welcome_ = false;
+    console_->click(Click::tick);
+    return console_->redraw();
+  }
 
   if (tap && page() == Page::game && eye_at_ && console_->now() >= eye_at_) {
     return browse(game_, "the eye was tapped");

@@ -5,6 +5,13 @@ says how it is kept.
 
 ## Unreleased
 
+- **The Knob: a welcome it was given is shown when it is switched on.** After the opening
+  film, a Knob that was given its own words or picture at `/config` shows them until it is
+  twisted or tapped, and then its games. In 2026.12.7 a Knob with games on its card went
+  straight from the film to the games, and its welcome was only found by going looking for
+  it. A Knob with no welcome of its own starts as before. Tested on a computer, not yet on a
+  Knob.
+
 ## 2026.12.7
 
 - The logo after the opening film now carries a small ™. The leaflet’s QR code takes you to passtheknob.com.
