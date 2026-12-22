@@ -1,0 +1,147 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["esptool==5.7.0", "esp-idf-nvs-partition-gen==0.4.0"]
+# ///
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Makes a Knob to give: the one-line flasher's whole job, with the maker's record and a welcome.
+
+    tools/gift [--picture <picture>] [--words <words>] [--battery <notes>]
+        Runs tools/flasher/flash.py on the newest published release, for one Knob after
+        another. Once a Knob's main chip is written it asks who the Knob is for and its
+        number, signs its record (tools/provenance) and writes it into the chip's settings.
+        The card gets the welcome's picture with the Knob's own words left off, and the
+        words given, if any. The picture is the one file in private-welcome/, which is not
+        in git, unless another is named.
+
+    tools/gift says
+        What the Knob on the cable says of its record as it starts.
+
+A record is a string in the chip's settings (os/main/provenance.cpp), so it is written over
+the cable as a settings partition with only the record in it, and nothing else the Knob had
+learnt is left. The Knob is then started and its log read, and the gift is refused unless the
+Knob says its own number: only a record its firmware has checked counts.
+
+A development build never leaves the house (owner, 2026-12-22), so KNOB_RELEASE is refused.
+"""
+import argparse
+import base64
+import json
+import os
+import shlex
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import serial
+from serial.tools.list_ports import comports
+
+top = Path(__file__).resolve().parent.parent
+settings = (0x9000, 0x5000)  # Where the chip's settings are, and their size (os/partitions.csv).
+
+
+def stop(why):
+    sys.exit(f"gift: {why}")
+
+
+def run(*words, **more):
+    done = subprocess.run([str(word) for word in words], **more)
+    if done.returncode != 0:
+        stop(f"{Path(str(words[0])).name} failed")
+    return done
+
+
+def says(mac, wait=40):
+    """What the Knob says of its record as it starts: the line os/main/provenance.cpp logs."""
+    deadline, kicked = time.monotonic() + wait, False
+    while time.monotonic() < deadline:
+        # The port by what it is, as the flasher finds it: its name can change as the chip restarts.
+        device = next((p.device for p in comports() if (p.vid, p.pid) == (0x303A, 0x1001)), None)
+        try:
+            with serial.Serial(device, 115200, timeout=1) as port:
+                # Opening the port restarts a Knob on a Mac, but not everywhere, and the line
+                # is said once, at a start. So the Knob is restarted, as esptool does it.
+                # pyserial opens with both control lines on, and the chip restarts on RTS alone.
+                if not kicked:
+                    port.dtr = False
+                    port.rts = True
+                    time.sleep(0.2)
+                    port.rts = False
+                    kicked = True
+                while time.monotonic() < deadline:
+                    line = port.readline().decode(errors="replace")
+                    if "The chip is " in line:
+                        chip, _, about = line.split("The chip is ", 1)[1].partition(". ")
+                        if mac and chip != mac:
+                            stop(f"the Knob says it is {chip}, and esptool said {mac}")
+                        return about.split("\x1b")[0].strip()
+        except (serial.SerialException, OSError, TypeError):  # The port went as the Knob restarted, or isn't back.
+            time.sleep(0.5)
+    stop("the Knob didn't say what its record is as it started. Unplug it, plug it in and run this again.")
+
+
+def made(args):
+    who = input("\nWho is this Knob for? ").strip()
+    number = input("Its number, as on its box, or Enter for the ledger's next: ").strip()
+    signing = [top / "tools" / "provenance", "sign", "--mac", args.mac, "--battery", args.battery]
+    signing += ["--for", who] if who else []
+    signing += ["--serial", number] if number else []
+    record = run(*signing, capture_output=True, text=True).stdout.strip()
+    serial_number = json.loads(base64.b64decode(record.split(".")[0]))["serial"]
+
+    with tempfile.TemporaryDirectory() as folder:
+        table, image = Path(folder) / "settings.csv", Path(folder) / "settings.bin"
+        table.write_text(f"key,type,encoding,value\nprovenance,namespace,,\nrecord,data,string,{record}\n")
+        run(sys.executable, "-m", "esp_idf_nvs_partition_gen", "generate", table, image, hex(settings[1]), stdout=subprocess.DEVNULL)
+        run(sys.executable, "-m", "esptool", "--port", args.port, "write-flash", hex(settings[0]), image, stdout=subprocess.DEVNULL)
+
+    about = says(args.mac)
+    if not about.startswith(f"Knob No. {serial_number},"):
+        stop(f"No. {serial_number}'s record was written, but the Knob says: {about}")
+    print(f"The Knob says: {about}." + (f" It is for {who}." if who else ""))
+
+
+def give(args):
+    if os.environ.get("KNOB_RELEASE"):
+        stop("KNOB_RELEASE is set. A gift is made from the published release, never from a build of this computer's.")
+    picture = Path(args.picture) if args.picture else None
+    if not picture:
+        found = [path for path in (top / "private-welcome").glob("*") if path.is_file() and not path.name.startswith(".")]
+        if len(found) != 1:
+            stop(f"private-welcome/ has {len(found)} files, so say which is the welcome's with --picture")
+        picture = found[0]
+
+    with tempfile.TemporaryDirectory() as folder:
+        welcome = Path(folder) / "welcome"
+        welcome.mkdir()
+        run(top / "tools" / "art", picture, welcome / "art")
+        (welcome / "bare").write_text("1")  # As /config writes it (os/main/config.cpp).
+        if args.words:
+            (welcome / "words").write_text(args.words)
+        print(f"The welcome is {picture.name}, with the Knob's own words left off" + (f", and says: {args.words}" if args.words else "") + ".")
+        hook = shlex.join([str(Path(__file__).resolve()), "made", "--battery", args.battery])
+        done = subprocess.run(["uv", "run", "--quiet", str(top / "tools" / "flasher" / "flash.py")],
+                              env={**os.environ, "KNOB_CARD": folder, "KNOB_MADE": hook})
+        sys.exit(done.returncode)
+
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+parser.add_argument("--picture")
+parser.add_argument("--words")
+# The ten Knobs bought with Waveshare's batteries: 800 mAh is the owner's assumption, not measured.
+parser.add_argument("--battery", default="Waveshare LiPo as supplied, 800 mAh")
+parser.set_defaults(work=give)
+parts = parser.add_subparsers()
+part = parts.add_parser("made")
+part.add_argument("--battery", default=parser.get_default("battery"))
+part.add_argument("port")
+part.add_argument("mac")
+part.set_defaults(work=made)
+part = parts.add_parser("says")
+part.set_defaults(work=lambda args: print(says(None)))
+args = parser.parse_args()
+args.work(args)

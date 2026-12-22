@@ -209,7 +209,7 @@ has a table of invented people, each played by Claude, meet a game on phones and
 `tools/sim`, and writes a report of what confused or pleased them (`tools/playtest/README.md`). `tools/release` makes a release in `build/release/` from the firmwares as built and the packs
 made again, `tools/release build` builds both firmwares as a release has them, in
 `build/firmware/` and apart from the development builds, `tools/release publish` publishes a
-release on GitHub a step at a time (its header says the steps), `tools/notices` writes the third-party notices that go in
+release on GitHub a step at a time (its header says the steps), `tools/gift` makes a Knob to give, which is the flasher's whole job with the maker's signed record and the owner's welcome (its header says how), `tools/notices` writes the third-party notices that go in
 every pack and beside a release's firmwares (`docs/licensing-plan.md`), and `tools/release serve` serves it, which is the stand-in for GitHub that the
 owner's knob takes its updates from: the address it prints is the knob's release address at
 `/config`. `tools/push <game>`, `tools/push console` and

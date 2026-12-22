@@ -257,9 +257,13 @@ the cloner is built and has worked once.
   being cloned onto loses it was not looked at. The builder's proposal: the cable's `record`
   command below reads as well as writes, and the flasher asks a Knob that already runs Knob
   OS for its record before it erases, and puts it back after.
-- **A gift in one command** (the builder's proposal, 2026-12-22, not agreed). The owner
-  wants each gift made while it is still on the cable: flashed, given its record, and given
-  his welcome picture with the Knob's own words left off.
+- **A gift in one command** is `tools/gift` (built 2026-12-22, its header says how), not as
+  proposed below: with no `record` command and so no new firmware, it writes the record into
+  the chip's settings with esptool, as a settings partition with only the record in it, and
+  reads the Knob's log to see that its firmware took it. The flasher has two options for it,
+  `KNOB_CARD` and `KNOB_MADE`. Left to do: make the first gift with it from end to end, which
+  hasn't been done, and the `record` command, which is still wanted for the flasher to keep
+  a record through a reflash (above). What was proposed:
   - How No. 1 was finished by hand, which is what the command has to do: esptool read the
     chip's address; `tools/provenance sign` made the record; Knob OS alone was written at
     0x10000 with `ota_data_initial.bin` at 0xe000, which leaves the settings; the flasher's

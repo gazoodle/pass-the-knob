@@ -17,10 +17,17 @@ owner's Christmas welcome and a signed record that says who it is for. The owner
 welcome on the dial. Its record survived a factory reset, which was the first time that was
 tried. Everything after its first flash was done over the cable and the Knob's own Wi-Fi with
 nobody touching it, and `BACKLOG.md` says how, under "Cloning a Knob, and where a Knob came
-from", with what is left: a `tools/gift` that does it in one command, the flasher keeping a
-record through a reflash, records for DEV and P1 to P3, and showing a record on the Knob.
-The design there is the builder's and not yet agreed. The owner's welcome picture is in
+from", with what is left: the flasher keeping a record through a reflash, records for DEV
+and P1 to P3, and showing a record on the Knob. The owner's welcome picture is in
 `private-welcome/`, which git ignores.
+
+`tools/gift` now does all of that in one command, on the published release and with no new
+firmware (2026-12-22). It runs the flasher, and once the main chip is written it asks who the
+Knob is for and its number, signs the record and writes it into the chip's settings over the
+cable, then reads the Knob's log and refuses the gift unless the Knob says its own number.
+The card gets the welcome. Its parts were each tried on the DEV Knob, whose settings were
+put back after, but **no gift has been made with it from end to end yet**: the first one is
+the test.
 
 Owed by the owner: a backup of `~/.config/pass-the-knob/provenance.key`, which has now signed
 a record on a Knob that has left. Asked for and not started: badges in the README, after Casa

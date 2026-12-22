@@ -26,8 +26,15 @@ next release. A backup is a folder in ~/Pass the Knob backups, and putting one b
 same steps the other way: the card while Knob OS is still there to reach it, then each chip.
 
 KNOB_RELEASE names another release folder, such as the one `tools/release serve` prints.
+
+Two more are for someone who makes Knobs to give (tools/gift is the owner's use of them):
+KNOB_CARD names a folder whose files go on the card too, such as a welcome/, and KNOB_MADE a
+command that is run once the main chip is written, with the chip's port and its address after
+it. If the command fails, so does the flasher.
 """
 import os
+import shlex
+import subprocess
 import sys
 import tempfile
 import urllib.request
@@ -93,6 +100,9 @@ def install(firmware, packs, keep, first):
         else:
             say("This knob is already a Pass the Knob, so there is nothing of what it was to back up.")
     set_up_chip(port, main_chip, firmware[main_chip], folder, has)
+    if made := os.environ.get("KNOB_MADE"):
+        if subprocess.run([*shlex.split(made), port, mac]).returncode != 0:
+            raise Problem("The command in KNOB_MADE failed, so this knob isn't finished. Run this again.")
 
     step("2 of 3  The card")
     cable = Cable()
@@ -157,6 +167,8 @@ def main():
 
     with tempfile.TemporaryDirectory() as folder:
         firmware, packs = download_release(Path(folder))
+        if more := os.environ.get("KNOB_CARD"):
+            packs += [("/".join(local.relative_to(more).parts), local) for local in sorted(Path(more).rglob("*")) if local.is_file()]
         first = True
         while True:
             folder = install(firmware, packs, choice == "1", first)
