@@ -55,6 +55,23 @@ inline bool unpack(const uint8_t *&p, const uint8_t *finish, uint16_t *out, int 
   return p == end && out == limit;
 }
 
+// Where each frame of a film begins and where the last ends, from the table at its head.
+// `read(offset, size, bytes)` reads from the film. Empty unless there are 1 to `most` frames,
+// in order from just after the table.
+template <typename Read>
+std::vector<uint32_t> starts(Read &&read, size_t most, std::vector<uint8_t> &bytes) {
+  uint32_t frames = 0;
+  if (read(0, 4, bytes) && bytes.size() == 4) std::memcpy(&frames, bytes.data(), 4);
+  const size_t table = (static_cast<size_t>(frames) + 1) * 4;
+  if (frames < 1 || frames > most || !read(4, table, bytes) || bytes.size() != table) return {};
+
+  std::vector<uint32_t> starts(frames + 1);
+  std::memcpy(starts.data(), bytes.data(), table);
+  bool whole = starts.front() == 4 + table;
+  for (size_t frame = 0; frame < frames; ++frame) whole = whole && starts[frame] < starts[frame + 1];
+  return whole ? starts : std::vector<uint32_t>{};
+}
+
 }  // namespace film
 
 class ReadyFilm {
@@ -99,19 +116,13 @@ class ReadyFilm {
     if (!file) return;  // Most cards have none, and that is not worth a line of the log.
 
     // The frames' places are checked here, once, so that showing one only has to read it.
-    uint32_t frames = 0;
-    if (board.read(Card::own_pages, file->offset, 4, bytes_) && bytes_.size() == 4) std::memcpy(&frames, bytes_.data(), 4);
-    const size_t table = (static_cast<size_t>(frames) + 1) * 4;
-    if (frames < 1 || frames > most_frames || !board.read(Card::own_pages, file->offset + 4, table, bytes_) || bytes_.size() != table)
-      return board.log("The countdown's film is not one the knob can play, so it draws its own");
-    starts_.resize(frames + 1);
-    std::memcpy(starts_.data(), bytes_.data(), table);
-    bool whole = starts_.front() == 4 + table && starts_.back() == file->size;
-    for (size_t frame = 0; frame < frames; ++frame) whole = whole && starts_[frame] < starts_[frame + 1];
-    if (!whole) return starts_.clear(), board.log("The countdown's film is not whole, so the knob draws its own");
+    const auto read = [&](uint64_t offset, size_t size, std::vector<uint8_t> &into) { return board.read(Card::own_pages, file->offset + offset, size, into); };
+    starts_ = film::starts(read, most_frames, bytes_);
+    if (starts_.empty()) return board.log("The countdown's film is not one the knob can play, so it draws its own");
+    if (starts_.back() != file->size) return starts_.clear(), board.log("The countdown's film is not whole, so the knob draws its own");
 
     at_ = file->offset;
-    board.log("The countdown has a film of " + std::to_string(frames) + " frames");
+    board.log("The countdown has a film of " + std::to_string(starts_.size() - 1) + " frames");
   }
 
   bool looked_ = false;

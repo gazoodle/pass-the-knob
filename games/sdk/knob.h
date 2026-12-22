@@ -88,6 +88,8 @@ KNOB_IMPORT(paused) int knob_paused();
 KNOB_IMPORT(get_ready) void knob_get_ready(int64_t begins, int64_t ends);
 // From engine 2026.12.1.
 KNOB_IMPORT(clock_felt) void knob_clock_felt(int felt);
+// From engine 2026.12.7.
+KNOB_IMPORT(film) int knob_film(const char *name, uint32_t name_size, int64_t ms);
 }
 
 namespace knob {
@@ -191,9 +193,19 @@ inline bool seat_present(int seat) { return knob_seat_present(seat) != 0; }
 // Asks for the knob to be passed to whoever is in a seat. The engine's own screen says who it
 // is for until they tap to say they have it, and then the game is told passed(seat). Until
 // then the game hears nothing from the knob but a hold. A negative seat takes the asking back.
+// pass(on) asks for it to be passed on, to whoever is next, for a game that knows no names:
+// the screen says "Pass the knob on" and the game is told passed(on). Engine 2026.12.7: an
+// older one takes it for an asking taken back.
+inline constexpr int on = -2;
 inline void pass(int seat) { knob_pass(seat); }
 // And with a line of the game's for the top of that screen, such as what a turn scored.
 inline void pass(int seat, std::string_view words) { knob_pass_saying(seat, words.data(), static_cast<uint32_t>(words.size())); }
+// A film in the game's pack, as tools/countdown makes one, 24 frames a second and 30 seconds
+// at most: how long it is in milliseconds, or 0 if the pack has none the knob can play.
+// Inside draw() the frame for `ms` into it becomes the whole screen, and nothing is drawn
+// once it is over. The game keeps its time, with now() and wake_at(). A game that uses it
+// doesn't load on an engine before 2026.12.7.
+inline int film(std::string_view name, int64_t ms) { return knob_film(name.data(), static_cast<uint32_t>(name.size()), ms); }
 // What the phones in a seat are to show: a JSON object, which the game's page is given as it
 // is. Seat -1 is every phone with no seat, and seat -2 every big screen: a television or an
 // iPad for the room to watch, which has no seat. The big screens are shown what seat -1 is

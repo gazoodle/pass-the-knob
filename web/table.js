@@ -159,6 +159,7 @@ export function connect(page, show) {
   let fresh = false; // The seat was taken just now, by a join, so the selfie this phone keeps goes with it.
   let shouts = {}; // On a big screen, what each seat is saying or thinking for the room, by seat.
   let power = null; // The knob's power, once it has said: `words`, `bars` of 4 on its battery, and `usb` (engine/power.h).
+  let recording = null; // Settles the records() under way.
   let sending = null; // The selfie on its way to the knob: whether it is this phone's own, the picture, and what settles it.
 
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
@@ -263,6 +264,8 @@ export function connect(page, show) {
     joining = null;
     sending?.settle(false);
     sending = null;
+    recording?.(null);
+    recording = null;
     // Out of range, or the knob is restarting. Try again, a little later each time.
     setTimeout(open, retry);
     retry = Math.min(retry * 2, 4000);
@@ -321,6 +324,9 @@ export function connect(page, show) {
       } else if (message.power) {
         power = message.power;
         publish();
+      } else if (message.records) {
+        recording?.(message.records);
+        recording = null;
       } else if (message.leaderboard) {
         scores = message.leaderboard;
         publish();
@@ -370,8 +376,17 @@ export function connect(page, show) {
     nudge: (seat, line) => send(`nudge ${seat} ${line}`),
     // Says something to the game.
     say: text => send(`game ${text}`),
-    // Says who is holding the knob, who plays with no phone. Only the marshal may.
+    // Names the knob, for what is scored on its dial where that is a way to play beside the
+    // phones (`knob::holder` in games/sdk/knob.h). Only the marshal may.
     holder: name => send(`knob ${name}`),
+    // Asks for the finished games the knob has kept (engine/records.h), the newest first,
+    // after the newest `skip`. Only the marshal may. Resolves to `from`, `games` and whether
+    // there are `more`, or to nothing if the knob didn't answer.
+    records: skip => new Promise(resolve => {
+      recording?.(null);
+      recording = resolve;
+      if (!send(`records ${skip}`)) recording = null, resolve(null);
+    }),
     // Gives a seat to someone with no phone. Only the marshal may. Resolves to
     // whether it worked.
     seat: name => new Promise(resolve => {

@@ -246,7 +246,7 @@ void the_table_says_whose_page_is_closed() {
   const int rowan = room.marshal("Rowan"), hazel = room.player("Hazel");
   room.board.say(rowan, "seat Pip");
   assert(!room.table.away(0) && !room.table.away(1) && !room.table.away(2) && room.table.unnamed() == 0);
-  assert(room.last(rowan).find("\"away\"") == std::string::npos);
+  assert(room.last(rowan).find("\"away\"") == std::string::npos && room.last(rowan).find("\"phoneless\":[2]") != std::string::npos);
 
   // A page open with no name given is counted, and is nobody's seat.
   const int looking = room.board.connect();

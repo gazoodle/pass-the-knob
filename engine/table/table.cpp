@@ -39,7 +39,7 @@ void Table::said(int phone, std::string_view message, Game &game) {
     selfie(phone, found->second, rest);
   } else if (word == "shout" || word == "think") {
     shout(found->second, word == "think", rest);
-  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad") {
+  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad" || word == "records") {
     // What only the marshal may say.
     if (!has(found->second) || found->second != marshal_) return board_.log("Only the marshal may say \"" + std::string(word) + "\"");
     if (word == "knob") name_knob(rest);
@@ -50,6 +50,7 @@ void Table::said(int phone, std::string_view message, Game &game) {
     else if (word == "steam") steam_ = true;
     else if (word == "abandon") abandon_ = true;
     else if (word == "pad") give_pad(rest);
+    else if (word == "records") records_ = {phone, std::max(0, words::number(rest, 0))};
     else (word == "go" ? go_ : back_) = true;
   } else if (word == "nudge") {
     int to = nobody, line = 0;
@@ -260,6 +261,10 @@ void Table::tell_table(int phone) {
   for (int other = 0; other < seats(); ++other)
     if (away(other)) gone += (gone.empty() ? "" : ",") + std::to_string(other);
   if (!gone.empty()) json += ",\"away\":[" + gone + "]";
+  std::string phoneless;
+  for (int other = 0; other < seats(); ++other)
+    if (seats_[other].token == 0) phoneless += (phoneless.empty() ? "" : ",") + std::to_string(other);
+  if (!phoneless.empty()) json += ",\"phoneless\":[" + phoneless + "]";
   if (big_screens() > 0) json += ",\"screens\":" + std::to_string(big_screens());
   if (std::count(pads_.begin(), pads_.end(), true)) {
     json += ",\"controllers\":[";

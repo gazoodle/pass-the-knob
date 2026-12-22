@@ -276,6 +276,20 @@ void a_finished_game_is_kept_with_the_time_a_phone_gave() {
   knob.board.say(knob.rowan, "game finish");
   const std::string all = kept();
   assert(std::count(all.begin(), all.end(), '\n') == 2 && all.find("\n{\"at\":1797800005000,\"zone\":60,") != std::string::npos);
+
+  // Only the marshal is told them, the newest first, and after as many as they say to leave out.
+  const size_t before = knob.board.sent.at(knob.hazel).size();
+  knob.board.say(knob.hazel, "records 0");
+  assert(knob.board.sent.at(knob.hazel).size() == before);
+  knob.marshal(knob.rowan);
+  knob.board.say(knob.rowan, "records 0");
+  const std::string both = knob.board.sent.at(knob.rowan).back();
+  assert(both.rfind(R"({"records":{"from":0,"games":[{"at":1797800005000,)", 0) == 0 && both.find(R"(},{"at":0,)") != std::string::npos);
+  assert(both.substr(both.size() - 16) == R"(],"more":false}})");
+  knob.board.say(knob.rowan, "records 1");
+  assert(knob.board.sent.at(knob.rowan).back().rfind(R"({"records":{"from":1,"games":[{"at":0,)", 0) == 0);
+  knob.board.say(knob.rowan, "records 2");
+  assert(knob.board.sent.at(knob.rowan).back() == R"({"records":{"from":2,"games":[],"more":false}})");
 }
 
 // A knob that is switched on with a table kept from before asks whether it is the same one.

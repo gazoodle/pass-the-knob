@@ -13,8 +13,9 @@ let knob = null; // What the page can do (web/table.js).
 const watchers = new Set();
 const watch = watcher => (watchers.add(watcher), () => watchers.delete(watcher));
 
-// In a made-up state everything the page does is taken and goes nowhere.
-const pretend = new Proxy({}, { get: () => async () => true });
+// In a made-up state everything the page does is taken and goes nowhere, and the games the
+// knob has kept are the state's own `records`.
+const pretend = new Proxy({}, { get: (_, did) => async () => (did === 'records' ? state.records ?? { from: 0, games: [], more: false } : true) });
 
 // A page's place at the table and what its game last told its seat, as one object that
 // changes whenever the knob says anything (web/table.js says what is in it), and what the

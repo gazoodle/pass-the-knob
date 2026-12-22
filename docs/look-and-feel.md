@@ -174,7 +174,7 @@ Each replaces something two or more pages do today.
 | `Person`, `Face` | `person()` and `face()` in `table.js` |
 | `Leaderboard` | `leaderboard()` in `table.js` and four pages' own rows |
 | `GoAhead` | The bar `table.js` builds for go-aheads and "I'm ready" |
-| `Marshal` | The marshal's controls in `table.js` |
+| `Marshal`, `MarshalPage` | The marshal's card at a page's foot, and their chip and the page it opens (`web/kit/marshal/`) |
 | `Context` | Each game's own strip: the round, whose go it is, your score |
 | `Countdown` | Three countdowns |
 | `Turn` | "Pass the knob to …", "It's your go", who is waited for, who is away |

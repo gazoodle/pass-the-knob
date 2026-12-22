@@ -1,75 +1,28 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-import { useContext, useEffect, useRef, useState } from 'react';
-import { snap } from '../table.js';
+//
+// The marshal's part of every page (engine/table.h). At a page's foot is a card that says who
+// the marshal is, with the way to ask to be. The marshal also has a chip at the top right of
+// every page, which opens the marshal's page over whatever is showing (owner, 2026-12-21: "a
+// proper management page", in place of a fold-out at the foot with every button of every
+// seat). The game goes on underneath, and Close goes back to it.
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { role } from '../table/role.js';
 import { Sure } from './GoAhead.jsx';
-import { Face, Table } from './Person.jsx';
+import { People } from './marshal/People.jsx';
+import { Records } from './marshal/Records.jsx';
+import { Table } from './Person.jsx';
+import { Choice } from './Said.jsx';
 
-// A seat's row in the marshal's controls: its face and its name, to put right, a selfie for
-// someone with no phone to send their own, or one taken away, and a way to take the seat
-// away. Once a controller has connected, a choice of which plays as the seat
-// (engine/table.h), from those connected and the one it has.
-function Seat({ seat }) {
-  const { table: names, faces = [], away = [], pads = [], controllers = [], page, act } = useContext(Table);
-  const [name, setName] = useState(names[seat]);
-  const [bad, setBad] = useState(false);
-  const pad = pads[seat] ?? -1;
-
-  const selfie = async () => {
-    const picture = await snap();
-    if (picture === null) return;
-    setBad(!picture || !(await act.selfie(picture, seat)));
-  };
-
-  return (
-    <div className="seat">
-      <div className="row">
-        <Face seat={seat} />
-        <input className="field" value={name} maxLength={16} autoComplete="off" aria-label={`The name of seat ${seat + 1}`} onChange={event => setName(event.target.value)} />
-      <button type="button" className="button second" onClick={() => name.trim() && act.tell(`rename ${seat} ${name.trim()}`)}>
-        Rename
-      </button>
-      </div>
-      <div className="row">
-      <button type="button" className="button second" onClick={selfie}>
-        {bad ? 'That picture couldn’t be used' : faces[seat] ? 'New selfie' : 'Selfie'}
-      </button>
-      {faces[seat] && (
-        <button type="button" className="button second" onClick={() => act.selfie('', seat)}>
-          Remove selfie
-        </button>
-      )}
-      {(controllers.includes(true) || pad >= 0) && (
-        <select className="field" value={pad} aria-label={`The controller of seat ${seat + 1}`} onChange={event => act.tell(`pad ${seat} ${event.target.value}`)}>
-          <option value={-1}>No controller</option>
-          {[0, 1, 2, 3].map(
-            n =>
-              (controllers[n] || pad === n) && (
-                <option key={n} value={n}>
-                  Controller {n + 1}
-                  {controllers[n] ? '' : ' (off)'}
-                </option>
-              ),
-          )}
-        </select>
-      )}
-      {/* Someone whose page is closed may have gone home, and a game that waits for phones
-          will wait for theirs: the marshal can take their seat away between games. */}
-      {away.includes(seat) && (
-        <p className="note">
-          {names[seat]}&rsquo;s page is closed.{page === '' ? ' If they have gone, take their seat away.' : ''}
-        </p>
-      )}
-      {page === '' && (
-        <Sure sure="Sure? Take it away" onSure={() => act.tell(`unseat ${seat}`)}>
-          Take seat away
-        </Sure>
-      )}
-      </div>
-    </div>
-  );
-}
+// Whether the marshal's page is open, which the chip and the card's button both work.
+let open = false;
+const watchers = new Set();
+const watch = watcher => (watchers.add(watcher), () => watchers.delete(watcher));
+const show = on => {
+  open = on;
+  watchers.forEach(watcher => watcher());
+};
+const useOpen = () => useSyncExternalStore(watch, () => open);
 
 // The knob's battery as its own About page draws it (`draw_power()` in engine/power.h): bars
 // in a case, the last one amber, the case red when empty, and a bolt alone on USB power,
@@ -89,13 +42,23 @@ function Battery({ bars, usb }) {
   );
 }
 
-// The marshal's part of every player's page: who the marshal is, a way to ask to be, and for
-// the marshal the controls that put the table right (engine/table.h). Page puts it at the
-// foot of the page, so that the marshal has them in every game.
+// The marshal is usually whose knob it is, and can't see its About page while people play
+// (owner, 2026-12-20: "an underlying worry").
+function Power() {
+  const { power } = useContext(Table);
+  if (!power) return null;
+  const low = !power.usb && power.bars <= 1;
+  return (
+    <p className={low ? 'note beckon gentle' : 'note'}>
+      <Battery bars={power.bars} usb={power.usb} /> {power.words}{low && '. Plug the knob in soon.'}
+    </p>
+  );
+}
+
+// The card at the foot of every player's page, where Page puts it.
 export function Marshal() {
   const told = useContext(Table);
-  const { you, marshal, asking, table: names, page, act, power } = told;
-  const low = power && !power.usb && power.bars <= 1;
+  const { you, marshal, asking, page, act } = told;
   const secret = useRef({ at: 0, taps: 0 });
   const [steam, setSteam] = useState(false);
   function uncover() {
@@ -113,8 +76,6 @@ export function Marshal() {
     secret.current.taps = 0;
   }, [page, marshal, you]);
 
-  const [heir, setHeir] = useState('');
-
   // This phone asked and was not made the marshal, which the page says until the table next changes.
   // `told` is new each time the knob says anything.
   const asked = useRef(false);
@@ -131,13 +92,7 @@ export function Marshal() {
     <section className="card marshal">
       <p className="instruction" style={{ touchAction: 'manipulation' }}
         onClick={marshal === you && page === '' ? uncover : undefined}>{said.words}</p>
-      {/* The marshal is usually whose knob it is, and can't see its About page while people play
-          (owner, 2026-12-20: "an underlying worry"). */}
-      {marshal === you && power && (
-        <p className={low ? 'note beckon gentle' : 'note'}>
-          <Battery bars={power.bars} usb={power.usb} /> {power.words}{low && '. Plug the knob in soon.'}
-        </p>
-      )}
+      {marshal === you && <Power />}
       {steam && marshal === you && page === '' && (
         <button type="button" className="button second" onClick={() => {
           setSteam(false);
@@ -150,40 +105,126 @@ export function Marshal() {
         </button>
       )}
       {marshal === you && (
-        <details>
-          <summary>Marshal&rsquo;s controls</summary>
-          {/* A row is made again when its seat's name changes, so the box shows the new one. */}
-          {names.map((name, seat) => (
-            <Seat key={`${seat} ${name}`} seat={seat} />
-          ))}
-          {page !== '' && <p className="note">A seat can be taken away between games, not during one.</p>}
-          {/* The end of the people, and the start of what is for the whole table. */}
-          <hr />
-          {/* Stops the game where it is, as a long hold on the knob does (engine/table.h). */}
-          {page !== '' && (
-            <div className="row">
-              <Sure sure="Sure? Abandon it" onSure={() => act.tell('abandon')}>
-                Abandon game
-              </Sure>
-            </div>
-          )}
-          <div className="row">
-            <button type="button" className="button second" onClick={() => act.tell('codes')}>
-              Show the joining codes on the knob
-            </button>
-          </div>
-          <div className="row">
-            <select className="field" value={heir} aria-label="Who to hand the role to" onChange={event => setHeir(event.target.value)}>
-              <option value="">Hand the role to&hellip;</option>
-              {names.map((name, seat) => seat !== you && <option key={seat} value={seat}>{name}</option>)}
-            </select>
-            <button type="button" className="button second" onClick={() => heir !== '' && act.tell(`marshal ${heir}`)}>
-              Hand the role on
-            </button>
-          </div>
-          <p className="note">It is theirs at once. They need their page open.</p>
-        </details>
+        <button type="button" className="button second" onClick={() => show(true)}>
+          Open the marshal&rsquo;s page
+        </button>
       )}
     </section>
+  );
+}
+
+// The game: which is played next, while none is, and the way out of one that is. Only the
+// knob's own page is told the games (engine/navigator.h), so one is picked between games.
+function Game() {
+  const { page, games = [], picked, act } = useContext(Table);
+  return (
+    <>
+      {page === '' && games.length > 0 && (
+        <>
+          <p className="note">Pick a game and the knob offers only that one, for whoever holds it to start. Or leave it to be chosen on the knob.</p>
+          <div className="games">
+            {games.map(game => {
+              const chosen = game.name === picked?.name;
+              return (
+                <Choice key={game.name} chosen={chosen} onChoose={() => act.say(chosen ? 'pick' : `pick ${game.name}`)}>
+                  {game.title}
+                  {game.description && <small>{game.description}</small>}
+                </Choice>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {/* Stops the game where it is, as a long hold on the knob does (engine/table.h). */}
+      {page !== '' && (
+        <>
+          <p className="note">A game is picked between games. This one can be stopped where it is, and nobody gets a medal for it.</p>
+          <div className="row">
+            <Sure sure="Sure? Abandon it" onSure={() => act.tell('abandon')}>
+              Abandon game
+            </Sure>
+          </div>
+        </>
+      )}
+      <hr />
+      <p className="note">For someone who arrives late: the knob&rsquo;s screen shows its joining codes again.</p>
+      <div className="row">
+        <button type="button" className="button second" onClick={() => act.tell('codes')}>
+          Show the joining codes on the knob
+        </button>
+      </div>
+    </>
+  );
+}
+
+// The knob itself: its battery, and the name its own scores go under. Where the dial is a
+// way to play beside the phones, as it is in Trivia and the horse race, whatever is scored on
+// it is the knob's (`knob::holder` in games/sdk/knob.h), under this name on the leaderboards.
+function Knob() {
+  const { knob = '', act } = useContext(Table);
+  const [name, setName] = useState(knob === 'The Knob' ? '' : knob);
+  const set = event => {
+    event.preventDefault();
+    act.holder(name.trim());
+    document.activeElement.blur();
+  };
+  return (
+    <>
+      <Power />
+      <hr />
+      <p className="note">In a game that can be played on the dial as well as on phones, such as Trivia or the horse race, the dial&rsquo;s score goes on the leaderboard under this name.</p>
+      <form className="row" onSubmit={set}>
+        <input className="field" value={name} placeholder="The Knob" maxLength={16} enterKeyHint="done" autoComplete="off" aria-label="The knob's name on the leaderboards" onChange={event => setName(event.target.value)} />
+        <button className="button second">Set</button>
+      </form>
+      <hr />
+      <div className="row">
+        <a className="button second" href="/about">About this knob</a>
+        <a className="button second" href="/help">Help</a>
+      </div>
+    </>
+  );
+}
+
+const TABS = { People, Game, Knob, Records };
+
+// The marshal's chip, and their page when it is open. Page puts it on every player's page,
+// and it is nothing on anyone else's. Someone who stops being the marshal loses the page.
+export function MarshalPage() {
+  const { you, marshal, knob } = useContext(Table);
+  const on = useOpen();
+  const [tab, setTab] = useState('People');
+  const mine = you >= 0 && marshal === you;
+  useEffect(() => {
+    if (!mine) show(false);
+  }, [mine]);
+  if (!mine) return null;
+  if (!on) {
+    return (
+      <button type="button" className="command-chip marshal-chip" onClick={() => show(true)}>
+        Marshal
+      </button>
+    );
+  }
+
+  const Shown = TABS[tab];
+  return (
+    <div className="marshal-page" role="dialog" aria-label="The marshal's page">
+      <div className="beside">
+        <h1 className="headline">Marshal</h1>
+        <button type="button" className="command-chip tab" onClick={() => show(false)}>
+          Close
+        </button>
+      </div>
+      <div className="tabs" role="tablist">
+        {Object.keys(TABS).map(name => (
+          <button key={name} type="button" role="tab" aria-selected={name === tab} className={name === tab ? 'command-chip tab on' : 'command-chip tab'} onClick={() => setTab(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {/* The knob's name box is made again when the knob's answer changes. */}
+      <Shown key={tab === 'Knob' ? knob : tab} />
+    </div>
   );
 }

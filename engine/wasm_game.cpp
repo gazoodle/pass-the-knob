@@ -8,6 +8,7 @@
 #include "wasm_game.h"
 
 #include <cstring>
+#include "film.h"
 #include "font.h"
 #include "wasm_export.h"
 
@@ -111,6 +112,33 @@ class WasmGame : public Game {
   Canvas *canvas() { return canvas_; }  // Nothing outside draw(), when drawing is ignored.
   wasm_module_inst_t instance() { return instance_; }
 
+  // A film in the game's pack (film.h), as tools/countdown makes one: how long it is in
+  // milliseconds, or 0 if there is none the knob can play. Inside draw(), the frame for
+  // `ms` into it becomes the screen. The frames' places are kept for the film last asked for.
+  int32_t film(std::string_view name, int64_t ms) {
+    const auto read = [&](uint64_t offset, size_t size, std::vector<uint8_t> &into) { return console_->read(name, offset, size, into); };
+    if (name != film_name_) {
+      film_name_ = name;
+      film_starts_ = film::starts(read, most_film_frames, film_bytes_);
+      if (film_starts_.empty()) console_->log("The game has no film " + film_name_ + " that the knob can play");
+    }
+    if (film_starts_.empty()) return 0;
+
+    const size_t frames = film_starts_.size() - 1, index = ms < 0 ? frames : static_cast<size_t>(ms) * ReadyFilm::fps / 1000;
+    if (canvas_ && index < frames) {
+      const size_t size = film_starts_[index + 1] - film_starts_[index];
+      Frame &frame = canvas_->frame();
+      const bool have = read(film_starts_[index], size, film_bytes_) && film_bytes_.size() == size;
+      const uint8_t *from = film_bytes_.data();
+      if (!have || !film::unpack(from, from + size, frame.data(), static_cast<int>(frame.size()))) {
+        console_->log("Frame " + std::to_string(index) + " of the film " + film_name_ + " can't be shown");
+        film_starts_.clear();
+        return 0;
+      }
+    }
+    return static_cast<int32_t>(frames * 1000 / ReadyFilm::fps);
+  }
+
  private:
   wasm_function_inst_t find(const char *name) { return wasm_runtime_lookup_function(instance_, name); }
 
@@ -145,6 +173,11 @@ class WasmGame : public Game {
   Console *console_ = nullptr;
   Canvas *canvas_ = nullptr;
   bool failed_ = false;
+
+  static constexpr size_t most_film_frames = ReadyFilm::fps * 30;
+  std::string film_name_;               // The film last asked for,
+  std::vector<uint32_t> film_starts_;   // where each of its frames begins, empty if it can't be played,
+  std::vector<uint8_t> film_bytes_;     // and the frame last read, kept so that each needs no new memory.
 };
 
 std::string_view text(const char *start, uint32_t size) { return std::string_view(start, size); }
@@ -208,6 +241,7 @@ int32_t read(wasm_exec_env_t env, const char *name, uint32_t name_size, int64_t 
   std::memcpy(into, bytes.data(), bytes.size());
   return static_cast<int32_t>(bytes.size());
 }
+int32_t film(wasm_exec_env_t env, const char *name, uint32_t size, int64_t ms) { return WasmGame::of(env).film(text(name, size), ms); }
 void quit(wasm_exec_env_t env) { WasmGame::of(env).console().quit(""); }
 // Keeps a file for the game on the card, and reads one back as read() reads from the pack.
 int32_t save(wasm_exec_env_t env, const char *name, uint32_t name_size, const char *bytes, uint32_t size) {
@@ -333,6 +367,8 @@ NativeSymbol console[] = {
     NATIVE("get_ready", get_ready, "(II)"),
     // Engine 2026.12.1.
     NATIVE("clock_felt", clock_felt, "(i)"),
+    // Engine 2026.12.7.
+    NATIVE("film", film, "(*~I)i"),
 };
 NativeSymbol wasi[] = {
     NATIVE("fd_write", fd_write, "(iiii)i"),

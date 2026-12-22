@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 """Checks Trivia's questions and writes them as the pack holds them.
 
-    games/trivia/make-questions [--open] [<folder to write into>]
+    games/trivia/make-questions [--open] [--skip=<id>,<id>...] [<folder to write into>]
 
 The questions are kept a category to a file in questions/, a JSON object to a line, as
 questions-brief.md describes them. `categories` lists the categories in the order the game
@@ -13,6 +13,9 @@ way: it prints what is wrong and exits 1, or prints nothing.
 With --open it writes only the questions that can be asked with no answers to choose from,
 which is how Pub Quiz (games/pubquiz) asks them: it leaves out those that say "of these",
 and those with two answers, such as a true or false, which are a coin toss a clue can't help.
+
+With --skip it checks every category and leaves the named ones out of what it writes, which
+is how Christmas Cracker (games/cracker) leaves out those about one film or programme.
 
 What the pack holds (main.cpp reads it):
   categories   a line for each category: its id, its title and a digit for each question's
@@ -65,8 +68,9 @@ def faults(question, category):
 
 
 def main():
-    arguments = [argument for argument in sys.argv[1:] if argument != "--open"]
-    asked_open = len(arguments) < len(sys.argv) - 1
+    arguments = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
+    asked_open = "--open" in sys.argv
+    skipped = {category for argument in sys.argv[1:] if argument.startswith("--skip=") for category in argument[7:].split(",")}
     wrong = 0
     seen = {}
     written = []
@@ -93,7 +97,12 @@ def main():
         if number < 40:
             print(f"{path.name}: {number} questions, and a category has at least 40", file=sys.stderr)
             wrong += 1
-        written.append((category, title, levels, records))
+        if category not in skipped:
+            written.append((category, title, levels, records))
+        skipped.discard(category)
+    for category in sorted(skipped):
+        print(f"--skip names {category}, which is not a category", file=sys.stderr)
+        wrong += 1
     if wrong:
         sys.exit(1)
 

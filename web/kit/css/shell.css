@@ -83,32 +83,168 @@
   overflow: hidden;
   line-height: 1.25;
 }
-.marshal summary {
-  margin-top: 0.6em;
-  font-weight: 700;
-  cursor: pointer;
-}
-/* The lines between the people, and under the last of them, are drawn in the quiet colour,
-   which is brighter than the cards' own line, and thicker, so that they can be seen
-   (owner, 2026-12-15). */
-.marshal .seat {
-  margin-top: 0.8em;
-  padding-top: 0.2em;
-  border-top: 2px solid var(--quiet);
-}
-.marshal hr {
-  margin: 0.8em 0 0;
-  border: 0;
-  border-top: 2px solid var(--quiet);
-}
-.marshal .row {
-  gap: 0.4em;
-}
+/* The marshal's card at a page's foot. */
 .marshal .button {
   padding: 0.35em 0.7em;
 }
-.marshal .field {
+
+/* The marshal's chip (Marshal.jsx), over everything at a page's top right, as a big screen's
+   Full is. The go-ahead's bar is under it, and keeps its own words clear of it. */
+.marshal-chip {
+  position: fixed;
+  top: max(0.5em, env(safe-area-inset-top));
+  right: max(0.5em, env(safe-area-inset-right));
+  z-index: 55;
+  font-size: 0.75em;
+}
+.goahead:has(~ .marshal-chip) {
+  padding-top: calc(max(0.6em, env(safe-area-inset-top)) + 1.6em);
+}
+
+/* The marshal's page, over the whole of whatever the phone was showing, which goes on
+   underneath. It scrolls by itself, and is as wide as a page is. */
+.marshal-page {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(1em, env(safe-area-inset-top)) max(1.1em, calc(50vw - 15em)) 3em;
+  background: var(--ground);
+}
+.marshal-page > .beside > .headline {
+  margin: 0;
+}
+.marshal-page hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.marshal-page .button {
+  padding: 0.35em 0.7em;
+}
+.marshal-page .field {
   padding: 0.35em 0.6em;
+}
+
+/* Tab chips, as Casa Mia has them: outlined, and filled with gold for the one shown. Larger
+   than a command chip over a page, because these are what the page is worked by. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin: 0.8em 0 1.1em;
+}
+.command-chip.tab {
+  padding: 0.35em 1em;
+  font-size: 0.8em;
+}
+
+/* A person's line on the marshal's page: their face, their name, which gives way, and tags
+   that say how they play. It opens to what can be put right for them. */
+.marshal-page .seat {
+  border-top: 1px solid var(--line);
+}
+.marshal-page .line {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  margin: 0;
+  padding: 0.55em 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.marshal-page .name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.marshal-page .line[aria-expanded='true'] .name {
+  color: var(--gold);
+}
+.marshal-page .actions {
+  padding: 0 0 0.6em 2.2em;
+}
+.marshal-page .actions .row {
+  margin: 0.45em 0;
+}
+.tag {
+  flex: none;
+  padding: 0.1em 0.6em;
+  border-radius: 1em;
+  box-shadow: inset 0 0 0 1px var(--quiet);
+  color: var(--quiet);
+  font-size: 0.7em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tag.gold {
+  box-shadow: inset 0 0 0 1px var(--gold);
+  color: var(--gold);
+}
+.tag.bad {
+  box-shadow: inset 0 0 0 1px var(--bad);
+  color: var(--bad);
+}
+
+/* The games to pick from, each with a line about it. */
+.games {
+  display: grid;
+  gap: 0.6em;
+}
+.games small {
+  display: block;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+/* The games the knob has kept: a day's heading, and a line for each that opens to its scores. */
+.marshal-page .day {
+  margin: 1.2em 0 0.2em;
+  color: var(--quiet);
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.record {
+  border-top: 1px solid var(--line);
+}
+.record summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.55em 0;
+  cursor: pointer;
+  list-style: none;
+}
+.record summary::-webkit-details-marker {
+  display: none;
+}
+/* The game's name stays whole, and the winner's gives way. */
+.record summary .name {
+  flex: 1 0 auto;
+}
+.record summary .tag.gold {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.record[open] summary .name {
+  color: var(--gold);
+}
+.record .leaderboard {
+  margin: 0 0 0.8em;
 }
 
 .credit {

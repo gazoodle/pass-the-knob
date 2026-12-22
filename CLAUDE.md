@@ -117,6 +117,14 @@ What is here:
   `main.cpp` the module, `questions` its questions, `prepare-pack` what checks them and `web/`
   the page, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played
   through in `tools/sim` on 2026-12-21 and not yet by people.
+- `games/cracker/`: Christmas Cracker, the thirteenth game, played on the knob alone with no
+  names: it is passed along the table, and whoever takes it has pulled a cracker, which is a
+  trivia question, a charade, something to describe, a joke, the fortune fish, a paper crown
+  with a rule for the table, or a vote. `game.h` is the rules, `main.cpp` the module,
+  `charades`, `jokes`, `decrees` and `votes` what it ships with, a line each,
+  `prepare-pack` what checks them and adds Trivia's questions and Round the Houses' words,
+  and `web/` the page, on the kit. The fish's films are `fish-<move>.bin` there, which
+  `tools/countdown` makes. Played through in `tools/sim` on 2026-12-22 and not yet by people.
 - `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?
   and Hot Potato use it.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
@@ -303,8 +311,8 @@ with `esptool.py write_flash 0 <that file>`.
 - **A game someone else makes is theirs** (owner, 2026-12-21; `MAKING-GAMES.md`, an
   additional permission as `PLAYING-ANYWHERE.md` is, drafted by the builder and not yet
   read through by the owner): the SDK, the example and the kit may be used to make a pack
-  under any licence, sold or not, with nothing owed back. Open: `tools/pack` puts our
-  `LICENSE` into every pack it makes, a stranger's too.
+  under any licence, sold or not, with nothing owed back. `tools/pack` puts our `LICENSE`
+  only in a pack whose `main.cpp` has our copyright line and no `LICENSE` of its own.
 - **Check the licence before importing code.** The panel table comes from ESPHome's MIT
   Python model. Preserve its notice. Do not import GPL-covered ESPHome C++ into the
   PolyForm firmware without separate permission. See `docs/licensing-plan.md`.
@@ -645,7 +653,7 @@ with `esptool.py write_flash 0 <that file>`.
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
   `/config` and kept in `welcome/` on the card, so a factory reset keeps them. Why: knobs given
   to friends as presents.
-- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
+- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
   the evening across games. The engine draws a standard one on the dial and `web/table.js`
@@ -824,6 +832,17 @@ with `esptool.py write_flash 0 <that file>`.
     engine 0.17.1, Knob OS 0.29.1): "Abandon game" in their controls, under the people, asks
     "Sure?" and then stops the game as a long hold on the knob does. Why: a game the table
     has had enough of must not need the knob. They get nothing that shows an answer or changes a score.
+  - **The marshal's controls are a page of their own, over the game** (owner, 2026-12-21;
+    built 2026-12-22, `web/kit/Marshal.jsx`, `web/kit/marshal/`): a Marshal chip at the top
+    right of the marshal's phone opens it over whatever is showing, with tab chips as Casa
+    Mia has them: People, Game, Knob and Records. Each person is a line that says how they
+    play and opens, one at a time, to what can be put right. Someone with no phone is added
+    there by name, and the keyboard stays up for the next. Why: the marshal had become busy,
+    and a fold-out at the foot of the page showed every button of every seat at once. Over
+    the game and not at an address of its own (owner), so the phone never leaves the game's
+    page. "Who is holding the knob?" went as a card (owner): everyone with no phone is a
+    person at the table. The finished games the knob keeps are read there and nowhere else,
+    and only read (owner). The four tabs and their names were the builder's.
   - A game asks who the marshal is with `knob::marshal()` and leaves to them what one person
     must settle, such as starting it.
   - **The marshal may open `/config`, all of it** (owner, 2026-12-14, not built): their phone

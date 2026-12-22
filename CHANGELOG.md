@@ -5,6 +5,26 @@ says how it is kept.
 
 ## Unreleased
 
+- **A new game: Christmas Cracker.** It is played on the knob alone, with no names and no
+  phones. The knob is passed along the table, and whoever takes it has pulled a cracker: a
+  trivia question to ask the table, a charade, something to describe without saying it, a
+  joke, the red fortune fish, which reads a palm laid on the glass, a paper crown, whose
+  wearer makes a silly rule for the table until the next crown, or a vote between two
+  things that everyone shows on their fingers at once. It needs this
+  release's firmware. Played through in a simulator on 2026-12-22 and not yet by people.
+  The fish's films have not been watched on a knob.
+
+- **The marshal has a page of their own.** A Marshal button at the top right of the marshal's
+  phone opens it over any game, with four tabs. People is a line for each person that says
+  how they play (phone, knob or controller) and opens to their name, age, selfie, controller
+  and seat. Someone with no phone is added there by name, in a game as well as between games.
+  Game picks the next game or abandons this one. Knob has the battery. Records lists every
+  finished game the knob has kept, by day, with its scores. Before, the controls were a
+  fold-out at the foot of the page with every button for every person showing at once,
+  people with no phone were added on a different page, and nothing showed the kept games.
+  "Who is holding the knob?" has gone: the box is on the Knob tab, as the name the dial's own
+  score goes under. Tried in a simulator, and not yet on a knob.
+
 - **A new game: Well, Somebody Did.** The knob asks a "Have you ever…?", everyone answers
   yes or no on their phone in secret, and the table agrees how many said yes and sets it on
   the knob. Nobody is told who said what. Look for the new illustrated cover in the
@@ -15,6 +35,12 @@ says how it is kept.
   Queue three moves in the robot arena in *Three Moves to Scrap*, or dive into
   *Whatever You Do, Don’t Ping*. Both run from a computer, separately from the
   games installed on the Knob.
+
+- **Trivia: a phone that joins part way no longer interrupts a question.** In a game started
+  with no phones, someone joining could ask to be the marshal, and the knob put that over the
+  question. The holder's next tap then made them the marshal and did not count as an answer.
+  The knob now asks at the next break, or at the end of the game. Hold the knob for a break.
+  Tested on a computer, not yet on a knob.
 
 - **Knob OS: a knob no longer hangs or loses its pages when a browser stops listening.** The
   knob restarted itself in the middle of a game when phones or tabs had asked it for

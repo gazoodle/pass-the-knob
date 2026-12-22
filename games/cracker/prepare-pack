@@ -1,0 +1,25 @@
+#!/bin/sh
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+#
+# What tools/pack runs for this game: the module, and beside it what the crackers hold
+# (main.cpp's header says what each file is). Trivia's questions come without the categories
+# about one film or programme (owner, 2026-12-22), and the words are Round the Houses'.
+set -eu
+game=$(cd "$(dirname "$0")" && pwd)
+"$game/../../tools/wasm" "$game/main.cpp" "$1/game.wasm"
+python3 "$game/../trivia/make-questions" --skip=film-harry-potter,book-harry-potter-fiendish,tv-friends,tv-friends-fiendish,tv-gavin-and-stacey,tv-gavin-and-stacey-fiendish "$1"
+
+for list in charades jokes decrees votes; do awk '{ sub(/\r$/, "") } NF' "$game/$list" > "$1/$list"; done
+cat "$game"/../describe/lists/* | awk '{ sub(/\r$/, "") } NF && !seen[$0]++' > "$1/words"
+
+# The fortune fish's films, where they have been made (tools/countdown makes one from a video).
+for film in "$game"/fish-*.bin; do [ ! -f "$film" ] || cp "$film" "$1/"; done
+
+# What the dial has room for (main.cpp's screens, as tools/screens draws the longest), and
+# the five things a charade may be. A line that breaks these stops the pack, and says which.
+awk -F'|' -v list=charades 'NF != 2 || $1 !~ /^(film|tv|book|song|play)$/ || length($2) > 48 { printf "tools/pack: not a charade the dial can show: %s\n", $0; bad = 1 } END { exit bad }' "$1/charades" >&2
+awk -F'|' 'NF != 2 || length($1) > 90 || length($2) > 60 || length($2) == 0 { printf "tools/pack: not a joke the dial can show: %s\n", $0; bad = 1 } END { exit bad }' "$1/jokes" >&2
+awk 'length($0) > 70 { printf "tools/pack: not a decree the dial can show: %s\n", $0; bad = 1 } END { exit bad }' "$1/decrees" >&2
+awk -F'|' 'NF != 2 || length($1) > 32 || length($2) > 32 || length($1) == 0 || length($2) == 0 { printf "tools/pack: not a vote the dial can show: %s\n", $0; bad = 1 } END { exit bad }' "$1/votes" >&2

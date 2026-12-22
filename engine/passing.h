@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
 // The screen the engine shows while a game has asked for the knob to be passed to someone
-// (Console::pass()): who it is for, and what they do when they have it. It is the engine's
+// (Console::pass()): who it is for, or that it is passed on, and what they do when they have it. It is the engine's
 // and not each game's, so the knob changes hands the same way in every game.
 //
 // The knob is locked while it is in the air (owner, 2026-12-16): a tap or a twist does
@@ -27,7 +27,9 @@ inline void draw_passing(Canvas &canvas, const std::string &name, const std::str
   constexpr int middle = screen_size / 2, room = 310, dots = 60, radius = 171;
   canvas.fill(rgb(10, 22, 58));  // The navigator's blue and gold.
   if (!words.empty()) canvas.text(small_font, leaderboard::fitted(small_font, words, 230), middle, 62, leaderboard::gold);
-  canvas.text(body_font, "Pass the knob to", middle, 112, white);
+  // With no name it is passed on, to whoever is next (Console::on).
+  const std::string to = name.empty() ? "on" : name;
+  canvas.text(body_font, name.empty() ? "Pass the knob" : "Pass the knob to", middle, 112, white);
   for (int dot = 0; filled > 0 && dot < dots; ++dot) {
     const double angle = (dot + 0.5) * 2 * 3.14159265358979 / dots;
     const bool on = dot * 1000 < filled * dots;
@@ -37,8 +39,8 @@ inline void draw_passing(Canvas &canvas, const std::string &name, const std::str
   // The name as large as it goes on one line, and cut short if it fits in none.
   const Font *font = &small_font;
   for (const Font *larger : {&body_font, &large_font, &title_font, &banner_font})
-    if (Canvas::width(*larger, name) <= room) font = larger;
-  canvas.text(*font, leaderboard::fitted(*font, name, room), middle, 196, leaderboard::gold);
+    if (Canvas::width(*larger, to) <= room) font = larger;
+  canvas.text(*font, leaderboard::fitted(*font, to, room), middle, 196, leaderboard::gold);
 
   canvas.text(small_font, filled > 0 ? "Keep holding" : "Hold the glass to take it", middle, 268, white);
 }

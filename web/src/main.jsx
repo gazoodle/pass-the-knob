@@ -4,9 +4,8 @@
 // The console's own page: what a phone shows while no game is running. It takes a seat at the
 // table and shows who else is there. It may instead be made the big screen, for the room to
 // watch: that takes no seat, and shows the joining codes and who is at the table in large
-// letters. The marshal (engine/table.h) may pick the game here, and then the knob offers only
-// that one (engine/navigator.h). They also say who is holding the knob, who plays with no
-// phone, and give a seat to anyone else who has none. Anyone may say how old they are, for
+// letters. The marshal (engine/table.h) picks the game and seats people with no phone on a
+// page of their own (web/kit/Marshal.jsx). Anyone may say how old they are, for
 // the games that go easier on a child. Once a game has given medals the evening's
 // leaderboard is here too. While there is a big screen anyone seated may shout or think
 // something onto it, and while there is none the marshal is shown how to add one. When the
@@ -14,7 +13,7 @@
 // this one's place.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Choice, Join, Leaderboard, Lobby, Nudges, Page, People, Shout, snap, useTable } from 'kit';
+import { Join, Leaderboard, Lobby, Nudges, Page, People, Shout, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './console.css';
 
@@ -76,97 +75,6 @@ function NoBigScreen() {
   );
 }
 
-// One button for each game. Pressing the one already picked takes the pick back. Only the
-// marshal is told the games, and so only they may pick.
-const Pick = ({ state, act }) => (
-  <section className="card">
-    <h2 className="headline">Pick the game</h2>
-    <p className="note">You are the marshal, so you may pick. The knob then offers only that game, and whoever holds it starts it. Or leave it for the knob to choose.</p>
-    <div className="games">
-      {state.games.map(game => {
-        const picked = game.name === state.picked?.name;
-        return (
-          <Choice key={game.name} chosen={picked} onChoose={() => act.say(picked ? 'pick' : `pick ${game.name}`)}>
-            {game.title}
-            {game.description && <small>{game.description}</small>}
-          </Choice>
-        );
-      })}
-    </div>
-  </section>
-);
-
-// Only the marshal says who holds the knob. The box is made again when the knob's answer
-// changes, and otherwise what is being typed is left alone.
-function Holder({ state, act }) {
-  const [held, setHeld] = useState(state.knob === 'The Knob' ? '' : state.knob);
-  const set = event => {
-    event.preventDefault();
-    act.holder(held.trim());
-    document.activeElement.blur();
-  };
-  return (
-    <section className="card">
-      <h2 className="headline">Who is holding the knob?</h2>
-      <p className="note">They play too, and need no phone. Their name goes on the leaderboards.</p>
-      <form className="row" onSubmit={set}>
-        <input className="field" value={held} placeholder="The Knob" maxLength={16} enterKeyHint="done" autoComplete="off" aria-label="Who is holding the knob" onChange={event => setHeld(event.target.value)} />
-        <button className="button">Set</button>
-      </form>
-    </section>
-  );
-}
-
-// Someone with no phone is given a seat, and their age if one was typed. A name that is at
-// the table already is only given the age, which is how a wrong one is put right. Their
-// selfie is taken first and goes with the seat, because a phone opens its camera only as a
-// button is pressed, not later when the knob has answered.
-function Phoneless({ state, act }) {
-  const [name, setName] = useState('');
-  const [years, setYears] = useState('');
-  const [picture, setPicture] = useState(null); // Nothing yet, '' for one that couldn't be used, or the selfie.
-  const [failed, setFailed] = useState(false);
-
-  const add = async event => {
-    event.preventDefault();
-    const whose = name.trim();
-    if (!whose) return;
-    let seat = state.table.findIndex(other => other.toLowerCase() === whose.toLowerCase());
-    const added = seat >= 0 || (await act.seat(whose));
-    if (seat < 0) seat = state.table.length; // The new seat is the last.
-    setFailed(!added);
-    if (!added) return;
-    if (years.trim() !== '') act.age(seat, years.trim());
-    if (picture) setFailed(!(await act.selfie(picture, seat)));
-    setName('');
-    setYears('');
-    setPicture(null);
-  };
-
-  return (
-    <section className="card">
-      <h2 className="headline">Someone with no phone?</h2>
-      <p className="note">Give them a seat here, with a selfie if you like. If they are a child, add their age and some games go easier on them.</p>
-      <form className="row" onSubmit={add}>
-        <input className="field" value={name} placeholder="Their name" maxLength={16} enterKeyHint="done" autoComplete="off" aria-label="Their name" onChange={event => setName(event.target.value)} />
-        <input className="field short" value={years} type="number" inputMode="numeric" min="0" max="120" placeholder="Age" aria-label="Their age" onChange={event => setYears(event.target.value)} />
-        <button
-          type="button"
-          className="button second"
-          onClick={async () => {
-            const taken = await snap();
-            if (taken !== null) setPicture(taken);
-          }}
-        >
-          {picture === null ? 'Their selfie' : picture ? 'Selfie taken' : 'Couldn’t use that'}
-        </button>
-        <button className="button">Add</button>
-      </form>
-      {failed && <p className="bad">That didn&rsquo;t work. The table is full, or won&rsquo;t have that name or that picture.</p>}
-    </section>
-  );
-}
-
 // Anyone seated says their own age.
 function Child({ state, act }) {
   const [years, setYears] = useState(state.ages?.[state.you] || '');
@@ -198,7 +106,7 @@ function Phone({ state, act }) {
       <Join>
         <People all seats={everyone} notes={notes(state)} />
         <p className="note">
-          {state.picked ? `${marshal ? 'You' : 'The marshal'} picked ${state.picked.title}. Whoever holds the knob starts it.` : 'Waiting for a game to be chosen on the knob.'}
+          {state.picked ? `${marshal ? 'You' : 'The marshal'} picked ${state.picked.title}. Whoever holds the knob starts it.` : marshal ? 'Pick a game on your marshal’s page, or leave it to be chosen on the knob.' : 'Waiting for a game to be chosen on the knob.'}
         </p>
       </Join>
       {/* Someone who hasn't joined yet sees who is already there, and is offered the big
@@ -228,9 +136,6 @@ function Side({ state, act }) {
       <Shout />
       {marshal && !state.screens && <NoBigScreen />}
       <Evening state={state} />
-      {marshal && state.games?.length > 0 && <Pick state={state} act={act} />}
-      {marshal && <Holder key={state.knob} state={state} act={act} />}
-      {marshal && <Phoneless state={state} act={act} />}
       {seated && <Child key={state.ages?.[state.you] ?? ''} state={state} act={act} />}
       <a className="button second wide" href="/help">
         Help

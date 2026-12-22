@@ -63,6 +63,8 @@
 //                        controller is one seat's at a time, and stays its own while it is off.
 //   ready <0 or 1>       From a seat: it is ready for what the game waits to do, or is not.
 //   pause                From a seat: it wants a break, at the game's next stop (pause()).
+//   records <skip>       From the marshal: asks for the finished games the knob has kept
+//                        (records.h), the newest first, after the newest `skip` of them.
 //   go                   From the marshal: the go-ahead the game waits for.
 //   back                 From the marshal: takes the game back a step, if it can go.
 // What a phone is told, as JSON:
@@ -225,6 +227,9 @@ class Table : public Role {
   // The marshal asked for the joining codes since this was last asked.
   bool take_codes() { return std::exchange(codes_, false); }
   bool take_steam() { return std::exchange(steam_, false); }
+  // The phone the marshal asked for the records on since this was last asked, or nobody, and
+  // how many of the newest to leave out.
+  std::pair<int, int> take_records() { return std::exchange(records_, {nobody, 0}); }
   // The marshal asked for the game to be abandoned since this was last asked.
   bool take_abandon() { return std::exchange(abandon_, false); }
   // The seat the marshal took away since this was last asked, or nobody.
@@ -358,6 +363,7 @@ class Table : public Role {
   //   marshal the marshal's seat, and `asking` the seat waiting for the knob to agree. -1 if nobody.
   //   ages, faces, pads   a list for each seat (seats.h), each only if any seat has one.
   //   away    the seats whose phone has no page open now, if there are any.
+  //   phoneless  the seats the marshal gave to someone with no phone, if there are any.
   //   screens how many big screens there are, if there are any.
   //   controllers  whether each controller is connected, once one has been.
   //   gate    the go-ahead the game waits for, if it waits for one or can go back: what it is
@@ -386,6 +392,7 @@ class Table : public Role {
   std::string knob_name_ = unnamed_knob;
   bool codes_ = false;         // The marshal asked for the joining codes.
   bool steam_ = false;
+  std::pair<int, int> records_{nobody, 0};  // The marshal's phone that asked for the records, and how many to leave out.
   bool abandon_ = false;       // The marshal asked for the game to be abandoned.
   int unseated_ = nobody;      // The seat the marshal took away, until the engine has heard.
   int renamed_ = nobody;       // And the seat it renamed.

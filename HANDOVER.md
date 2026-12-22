@@ -45,8 +45,13 @@ Knob OS 2026.12.6-b1 and none yet played by people:
 - Each game's `how` file is its briefing (`web/kit/HowTo.jsx`). The words are the builder's
   and the owner has not read them. It shuts at the first go-ahead given, which was not seen
   happening, as the one phone in the simulator had no go-ahead to give.
-- Finished games are kept in `state/records` with a phone's time (`record()` and `clock()`
-  in `engine/engine.h`). Nothing reads the file yet.
+- Finished games are kept in `state/records` with a phone's time (`engine/records.h`, and
+  `clock()` in `engine/engine.h`), and the marshal's page lists them.
+- The marshal's page (2026-12-22, `web/kit/Marshal.jsx` and `web/kit/marshal/`): a Marshal chip
+  at the top right of the marshal's phone opens People, Game, Knob and Records over any page.
+  The cards for the knob's holder, people with no phone and picking a game are gone from the
+  console's page. Looked at with the worst table at three widths, and worked in `tools/sim`
+  with six people added by name and records read off the card. Not yet on a knob or a real phone.
 - Pub Quiz: one spelling slip is right, a ruling needs a twist before the tap, the marshal
   overrules a mark from their phone at the reveal, and going on from an answer is a
   go-ahead (`games/pubquiz/DECISIONS.md`). The overrule was looked at on a phone
@@ -106,7 +111,9 @@ whatever its code says. `BACKLOG.md` has the evidence and what is left.
 slept, who had allowed one release that night and no more): the hang's fix and the kept log,
 the battery's picture on the marshal's page, the big screen's briefing keeping its room in
 the horse race, Ravenous Raptors and Yule, and a twelfth game, Well, Somebody Did,
-which is built, played through in `tools/sim` and on the owner's knob (`BACKLOG.md`). The owner's knob has all of it but the game: Knob OS
+which is built, played through in `tools/sim` and on the owner's knob (`BACKLOG.md`). A
+thirteenth, Christmas Cracker, was built on 2026-12-22 and is in no commit yet, with two
+things the engine gained for it (`games/cracker/DECISIONS.md`). The owner's knob has all of it but the game: Knob OS
 2026.12.7-b3 and the console's 2026.12.7-b2. A 2026.12.7 is the owner's to ask for.
 
 **Releases 2026.12.1 to 2026.12.5 and their tags were deleted from GitHub and from here**

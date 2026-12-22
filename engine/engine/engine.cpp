@@ -183,6 +183,7 @@ void Engine::table_heard(int marshal, int asking) {
   }
   if (table_.awaited()) stale_ = true;  // Whose go-ahead it is may have changed, which the game's screen says.
   if (waited_for().empty()) nudged_ = false;
+  if (const auto [phone, skip] = table_.take_records(); phone != Table::nobody) board_.send(phone, records::told(board_, skip));
   // The marshal abandons the game from their phone (owner, 2026-12-15), as a long hold on
   // the knob stops it. Why: a game the table has had enough of must not need the knob.
   if (table_.take_abandon() && loaded_ != nullptr) {
@@ -229,7 +230,7 @@ void Engine::woke() {
       took_ = true;
       const int seat = std::exchange(passing_, Table::nobody);
       board_.click(Click::tap);
-      board_.log(table_.name(seat) + " has the knob");
+      board_.log(seat == on ? "The knob has been passed on" : table_.name(seat) + " has the knob");
       game().passed(seat);
     }
   }

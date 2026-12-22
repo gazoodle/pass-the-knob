@@ -217,6 +217,29 @@ void a_phone_can_join_the_dial_between_questions() {
   assert(knob.phase("reveal"));
 }
 
+// Someone who sits down during a game begun with no phones asks to be the marshal. The knob asks
+// about it at the next break and not over a question, where the holder's answer would be taken for it.
+void a_late_phone_asks_to_be_the_marshal_at_a_break() {
+  Knob knob({}, true, false);
+  auto &board = knob.board;
+  const auto tap = [&] { board.tap(180, 180); };
+  const auto is_marshal = [&](int phone) { return knob.last(phone, "table").find(R"("marshal":0)") != std::string::npos; };
+  tap();
+  assert(knob.asking());
+  const int late = knob.join("Late");
+  const Frame question = *board.frame;
+  board.say(late, "marshal");
+  assert(*board.frame == question && knob.last(late, "table").find(R"("asking":0)") != std::string::npos);
+  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  tap();
+  assert(knob.phase("reveal") && !is_marshal(late));
+
+  board.advance(reveal_ms);
+  assert(knob.phase("resting"));
+  tap();
+  assert(is_marshal(late) && knob.phase("resting"));
+}
+
 void a_remembered_table_without_phones_can_play() {
   Knob before;
   Knob knob({{"tmp/table", before.board.files.at("tmp/table")}}, true, false);
@@ -468,6 +491,7 @@ int main(int count, char **arguments) {
 
   the_dial_plays_without_a_phone();
   a_phone_can_join_the_dial_between_questions();
+  a_late_phone_asks_to_be_the_marshal_at_a_break();
   a_remembered_table_without_phones_can_play();
   the_marshal_sets_the_length_and_the_first_at_the_table_picks();
   nobody_is_told_the_answer_until_the_time_is_up();

@@ -3,7 +3,7 @@
 import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { GoAhead } from './GoAhead.jsx';
 import { HowTo, useHow } from './HowTo.jsx';
-import { Marshal } from './Marshal.jsx';
+import { Marshal, MarshalPage } from './Marshal.jsx';
 import { Nudged, taunts as plain, useSound } from './Nudge.jsx';
 import { Table } from './Person.jsx';
 import { GetReady } from './Play.jsx';
@@ -88,7 +88,8 @@ const useWide = () => useSyncExternalStore(heard, () => wide.matches);
 
 // Every page's shell. `state` and `act` are what useTable() gave the page, and everything
 // inside can then draw people and reach the knob (Table, whose `act` is what the page can do). A player's page has the go-ahead's
-// bar at its top, and at its foot the marshal's part and the maker's line. A big screen has
+// bar at its top, and at its foot the marshal's part and the maker's line. The marshal's has a chip at its top right
+// too, which opens the marshal's page over it (Marshal.jsx). A big screen has
 // none of them and takes the kit's big-screen sizes, with a Full chip at its top right. `title` is the game's, and may be left
 // out where a big screen needs the room. A page that puts
 // the marshal's part somewhere of its own says `marshal={false}` and uses <Marshal />.
@@ -151,6 +152,7 @@ function Framed({ big, panes, alone, title, marshal, side, children }) {
           </div>
         )}
       </main>
+      {state && !big && <MarshalPage />}
       {state && !big && <Nudged />}
       {state && <GetReady />}
     </>

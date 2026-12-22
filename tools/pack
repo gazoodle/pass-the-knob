@@ -14,7 +14,9 @@ cd "$(dirname "$0")/.."
 stage="${TMPDIR:-/tmp}/pass-the-knob-pack/$name"
 rm -rf "$stage"
 mkdir -p "$stage/web" build/packs
-cp LICENSE PLAYING-ANYWHERE.md "$stage/"
+# Our terms go in a pack of ours. A game someone else made is theirs (MAKING-GAMES.md), so
+# it gets its own LICENSE file if it has one, and never ours.
+ours=yes
 
 # Builds a folder's pages and puts them in the pack. Every page's package is in the one
 # workspace at the top of the repository, which is installed once.
@@ -49,6 +51,11 @@ else
   game="games/$name"
   [ -f "$game/main.cpp" ] && [ -f "$game/title" ] || { echo "tools/pack: $game needs a main.cpp and a title" >&2; exit 1; }
   cp "$game/title" "$stage/title"
+  # Ours says so at the top of its source, as every file of ours does (docs/licensing-plan.md).
+  grep -q "Copyright (c) 2026 Gazoodle" "$game/main.cpp" || ours=
+  for terms in "$game"/LICEN[CS]E*; do
+    [ ! -f "$terms" ] || { ours=; cp "$terms" "$stage/"; }
+  done
   for about in description players hidden order version; do
     [ ! -f "$game/$about" ] || cp "$game/$about" "$stage/$about"
   done
@@ -64,6 +71,8 @@ else
   # The game's page, if it has one, is built by its own package.
   [ ! -f "$game/web/package.json" ] || built "$game/web"
 fi
+
+[ -z "$ours" ] || cp LICENSE PLAYING-ANYWHERE.md "$stage/"
 
 # The picture behind the pack's page on the knob: the games' page for the console's pack.
 # Without one the engine paints its own.

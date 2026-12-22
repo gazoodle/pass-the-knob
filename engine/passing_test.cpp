@@ -26,6 +26,7 @@ struct Asker : Game {
   void touched(const Touch &touch) override { heard += touch.gesture == Gesture::hold ? "held " : "touched "; }
   bool seated(int) override { return true; }
   void said(int seat, std::string_view message) override {
+    if (message == "pass on") return console->pass(Console::on);
     if (message.substr(0, 5) == "pass ") console->pass(std::atoi(std::string(message.substr(5)).c_str()));
     if (message == "who") heard += "age " + std::to_string(console->seat_age(1)) + " there " + std::to_string(console->seat_present(1)) + std::to_string(console->seat_present(2)) + " ";
     if (message == "pair") {
@@ -107,6 +108,19 @@ void an_asking_can_be_taken_back_and_a_seat_must_be_there() {
   assert(knob.games_screen() && knob.game.heard == "touched ");
 }
 
+// A game that knows no names has the knob passed on, and is told when someone has it.
+void a_knob_is_passed_on_to_nobody_by_name() {
+  Knob knob;
+  knob.board.say(knob.rowan, "game pass on");
+  assert(!knob.games_screen() && knob.logged("The knob is to be passed on"));
+  knob.board.tap(180, 180);
+  assert(knob.game.heard.empty());
+
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.advance(take_ms);
+  assert(knob.game.heard == "passed -2 " && knob.games_screen() && knob.logged("The knob has been passed on"));
+}
+
 void a_game_knows_ages_and_phones_and_scores_a_pair() {
   Knob knob;
   // Pip has no phone: Rowan, the marshal, seats them. Hazel says how old she is.
@@ -129,5 +143,6 @@ void a_game_knows_ages_and_phones_and_scores_a_pair() {
 int main() {
   the_knob_is_passed_and_the_game_is_told_when_it_has_been();
   an_asking_can_be_taken_back_and_a_seat_must_be_there();
+  a_knob_is_passed_on_to_nobody_by_name();
   a_game_knows_ages_and_phones_and_scores_a_pair();
 }

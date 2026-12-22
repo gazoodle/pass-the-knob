@@ -14,16 +14,6 @@
   break-inside: avoid;
 }
 
-.games {
-  display: grid;
-  gap: 0.6em;
-}
-.games small {
-  display: block;
-  font-weight: 400;
-  opacity: 0.8;
-}
-
 /* The address of the big screen's page is long, and breaks where it must. */
 .address {
   overflow-wrap: anywhere;

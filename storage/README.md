@@ -75,6 +75,10 @@ half a second more for "Go" if the film has it. `tools/countdown <video>` makes 
 video as `web/ready.bin`, and `tools/pack console` puts it in the pack. `engine/film.h` says
 what the file is and plays it.
 
+A game's pack may hold films of its own in the same form, which the game plays with
+`knob::film()` (`games/sdk/knob.h`), 30 seconds each at most: `tools/countdown <video> <file>`
+makes one. Christmas Cracker's seven are `fish-<move>.bin` in `games/cracker/`.
+
 `console.pack` has `web/` and a `version`, and may have an `art` for the knob's page that opens the games. Its
 `web/kit/` is React and the kit, which the knob serves at `/kit/` to every game's page
 (`docs/look-and-feel.md`). It

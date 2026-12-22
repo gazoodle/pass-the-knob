@@ -7,6 +7,10 @@
     tools/countdown <video>          writes web/ready.bin
     tools/pack console && tools/push console
 
+    tools/countdown <video> <file>   writes a film for a game to play (knob::film() in
+                                     games/sdk/knob.h), such as games/cracker/fish-head.bin:
+                                     the video's first 30 seconds at most, with no least
+
 The video is anything ffmpeg reads. It is 5 seconds, counting down to a game's time
 beginning, and may go on for half a second more, which is its "Go". A Get Ready of 3
 seconds starts 2 seconds in, so the 3 must come up there. It is cropped to a square from
@@ -42,23 +46,26 @@ def pack(rgb):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    games = len(sys.argv) == 3  # A game's film, and not the Get Ready's.
     video = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", sys.argv[1], "-t", str(LONGEST), "-an",
+        ["ffmpeg", "-v", "error", "-i", sys.argv[1], "-t", str(30 if games else LONGEST), "-an",
          "-vf", f"fps={FPS},crop='min(iw,ih)':'min(iw,ih)',scale={SIDE}:{SIDE}",
          "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
         stdout=subprocess.PIPE, check=True).stdout
     size = SIDE * SIDE * 3
     frames = [pack(video[at:at + size]) for at in range(0, len(video) - size + 1, size)]
-    if len(frames) < 5 * FPS:
+    if not frames:
+        sys.exit("There is no film in that.")
+    if not games and len(frames) < 5 * FPS:
         sys.exit(f"That is {len(frames) / FPS:.1f} seconds of film, and a Get Ready is 5.")
 
     # The number of frames, where each begins and where the last ends, and then the frames.
     starts = [4 + 4 * (len(frames) + 1)]
     for frame in frames:
         starts.append(starts[-1] + len(frame))
-    out = Path(__file__).resolve().parents[1] / "web/ready.bin"
+    out = Path(sys.argv[2]) if games else Path(__file__).resolve().parents[1] / "web/ready.bin"
     out.write_bytes(struct.pack(f"<{len(starts) + 1}I", len(frames), *starts) + b"".join(frames))
     print(f"{out}: {len(frames)} frames, {starts[-1] / 1e6:.1f} MB")
 

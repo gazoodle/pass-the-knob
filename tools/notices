@@ -127,8 +127,11 @@ def game():
 
 def written(what, sections):
     out = [f"Third-party notices for {what}", "",
-           "Pass the Knob itself is under the PolyForm Noncommercial License 1.0.0 (LICENSE, beside this",
-           "file). It is built with the work of others, which keeps its own terms. Those are below.", ""]
+           # The licence's address and not "beside this file": a pack of someone else's game
+           # has these notices and not our LICENSE (tools/pack).
+           "Pass the Knob itself is under the PolyForm Noncommercial License 1.0.0",
+           "(https://polyformproject.org/licenses/noncommercial/1.0.0). It is built with the work of",
+           "others, which keeps its own terms. Those are below.", ""]
     seen = {}  # A text already printed, and the heading it is under.
     for title, how, texts in sections:
         out += ["=" * 78, title, "=" * 78, how, ""]

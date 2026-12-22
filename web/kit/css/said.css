@@ -96,7 +96,7 @@
   color: var(--quiet);
 }
 
-/* The knob's battery beside its words, in the marshal's controls. */
+/* The knob's battery beside its words, on the marshal's page. */
 .battery {
   height: 1.4em;
   margin-right: 0.2em;

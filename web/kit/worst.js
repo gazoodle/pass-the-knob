@@ -26,6 +26,19 @@ export const worst = {
   table,
   faces,
   away: [4],
+  phoneless: [5, 6],
+  // Games the knob has kept (engine/records.h), as the marshal's page is told them: two on a
+  // day, the longest names, a pair, a game nobody scored in and one with no date.
+  records: {
+    from: 0,
+    more: true,
+    games: [
+      { at: 1797800005000, zone: 60, game: 'Would I Lie to Yule', scores: { board: [{ who: 9, name: table[9], points: 1280 }, { who: 7, also: 3, name: `${table[7]} & ${table[3]}`, points: 96 }, { who: 0, name: table[0], points: 0 }] } },
+      { at: 1797796400000, zone: 60, game: 'How Much of a Knob?', scores: { board: [{ who: 8, name: table[8], points: 7 }, { who: 1, name: table[1], points: 7 }] } },
+      { at: 1797700000000, zone: 0, game: 'Trivia', scores: { board: [{ who: 2, name: table[2], points: 0 }] } },
+      { at: 0, zone: 0, game: 'The horse race', scores: { board: [{ who: -1, name: 'Dobbin', points: 3 }, { who: 5, name: table[5], points: 1 }] } },
+    ],
+  },
   power: { words: 'Battery low', bars: 1, usb: false },
   display: false,
   leaderboard: {

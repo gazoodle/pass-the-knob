@@ -370,7 +370,14 @@ KNOB_EXPORT(start) void start() {
   read_categories();
   for (int seat = 0; seat < seats(); ++seat) game.join();
   padded.assign(seats(), false);
-  if (!active_table()) begin_game();
+  if (!active_table()) {
+    // With nobody to wait for, the game starts without its go-ahead. Asking for it all the same
+    // tells the engine that this game has them, so that a late phone's asking to be the marshal
+    // waits for one. It came up over a question, and took the holder's answer as its own.
+    // await() takes it back at once.
+    go_ahead("Start the game");
+    begin_game();
+  }
   update();
 }
 

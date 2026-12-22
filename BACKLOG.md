@@ -404,19 +404,24 @@ the cloner is not started.
   - The lapse after a minute and the minute's grace (`engine/role.h`) have only run in the
     host tests.
   - The marshal's own link to `/config`, with a key of its own (`CLAUDE.md`), is not built.
-- **The marshal's controls on a page of their own** (owner, 2026-12-15). Why: at the foot of
-  every page they are confusing, and they are about to grow. The page has a part that opens
-  for each kind of thing the marshal does.
+- **What the marshal's page left open** (built 2026-12-22, `web/kit/Marshal.jsx`; the owner
+  put the first two off on 2026-12-21).
   - **The marshal can overrule what a player says of themselves**, their age first: the
     mischievous will say they are 3 so that a game goes easy on them. Once the marshal has
-    set it, the player can no longer change it.
+    set it, the player can no longer change it. Today the marshal sets anyone's age on their
+    line (`engine/table.h`), and the player can set it straight back.
   - **The big screen says so**, for everyone to laugh at: what the player tried, and that
-    the marshal caught them.
-  - Not settled: what else is overruled this way (a name can be put right today, and a
-    selfie taken away), the words on the big screen, and whether the page is the kit's
-    `Marshal` moved or a page of the system's like settings and About
-    (`docs/look-and-feel.md`, step 7). The marshal can set anyone's age today
-    (`engine/table.h`), and the player can set it straight back.
+    the marshal caught them. Not settled: what else is overruled this way, and the words.
+  - The knob's holder is still an entrant of its own in the engine and the games
+    (`knob::holder`), which is how the dial's answers score in Trivia and the knob's horse
+    in the horse race. Only its card went: the marshal names it on the Knob tab. Making the
+    dial's score someone's at the table is a change to every game that uses it.
+  - The page doesn't say which games suit the table as it stands: six people sharing one
+    knob suits the games that are passed round, and Trivia and the horse race want a phone
+    or a controller each.
+  - The records can't be deleted or exported, and a factory reset clears them (owner,
+    2026-12-21: read-only for now). They are told ten at a time (`engine/records.h`).
+  - The firmware's plain pages have no marshal's page: it is the kit's, from the card.
 - **What the go-ahead left open** (2026-12-14, engine 0.8.0).
   - Decisions the builder made that are the owner's: Yule is left to its quizmaster, with
     only the marshal's step back; what counts as moving on is the start, the next race,
@@ -651,6 +656,19 @@ the cloner is not started.
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
 
+- **Christmas Cracker is built and on the owner's knob** (2026-12-22, `games/cracker/`), with
+  Knob OS 2026.12.7-b9, which it needs. It was played through in `tools/sim` and has not
+  been played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
+  overrule. Left to do:
+  - Codex's seven films of the fish and its picture came on 2026-12-22 and are on the
+    knob. The films are 4.7 seconds each and 17 MB together, and have not been watched on
+    a knob: whether the card keeps up with 24 frames a second of them is not known.
+  - The owner reading the 200 charades through.
+  - The briefing never shuts on a page, because it shuts at the first go-ahead and this
+    game asks for none. On a big screen what kind of cracker is out is small under it.
+    The kit wants a way for a game with no go-ahead to say it has begun.
+  - A palm on the glass has not been tried on a knob: the panel may feel it as no touch.
+
 - **Well, Somebody Did is built and on the owner's knob** (2026-12-21, `games/somebody/`). It was played
   through in `tools/sim` with three phones and a big screen, and has not been on a knob or
   played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
@@ -772,6 +790,11 @@ What was left open when they were built (2026-12-14, `CLAUDE.md`).
   the general categories stay. Look at `finish-the-line` and `who-said-it` then too, for
   how much of a lyric or a script each quotes. Why: a category that is all one programme,
   under its name, is the nearest thing here to trading on someone else's work.
+
+- **Get the board's and the battery's conformity documents before any Knob is sold**
+  (2026-12-21): the CE and UKCA declarations with the test reports behind them, and the
+  battery's UN38.3 report and safety data sheet. The owner has asked the supplier and has
+  none yet. Gift Knobs are not affected.
 
 ## The prototype
 

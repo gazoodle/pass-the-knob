@@ -24,6 +24,8 @@ class Canvas {
   explicit Canvas(Frame &frame) : frame_(frame) {}
 
   void fill(Colour colour) { frame_.fill(colour); }
+  // The whole screen, for what draws all of it at once, as a film does.
+  Frame &frame() { return frame_; }
   void rect(int left, int top, int width, int height, Colour colour);
   void disc(Point centre, int radius, Colour colour);
 

@@ -40,6 +40,7 @@
 #include "passing.h"
 #include "picture.h"
 #include "ready.h"
+#include "records.h"
 #include "power.h"
 #include "stopping.h"
 #include "table.h"
@@ -237,11 +238,12 @@ class Engine : public Events, private Console {
   bool paused() override { return table_.paused(); }
   void pass(int seat, std::string_view words) override {
     if (seat >= table_.seats()) return board_.log("The knob was not passed: the game named a seat nobody is in");
-    passing_ = std::max(seat, Table::nobody);
+    passing_ = seat == on ? on : std::max(seat, Table::nobody);
     passing_words_ = words;
     take_at_ = Board::never;
     stale_ = true;
     if (seat >= 0) board_.log("The knob is to go to " + table_.name(seat));
+    if (seat == on) board_.log("The knob is to be passed on");
   }
   void tell(int seat, std::string_view state) override { table_.tell(seat, state); }
   void nudge(int seat) override { table_.nudge(seat); }
@@ -394,21 +396,11 @@ class Engine : public Events, private Console {
     board_.log("The knob has the time, from a phone");
   }
 
-  // Every finished game is kept for posterity (owner, 2026-12-20), a line of JSON each in a
-  // file a factory reset clears with the rest of what the knob has learnt: when it ended, by
-  // a phone's clock, or 0 if no phone has said; the game; and its scores and the day's medals.
-  // ponytail: the file is read and written whole, and only its newest 64 KB are kept, about
-  // two hundred games. A board that can add to a file would lift that.
+  // Every finished game is kept for posterity (records.h): when it ended, by a phone's
+  // clock, or 0 if no phone has said; the game; and its scores and the day's medals.
   void record() {
-    static constexpr size_t most = 64 * 1024;
-    const std::string path = std::string(state_folder) + "/records";
-    std::vector<uint8_t> before;
-    board_.read(path, 0, most * 2, before);
-    std::string all(before.begin(), before.end());
-    all += "{\"at\":" + std::to_string(started_ ? started_ + board_.now() : 0) + ",\"zone\":" + std::to_string(zone_) +
-           ",\"game\":" + quoted(playing_.title) + ",\"scores\":" + scores_.json() + "}\n";
-    if (all.size() > most) all.erase(0, all.find('\n', all.size() - most) + 1);
-    if (!board_.write(path, all)) board_.log("The game's scores couldn't be kept on the card");
+    records::add(board_, "{\"at\":" + std::to_string(started_ ? started_ + board_.now() : 0) + ",\"zone\":" + std::to_string(zone_) +
+                             ",\"game\":" + quoted(playing_.title) + ",\"scores\":" + scores_.json() + "}");
   }
 
   // The names of those a go-ahead waits for, with commas between.
