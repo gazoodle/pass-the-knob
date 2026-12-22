@@ -227,17 +227,57 @@ the cloner is built and has worked once.
   Knob says of it (`engine/provenance.h`), signing (`tools/provenance`), and the Knob keeping
   its record, checking it and taking one at `/provenance` (`os/main/provenance.cpp`). On the
   development Knob a trial record signed with the owner's key was kept and survived a
-  restart, and one for another Knob, a changed one and nonsense were refused. Left to do:
-  - The owner backs up `~/.config/pass-the-knob/provenance.key`, which the builder made on
-    2026-12-21 so that the Knob's check could be tried. Until a record that matters is
-    signed it can be thrown away and made again.
+  restart, and one for another Knob, a changed one and nonsense were refused. On 2026-12-22
+  Knob No. 1 was given its record, posted to `/provenance` over the Knob's own Wi-Fi, which a
+  release build takes without the settings key because only a record signed for that chip is
+  kept. It survived a factory reset and an update written over USB. Left to do:
+  - The owner backs up `~/.config/pass-the-knob/provenance.key`. It has signed No. 1, so it
+    can no longer be thrown away and made again: without it no Knob can be given a record
+    that the released firmware accepts.
   - Nothing shows the record but `/provenance`: the About pages (the dial's has eight rows already, so look at
     `tools/screens` before adding a ninth), the welcome's line for a clone, and the marshal's page
     for pasting one in, which can post to `/provenance`.
-  - A factory reset puts the record back (`restart_soon()` in `os/main/config.cpp`). Not
-    tried, because a reset would take the development Knob off the home network.
-  - The Mac's tool reaching a Knob over the cable (`os/main/cable.h`), to read its address
-    and write its record, and refusing a gift record for a development build.
+    The record now says who a Knob is for, which they could show too (below).
+- **The numbers** (owner, 2026-12-22): the ten Knobs bought with Waveshare's batteries are
+  1 to 10. The owner's hand-built ones are DEV, the first, and P1 to P3. P1 was given before
+  there were records and has none, and P2 and P3 are still with the owner.
+  - `tools/provenance` and `engine/provenance.h` take a whole number, so DEV and P1 to P3
+    can't be signed until the record can hold such a name.
+  - P1 can't be given its record where it is: the released firmware has no page for pasting
+    one in. It wants the marshal's page above, or to come back to the owner's Mac.
+- **Who a Knob is for is in the signed record** (owner, 2026-12-22: "so we can surface it in
+  future if I want to"), as `for`, beside `battery`. `tools/provenance sign --for` writes it,
+  and the firmware reads past what it doesn't know, so 2026.12.7 kept such a record. The
+  ten's battery is written "Waveshare LiPo as supplied, 800 mAh", where the 800 is the
+  owner's assumption and not measured.
+- **The flasher loses a record** (found 2026-12-22). `write_chip` in
+  `tools/flasher/flasher/chips.py` erases the whole chip, and the record is in the chip's
+  settings, so a Knob set up again with the one-line tool has none, and only the owner's Mac
+  can sign another. An update from the Update page and a factory reset both keep it. Whether
+  being cloned onto loses it was not looked at. The builder's proposal: the cable's `record`
+  command below reads as well as writes, and the flasher asks a Knob that already runs Knob
+  OS for its record before it erases, and puts it back after.
+- **A gift in one command** (the builder's proposal, 2026-12-22, not agreed). The owner
+  wants each gift made while it is still on the cable: flashed, given its record, and given
+  his welcome picture with the Knob's own words left off.
+  - How No. 1 was finished by hand, which is what the command has to do: esptool read the
+    chip's address; `tools/provenance sign` made the record; Knob OS alone was written at
+    0x10000 with `ota_data_initial.bin` at 0xe000, which leaves the settings; the flasher's
+    `Cable` put `welcome/art` (from `tools/art`) and `welcome/bare` on the card; and the
+    record was posted and read back with the Mac's unused Wi-Fi joined to the Knob's.
+  - A `record` command on the cable (`os/main/cable.h`), so the record needs no Wi-Fi.
+  - Two options in the flasher, which stays free of anything of the owner's: a folder of
+    more files for the card, and a command it runs with the chip's address whose output is
+    the record.
+  - `tools/gift` sets both and runs the flasher, asks who the Knob is for, and refuses a
+    development build. The picture and the ledger stay outside git.
+  - The order: check that esptool's address is the one a Knob checks its record against
+    (it was for No. 1), build the three, try them on one Knob with a factory reset, release,
+    then make the gifts.
+- **A given welcome isn't shown at a start when the film can't play** (2026-12-22). From
+  2026.12.8 it follows the film until the Knob is twisted or touched (`start()` in
+  `engine/navigator/navigator.cpp`). A card whose `console.pack` has no film skips the whole
+  opening, the welcome with it, as a blank card's welcome always has.
   - The development Knob holds a trial record, No. 0, and is in no ledger. It wants a real
     one once the owner has chosen its number.
 

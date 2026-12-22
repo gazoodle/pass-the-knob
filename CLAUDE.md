@@ -942,7 +942,7 @@ with `esptool.py write_flash 0 <that file>`.
   at all, so promising one for every game would give a hollow first evening. Not before
   Christmas 2026. It is not the tool for the owner to feel a full table's game on the knob:
   that wants scripted phones, which work for every game.
-- **Releases** (owner, 2026-12-13, and 2026-12-15 where it says; updating from one is built, `os/main/update.h`, and nothing has been released):
+- **Releases** (owner, 2026-12-13, and 2026-12-15 where it says; updating from one is built, `os/main/update.h`, and `HANDOVER.md` says which have been published):
   - The repository goes public, and a knob looks for updates in its GitHub releases. This
     repository, not a second one that holds only builds (owner, 2026-12-15).
   - **A knob never updates by itself** (owner, 2026-12-15: "I hate auto-update"). The

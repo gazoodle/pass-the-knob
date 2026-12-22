@@ -7,6 +7,28 @@ changing it.
 
 ## What comes next
 
+**Gifts, their records and two releases** (2026-12-22). 2026.12.7 and 2026.12.8 were
+published that day. 2026.12.7 is everything since 2026.12.6: Christmas Cracker, Well,
+Somebody Did, the cloner, the marshal's page and the hang's fix. 2026.12.8 shows a welcome a
+Knob was given after the film, which no Knob with games on its card had done.
+
+The first gift is made: Knob No. 1, one of the ten bought Knobs, on 2026.12.8 with the
+owner's Christmas welcome and a signed record that says who it is for. The owner saw its
+welcome on the dial. Its record survived a factory reset, which was the first time that was
+tried. Everything after its first flash was done over the cable and the Knob's own Wi-Fi with
+nobody touching it, and `BACKLOG.md` says how, under "Cloning a Knob, and where a Knob came
+from", with what is left: a `tools/gift` that does it in one command, the flasher keeping a
+record through a reflash, records for DEV and P1 to P3, and showing a record on the Knob.
+The design there is the builder's and not yet agreed. The owner's welcome picture is in
+`private-welcome/`, which git ignores.
+
+Owed by the owner: a backup of `~/.config/pass-the-knob/provenance.key`, which has now signed
+a record on a Knob that has left. Asked for and not started: badges in the README, after Casa
+Mia's (stars, the release and the licence are plain; what a download counter should count is
+the question).
+
+The development Knob has Knob OS 2026.12.8-b1 and the same welcome, put there to try it.
+
 The Christmas box labels are in product/box-labels.pdf. Check alignment with
 product/box-labels-check.pdf on plain paper before using the Avery L4715-20 stock.
 
@@ -119,15 +141,6 @@ browsers that stop reading held the web server, the engine waited behind it, and
 could then wait on itself for ever. Whether that was the owner's hang is not known.
 2026.12.7-b1 and later keep the log through a watchdog restart, which 2026.12.6 does not,
 whatever its code says. `BACKLOG.md` has the evidence and what is left.
-
-**Four commits after 2026.12.6 are not pushed or released** (2026-12-21, made while the owner
-slept, who had allowed one release that night and no more): the hang's fix and the kept log,
-the battery's picture on the marshal's page, the big screen's briefing keeping its room in
-the horse race, Ravenous Raptors and Yule, and a twelfth game, Well, Somebody Did,
-which is built, played through in `tools/sim` and on the owner's knob (`BACKLOG.md`). A
-thirteenth, Christmas Cracker, was built on 2026-12-22 and is in no commit yet, with two
-things the engine gained for it (`games/cracker/DECISIONS.md`). The owner's knob has all of it but the game: Knob OS
-2026.12.7-b3 and the console's 2026.12.7-b2. A 2026.12.7 is the owner's to ask for.
 
 **Releases 2026.12.1 to 2026.12.5 and their tags were deleted from GitHub and from here**
 (owner, 2026-12-20), because each carried the withdrawn permission to sell preloaded Knobs.
