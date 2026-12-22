@@ -5,6 +5,8 @@ says how it is kept.
 
 ## Unreleased
 
+## 2026.12.7
+
 - The logo after the opening film now carries a small ™. The leaflet’s QR code takes you to passtheknob.com.
 
 - The About page on the dial and on your phone now shows passtheknob.com and the trade mark.
