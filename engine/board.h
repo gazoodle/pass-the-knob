@@ -70,7 +70,9 @@ struct About {
   Power level;  // What `power` says, for the picture beside it.
 };
 
-// An update for the knob, as its board has found it (release.h), already in words.
+// An update for the knob, as its board has found it (release.h), already in words. Another knob
+// on a cable, to be made a clone of this one, is offered and worked the same way: `news` then
+// says what is on the cable.
 struct Update {
   std::string news;         // What is new: "Knob OS and 3 games". Empty while nothing is.
   std::string doing;        // What an install is doing, or how the last one ended. Empty before one.
@@ -79,6 +81,7 @@ struct Update {
   // How far what it is doing has got, 0 to 100, or -1 where there is nothing to measure. An
   // install is two things, each from 0 to 100: downloading, then installing.
   int percent = -1;
+  bool clone = false;  // It is another knob to clone this one onto, and no release.
 };
 
 struct Network {
@@ -255,7 +258,8 @@ class Board {
   // itself once, when it starts and has joined a home network, and never installs one unless
   // asked (owner, 2026-12-15).
   virtual Update update() = 0;
-  // Looks for an update again, now. What it finds is told with update_changed().
+  // Looks for an update again, now, and for another knob on a cable. What it finds is told
+  // with update_changed().
   virtual void look_for_update() = 0;
   // Installs what update() says is new. It returns at once: update().doing says how it goes,
   // and the board restarts if it worked.

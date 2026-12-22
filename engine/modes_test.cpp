@@ -38,21 +38,21 @@ void the_round_follows_who_is_about() {
 
   // Arriving: a page is open, so the settings and the reset go.
   const int phone = watcher(knob);
-  assert((round_of(knob) == Round{Page::welcome, Page::wifi, Page::joined, Page::page, Page::directory}));
+  assert((round_of(knob) == Round{Page::welcome, Page::wifi, Page::joined, Page::page, Page::directory, Page::about}));
 
   // Gathering: someone is at the table, so the welcome goes too.
   knob.board->say(phone, "join Rowan");
-  assert((round_of(knob) == Round{Page::wifi, Page::joined, Page::page, Page::directory}));
+  assert((round_of(knob) == Round{Page::wifi, Page::joined, Page::page, Page::directory, Page::about}));
 
   // Their phone's page closing, as it does when its screen locks, brings nothing back.
   knob.board->disconnect(phone);
-  assert((round_of(knob) == Round{Page::wifi, Page::joined, Page::page, Page::directory}));
+  assert((round_of(knob) == Round{Page::wifi, Page::joined, Page::page, Page::directory, Page::about}));
 
   // On a home network the same, without the knob's own Wi-Fi.
   Knob home(at_home);
   assert((round_of(home) == Round{Page::welcome, Page::page, Page::directory, Page::settings, Page::reset, Page::about}));
   home.player("Rowan");
-  assert((round_of(home) == Round{Page::page, Page::directory}));
+  assert((round_of(home) == Round{Page::page, Page::directory, Page::about}));
 }
 
 void the_dev_page_shows_the_cards_dev_pictures() {
@@ -269,7 +269,8 @@ void the_marshal_picks_the_game() {
   knob.board->say(rowan, "game pick beta");
   assert(knob.logged("Rowan picked Beta") && knob.navigator.page() == Page::picked && knob.navigator.code().empty());
   assert(told(knob, hazel) == R"({"game":{"picked":{"name":"beta","title":"Beta"}}})");
-  assert((round_of(knob) == Round{Page::page, Page::picked}));
+  assert((round_of(knob) == Round{Page::page, Page::picked, Page::about}));
+  knob.board->turn(-1);  // Back from the About page, where going round left it.
   knob.fits_the_round_screen();
 
   // Taking it back brings the games back.
@@ -304,7 +305,6 @@ void the_marshal_picks_the_game() {
   // Picked, its page objects as a game's page does, and a twist or a hold goes back to it.
   knob.board->say(rowan, "game pick alpha");
   knob.player("Ash");
-  knob.board->turn(1);
   assert(knob.navigator.page() == Page::picked);
   knob.board->say(rowan, "game pick beta");
   knob.board->tap(180, 180);
@@ -320,6 +320,17 @@ void the_marshal_picks_the_game() {
   knob.board->tap(180, 180);
   assert(knob.logged("Starting Beta, because its page was tapped"));
   assert(knob.navigator.page() == Page::game);
+  assert(told(knob, hazel) == R"({"game":{"picked":null}})");
+
+  // The marshal starts what they picked from their phone, with no tap on the knob and no
+  // objection, though three are at the table. Nobody else does, and nothing isn't started.
+  knob.board->say(rowan, "game start");
+  assert(knob.logged("Rowan started a game with none picked"));
+  knob.board->say(rowan, "game pick beta");
+  knob.board->say(hazel, "game start");
+  assert(knob.logged("Hazel can't start the game: only the marshal can") && knob.navigator.page() == Page::picked);
+  knob.board->say(rowan, "game start");
+  assert(knob.logged("Starting Beta, because the marshal started it") && knob.navigator.page() == Page::game);
   assert(told(knob, hazel) == R"({"game":{"picked":null}})");
 
   // A picked game that leaves the card takes the pick with it.

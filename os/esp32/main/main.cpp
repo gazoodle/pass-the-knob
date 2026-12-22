@@ -19,11 +19,14 @@
 #include <string>
 #include "driver/uart.h"
 #include "esp_app_desc.h"
+#include "esp_flash.h"
 #include "esp_http_server.h"
+#include "esp_image_format.h"
 #include "esp_log.h"
 #include "esp_netif.h"
 #include "eppp_link.h"  // After esp_netif.h, which it needs and doesn't include.
 #include "esp_ota_ops.h"
+#include "esp_partition.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -197,6 +200,31 @@ esp_err_t source_page(httpd_req_t *req) {
   return httpd_resp_send_chunk(req, nullptr, 0);
 }
 
+// This chip's firmware as a new chip is given it, for a knob cloning itself onto another
+// (os/main/clone.h): everything from the bootloader to the end of the firmware that is running,
+// to be written from where the bootloader goes. What lies between the partition table and the
+// firmware is left blank, so nothing this chip has learnt goes with it, its controllers
+// included, and the clone starts from its first slot.
+esp_err_t image_page(httpd_req_t *req) {
+  const esp_partition_t *running = esp_ota_get_running_partition();
+  const esp_partition_t *first = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, nullptr);
+  const esp_partition_pos_t where = {running->address, running->size};
+  esp_image_metadata_t image{};
+  if (!first || esp_image_get_metadata(&where, &image) != ESP_OK) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "This firmware couldn't be read");
+
+  static char piece[4096];
+  const uint32_t learnt = CONFIG_PARTITION_TABLE_OFFSET + 0x1000, end = first->address + image.image_len;
+  httpd_resp_set_type(req, "application/octet-stream");
+  for (uint32_t at = CONFIG_BOOTLOADER_OFFSET_IN_FLASH; at < end; at += sizeof piece) {
+    const uint32_t size = std::min<uint32_t>(end - at, sizeof piece);
+    std::memset(piece, 0xff, sizeof piece);
+    const uint32_t from = at < first->address ? at : running->address + (at - first->address);
+    if ((at < learnt || at >= first->address) && esp_flash_read(nullptr, piece, from, size) != ESP_OK) return ESP_FAIL;
+    if (httpd_resp_send_chunk(req, piece, size) != ESP_OK) return ESP_FAIL;
+  }
+  return httpd_resp_send_chunk(req, nullptr, 0);
+}
+
 // An update in progress. If it is left unfinished, for whatever reason, it is aborted.
 struct Update {
   esp_ota_handle_t handle = 0;
@@ -256,7 +284,8 @@ esp_err_t update(httpd_req_t *req) {
 }
 
 void start_server() {
-  httpd_config_t config = HTTPD_DEFAULT_CONFIG();  // Room for eight pages, and eight are registered.
+  httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+  config.max_uri_handlers = 9;  // As many as are registered.
   httpd_handle_t server = nullptr;
   ESP_ERROR_CHECK(httpd_start(&server, &config));
 
@@ -276,7 +305,7 @@ void start_server() {
     const char *address;
     httpd_method_t method;
     esp_err_t (*handler)(httpd_req_t *);
-  } others[] = {{"/about", HTTP_GET, about_page}, {"/baud", HTTP_GET, baud_page}, {"/counts", HTTP_GET, counts_page}, {"/sink", HTTP_POST, sink_page}, {"/source", HTTP_GET, source_page}};
+  } others[] = {{"/about", HTTP_GET, about_page}, {"/baud", HTTP_GET, baud_page}, {"/counts", HTTP_GET, counts_page}, {"/sink", HTTP_POST, sink_page}, {"/source", HTTP_GET, source_page}, {"/image", HTTP_GET, image_page}};
   for (const auto &each : others) {
     httpd_uri_t other{};
     other.uri = each.address;

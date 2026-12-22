@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+from cold_forged import trade_mark
 from reportlab.graphics import renderPDF
 from reportlab.graphics.barcode.qr import QrCodeWidget
 from reportlab.graphics.shapes import Drawing
@@ -52,6 +53,7 @@ CARE_TURNS = "<!-- The leaflet's next face starts here"
 FACE = re.compile(r"<!-- face: (\w+) -->")
 
 SIDE = 65 * mm
+QR_SIDE = 26 * mm
 MARGIN = 3.5 * mm
 LARGEST, SMALLEST, STEP = 6.5, 4.5, 0.1
 
@@ -185,17 +187,19 @@ def code(page, address, across, y):
     """A QR code for the address, its middle at across and its foot at y."""
     widget = QrCodeWidget("https://" + address)
     left, bottom, right, top = widget.getBounds()
-    side = 26 * mm
+    side = QR_SIDE
     drawing = Drawing(side, side, transform=[side / (right - left), 0, 0, side / (top - bottom), 0, 0])
     drawing.add(widget)
     renderPDF.draw(drawing, page, across - side / 2, y)
-    return side
 
 
 def picture(path):
     """A picture as a JPEG, which keeps the leaflet to a few hundred KB."""
     packed = io.BytesIO()
-    Image.open(path).convert("RGB").save(packed, "JPEG", quality=92)
+    image = Image.open(path).convert("RGB")
+    if path.name == "cold-forged.png":
+        trade_mark(image)
+    image.save(packed, "JPEG", quality=92)
     packed.seek(0)
     return ImageReader(packed)
 
@@ -211,13 +215,7 @@ def draw(page, name, face, size):
     made = flowables(face, 7 if centred else size, centred)
     y = SIDE - MARGIN
     if centred:
-        y = (SIDE + height(made)) / 2
-
-
-    if name == "back":
-        address = next(text for kind, text in face if text.startswith("github.com/"))
-        side = code(page, address, SIDE / 2, (SIDE + height(made) + 26 * mm) / 2 - 26 * mm + 2 * mm)
-        y = (SIDE + height(made) + side) / 2 - side
+        y = (SIDE + height(made) + (QR_SIDE if name == "back" else 0)) / 2
 
     for index, flowable in enumerate(made):
         tall = flowable.wrap(SIDE - 2 * MARGIN, 10000)[1]
@@ -226,11 +224,31 @@ def draw(page, name, face, size):
         y -= tall
         flowable.drawOn(page, MARGIN, y)
         y -= flowable.getSpaceAfter()
+        if name == "back" and index == 0:
+            # The printed address immediately follows the title.
+            address = face[1][1].strip("*")
+            y -= QR_SIDE
+            code(page, address, SIDE / 2, y)
 
 
 def marks(page, left, bottom):
-    """Where to cut, and where to fold: a long dashed line, and a tick at each short fold."""
+    """Keep the guides on the sheet even after the outer crop marks are cut off."""
     right, top, middle = left + 4 * SIDE, bottom + 2 * SIDE, bottom + SIDE
+    # The outside of the stroke is the cut, so the whole line is inside the trim.
+    # A translucent grey stays faint on both the white paper and the dark cover.
+    page.saveState()
+    width = 0.4  # points
+    page.setLineWidth(width)
+    page.setStrokeGray(0.25)
+    page.setStrokeAlpha(0.24)
+    page.rect(left + width / 2, bottom + width / 2, 4 * SIDE - width, 2 * SIDE - width)
+    page.setDash(2, 2)
+    page.line(left, middle, right, middle)
+    for fold in range(1, 4):
+        x = left + fold * SIDE
+        page.line(x, bottom, x, top)
+    page.restoreState()
+
     tick, gap = 4 * mm, 1.5 * mm
     page.setLineWidth(0.25)
     page.setStrokeGray(0.4)
@@ -254,9 +272,9 @@ def marks(page, left, bottom):
     page.setFont("Helvetica", 7)
     page.setFillGray(0.4)
     for line, words in enumerate((
-        "Print at 100% (actual size). Cut round the block at the solid marks.",
+        "Print at 100% (actual size). Cut along the outside edge of the faint solid outline.",
         "Fold it in half along the long dashed line, with the print on the outside.",
-        "Then fold it into a zigzag at the three short dashed marks, with the cover on top.",
+        "Then fold it into a zigzag along the three vertical dashed lines, with the cover on top.",
     )):
         page.drawCentredString((left + right) / 2, bottom - gap - tick - 12 - 9 * line, words)
 

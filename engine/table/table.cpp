@@ -39,7 +39,11 @@ void Table::said(int phone, std::string_view message, Game &game) {
     selfie(phone, found->second, rest);
   } else if (word == "shout" || word == "think") {
     shout(found->second, word == "think", rest);
-  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad" || word == "records") {
+  } else if (word == "voices") {
+    if (found->second != display || !has(marshal_) || rest.size() > 48 * 1024 || !words::utf8(rest)) return;
+    for (const auto &[other, seat] : phones_)
+      if (seat == marshal_) board_.send(other, "{\"screen\":" + std::to_string(phone) + ",\"voices\":" + quoted(rest) + "}");
+  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad" || word == "records" || word == "voice") {
     // What only the marshal may say.
     if (!has(found->second) || found->second != marshal_) return board_.log("Only the marshal may say \"" + std::string(word) + "\"");
     if (word == "knob") name_knob(rest);
@@ -51,6 +55,13 @@ void Table::said(int phone, std::string_view message, Game &game) {
     else if (word == "abandon") abandon_ = true;
     else if (word == "pad") give_pad(rest);
     else if (word == "records") records_ = {phone, std::max(0, words::number(rest, 0))};
+    else if (word == "voice") {
+      if (rest.empty()) return tell_screens("{\"voice\":\"list\"}");
+      const auto screen = phones_.find(words::number(rest, -1));
+      const auto split = rest.find(' ');
+      if (screen != phones_.end() && screen->second == display && split != rest.npos && rest.size() <= 1024 && words::utf8(rest))
+        board_.send(screen->first, "{\"voice\":" + quoted(rest.substr(split + 1)) + "}");
+    }
     else (word == "go" ? go_ : back_) = true;
   } else if (word == "nudge") {
     int to = nobody, line = 0;

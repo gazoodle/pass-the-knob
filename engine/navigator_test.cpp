@@ -317,6 +317,17 @@ void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
   knob.board->tap(180, 180), knob.board->tap(180, 180), knob.board->turn(-1), knob.board->turn(1);
   assert(knob.board->installs == 2);
 
+  // Another knob on a cable is offered on the same page, to be made a clone with the same gesture.
+  knob.board->offer({"Another Knob is on the cable. Everything on it will be replaced", "", false, "", -1, true});
+  assert(knob.navigator.page() == Page::update);
+  knob.fits_the_round_screen();
+  knob.board->tap(180, 180), knob.board->tap(180, 180), knob.board->turn(-1), knob.board->turn(1);
+  assert(knob.board->installs == 3 && knob.board->logged.back() == "The clone: twisted right, so the other knob is made a clone");
+  knob.board->offer({"Another Knob is on the cable. Everything on it will be replaced", "Filling the card", true, "", 47, true});
+  knob.fits_the_round_screen();
+  knob.board->offer({"Another Knob is on the cable. Everything on it will be replaced", "Not cloned: the other Knob's card hasn't room for what is on this one", false, "", -1, true});
+  knob.fits_the_round_screen();
+
   // With nothing to install the page goes, and nobody at the table is offered one.
   knob.board->offer({});
   assert(knob.navigator.page() == Page::page);

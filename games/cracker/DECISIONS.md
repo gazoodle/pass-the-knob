@@ -27,6 +27,13 @@ What every game shares is in `CLAUDE.md`. Read this before changing the game.
     Round the Houses has people.
   - **The fish has seven films, one for each fortune** (owner, 2026-12-22), which Codex
     made the same day. A pack without them tells the fortune in words alone.
+  - **The fish is set going by a twist, with the knob resting on an open palm** (owner,
+    2026-12-22: "place the knob on your open palm and spin the knob to activate"). It was
+    a palm laid on the glass, which hid the film, so the knob had to say "Now lift your
+    hand" and wait two seconds, and which the panel might not have felt at all. Why: the
+    cellophane fish lies on an open palm, and a twist is always felt. Any twist does it,
+    either way, a tap does nothing there, and which fortune comes is still the knob's
+    choice at random. Those three were the builder's.
   - **About 50 jokes** (owner, 2026-12-22), which the owner added on 2026-12-22, after
     the builder's first eight, which he kept: 58 in all.
   - **It comes second, after Yule** (owner, 2026-12-22): its `order` is 15.
@@ -60,15 +67,27 @@ What every game shares is in `CLAUDE.md`. Read this before changing the game.
     moving tail indifferent, head and tail in love, curling sides fickle, turning over
     false, motionless a dead one and curling right up passionate. Which comes is the knob's
     choice, at random.
-  - A palm on the glass is a tap or a hold as the knob feels it, so either starts the fish,
-    and a hold doesn't leave the game while the fish waits. Everywhere else it does.
-  - The palm hides the glass, so the knob says "Now lift your hand and watch the fish"
-    and the film begins two seconds after the touch, to be tuned on the knob.
   - A page is told what kind of cracker is out and nothing that is in it, so the table can
     see whether to guess, answer or groan, and a phone can't read a charade.
   - The briefing on a page never shuts, because it shuts at a game's first go-ahead and
     this game asks for none (`BACKLOG.md`).
+- **A charade's title and the thing to describe hide themselves** (owner, 2026-12-22;
+  `games/sdk/secret.h`): "that's when they put the knob down and then everyone can see
+  what's written there". They are shown for 6 seconds with a ring round the edge running
+  out, then a blind comes down with a tick. A swipe lifts it for 3 seconds, and so does a
+  twist (owner: "Swipe and twist both"). A tap still says it was guessed. Those two kinds
+  only (owner): the rest are for the table, or hide their second half until a tap already.
+  - It is a header in the SDK and not the engine's (owner), as the spinner is, so it needs
+    no new firmware. How Much of a Knob?'s secret score is the likely second user.
+  - A hit area was weighed and not used: the look and "it's guessed" would both be taps, so
+    a miss would end the charade.
+  - These were the builder's: the dial says "Swipe up" and a swipe any way lifts the blind,
+    because a round knob is rarely held straight; a twist is two clicks the same way within
+    a second, and none counts for a second after it hides, because a hand on the ring twists
+    it as the knob is put down; the twist is not mentioned on the dial, and is there for a
+    controller, which can't swipe; and the times, to be tuned on the knob.
 - **What the engine gained for it** (2026-12-22, engine 2026.12.7): the knob passed on with
-  no name (`knob::pass(on)`: "Pass the knob on"), and a game playing a film from its own
+  no name (`knob::pass(on)`: "Pass the knob to the next player", which was "Pass the knob on" with
+  the "on" where a name goes until the owner called it nasty the same day), and a game playing a film from its own
   pack (`knob::film()`, the Get Ready's film format, which `tools/countdown <video> <file>`
   makes). A knob needs that firmware to play the game: an older one doesn't load it.

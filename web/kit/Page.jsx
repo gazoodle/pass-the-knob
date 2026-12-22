@@ -4,7 +4,7 @@ import { useContext, useEffect, useSyncExternalStore } from 'react';
 import { GoAhead } from './GoAhead.jsx';
 import { HowTo, useHow } from './HowTo.jsx';
 import { Marshal, MarshalPage } from './Marshal.jsx';
-import { Nudged, taunts as plain, useSound } from './Nudge.jsx';
+import { Nudged, NudgeVoice, taunts as plain, useSound } from './Nudge.jsx';
 import { Table } from './Person.jsx';
 import { GetReady } from './Play.jsx';
 
@@ -67,7 +67,7 @@ function Full() {
   );
 
   return (
-    <button type="button" className={on ? 'command-chip on full' : 'command-chip full'} aria-pressed={on} title={on ? 'Back to the window' : 'Over the whole screen'} onClick={() => fill(!on)}>
+    <button type="button" className={on ? 'command-chip on' : 'command-chip'} aria-pressed={on} title={on ? 'Back to the window' : 'Over the whole screen'} onClick={() => fill(!on)}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d={on ? CORNERS.in : CORNERS.out} />
       </svg>
@@ -129,7 +129,12 @@ function Framed({ big, panes, alone, title, marshal, side, children }) {
     <>
       {lost && <p className="lost" role="status">Lost touch with the knob. Trying again&hellip;</p>}
       {!big && <GoAhead />}
-      {big && canFill && <Full />}
+      {big && (
+        <div className="screen-controls">
+          {window.speechSynthesis && window.SpeechSynthesisUtterance && <NudgeVoice />}
+          {canFill && <Full />}
+        </div>
+      )}
       <main className={panes && alone ? 'page alone' : big && state && how.open && how.lines.length ? 'page briefing' : 'page'}>
         {title && <h1 className="headline">{title}</h1>}
         <div className="play">

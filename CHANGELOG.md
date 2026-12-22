@@ -5,10 +5,49 @@ says how it is kept.
 
 ## Unreleased
 
+- The logo after the opening film now carries a small ™. The leaflet’s QR code takes you to passtheknob.com.
+
+- The About page on the dial and on your phone now shows passtheknob.com and the trade mark.
+- **The marshal can choose and test each big screen’s voice.** The Voice tab appears when
+  a big screen is connected. Previously, only someone at the screen could change its voice.
+  Tried in the simulator with simulated voices.
+
+- **The Knob: a low battery stays on the screen, and is felt.** Once the warning is tapped
+  away, a small battery stays at the top of the glass until the Knob is plugged in: amber on
+  the Knob's own pages at the last bar, and red everywhere, in a game too, when it is empty.
+  The Knob buzzes once as each warning comes, and a screen that had dimmed comes back for
+  it. Before, a tapped warning left nothing to see but the About page, and a Knob left on a
+  table showed its warning dimmed. Not yet tried on a Knob.
+
+- **The Knob: its About page is always there.** It is the last page of the round whoever is
+  at the table or has the Knob's page open. Before, it went with the settings code and the
+  factory reset as soon as a phone opened the page, so it couldn't be reached to look for an
+  update. Those two still go. Not yet tried on a Knob.
+
+- **The big screen can read nudges aloud.** Pick a voice and tap “Test voice” to hear it.
+  The tab remembers your choice and whether you muted nudges. The phone still makes its
+  usual rude noise. The voice picker has been tried on a computer.
+
+- **Knob OS: a Knob can clone itself onto another over a USB cable.** With both Knobs on their
+  batteries and joined by a cable that carries data, a hold on the About page looks down the
+  cable, and a page then asks "Clone the Knob?". Two taps, a twist left and a twist right give
+  the other Knob this one's Knob OS, everything on its card but what it has learnt, and, once
+  the plug is turned over at the other Knob when the dial asks, its second chip's firmware.
+  Nothing of the other Knob is kept. A clone that stops part way is carried on by doing it
+  again, and only what is missing is sent. Before, a new Knob could only be set up from a
+  computer. A new Knob has been cloned this way, both chips and the card. The clone has not
+  been played on yet.
+
+- **The marshal: a picked game can be started from the marshal's phone.** Under the games on
+  the marshal's page is "Start", which plays the picked game with no tap on the knob. Before,
+  the marshal could abandon a game from their phone but only whoever held the knob could
+  start one. A game started this way begins whatever the size of the table, with no warning
+  on the knob. Tried on a computer and not yet on a knob.
 - **A new game: Christmas Cracker.** It is played on the knob alone, with no names and no
   phones. The knob is passed along the table, and whoever takes it has pulled a cracker: a
-  trivia question to ask the table, a charade, something to describe without saying it, a
-  joke, the red fortune fish, which reads a palm laid on the glass, a paper crown, whose
+  trivia question to ask the table, a charade, something to describe without saying it (both
+  hide themselves after six seconds, so the knob can be put down, and a swipe up shows them again for a look), a
+  joke, the red fortune fish, which moves when the knob is spun on an open palm, a paper crown, whose
   wearer makes a silly rule for the table until the next crown, or a vote between two
   things that everyone shows on their fingers at once. It needs this
   release's firmware. Played through in a simulator on 2026-12-22 and not yet by people.

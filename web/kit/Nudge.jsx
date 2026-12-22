@@ -53,6 +53,94 @@ export function useSound() {
   }, []);
 }
 
+export function nudgeWords({ nudged, line }, table, lines) {
+  return lines[line % lines.length](table[nudged] ?? '');
+}
+
+function speak(words, voice) {
+  const speech = new SpeechSynthesisUtterance(words);
+  speech.lang = voice?.lang ?? 'en-GB';
+  if (voice) speech.voice = voice;
+  speechSynthesis.speak(speech);
+}
+
+const voiceLabel = v => `${v.name} (${v.lang})${v.localService ? '' : ' · online'}`;
+
+export function NudgeVoice() {
+  const { shouts, table, taunts: lines, act, marshal } = useContext(Table);
+  const seen = useRef(shouts);
+  const [muted, setMuted] = useState(() => sessionStorage.knobMuteNudges === '1');
+  const [choice, setChoice] = useState(() => sessionStorage.knobNudgeVoice || '');
+  const [voices, setVoices] = useState([]);
+  useEffect(() => {
+    const refresh = () => setVoices(speechSynthesis.getVoices());
+    speechSynthesis.addEventListener('voiceschanged', refresh);
+    refresh();
+    return () => {
+      speechSynthesis.removeEventListener('voiceschanged', refresh);
+      speechSynthesis.cancel();
+    };
+  }, []);
+  const selected = voices.find(v => v.voiceURI === choice);
+  const local = voices.filter(v => v.localService && /^en\b/i.test(v.lang));
+  const voice = selected ?? local.find(v => v.lang === 'en-GB') ?? local[0];
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = shouts;
+    if (before === shouts || muted || speechSynthesis.speaking || speechSynthesis.pending) return;
+    // A bubble stays for 20 seconds. Only a new message from its seat gets a turn.
+    for (const [seat, shout] of Object.entries(shouts ?? {})) {
+      if (shout.nudged !== undefined && shout !== before?.[seat]) {
+        speak(nudgeWords(shout, table, lines), voice);
+        break;
+      }
+    }
+  }, [shouts, muted, table, lines, voice]);
+
+  function toggle() {
+    speechSynthesis.cancel();
+    sessionStorage.knobMuteNudges = muted ? '0' : '1';
+    setMuted(!muted);
+  }
+  function choose(uri) {
+    sessionStorage.knobNudgeVoice = uri;
+    setChoice(uri);
+  }
+  function test() {
+    speechSynthesis.cancel();
+    speak('Come on, we haven’t got all day!', voice);
+  }
+  const [requests, setRequests] = useState(0);
+  useEffect(() => {
+    act.onVoice(({ voice: command }) => {
+      if (command === 'list') setRequests(n => n + 1);
+      if (command === 'test') test();
+      if (command?.startsWith('set ')) {
+        const uri = command.slice(4);
+        if (!uri || voices.some(v => v.voiceURI === uri)) choose(uri);
+      }
+    });
+    return () => act.onVoice(null);
+  }, [act, voices, voice]);
+  useEffect(() => {
+    if (!requests || !(marshal >= 0)) return;
+    const options = voices.map(v => [v.voiceURI, voiceLabel(v)]);
+    act.tell('voices ' + JSON.stringify([selected?.voiceURI ?? '', options]));
+  }, [act, requests, marshal, selected, voices]);
+  return (
+    <>
+      <select className="command-chip" aria-label="Nudge voice" value={selected?.voiceURI ?? ''} onChange={event => choose(event.target.value)}>
+        <option value="">Auto voice</option>
+        {voices.map(v => (
+          <option key={v.voiceURI} value={v.voiceURI}>{voiceLabel(v)}</option>
+        ))}
+      </select>
+      <button type="button" className="command-chip" onClick={test}>Test voice</button>
+      <button type="button" className={muted ? 'command-chip on' : 'command-chip'} onClick={toggle} title="Spoken nudges">{muted ? 'Unmute' : 'Mute'}</button>
+    </>
+  );
+}
+
 // The button that nudges whoever is in a seat. `line` is which taunt goes with it, for a
 // page that is showing one, and otherwise it is any. With `named` it says who. The knob
 // takes one nudge every two seconds for each victim, so the button rests that long.

@@ -7,6 +7,14 @@ changing it.
 
 ## What comes next
 
+The leaflet and the final still after the film share the TM in tools/cold_forged.py.
+The 2026-12-22 PDF uses the game list from 5c39c6a to keep the six inside
+panels unchanged. Regenerating with Cracker included currently reduces the
+type from 5.5 to 5 pt. Check the print size and scan the QR after printing.
+
+When UK registration is confirmed, review the pending notices in README.md and
+os/main/about.html. Keep personal details and filing documents out of the repo.
+
 **Before handout**, complete the mandatory battery work and record the bench results
 listed in `BACKLOG.md` under "Before a knob leaves the house" (feedback 5e).
 
@@ -29,8 +37,10 @@ discussion, including how a player gets back to the game.
 
 **Cloning a Knob and the record of where it was made** (2026-12-21, uncommitted when
 written): `BACKLOG.md` has the design, what is built and what is left, under "Cloning a
-Knob, and where a Knob came from". The next step is the owner's: two Knobs on a cable and
-`/usb` on the development Knob, which decides how the second chip is cloned.
+Knob, and where a Knob came from". On 2026-12-22 the owner cloned the development Knob
+(Knob OS 2026.12.7-b18) onto a new one from the dial, main chip and card, in about four
+minutes. b21 adds the second chip and makes a clone safe to do again, and the owner said the same
+day that it "seemed to work fine": `BACKLOG.md` says what is left. Next: play on the clone. The About page is now always in the round (owner, the same day).
 
 **After the second pub evening** (2026-12-20, uncommitted when written; `CHANGELOG.md` lists
 it for owners). The owner's notes from the pub led to these, all on the development knob at

@@ -133,6 +133,7 @@ class Engine : public Events, private Console {
     const int bars = now.source == Power::Source::battery ? now.bars : 4;
     if (bars < std::min(bars_, 2)) {
       low_ = true;
+      board_.click(Click::buzz);  // Felt by whoever holds the knob, who may not be looking at it.
       board_.log("The knob warns that its battery is low: " + power_words(now));
       // A game with breaks takes one at its next fair place, and the warning is shown there
       // (low_shown()): Trivia has no go-ahead between its questions (owner, 2026-12-20).

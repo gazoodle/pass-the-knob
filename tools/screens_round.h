@@ -68,4 +68,13 @@ void update(const std::string &folder) {
   board.offer({"1 game", "Installing", true, "2026.12.2", 100}), shot("6-installing-100");
   board.offer({"1 game", "Restarting", true, "2026.12.2", -1}), shot("6-restarting");
   board.offer({"1 game", "Not updated: the release couldn't be reached. Nothing was changed.", false, "2026.12.2", -1}), shot("7-failed");
+
+  // Another knob on a cable, to be made a clone of this one (os/main/clone.cpp has the words).
+  const std::string other = "Another Knob is on the cable. Everything on it will be replaced";
+  board.offer({other, "", false, "", -1, true}), shot("8-clone");
+  board.tap(180, 180), board.tap(180, 180), board.turn(-1), board.turn(1), shot("8-clone-begun");
+  board.offer({other, "Waiting for the new Knob to start", true, "", -1, true}), shot("8-clone-waiting");
+  board.offer({other, "Filling the card", true, "", 47, true}), shot("8-clone-filling-47");
+  board.offer({other, "Cloned. Unplug the new Knob", false, "", -1, true}), shot("8-cloned");
+  board.offer({other, "Not cloned: the other Knob's card hasn't room for what is on this one", false, "", -1, true}), shot("8-clone-failed");
 }

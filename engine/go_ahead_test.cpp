@@ -236,10 +236,22 @@ void a_low_battery_is_warned_of_once_for_each_step_down() {
   // puts it away.
   knob.board.power_is(Power::Source::battery, 1);
   assert(!knob.games_screen() && knob.logged("The knob warns that its battery is low: Battery low"));
+  assert(knob.board.clicks.back() == Click::buzz);
   knob.board.turn(1);
   assert(!knob.games_screen() && knob.game.heard.empty());
   knob.board.tap(180, 180);
   assert(knob.games_screen() && knob.game.heard.empty());
+
+  // The picture stays at the top of the glass once the warning has gone, amber and then red.
+  // In a game only the red one does.
+  const auto mark = [&](Colour colour) {
+    int found = 0;
+    for (int y = 10; y < 10 + power_height; ++y) for (int x = 0; x < screen_size; ++x) found += (*knob.board.frame)[y * screen_size + x] == colour;
+    return found;
+  };
+  assert(mark(power_last) == 45 && mark(power_empty) == 0);
+  assert(marked({Power::Source::battery, 1}, false) && !marked({Power::Source::battery, 1}, true) && marked({Power::Source::battery, 0}, true));
+  assert(!marked({Power::Source::battery, 2}, false) && !marked({Power::Source::usb, 0}, true) && !marked({}, false));
 
   // It doesn't come again for the same bar, and does when the battery is empty. Plugging the
   // knob in puts it away, and the next time the battery runs down is warned of afresh.
@@ -247,7 +259,10 @@ void a_low_battery_is_warned_of_once_for_each_step_down() {
   assert(knob.games_screen());
   knob.board.power_is(Power::Source::battery, 0);
   assert(!knob.games_screen());
+  knob.board.tap(180, 180);
+  assert(knob.games_screen() && mark(power_empty) > 0 && mark(power_last) == 0);
   knob.board.power_is(Power::Source::usb, 0);
+  assert(mark(power_empty) == 0);
   assert(knob.games_screen() && told(R"({"power":{"words":"USB power","bars":0,"usb":true}})"));
   knob.board.power_is(Power::Source::battery, 1);
   assert(!knob.games_screen());

@@ -4,10 +4,10 @@ A leaflet to print, cut out and fold, for the box of a Knob that is given to som
 [leaflet.pdf](leaflet.pdf). It has eight faces, each 65 mm square.
 
 Print it on one side of a sheet of A4 at 100%, or “actual size”, and not “fit to page”.
-Cut round the block of eight faces, on a guillotine if there is one to hand: scissors
-work, but a guillotine's edges are cleaner. Fold it in half along the long dashed line, with the
-print on the outside. Then fold it into a zigzag at the three short marks, so that the cover
-is on top.
+Line up the guillotine with the outside edge of the faint solid outline. The outline
+and dashed fold lines stay visible when you cut away the margins. Fold in half along
+the long dashed line with the print on the outside. Then fold into a zigzag along
+the three remaining dashed lines, with the cover on top.
 
 `tools/leaflet` makes it again (its header says how to run it). Each face below is the
 words of one face, and the cover is the Knob’s own welcome picture. The games’ face is made from each game’s `title` and `description`, and
@@ -59,7 +59,9 @@ When the dial names the next player, hand the Knob over. They hold a finger on t
 
 <!-- face: back -->
 
-github.com/gazoodle/pass-the-knob
+# Pass the Knob™
+
+**passtheknob.com**
 
 The games, the help and the source are all here.
 

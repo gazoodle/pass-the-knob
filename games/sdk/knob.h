@@ -194,7 +194,7 @@ inline bool seat_present(int seat) { return knob_seat_present(seat) != 0; }
 // is for until they tap to say they have it, and then the game is told passed(seat). Until
 // then the game hears nothing from the knob but a hold. A negative seat takes the asking back.
 // pass(on) asks for it to be passed on, to whoever is next, for a game that knows no names:
-// the screen says "Pass the knob on" and the game is told passed(on). Engine 2026.12.7: an
+// the screen says "Pass the knob to the next player" and the game is told passed(on). Engine 2026.12.7: an
 // older one takes it for an asking taken back.
 inline constexpr int on = -2;
 inline void pass(int seat) { knob_pass(seat); }

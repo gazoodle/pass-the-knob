@@ -16,13 +16,13 @@
 #include "../../engine/faces.h"
 #include "../../engine/pack.h"
 #include "board.h"
+#include "clone.h"
 #include "diag.h"
 #include "esp_http_server.h"
 #include "esp_log.h"
 #include "files.h"
 #include "link.h"
 #include "settings.h"
-#include "usb_probe.h"
 #include "provenance.h"
 #include "wifi.h"
 
@@ -297,7 +297,7 @@ void start_server() {
   settings::serve(server);  // Before the pages, whose pattern would take its addresses.
   files::serve(server);     // Likewise.
   link_to_esp32::start(server);  // Likewise.
-  usb_probe::serve(server);      // Likewise.
+  clone::serve(server);          // Likewise.
   provenance::serve(server);     // Likewise.
 
   httpd_uri_t face{};

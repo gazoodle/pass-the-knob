@@ -32,6 +32,10 @@ About about();
 bool update(const char *file, std::string &why, const std::function<void(size_t)> &sent = {});
 
 // Starts the link and adds /esp32 to the server. Needs the network (esp_netif) started.
+// The second chip's firmware as a new chip is given it, whole (its /image), to be written from
+// where that chip's bootloader goes. False, with why, if it didn't give it.
+bool image(std::string &into, std::string &why);
+
 void start(httpd_handle_t server);
 
 }  // namespace link_to_esp32

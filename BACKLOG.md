@@ -150,19 +150,39 @@ sections. Remove an item when it is done.
 ## Cloning a Knob, and where a Knob came from
 
 Designed with the owner on 2026-12-21. The record is part built, as the last item says, and
-the cloner is not started.
+the cloner is built and has worked once.
 
-- **Try two Knobs on a cable before the cloner is written.** A development build has a
-  throw-away for it, `/usb` (`os/main/usb_probe.cpp`, Knob OS 2026.12.7-b5): it makes the
-  port a host for 6 seconds and says what it found. Unplug the development Knob, join it to
-  another with a C-to-C cable, open http://pass-the-knob.local/usb on a phone, then turn the
-  plug over at the other Knob's end and open it again. Tried on 2026-12-21 only with a
-  computer on the cable, where it found nothing and gave the port back. The Knob had no
-  interrupt free at level 1 for the host, which the cloner will meet too. See whether the new Knob's S3
-  enumerates, and whether its serial bridge does with the plug turned over at its end. It is
-  not known that the bridge is powered with no 5 V on the cable. If it isn't, a clone gets
-  its second chip's firmware at the Mac (below), and one made elsewhere has no Xbox
-  controllers until the one-line installer is run.
+- **What of the cloner is built** (2026-12-22, Knob OS 2026.12.7-b21, `os/main/clone/`):
+  both chips and the card. A hold on the About page looks down the cable, the update's page
+  then says "Clone the Knob?" (`Update::clone` in `engine/board.h`), and `os/main/clone.h`
+  says what the gesture does.
+  - Tried by the owner on 2026-12-22 at b18 and b20, onto a Knob as Waveshare shipped it,
+    both on their batteries: Knob OS and the card went across twice, in about 4 minutes, of
+    which Knob OS was under 50 seconds. The second chip answered through its bridge at
+    115200 and was known for what it is, and then failed at the change of speed.
+  - b21 was tried by the owner on 2026-12-22, who said it "seemed to work fine". The Knob's
+    log from that run was gone by the time it was read, so which of these ran is not
+    known: starting from either way up the plug, leaving alone what the other Knob already
+    has, the marker on the card (`state/cloned`), the second chip at 230400 with two more
+    tries at 115200. The clone has not been played on.
+  - **"Turn the plug over at the new Knob" wants artwork** (owner, 2026-12-22: "I didn't
+    notice at first, it was so subtle a message". It can wait). It is a line of words on
+    the page that shows the clone's progress, and nothing else changes when it appears.
+  - The second chip's firmware comes from this Knob's own second chip, at its `/image`
+    (the second chip's 2026.12.7-b1). A second chip older than that can't give it, and the
+    clone then stops there and says so. The S3 relays that page at `/esp32/image` in every
+    build, which in a development build hands out the access point's password with it.
+  - A clone uses a good deal of battery: the owner's Knob ran low after three. It refuses
+    to start on a low battery and doesn't look again part way.
+  - A miss says nothing on the dial: why no Knob was found (on USB power, nothing
+    answering) is only in the log and at a development build's `/usb`.
+  - The cloning Knob's internal memory fell to 25 KB at its lowest during a clone, from
+    82 KB. Find where it goes before this is called safe.
+  - Pulling the cable out while a firmware is being written can still restart the cloning
+    Knob: Espressif's port asserts its device is there, and `careful()` only narrows that.
+  - The clone carries no record that it is one (below), and nothing refuses a second clone
+    onto a Knob that is someone's.
+  - The saved log is left out of a clone with `state/` and `tmp/`, which was the builder's.
 - **A Knob clones itself onto another over USB** (owner). Plug a new Knob in and hold on the
   About page, which already looks for an update. If a Knob is found, whatever firmware it
   has, the screen says "Clone the Knob?" and two taps, a twist left and a twist right start
@@ -667,7 +687,6 @@ the cloner is not started.
   - The briefing never shuts on a page, because it shuts at the first go-ahead and this
     game asks for none. On a big screen what kind of cracker is out is small under it.
     The kit wants a way for a game with no go-ahead to say it has begun.
-  - A palm on the glass has not been tried on a knob: the panel may feel it as no touch.
 
 - **Well, Somebody Did is built and on the owner's knob** (2026-12-21, `games/somebody/`). It was played
   through in `tools/sim` with three phones and a big screen, and has not been on a knob or

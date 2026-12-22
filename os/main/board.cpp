@@ -21,6 +21,7 @@
 #include "../../engine/gestures.h"
 #include "../../engine/power.h"
 #include "battery.h"
+#include "clone.h"
 #include "config.h"
 #include "diag.h"
 #include "esp_log.h"
@@ -156,7 +157,7 @@ class Knob : public engine::Board {
     kept_path_.clear();
   }
 
-  bool steam_available() const override { return !screen::introducing() && !dimmed_ && !update::state().installing; }
+  bool steam_available() const override { return !screen::introducing() && !dimmed_ && !update::state().installing && !clone::state().installing; }
   bool steaming() const override { return steam::active() || emit::active(); }
   bool start_emit(const engine::Frame &page) override { return emit::start(page); }
   void start_steam(const engine::Frame &page) override { steam::start(page); }
@@ -320,9 +321,13 @@ class Knob : public engine::Board {
 
   void factory_reset() override { config::forget_everything(); }
 
-  engine::Update update() override { return update::state(); }
-  void look_for_update() override { update::look(); }
-  void install_update() override { update::install(); }
+  // A knob found on the cable is offered before a release: it was looked for just now, by hand.
+  engine::Update update() override {
+    const engine::Update other = clone::state();
+    return other.news.empty() ? update::state() : other;
+  }
+  void look_for_update() override { update::look(), clone::look(); }
+  void install_update() override { clone::state().news.empty() ? update::install() : clone::start(); }
 
   void log(std::string_view sentence) override {
     ESP_LOGI("engine", "%.*s", static_cast<int>(sentence.size()), sentence.data());
@@ -350,6 +355,17 @@ class Knob : public engine::Board {
     beat_timer_.set(now() + beat_ms, now());
   }
 
+  // Something happened that the screen should be seen for: it is given its brightness back,
+  // and the time until it is dimmed starts again.
+  void stir() {
+    if (dimmed_) {
+      dimmed_ = false;
+      screen::idle(false);
+      ESP_LOGI(tag, "The screen is back to its brightness");
+    }
+    idle_timer_.set(now() + idle_ms, now());
+  }
+
   void handle(const Event &event) {
     const std::unique_ptr<std::string> message(event.message);
     // Cleared before looking, so that anything happening from now on queues another look.
@@ -362,14 +378,7 @@ class Knob : public engine::Board {
       ESP_LOGI(tag, "Nothing has happened for %llu minutes: the screen is dimmed", idle_ms / 60000);
       return;
     }
-    if (event.kind != Kind::finger_check && event.kind != Kind::hold && event.kind != Kind::wake && event.kind != Kind::beat) {
-      if (dimmed_) {
-        dimmed_ = false;
-        screen::idle(false);
-        ESP_LOGI(tag, "The screen is back to its brightness");
-      }
-      idle_timer_.set(now() + idle_ms, now());
-    }
+    if (event.kind != Kind::finger_check && event.kind != Kind::hold && event.kind != Kind::wake && event.kind != Kind::beat) stir();
 
     switch (event.kind) {
       case Kind::turned:
@@ -400,7 +409,12 @@ class Knob : public engine::Board {
         break;  // Dealt with above.
       case Kind::beat:
         beat_all();
-        if (engine::Power power; battery::changed(power)) events_->power(power);
+        if (engine::Power power; battery::changed(power)) {
+          // A beat is not somebody being there, but a battery running out is shown at the
+          // screen's own brightness: a knob left on a table had its warning dimmed.
+          if (engine::marked(power, false)) stir();
+          events_->power(power);
+        }
         break;
       case Kind::rotate:
         // The panel turns only what it is sent from now on, and the engine draws only on a

@@ -295,6 +295,8 @@ void Engine::settle() {
   }
   else if (passing_ == Table::nobody) game().draw(canvas_);
   else draw_passing(canvas_, table_.name(passing_), passing_words_, take_at_ == Board::never ? 0 : 1000 - static_cast<int>(std::min<uint64_t>(take_at_ - std::min(take_at_, board_.now()), take_ms) * 1000 / take_ms));
+  // The warning's own page says it already (power.h).
+  if (!low_shown() && marked(power_, loaded_ != nullptr)) draw_mark(canvas_, power_);
   board_.show(*frame_);
 }
 

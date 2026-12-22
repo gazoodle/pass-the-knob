@@ -15,6 +15,7 @@
 
 #include "../../engine/canvas.h"
 #include "board.h"
+#include "card_files.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
@@ -34,6 +35,10 @@
 namespace cable {
 namespace {
 
+using card_files::File;
+using card_files::Hash;
+using card_files::walk;
+
 const char *const tag = "cable";
 constexpr uint32_t asked = 0x4b4e4f42;  // "KNOB"
 // Kept through a restart the knob makes itself. A power cut leaves it anything, so it is
@@ -46,27 +51,6 @@ RTC_NOINIT_ATTR uint32_t restarted_for;
 // by a restart, so it is never freed.
 constexpr size_t piece = 32 * 1024;
 uint8_t *buffer;
-
-// A file on the card, read and written without C's own buffer, which is 128 bytes here and
-// would make every read of the card that small.
-class File {
- public:
-  File(const std::string &path, int flags) : fd_(path.empty() ? -1 : open(path.c_str(), flags, 0666)) {}
-  ~File() { shut(); }
-  File(const File &) = delete;
-  File &operator=(const File &) = delete;
-  explicit operator bool() const { return fd_ >= 0; }
-  int fd() const { return fd_; }
-  // Closes it early, for a file written: only then is it known to be whole on the card.
-  bool shut() {
-    const bool was = fd_ >= 0 && close(fd_) == 0;
-    fd_ = -1;
-    return was;
-  }
-
- private:
-  int fd_;
-};
 
 // Between USB and the card, so that each works while the other does: the card takes tens of
 // milliseconds over a piece, and USB itself holds only a few kilobytes. With the two taking
@@ -151,54 +135,10 @@ std::string on_card(const std::string &path) {
   return std::string(board::card_root) + "/" + path;
 }
 
-// Calls `each(full path, path on the card, size)` for every file under `folder`, and, with
-// `folders`, `each(full path, "", -1)` for each folder after what is in it.
-template <typename Each>
-void walk(const std::string &folder, const std::string &under, bool folders, const Each &each) {
-  const std::unique_ptr<DIR, int (*)(DIR *)> listing(opendir(folder.c_str()), closedir);
-  for (const dirent *entry = listing ? readdir(listing.get()) : nullptr; entry; entry = readdir(listing.get())) {
-    const std::string name = entry->d_name;
-    if (name == "." || name == "..") continue;
-    const std::string full = folder + "/" + name;
-    struct stat about{};
-    if (stat(full.c_str(), &about) != 0) continue;
-    if (S_ISDIR(about.st_mode)) {
-      walk(full, under + name + "/", folders, each);
-      if (folders) each(full, std::string(), -1L);
-    } else {
-      each(full, under + name, static_cast<long>(about.st_size));
-    }
-  }
-}
-
 void make_folders(const std::string &full) {
   for (size_t at = std::string(board::card_root).size() + 1; (at = full.find('/', at)) != std::string::npos; ++at)
     mkdir(full.substr(0, at).c_str(), 0775);
 }
-
-// A SHA-256 worked out as the bytes go by, said as hex.
-class Hash {
- public:
-  Hash() {
-    mbedtls_sha256_init(&context_);
-    mbedtls_sha256_starts(&context_, 0);
-  }
-  ~Hash() { mbedtls_sha256_free(&context_); }
-  void add(const uint8_t *bytes, size_t size) { mbedtls_sha256_update(&context_, bytes, size); }
-  std::string hex() {
-    uint8_t hash[32];
-    mbedtls_sha256_finish(&context_, hash);
-    std::string said;
-    for (const uint8_t byte : hash) {
-      static constexpr char digits[] = "0123456789abcdef";
-      said += digits[byte >> 4], said += digits[byte & 15];
-    }
-    return said;
-  }
-
- private:
-  mbedtls_sha256_context context_;
-};
 
 // The file, and then its SHA-256 as it was read, so the computer can check the copy without the
 // card being read twice.
@@ -291,6 +231,13 @@ void restart(const std::string &) {
 // restarted. Said only when asked, so nothing is lost to a port the computer hasn't yet opened.
 void knob(const std::string &) { say(std::string("knob card ready ") + esp_app_get_description()->version); }
 
+void show_setting_up(const std::string &who);
+void from(const std::string &who) {
+  if (who.empty() || who.size() > 24) return say("no that isn't who");
+  show_setting_up(who);
+  say("ok");
+}
+
 struct Command {
   const char *verb;
   void (*act)(const std::string &rest);
@@ -298,15 +245,16 @@ struct Command {
 constexpr Command commands[] = {
     {"knob", knob}, {"list", list}, {"get", get},   {"put", put},
     {"sum", sum},   {"erase", erase}, {"space", space}, {"restart", restart},
+    {"from", from},
 };
 
-void show_setting_up(i2c_master_bus_handle_t bus) {
-  screen::start(bus, [] {});
+// Who is setting the knob up: a computer, until whatever is on the cable says otherwise.
+void show_setting_up(const std::string &who) {
   const auto frame = std::make_unique<engine::Frame>();
   engine::Canvas dial(*frame);
   dial.fill(engine::black);
   dial.text(engine::title_font, "Setting up", 180, 160, engine::white);
-  dial.text(engine::small_font, "from a computer", 180, 196, engine::white);
+  dial.text(engine::small_font, "from " + who, 180, 196, engine::white);
   dial.text(engine::note_font, "Unplugging the cable stops it", 180, 250, engine::rgb(150, 150, 150));
   screen::show(frame->data());
 }
@@ -357,7 +305,8 @@ bool wanted() {
 }
 
 void serve(i2c_master_bus_handle_t bus) {
-  show_setting_up(bus);
+  screen::start(bus, [] {});
+  show_setting_up("a computer");
   buffer = static_cast<uint8_t *>(heap_caps_malloc(piece, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
   // The log goes to esptool's port, which is about to have no computer reading it.
   esp_log_level_set("*", ESP_LOG_NONE);

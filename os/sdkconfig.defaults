@@ -97,3 +97,7 @@ CONFIG_TINYUSB_CDC_TX_BUFSIZE=4096
 CONFIG_TINYUSB_CDC_EP_BUFSIZE=2048
 CONFIG_TINYUSB_DESC_PRODUCT_STRING="Pass the Knob"
 CONFIG_TINYUSB_DESC_CDC_STRING="Pass the Knob card"
+# A knob cloning itself onto another (clone.cpp): Espressif's flasher speaks to the other knob
+# over USB, and never over a UART.
+CONFIG_SERIAL_FLASHER_PORT_USB_CDC_ACM=y
+CONFIG_SERIAL_FLASHER_PORT_UART=n

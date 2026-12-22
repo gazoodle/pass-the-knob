@@ -126,6 +126,13 @@
 .marshal-page .field {
   padding: 0.35em 0.6em;
 }
+.marshal-page .nudge-voice {
+  display: block;
+  width: 100%;
+  margin: 0.35em 0 0.7em;
+  appearance: auto;
+  text-overflow: ellipsis;
+}
 
 /* Tab chips, as Casa Mia has them: outlined, and filled with gold for the one shown. Larger
    than a command chip over a page, because these are what the page is worked by. */
@@ -292,12 +299,23 @@
   display: none !important;
 }
 
-/* A big screen's Full chip (Page.jsx), over everything at its top right. */
-.full {
+/* Big screen controls (Page.jsx). */
+.screen-controls {
+  display: flex;
+  gap: 0.3em;
+  font-size: min(1em, 4vw);
   position: fixed;
   top: max(0.8em, env(safe-area-inset-top));
   right: max(0.8em, env(safe-area-inset-right));
   z-index: 50;
+}
+.screen-controls .command-chip {
+  min-height: 24px;
+}
+.screen-controls select.command-chip {
+  width: min(16em, 30vw);
+  text-transform: none;
+  text-overflow: ellipsis;
 }
 
 /* Room for Safari's own X, which it puts over the top left of a page that has an iPad's whole

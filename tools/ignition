@@ -17,6 +17,8 @@ import cv2 as cv
 import numpy as np
 from PIL import Image
 
+from cold_forged import trade_mark
+
 cv.setNumThreads(1)
 rng = np.random.default_rng(41)
 size = 720
@@ -121,10 +123,12 @@ def round_tail(frame, rgb):
                 (168, 6), Image.fromarray(brighter))
 
 
-def pack(rgb, cap=False):
+def pack(rgb, cap=False, still=False):
     frame = Image.fromarray(rgb & np.uint8([248, 252, 248])).quantize(160)
     if cap:
         round_tail(frame, rgb)
+    if still:
+        trade_mark(frame)
     palette = bytes(frame.getpalette()).ljust(768, b"\0")
     colours = [(r >> 3) << 11 | (g >> 2) << 5 | b >> 3 for r, g, b in struct.iter_unpack("BBB", palette)]
     # Indices 160..255 encode runs of 3..98 pixels followed by their colour.
@@ -136,4 +140,4 @@ def pack(rgb, cap=False):
 if __name__ == "__main__":
     for i in range(84):
         pack(frame(i / 24), cap=4 <= i <= 32)
-    pack(hero)
+    pack(hero, still=True)

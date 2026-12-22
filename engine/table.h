@@ -63,6 +63,9 @@
 //                        controller is one seat's at a time, and stays its own while it is off.
 //   ready <0 or 1>       From a seat: it is ready for what the game waits to do, or is not.
 //   pause                From a seat: it wants a break, at the game's next stop (pause()).
+//   voice                The marshal asks big screens for their voices. With a screen's
+//                        connection number and a command, only that screen hears it.
+//   voices <list>        A screen's reply, passed only to the marshal with its number.
 //   records <skip>       From the marshal: asks for the finished games the knob has kept
 //                        (records.h), the newest first, after the newest `skip` of them.
 //   go                   From the marshal: the go-ahead the game waits for.

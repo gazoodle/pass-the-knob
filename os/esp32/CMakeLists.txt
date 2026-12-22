@@ -5,7 +5,7 @@
 # link, and takes a new firmware over its own Wi-Fi, so that one can be put on it without turning
 # the USB plug over.
 cmake_minimum_required(VERSION 3.16)
-set(PROJECT_VER "2026.12.1")
+set(PROJECT_VER "2026.12.7-b1")
 
 # The access point's password is kept out of git. Without it there is no build: an open access
 # point would let anyone nearby replace the firmware. A release build names its own defaults

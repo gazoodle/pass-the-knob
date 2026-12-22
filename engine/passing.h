@@ -28,8 +28,8 @@ inline void draw_passing(Canvas &canvas, const std::string &name, const std::str
   canvas.fill(rgb(10, 22, 58));  // The navigator's blue and gold.
   if (!words.empty()) canvas.text(small_font, leaderboard::fitted(small_font, words, 230), middle, 62, leaderboard::gold);
   // With no name it is passed on, to whoever is next (Console::on).
-  const std::string to = name.empty() ? "on" : name;
-  canvas.text(body_font, name.empty() ? "Pass the knob" : "Pass the knob to", middle, 112, white);
+  const std::string to = name.empty() ? "the next player" : name;
+  canvas.text(body_font, "Pass the knob to", middle, 112, white);
   for (int dot = 0; filled > 0 && dot < dots; ++dot) {
     const double angle = (dot + 0.5) * 2 * 3.14159265358979 / dots;
     const bool on = dot * 1000 < filled * dots;

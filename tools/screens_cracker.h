@@ -33,8 +33,14 @@ void cracker(const std::string &folder, const std::string &built) {
       if (line.rfind("Cracker ", 0) == 0) kind = line.substr(line.rfind(' ') + 1);
     save(*board.frame, folder + "/cracker-" + kind + ".bmp");
     if (kind == "trivia" || kind == "joke" || kind == "fish") {
-      board.tap(180, 180);
+      if (kind == "fish") board.turn(1); else board.tap(180, 180);
       save(*board.frame, folder + "/cracker-" + kind + "-second.bmp");
+    }
+    if (kind == "charade" || kind == "describe") {
+      board.advance(3000);  // Half of the time it is shown for, so the ring is half gone.
+      save(*board.frame, folder + "/cracker-" + kind + "-reading.bmp");
+      board.advance(4000);  // The blind is down.
+      save(*board.frame, folder + "/cracker-" + kind + "-hidden.bmp");
     }
     board.tap(180, 180);
     if (!pulled) save(*board.frame, folder + "/cracker-pass-on.bmp");

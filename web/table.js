@@ -160,6 +160,7 @@ export function connect(page, show) {
   let shouts = {}; // On a big screen, what each seat is saying or thinking for the room, by seat.
   let power = null; // The knob's power, once it has said: `words`, `bars` of 4 on its battery, and `usb` (engine/power.h).
   let recording = null; // Settles the records() under way.
+  let voiceListener = null;
   let sending = null; // The selfie on its way to the knob: whether it is this phone's own, the picture, and what settles it.
 
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
@@ -324,6 +325,8 @@ export function connect(page, show) {
       } else if (message.power) {
         power = message.power;
         publish();
+      } else if ('voice' in message || 'voices' in message) {
+        voiceListener?.(message);
       } else if (message.records) {
         recording?.(message.records);
         recording = null;
@@ -367,6 +370,7 @@ export function connect(page, show) {
   return {
     // Says anything to the table, in its own words (engine/table.h).
     tell: send,
+    onVoice: listener => { voiceListener = listener; },
     // Takes a seat, or takes back the seat with this name. Resolves to whether it worked.
     join: name => new Promise(resolve => {
       joining = resolve;

@@ -62,6 +62,18 @@ inline void draw_low(Canvas &canvas, const Power &power) {
   canvas.text(small_font, "Plug the knob in\nTap to carry on", middle, 246, white);
 }
 
+// Once the warning is tapped away, the picture stays at the top of the glass, small, over
+// whatever is showing, as the factory firmware has it (owner, 2026-12-22: "a nice red empty
+// subtle battery low indicator which led me to start charging it"). In a game only the red
+// one is there: an empty battery could stop a game mid-flow, and the amber one would be on a
+// game's own screen for an hour. It goes when the knob is plugged in.
+inline bool marked(const Power &power, bool in_game) {
+  return power.source == Power::Source::battery && power.bars <= (in_game ? 0 : 1);
+}
+inline void draw_mark(Canvas &canvas, const Power &power) {
+  draw_power(canvas, screen_size / 2 - power_width / 2, 10, 1, power);
+}
+
 // What every page is told of the knob's power, for the marshal's controls.
 inline std::string power_json(const Power &power) {
   return "{\"power\":{\"words\":\"" + power_words(power) + "\",\"bars\":" + std::to_string(power.bars) +

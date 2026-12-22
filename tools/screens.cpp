@@ -352,6 +352,13 @@ void leaderboards(const std::string &folder) {
   save(*frame, folder + "/battery-low.bmp");
   draw_low(canvas, {Power::Source::battery, 0});
   save(*frame, folder + "/battery-empty.bmp");
+  // And what stays at the top of the glass once each is tapped away, here over a table that came back.
+  draw_returned(canvas, 12, false);
+  draw_mark(canvas, {Power::Source::battery, 1});
+  save(*frame, folder + "/battery-low-mark.bmp");
+  draw_returned(canvas, 12, false);
+  draw_mark(canvas, {Power::Source::battery, 0});
+  save(*frame, folder + "/battery-empty-mark.bmp");
 }
 
 // The welcome a knob was given: words alone, longer words, and words on a picture. Then the

@@ -1,4 +1,6 @@
-# Pass the Knob
+# Pass the Knob™
+
+[passtheknob.com](https://passtheknob.com)
 
 **Using tech to get off tech.**
 
@@ -307,6 +309,14 @@ Between them they’ve inspired [a few ideas for our next games night](docs/game
 The [photograph of the Knob’s circuit board](docs/twiddle/waveshare.png) is
 [Waveshare’s](https://www.waveshare.com/esp32-s3-knob-touch-lcd-1.8.htm).
 We used AI to remove the labels for the blue board artwork.
+
+## Trade mark
+
+Pass the Knob™ is a trade mark. UK registration pending.
+
+Made your own game? By all means say it works with Pass the Knob. Please
+don’t use the name or branding to suggest your project is official or that
+we’ve endorsed it without our permission.
 
 ## Licence
 

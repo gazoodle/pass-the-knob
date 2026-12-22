@@ -127,6 +127,9 @@ What is here:
   `tools/countdown` makes. Played through in `tools/sim` on 2026-12-22 and not yet by people.
 - `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?
   and Hot Potato use it.
+- `games/sdk/secret.h`: something on the dial for whoever holds the knob alone, which hides
+  itself after a moment and comes back for a look on a swipe or a twist. Christmas Cracker
+  uses it for a charade and for the thing to describe.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
   kept on the card. Trivia, Pub Quiz and How Much of a Knob? use it. Round the Houses still
   has its own (`BACKLOG.md`).
@@ -566,6 +569,10 @@ with `esptool.py write_flash 0 <that file>`.
   phones on its Wi-Fi. Why: a knob being passed round must not offer a reset; joining the Wi-Fi
   is how the settings code is reached, and phones rejoin an open Wi-Fi they remember; an
   iPhone's page closes when its screen locks, so seats count as well as pages.
+  - **The About page is always in the round, last** (owner, 2026-12-22). It had gone with the
+    settings code and the reset, and couldn't be reached to look for an update or for a knob
+    to clone onto while any phone had the page open. A knob found on a cable gets its page
+    whoever is about too, which was the builder's. Not inside a game.
 - **The first at the table may pick the game on their phone** (owner, 2026-12-13). The knob
   then offers only that game in place of the games, whoever holds it starts it, and the pick
   is used up when a game is played. Otherwise the knob chooses, as above.
@@ -648,6 +655,13 @@ with `esptool.py write_flash 0 <that file>`.
   that the bench didn't support, and without the picture a knob on its battery gives no
   warning that it is about to stop. The words for each number of bars and the 30 mV a bar
   is kept for on the way down were the builder's.
+  - **A low battery warns, and then stays as a small picture at the top of the glass**
+    (owner, 2026-12-22, after the factory firmware's red empty battery got him to charge it;
+    `marked()` in `engine/power.h`). The warning is a page that a tap puts away, with a buzz,
+    and it brings a dimmed screen back. The picture then stays until the knob is plugged in:
+    amber on the knob's own pages, and in a game only the red one (owner: "the orange view is
+    not shown, but red has to be otherwise a game could simply stop mid-flow"). Play carries
+    on under it. The buzz and the place at the top were the builder's.
 - **The knob's own Wi-Fi takes twelve phones** (owner, 2026-12-13), as many as the table seats.
   The chip allows 15. The web server's sockets are the tighter limit (`BACKLOG.md`).
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
@@ -832,6 +846,10 @@ with `esptool.py write_flash 0 <that file>`.
     engine 0.17.1, Knob OS 0.29.1): "Abandon game" in their controls, under the people, asks
     "Sure?" and then stops the game as a long hold on the knob does. Why: a game the table
     has had enough of must not need the knob. They get nothing that shows an answer or changes a score.
+  - **The marshal can start the picked game from their phone** (owner, 2026-12-22; built the
+    same day, `said()` in `engine/navigator/navigator.cpp`): "Start" under the games on their
+    page, with no tap on the knob. Why: they could abandon a game from the phone and not
+    start one. The knob doesn't object to the table's size then, which was the builder's.
   - **The marshal's controls are a page of their own, over the game** (owner, 2026-12-21;
     built 2026-12-22, `web/kit/Marshal.jsx`, `web/kit/marshal/`): a Marshal chip at the top
     right of the marshal's phone opens it over whatever is showing, with tab chips as Casa

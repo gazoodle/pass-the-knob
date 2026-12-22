@@ -333,6 +333,29 @@ void a_selfie_may_come_with_a_larger_one() {
 
 // A shout or a thought goes to the big screens as it comes, and to nobody else. Pages are
 // told a big screen is there, so that they can offer it.
+void only_the_marshal_controls_a_screens_voice() {
+  Room room;
+  const int ash = room.marshal("Ash"), bryn = room.player("Bryn");
+  const int screen = room.board.connect(), other = room.board.connect();
+  room.board.say(screen, "display");
+  room.board.say(other, "display");
+  const auto id = std::to_string(screen);
+  const auto before = room.count(screen);
+  room.board.say(bryn, "voice " + id + " test");
+  assert(room.count(screen) == before);
+  room.board.say(ash, "voice");
+  assert(room.last(screen) == R"({"voice":"list"})" && room.last(other) == room.last(screen));
+  const auto replies = room.count(ash), player = room.count(bryn);
+  room.board.say(bryn, "voices fake");
+  assert(room.count(ash) == replies);
+  room.board.say(screen, "voices []");
+  assert(room.last(ash) == "{\"screen\":" + id + ",\"voices\":\"[]\"}");
+  room.board.say(ash, "voice " + id + " set Alex");
+  assert(room.last(screen) == R"({"voice":"set Alex"})" && room.last(other) == R"({"voice":"list"})");
+  room.board.say(ash, "voice " + std::to_string(bryn) + " test");
+  assert(room.count(bryn) == player);
+}
+
 void a_shout_reaches_the_big_screens_and_then_rests() {
   Room room;
   const int ash = room.player("Ash"), bryn = room.player("Bryn");
@@ -437,6 +460,7 @@ int main() {
   a_seat_may_have_a_selfie();
   a_selfie_may_come_with_a_larger_one();
   a_shout_reaches_the_big_screens_and_then_rests();
+  only_the_marshal_controls_a_screens_voice();
   every_phone_is_told_the_scores();
   a_phone_with_no_seat_is_told_who_is_at_the_table();
   joining_takes_a_seat_and_tells_everyone();

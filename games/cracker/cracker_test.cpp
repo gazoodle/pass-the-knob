@@ -18,7 +18,6 @@ std::vector<uint8_t> module;
 const std::string pack_path = "games/cracker.pack";
 constexpr uint16_t fish_colour = 0x1234;
 constexpr uint64_t film_ms = 3 * 1000 / 24;  // A film of three frames.
-constexpr uint64_t lift_ms = 2000;           // What the hand is given to come off the glass.
 
 // A question as games/trivia/make-questions writes one.
 std::string question(const std::string &asked, const std::vector<std::string> &its_answers) {
@@ -81,14 +80,16 @@ struct Table : Knob {
   }
   bool passing() const { return board->logged.back() == "The knob is to be passed on"; }
   uint16_t ground() const { return (*board->frame)[0]; }
+  // Whether the blind is down over the secret: a place at its edge, clear of any words.
+  bool blind() const { return (*board->frame)[180 * screen_size + 33] != ground(); }
 
   // Does what the cracker that is out asks for, until the knob is to be passed on.
   void finish() {
     const std::string what = kind();
     fits_the_round_screen();
     if (what == "trivia" || what == "joke" || what == "fish") {
-      tap();
-      board->advance(lift_ms + film_ms + 100);  // The fish's film, where there is one.
+      if (what == "fish") board->turn(1); else tap();  // The fish is set going with a twist.
+      board->advance(film_ms + 100);  // The fish's film, where there is one.
       assert(!passing());
       fits_the_round_screen();
     }
@@ -148,20 +149,19 @@ void to_the_fish(Table &knob) {
   }
 }
 
-void the_fish_plays_its_film_when_a_palm_is_laid_on_the_glass() {
+void the_fish_plays_its_film_when_the_knob_is_twisted() {
   Table knob(with_films(usual()));
   to_the_fish(knob);
   const uint16_t ground = knob.ground();
   assert(ground != fish_colour);
 
-  // A palm is a hold as often as a tap, and here it doesn't leave the game.
-  knob.hold();
-  assert(knob.board->serving == pack_path);
-  // The palm hides the glass, so the film waits for it to be lifted.
-  knob.board->advance(lift_ms - 1);
-  assert(knob.ground() == ground);
+  // A tap doesn't start it, so taking the knob can't. A twist does, either way.
   knob.fits_the_round_screen();
+  knob.tap();
   knob.board->advance(42);
+  assert(knob.ground() == ground && !knob.passing());
+  knob.board->turn(-1);
+  knob.board->advance(1);
   assert(knob.ground() == fish_colour);
 
   // Nothing is taken while the fish moves, and when it has, its fortune is out.
@@ -177,7 +177,7 @@ void the_fish_plays_its_film_when_a_palm_is_laid_on_the_glass() {
 void a_pack_with_no_films_tells_the_fortune_in_words() {
   Table knob;
   to_the_fish(knob);
-  knob.tap();
+  knob.board->turn(1);
   assert(!knob.passing());
   assert(std::any_of(knob.board->logged.begin(), knob.board->logged.end(), [](const std::string &line) { return line.rfind("The game has no film fish-", 0) == 0; }));
   knob.tap();
@@ -194,10 +194,62 @@ void a_pack_with_the_fish_alone_still_plays() {
   }
 }
 
+// A charade's title and the thing to describe are for whoever holds the knob, who then puts
+// it down where the table can read it.
+void a_secret_hides_itself_and_a_swipe_or_a_twist_shows_it_again() {
+  // games/sdk/secret.h's times, which only a module can include.
+  struct Secret {
+    enum : uint64_t { first_ms = 6000, look_ms = 3000, slide_ms = 200, settle_ms = 1000, twist_ms = 1000 };
+  };
+  for (const char *kind : {"charade", "describe"}) {
+    Table knob;
+    knob.play();
+    while (knob.kind() != kind) knob.finish(), knob.take();
+
+    // It is there to be read, and then the blind comes down.
+    assert(!knob.blind());
+    knob.board->advance(Secret::first_ms - 1);
+    assert(!knob.blind());
+    knob.board->advance(1 + Secret::slide_ms);
+    assert(knob.blind());
+    knob.fits_the_round_screen();
+
+    // A swipe lifts it for a look, whichever way it goes, and it comes down again.
+    for (Gesture swipe : {Gesture::north, Gesture::east}) {
+      knob.board->touch(swipe, {180, 250}, {180, 100});
+      knob.board->advance(Secret::slide_ms);
+      assert(!knob.blind());
+      knob.board->advance(Secret::look_ms);
+      assert(knob.blind());
+    }
+    assert(!knob.passing());
+
+    // One click is the knob being put down. Two the same way are a twist.
+    knob.board->turn(1);
+    assert(knob.blind());  // Too soon after it hid.
+    knob.board->advance(Secret::settle_ms);
+    knob.board->turn(1);
+    knob.board->turn(-1);
+    knob.board->advance(Secret::twist_ms + 1);
+    knob.board->turn(-1);
+    knob.board->advance(Secret::slide_ms);
+    assert(knob.blind());
+    knob.board->turn(-1);
+    knob.board->advance(Secret::slide_ms);
+    assert(!knob.blind());
+
+    // A tap is still the only thing that ends it, and the next cracker is not behind a blind.
+    knob.board->advance(Secret::look_ms);
+    knob.tap();
+    assert(knob.passing());
+    knob.take();
+    assert(!knob.blind());
+  }
+}
+
 void a_hold_leaves_for_the_menu() {
   Table knob;
   knob.play();
-  while (knob.kind() == "fish") knob.finish(), knob.take();
   knob.hold();
   assert(knob.board->serving != pack_path);
 }
@@ -235,9 +287,10 @@ int main(int count, char **arguments) {
 
   every_kind_comes_and_the_knob_is_passed_on_with_no_names();
   a_phone_is_told_the_kind_and_none_of_the_contents();
-  the_fish_plays_its_film_when_a_palm_is_laid_on_the_glass();
+  the_fish_plays_its_film_when_the_knob_is_twisted();
   a_pack_with_no_films_tells_the_fortune_in_words();
   a_pack_with_the_fish_alone_still_plays();
+  a_secret_hides_itself_and_a_swipe_or_a_twist_shows_it_again();
   a_hold_leaves_for_the_menu();
   the_longest_of_each_fits_the_glass();
 }

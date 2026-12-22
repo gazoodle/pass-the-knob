@@ -75,7 +75,7 @@ std::map<std::string, std::vector<uint8_t>, std::less<>> packs;
 // What phones say to a game, by the game's pack. %n is a seat or a number near one, %q a
 // question, %b 0 or 1, %g a game, %s strides, %a an answer, %c a command, %p a name.
 const std::map<std::string, std::vector<std::string>> said = {
-    {"", {"pick", "pick %g"}},
+    {"", {"pick", "pick %g", "start"}},
     {"yule", {"ready", "stuck", "vote %n"}},
     {"horserace", {"go %s", "go %s", "go %s", "end"}},
     {"raptors", {"m", "l", "r"}},

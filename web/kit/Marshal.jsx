@@ -6,7 +6,7 @@
 // every page, which opens the marshal's page over whatever is showing (owner, 2026-12-21: "a
 // proper management page", in place of a fold-out at the foot with every button of every
 // seat). The game goes on underneath, and Close goes back to it.
-import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { role } from '../table/role.js';
 import { Sure } from './GoAhead.jsx';
 import { People } from './marshal/People.jsx';
@@ -121,15 +121,28 @@ function Game() {
     <>
       {page === '' && games.length > 0 && (
         <>
-          <p className="note">Pick a game and the knob offers only that one, for whoever holds it to start. Or leave it to be chosen on the knob.</p>
+          <p className="note">Pick a game and the knob offers only that one. Start it here, or whoever holds the knob starts it with a tap. Or leave it to be chosen on the knob.</p>
           <div className="games">
             {games.map(game => {
               const chosen = game.name === picked?.name;
               return (
-                <Choice key={game.name} chosen={chosen} onChoose={() => act.say(chosen ? 'pick' : `pick ${game.name}`)}>
-                  {game.title}
-                  {game.description && <small>{game.description}</small>}
-                </Choice>
+                <Fragment key={game.name}>
+                  <Choice chosen={chosen} onChoose={() => act.say(chosen ? 'pick' : `pick ${game.name}`)}>
+                    {game.title}
+                    {game.description && <small>{game.description}</small>}
+                  </Choice>
+                  {/* Started from here as abandoned from here (owner, 2026-12-22), under the
+                      game itself, because the list is longer than a phone. The marshal's page
+                      closes, for the game that is coming. */}
+                  {chosen && (
+                    <button type="button" className="button" onClick={() => {
+                      act.say('start');
+                      show(false);
+                    }}>
+                      Start {game.title}
+                    </button>
+                  )}
+                </Fragment>
               );
             })}
           </div>
@@ -186,12 +199,59 @@ function Knob() {
   );
 }
 
+function Voice() {
+  const { act, screens, lost } = useContext(Table);
+  const [lists, setLists] = useState({});
+  useEffect(() => {
+    setLists({});
+    if (lost) return;
+    act.onVoice(({ screen, voices }) => {
+      // The browser on the other end supplied this list.
+      let list;
+      try {
+        list = JSON.parse(voices);
+      } catch {
+        return;
+      }
+      if (!Array.isArray(list) || typeof list[0] !== 'string' || !Array.isArray(list[1])) return;
+      if (!list[1].every(pair => Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'string')) return;
+      setLists(previous => ({ ...previous, [screen]: list }));
+    });
+    act.tell('voice');
+    return () => act.onVoice(null);
+  }, [act, screens, lost]);
+  return (
+    <>
+      <p className="note">Choose the voice for spoken nudges. If you hear nothing, tap Test voice on the big screen first.</p>
+      {Object.entries(lists).map(([screen, [selected, options]], i) => (
+        <section key={screen} className="card">
+          <label>
+            Big screen{screens > 1 ? ` ${i + 1}` : ''}
+            <select className="field nudge-voice" value={selected} onChange={event => act.tell(`voice ${screen} set ${event.target.value}`)}>
+              <option value="">Auto voice</option>
+              {options.map(([uri, name]) => <option key={uri} value={uri}>{name}</option>)}
+            </select>
+          </label>
+          <button className="button second" type="button" onClick={() => act.tell(`voice ${screen} test`)}>Test voice</button>
+        </section>
+      ))}
+      {Object.keys(lists).length < screens && (
+        <>
+          <p className="note">Waiting for a big screen to report its voices. Some browsers don’t support speech.</p>
+          <button className="button second" type="button" onClick={() => act.tell('voice')}>Ask for voices again</button>
+        </>
+      )}
+    </>
+  );
+}
+
 const TABS = { People, Game, Knob, Records };
+const WITH_SCREEN = { ...TABS, Voice };
 
 // The marshal's chip, and their page when it is open. Page puts it on every player's page,
 // and it is nothing on anyone else's. Someone who stops being the marshal loses the page.
 export function MarshalPage() {
-  const { you, marshal, knob } = useContext(Table);
+  const { you, marshal, knob, screens } = useContext(Table);
   const on = useOpen();
   const [tab, setTab] = useState('People');
   const mine = you >= 0 && marshal === you;
@@ -207,7 +267,9 @@ export function MarshalPage() {
     );
   }
 
-  const Shown = TABS[tab];
+  const tabs = screens ? WITH_SCREEN : TABS;
+  const current = tabs[tab] ? tab : 'People';
+  const Shown = tabs[current];
   return (
     <div className="marshal-page" role="dialog" aria-label="The marshal's page">
       <div className="beside">
@@ -217,14 +279,14 @@ export function MarshalPage() {
         </button>
       </div>
       <div className="tabs" role="tablist">
-        {Object.keys(TABS).map(name => (
-          <button key={name} type="button" role="tab" aria-selected={name === tab} className={name === tab ? 'command-chip tab on' : 'command-chip tab'} onClick={() => setTab(name)}>
+        {Object.keys(tabs).map(name => (
+          <button key={name} type="button" role="tab" aria-selected={name === current} className={name === current ? 'command-chip tab on' : 'command-chip tab'} onClick={() => setTab(name)}>
             {name}
           </button>
         ))}
       </div>
       {/* The knob's name box is made again when the knob's answer changes. */}
-      <Shown key={tab === 'Knob' ? knob : tab} />
+      <Shown key={current === 'Knob' ? knob : current} />
     </div>
   );
 }

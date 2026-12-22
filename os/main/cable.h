@@ -21,6 +21,7 @@
 //   erase             everything on the card is deleted
 //   space             `ok <the card's size> <what is free>`, in bytes
 //   restart           Knob OS starts as usual
+//   from <who>        the screen says who is setting the knob up, in place of "a computer"
 //
 // A path is relative to the card's root. A cable unplugged for a minute also restarts the knob
 // as usual.

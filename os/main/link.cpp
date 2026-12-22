@@ -168,6 +168,31 @@ About about() {
   return {said.substr(0, first), said.substr(first + 1, second - first - 1)};
 }
 
+bool image(std::string &into, std::string &why) {
+  const std::string url = std::string(second_chip) + "/image";
+  esp_http_client_config_t config{};
+  config.url = url.c_str();
+  config.timeout_ms = 20000;
+  const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> client(esp_http_client_init(&config), esp_http_client_cleanup);
+  if (!client || esp_http_client_open(client.get(), 0) != ESP_OK) return why = "this Knob's second chip didn't answer", false;
+  const std::unique_ptr<esp_http_client, esp_err_t (*)(esp_http_client_handle_t)> open(client.get(), esp_http_client_close);
+  if (esp_http_client_fetch_headers(client.get()) < 0) return why = "this Knob's second chip didn't answer", false;
+  // A second chip from before it had the page.
+  if (esp_http_client_get_status_code(client.get()) != 200) return why = "this Knob's second chip is too old to give its firmware. Update it", false;
+
+  into.clear();
+  for (constexpr int piece = 4096;;) {
+    const size_t had = into.size();
+    into.resize(had + piece);
+    const int got = esp_http_client_read(client.get(), into.data() + had, piece);
+    into.resize(had + std::max(got, 0));
+    if (got < 0) return why = "this Knob's second chip stopped part way through its firmware", false;
+    if (got == 0) break;
+  }
+  if (esp_http_client_is_complete_data_received(client.get())) return true;
+  return why = "this Knob's second chip stopped part way through its firmware", false;
+}
+
 bool update(const char *file, std::string &why, const std::function<void(size_t)> &sent) {
   const std::unique_ptr<FILE, int (*)(FILE *)> firmware(fopen(file, "rb"), fclose);
   if (!firmware) return why = "its firmware couldn't be read off the card", false;

@@ -63,7 +63,8 @@
 //   {"picked": {"name": "...", "title": "..."} or null}
 // and the marshal, who may pick, is also told the games:
 //   {"games": [{"name": "...", "title": "...", "description": "..."}, ...]}
-// The marshal says "pick <name>" to pick a game, and "pick" alone to take it back.
+// The marshal says "pick <name>" to pick a game, "pick" alone to take it back, and "start" to
+// play what is picked, as a tap on its page does but with no objection to the table's size.
 // The big screens are told the joining codes too, for web/index.html to draw where the whole
 // room can scan them: the Wi-Fi's first on the knob's own Wi-Fi, then the page's. `wifi` is
 // the knob's Wi-Fi by name, empty on a home network, and `rows` the code's modules (canvas.h).
@@ -125,7 +126,7 @@ class Navigator : public Game {
   void home(const std::string &why);
   void browse(int game, const std::string &why);
   void tap_to_play();
-  void play();
+  void play(const char *why);
   void tell_phones();
   int index_of(const std::string &game) const;  // In the games on the card, or -1.
   void reset_step(bool right, const char *done);

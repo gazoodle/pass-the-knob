@@ -18,15 +18,20 @@
 // A kind the pack has nothing of never comes, and the fish needs no film: without one its
 // fortune is told in words alone.
 //
-// The fish wants a palm laid on the glass, which the knob feels as a tap or a hold, so a hold
-// leaves for the knob's menu at any time but then. The palm hides the glass, so the knob
-// says to lift it and the film begins two seconds later.
+// The fish wants the knob resting on an open palm, as the cellophane fish lies on one, and a
+// twist of the knob sets it going. A tap does nothing there, so taking the knob can't start
+// it. A hold leaves for the knob's menu at any time.
+//
+// A charade's title and the thing to describe are for whoever holds the knob alone, so they
+// hide themselves after a moment and a swipe or a twist brings them back for a look
+// (games/sdk/secret.h).
 //
 // A crown's decree stands until the next crown, and the table is what remembers it: the knob
 // shows it once and keeps nothing, so the other crackers' screens are as they were.
 #include "deck.h"
 #include "game.h"
 #include "knob.h"
+#include "secret.h"
 #include "words.h"
 
 using namespace knob;
@@ -34,7 +39,7 @@ using namespace cracker;
 
 namespace {
 
-constexpr Colour ground = rgb(70, 8, 16), gold = rgb(255, 204, 84), faint = rgb(232, 176, 168), green = rgb(120, 220, 140);
+constexpr Colour ground = rgb(70, 8, 16), gold = rgb(255, 204, 84), faint = rgb(232, 176, 168), green = rgb(120, 220, 140), blind = rgb(104, 22, 32);
 constexpr int middle = screen_size / 2;
 constexpr const char *kind_names[] = {"trivia", "charade", "describe", "joke", "fish", "crown", "vote"};
 
@@ -49,7 +54,6 @@ constexpr Fortune fortunes[] = {
     {"fish-curl.bin", "It curls right up", "Passionate"},
 };
 constexpr int frame_ms = 40;  // How often the fish's film is drawn: it has 24 frames a second.
-constexpr int lift_ms = 2000; // How long the hand has to come off the glass before the film begins. To be tuned on the knob.
 
 struct Category {
   std::string id;
@@ -68,6 +72,7 @@ std::string label, first, second;
 std::vector<std::string> answers;  // A trivia question's, in the order they are shown.
 int fortune = 0;
 int64_t fish_began = -1, fish_ends = 0;  // While the fish's film plays.
+Secret secret;  // A charade's title or the thing to describe, which only whoever holds the knob may read.
 
 // A file of the pack as its lines, with the empty ones left out.
 std::vector<std::string> lines(std::string_view name) {
@@ -192,6 +197,8 @@ void pull() {
     }
   }
 
+  if (game.kind == Kind::charade || game.kind == Kind::describe) secret.show();
+
   // A cracker's contents are the table's own business, so the log says only its kind.
   log("Cracker " + std::to_string(game.pulled) + " is " + kind_names[static_cast<int>(game.kind)]);
   tell_all();
@@ -258,31 +265,37 @@ KNOB_EXPORT(seated) int seated(int) {
 KNOB_EXPORT(passed) void passed(int) { pull(); }
 
 KNOB_EXPORT(woke) void woke() {
+  if (secret.on()) return secret.woke();
   if (fish_began < 0) return;
   if (now() >= fish_ends || !film(fortunes[fortune].film, -1)) return told();
   wake_at(std::min(now() + frame_ms, fish_ends));
   redraw();
 }
 
+// Any twist sets the fish going, and which way it moves was the knob's choice already, so a
+// spin can't be aimed.
+KNOB_EXPORT(turned) void turned(int detents) {
+  if (secret.on()) return secret.turned(detents);
+  if (game.kind != Kind::fish || game.revealed || fish_began >= 0) return;
+  const int length = film(fortunes[fortune].film, -1);
+  if (!length) return told();
+  fish_began = now();
+  fish_ends = fish_began + length;
+  click(Click::tap);
+  wake_at(fish_began + frame_ms);
+  redraw();
+}
+
 KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   if (fish_began >= 0) return;  // The fish is moving.
 
-  // A palm on the glass is a tap or a hold, as the knob feels it.
-  if (game.kind == Kind::fish && !game.revealed) {
-    if (!is_tap(gesture) && gesture != static_cast<int>(Gesture::hold)) return;
-    const int length = film(fortunes[fortune].film, -1);
-    if (!length) return told();
-    // The palm covers the glass, so the film waits for it to be lifted.
-    fish_began = now() + lift_ms;
-    fish_ends = fish_began + length;
-    click(Click::tap);
-    wake_at(fish_began);
-    return redraw();
-  }
-
-  if (left_on_hold(gesture) || !is_tap(gesture)) return;
+  if (left_on_hold(gesture) || secret.touched(gesture) || !is_tap(gesture)) return;
+  if (game.kind == Kind::fish && !game.revealed) return;  // The fish waits for a twist.
   click(Click::tick);
-  if (game.tap()) return pass(on, "The next cracker");
+  if (game.tap()) {
+    secret.stop();
+    return pass(on, "The next cracker");
+  }
   tell_all();
 }
 
@@ -305,7 +318,8 @@ KNOB_EXPORT(draw) void draw() {
       heading(game.kind == Kind::charade ? "Act it out" : "Describe it");
       text(Font::small, label, middle, 92, faint);
       text_centred(block({Font::small, Font::body, Font::large, Font::heading}, first, 290, 150), middle, 186, white);
-      return hint("Tap when it's guessed");
+      secret.draw(104, 168, blind, gold, faint);
+      return hint(secret.hidden() ? "Tap when it's guessed" : "It hides in a moment");
 
     case Kind::joke:
       heading(label);
@@ -340,12 +354,11 @@ KNOB_EXPORT(draw) void draw() {
 
     case Kind::fish:
       // The film is the whole screen while it plays, and once it is over the fortune is out.
-      if (fish_began >= 0 && now() >= fish_began && film(fortunes[fortune].film, now() - fish_began) && now() < fish_ends) return;
+      if (fish_began >= 0 && film(fortunes[fortune].film, now() - fish_began) && now() < fish_ends) return;
       heading("The fortune fish");
-      if (fish_began >= 0) return text(Font::large, "Now lift your hand\nand watch the fish", middle, 172, white);
       if (!game.revealed) {
-        text(Font::large, "Lay your palm\nflat on the glass", middle, 164, white);
-        return text(Font::small, "and keep it still", middle, 250, faint);
+        text(Font::large, "Rest the knob on\nyour open palm", middle, 164, white);
+        return text(Font::small, "then give it a spin", middle, 250, faint);
       }
       text(Font::body, fortunes[fortune].move, middle, 124, faint);
       text(Font::small, "means you are", middle, 158, faint);

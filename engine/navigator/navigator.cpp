@@ -55,8 +55,9 @@ bool Navigator::arrange() {
 
   pages_.clear();
   if (!gathering_) pages_.push_back(Page::welcome);
-  // Updates, settings and reset are only for an unattended table.
-  if (resting && !console_->update().news.empty()) pages_.push_back(Page::update);
+  // Updates, settings and reset are only for an unattended table. Another knob on a cable is
+  // offered whoever is about: someone has just held the About page to look for it.
+  if (const Update update = console_->update(); !update.news.empty() && (resting || update.clone)) pages_.push_back(Page::update);
   // While a big screen shows the joining codes to the whole room, the knob doesn't: it is
   // then only for choosing the game (owner, 2026-12-15). The screen's connection is the lease,
   // so a television that sleeps brings them back once the knob has seen it go.
@@ -66,7 +67,10 @@ bool Navigator::arrange() {
   }
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
   if (!console_->scores().evening().empty()) pages_.push_back(Page::evening);
-  if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset, Page::about});
+  if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset});
+  // Always there (owner, 2026-12-22): hiding it with the settings got in the way of everything
+  // it is for, and it changes nothing by being looked at.
+  pages_.push_back(Page::about);
   // Whoever is developing the knob has its page open on a computer, so this one doesn't rest.
   if (!dev_.empty()) pages_.push_back(Page::dev);
 
@@ -138,7 +142,7 @@ void Navigator::browse(int game, const std::string &why) {
 
 // A game's page was tapped: it plays, unless the knob has to object first.
 void Navigator::tap_to_play() {
-  if (objecting_ || console_->seats() == 0 || chosen().suits(console_->seats())) return play();
+  if (objecting_ || console_->seats() == 0 || chosen().suits(console_->seats())) return play("its page was tapped");
 
   objecting_ = true;
   console_->click(Click::tick);
@@ -146,7 +150,7 @@ void Navigator::tap_to_play() {
   console_->redraw();
 }
 
-void Navigator::play() {
+void Navigator::play(const char *why) {
   console_->wake_at(Board::never);
   eye_at_ = 0;
   played_ = browsed_ = chosen().name;
@@ -157,7 +161,7 @@ void Navigator::play() {
   // Each picture is a whole screen's worth of memory, which the game may want.
   pictures_.clear();
   console_->click(Click::tap);
-  console_->log("Starting " + chosen().title + ", because its page was tapped");
+  console_->log("Starting " + chosen().title + ", because " + why);
   console_->play(chosen());
 }
 
@@ -191,7 +195,7 @@ void Navigator::tell_phones() {
 // whether what was done is what comes next.
 void Navigator::reset_step(bool right, const char *done) {
   const bool update = pages_[at_] == Page::update;
-  careful_ = update ? "The update" : "Factory reset";
+  careful_ = !update ? "Factory reset" : console_->update().clone ? "The clone" : "The update";
   if (!right) {
     reset_ = Reset::idle;
     cancelled_ = true;
@@ -279,10 +283,11 @@ void Navigator::touched(const Touch &touch) {
     console_->log("Showing " + dev_[dev_at_] + " on the dev page, because it was tapped");
     return console_->redraw();
   }
-  // A hold on the About page looks for an update again. Nothing on the page says so.
+  // A hold on the About page looks for an update again, and for another knob on a cable to
+  // clone this one onto. Nothing on the page says so.
   if (pages_[at_] == Page::about && touch.gesture == Gesture::hold) {
     console_->click(Click::tick);
-    console_->log("Looking for an update, because the About page was held");
+    console_->log("Looking for an update and for a knob on the cable, because the About page was held");
     return console_->look_for_update();
   }
   if (!careful() || reset_ == Reset::done) return;
@@ -325,7 +330,8 @@ void Navigator::turned(int detents) {
   if (reset_ == Reset::tapped) return reset_step(false, "the knob was turned when a tap was wanted");
   if (reset_ == Reset::armed) return reset_step(detents < 0, detents < 0 ? "twisted left" : "twisted right first");
   if (reset_ == Reset::left) {
-    const char *done = pages_[at_] == Page::update ? "twisted right, so it is installed" : "twisted right, so everything is forgotten";
+    const char *done = pages_[at_] != Page::update ? "twisted right, so everything is forgotten"
+                       : console_->update().clone ? "twisted right, so the other knob is made a clone" : "twisted right, so it is installed";
     return reset_step(detents > 0, detents > 0 ? done : "twisted left again");
   }
 
@@ -360,10 +366,19 @@ bool Navigator::seated(int seat) {
   return true;
 }
 
-// Only the marshal may pick, and only a game that is on the card.
+// Only the marshal may pick, and only a game that is on the card. The marshal may start what
+// they picked too, with no tap on the knob (owner, 2026-12-22), and the knob doesn't object
+// to the table's size then: the objection is for whoever taps, and the marshal chose it.
 void Navigator::said(int seat, std::string_view message) {
   if (!accepted_) return;
   const std::string who = console_->seat_name(seat);
+  if (message == "start") {
+    if (seat != console_->marshal()) return console_->log(who + " can't start the game: only the marshal can");
+    if (picked_.empty()) return console_->log(who + " started a game with none picked");
+    game_ = index_of(picked_);
+    passed_ = false;
+    return play("the marshal started it");
+  }
   if (message != "pick" && message.substr(0, 5) != "pick ") return console_->log("A phone said something the navigator doesn't know: " + std::string(message.substr(0, 40)));
   if (seat != console_->marshal()) return console_->log(who + " can't pick the game: only the marshal can");
   const std::string name(message.substr(std::min<size_t>(5, message.size())));

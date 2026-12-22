@@ -148,7 +148,7 @@ function Console() {
   const [state, act] = useTable('', mocks);
   const Shown = state?.display ? BigScreen : Phone;
   return (
-    <Page state={state} act={act} title="Pass the Knob" side={state && <Side state={state} act={act} />}>
+    <Page state={state} act={act} title="Pass the Knob™" side={state && <Side state={state} act={act} />}>
       {state && <Shown state={state} act={act} />}
     </Page>
   );

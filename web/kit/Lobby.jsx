@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { picture } from '../table.js';
-import { taunts as plain } from './Nudge.jsx';
+import { nudgeWords, taunts as plain } from './Nudge.jsx';
 import { iPad, useFilling } from './Page.jsx';
 import { Face, Table } from './Person.jsx';
 
@@ -71,7 +71,7 @@ export function Portrait({ seat, saying, spots }) {
   }, [asleep]);
 
   const large = picture(faces?.[seat], true);
-  const words = shout ? (shout.nudged === undefined ? shout.words : taunts[shout.line % taunts.length](table[shout.nudged] ?? '')) : asleep ? 'Zzz' : '';
+  const words = shout ? (shout.nudged === undefined ? shout.words : nudgeWords(shout, table, taunts)) : asleep ? 'Zzz' : '';
   const thinking = shout ? shout.think : asleep;
   return (
     <div className={`wanderer${asleep ? ' asleep' : ''}${at ? '' : ' standing'}`} style={at ? { '--x': at.x, '--y': at.y, '--secs': `${at.secs}s` } : undefined}>

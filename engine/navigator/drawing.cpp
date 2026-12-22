@@ -305,19 +305,23 @@ void Navigator::draw(Canvas &canvas) {
       break;
     }
     case Page::update: {
-      static constexpr const char *next[] = {"Tap twice to install", "Tap once more", "Now twist left", "Now twist right", "Keep it plugged in"};
       const Update update = console_->update();
+      // A clone goes down a cable to another knob, and both are on their batteries.
+      const char *const keep = update.clone ? "Keep the cable in" : "Keep it plugged in";
+      const char *const next[] = {update.clone ? "Tap twice to clone" : "Tap twice to install", "Tap once more", "Now twist left", "Now twist right", keep};
       // What the install is doing, or how the last ended, takes the place of what is new.
-      const std::string words = cancelled_ ? "Cancelled" : wrapped(update.doing.empty() ? "New: " + update.news : update.doing, 24);
+      const std::string words = cancelled_ ? "Cancelled" : wrapped(!update.doing.empty() ? update.doing : update.clone ? update.news : "New: " + update.news, 24);
       // Under way, with something to measure: the ring fills, and the knob can only be watched.
       if (reset_ == Reset::done && update.installing && update.percent >= 0) {
         draw_ring(canvas, 0, update.percent * 60 / 100);
         canvas.text(body_font, update.doing, middle, 112, white);
         canvas.text(giant_font, std::to_string(update.percent) + "%", middle, 212, accent);
-        canvas.text(plain_font, "Keep it plugged in", middle, 268, white);
+        canvas.text(plain_font, keep, middle, 268, white);
         break;
       }
-      canvas.text(title_font, reset_ == Reset::done ? "Updating" : "Update", middle, 92, reset_ != Reset::idle ? accent : white);
+      const char *const title = update.clone ? (reset_ == Reset::done ? "Cloning" : "Clone the Knob?") : reset_ == Reset::done ? "Updating" : "Update";
+      // The clone's title is the longer, and at the update's size it runs off the glass up there.
+      canvas.text(update.clone ? heading_font : title_font, title, middle, 92, reset_ != Reset::idle ? accent : white);
       if (update.doing.empty() && !cancelled_) canvas.text(plain_font, update.version, middle, 124, accent);
       canvas.text(plain_font, words, middle, 156, white);
       canvas.text(body_font, next[static_cast<int>(reset_)], middle, 268, accent);
@@ -360,7 +364,11 @@ void Navigator::draw(Canvas &canvas) {
         canvas.text(reading_font, value, left + named + gap + drawn + Canvas::width(reading_font, value) / 2, baseline, white);
         baseline += 21;
       };
-      canvas.text(body_font, "Pass the Knob", middle, 66, white);
+      // The dial font has no ™ glyph. Set the two letters above the baseline.
+      const std::string title = "Pass the Knob";
+      const int mark = Canvas::width(reading_font, "TM");
+      canvas.text(body_font, title, middle - mark / 2 - 1, 66, white);
+      canvas.text(reading_font, "TM", middle + Canvas::width(body_font, title) / 2 + 1, 55, white);
       row("Knob OS", about.version);
       row("Its address", network_.address);
       if (!about.second.empty()) row("Second chip", about.second);
@@ -377,6 +385,7 @@ void Navigator::draw(Canvas &canvas) {
       heart(canvas, left + Canvas::width(small_font, before) + gap / 2, 255, rgb(226, 48, 62));
       canvas.text(small_font, after, left + Canvas::width(small_font, before) + gap + Canvas::width(small_font, after) / 2, 270, accent);
       canvas.text(reading_font, "(c) 2026 PolyForm Noncommercial", middle, 294, accent);
+      canvas.text(reading_font, "passtheknob.com", middle, 315, white);
       break;
     }
   }
