@@ -779,11 +779,21 @@ the cloner is built and has worked once.
     - The PSRAM is the less likely: the navigator keeps up to 12 pictures of 259 KB
       (`pictures_`), 3.1 MB, and keeps them while a game runs, and a game may grow to 4 MB
       (`most_pages`).
-    - Diagnostics that would settle it: internal memory free and its largest block logged
-      as each game starts and ends; `heap_caps_register_failed_alloc_callback`, to log the
-      size and kind of every allocation that fails; and a development build with
-      `CONFIG_HEAP_TASK_TRACKING`. On this computer, a test that loads and leaves a game a
-      thousand times under a leak checker would rule WAMR in or out.
+    - A development build has diagnostics for it since 2026-12-23 (Knob OS 2026.12.10-b1,
+      `diag::Heap` and `failed()` in `os/main/diag.cpp`), on the development Knob and not
+      yet through a fault. Every line the engine logs, and every phone's coming and going,
+      ends with internal memory free, its largest piece and its lowest. Every allocation
+      that fails is logged with its size, its kind, who asked and in which task. A release
+      has none of it. Play in and out of games until it falls, then read `/log`.
+    - The first log with them, with no game loaded: 70 to 85 KB free, the largest piece
+      31,744 bytes, which is the reserve, and a lowest of 40 KB within 8 seconds of the
+      start. So the rest of internal memory is in small pieces from the start, and the 40 KB
+      is reached before anyone plays. In the run before it, 39,896 was the lowest in an hour
+      of phones and games' pages with no game started.
+    - Not built: `CONFIG_HEAP_TASK_TRACKING`, which would say which task holds the memory.
+      It takes internal memory itself and rebuilds all of ESP-IDF, so it waits until the
+      above has failed to settle it. On this computer, a test that loads and leaves a game
+      a thousand times under a leak checker would rule WAMR in or out.
     - If the estimate holds, the cure is to keep WAMR out of internal memory: an allocator
       of its own that asks for PSRAM, or a much lower `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`.
 - **The practice round, going back and the shared list of questions asked have not been

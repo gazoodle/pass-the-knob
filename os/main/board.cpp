@@ -17,6 +17,7 @@
 #include <mutex>
 #include <set>
 #include <sys/stat.h>
+#include "../../engine/canvas.h"
 #include "../../engine/card.h"
 #include "../../engine/gestures.h"
 #include "../../engine/power.h"
@@ -25,6 +26,7 @@
 #include "config.h"
 #include "diag.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
 #include "esp_random.h"
 #include "esp_sleep.h"
 #include "esp_task_wdt.h"
@@ -334,7 +336,7 @@ class Knob : public engine::Board {
   void install_update() override { clone::state().news.empty() ? update::install() : clone::start(); }
 
   void log(std::string_view sentence) override {
-    ESP_LOGI("engine", "%.*s", static_cast<int>(sentence.size()), sentence.data());
+    ESP_LOGI("engine", "%.*s%s", static_cast<int>(sentence.size()), sentence.data(), diag::Heap().words);
   }
 
   void start_timers() {
@@ -572,6 +574,36 @@ Knob the_knob;
 
 }  // namespace
 
+#ifdef CONFIG_KNOB_PHOTO_SHOOT
+// For filming the startup (owner, 2026-12-23): "Tap Me" until the glass is tapped, then a
+// black screen for 3 seconds, in which a camera is started, and then the film as usual.
+void wait_for_the_camera() {
+  const auto took = [](TickType_t wait) {
+    Event event;
+    if (xQueueReceive(queue, &event, wait) != pdTRUE) return Kind::settle;
+    if (static_cast<int>(event.kind) < looks) waiting[static_cast<int>(event.kind)] = false;
+    return event.kind;
+  };
+
+  {
+    const auto frame = std::make_unique<engine::Frame>();
+    engine::Canvas dial(*frame);
+    dial.fill(engine::black);
+    dial.text(engine::giant_font, "Tap Me", 180, 180, engine::white);
+    screen::show(frame->data());
+  }
+  // Kept from here, and not from the first screen as other builds are: this one is switched
+  // off while it waits, and was rolled back for it on 2026-12-23.
+  esp_ota_mark_app_valid_cancel_rollback();
+
+  // The touch controller interrupts once as it starts, with no finger there (seen 2026-12-23).
+  for (int x, y; took(portMAX_DELAY) != Kind::finger || !screen::touched(x, y);) {}
+  screen::show(nullptr);  // Black.
+  vTaskDelay(pdMS_TO_TICKS(3000));
+  while (took(0) != Kind::settle) {}  // The rest of that tap is not the engine's.
+}
+#endif
+
 engine::Board &start(i2c_master_bus_handle_t bus) {
   queue = xQueueCreate(64, sizeof(Event));
   settled = xSemaphoreCreateBinary();
@@ -579,6 +611,9 @@ engine::Board &start(i2c_master_bus_handle_t bus) {
 
   the_knob.start_timers();
   screen::start(bus, finger_seen);
+#ifdef CONFIG_KNOB_PHOTO_SHOOT
+  wait_for_the_camera();
+#endif
   screen::ignition();
   haptic::start(bus);
   knob::start([] { look(Kind::turned); });

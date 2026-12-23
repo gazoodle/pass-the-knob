@@ -3,6 +3,7 @@
 #include "diag.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -19,6 +20,7 @@
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "sdkconfig.h"
 
 namespace diag {
@@ -114,7 +116,39 @@ const char *reason() {
   }
 }
 
+#ifdef CONFIG_KNOB_DEV
+// Every allocation that fails is said, with who asked and what was left. A development build
+// only. Not from an interrupt or a task with little stack left, where saying it would be a
+// second fault: those are counted, and /log says how many.
+std::atomic<unsigned> unsaid{0};
+std::atomic<bool> saying{false};
+
+void failed(size_t size, uint32_t caps, const char *function) {
+  if (xPortInIsrContext() || uxTaskGetStackHighWaterMark(nullptr) < 2048 || saying.exchange(true)) {
+    ++unsaid;
+    return;
+  }
+  ESP_LOGE(tag, "No memory for %u bytes of %s memory (caps 0x%x), asked for by %s in the task %s%s. Other memory free: %u",
+           static_cast<unsigned>(size),
+           caps & MALLOC_CAP_SPIRAM ? "other" : caps & MALLOC_CAP_DMA ? "DMA" : caps & MALLOC_CAP_INTERNAL ? "internal" : "any",
+           static_cast<unsigned>(caps), function, pcTaskGetName(nullptr), Heap().words,
+           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)));
+  saying = false;
+}
+#endif
+
 }  // namespace
+
+Heap::Heap() {
+#ifdef CONFIG_KNOB_DEV
+  snprintf(words, sizeof words, " [internal %u free, %u in one piece, %u at its lowest]",
+           static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+           static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
+           static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)));
+#else
+  words[0] = '\0';
+#endif
+}
 
 void start() {
   const bool fault = esp_reset_reason() != ESP_RST_POWERON && esp_reset_reason() != ESP_RST_USB &&
@@ -143,6 +177,9 @@ void start() {
   kept.since = kept.barked = 0;
   kept.starved[0] = '\0';
   usb = esp_log_set_vprintf(keep);
+#ifdef CONFIG_KNOB_DEV
+  heap_caps_register_failed_alloc_callback(failed);
+#endif
 
   ESP_LOG_LEVEL(fault ? ESP_LOG_ERROR : ESP_LOG_INFO, tag, "Started because %s (reason %d)", reason(),
                 static_cast<int>(esp_reset_reason()));
@@ -179,7 +216,12 @@ std::string this_run() {
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)), battery::report().c_str());
   std::string text(state);
 #ifdef CONFIG_KNOB_DEV
-  text.insert(text.find('\n') + 1, "A development build: its settings can be changed without the key\n");
+  char dev[240];
+  snprintf(dev, sizeof dev,
+           "A development build: its settings can be changed without the key\n"
+           "Largest piece of internal memory: %u bytes. Allocations that failed and couldn't be logged: %u\n",
+           static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)), unsaid.load());
+  text.insert(text.find('\n') + 1, dev);
 #endif
   append_log(text);
   return text;

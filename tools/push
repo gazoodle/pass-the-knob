@@ -12,6 +12,8 @@ The knob fetches things, so this serves the file, asks the knob's settings page 
 and stops when the knob has taken it. It needs a development build of Knob OS (CONFIG_KNOB_DEV),
 which takes the request without the key from the settings code. KNOB names another knob than
 http://pass-the-knob.local.
+KNOB_BUILD names another folder than os/build for the firmware, such as build/photo
+(os/sdkconfig.photo).
 """
 import http.server
 import json
@@ -25,7 +27,7 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 knob = os.environ.get("KNOB", "http://pass-the-knob.local").rstrip("/")
 what = sys.argv[1] if len(sys.argv) == 2 else sys.exit(__doc__)
-file = root / "os/build/knob-os.bin" if what == "firmware" else root / "build/packs" / f"{what}.pack"
+file = root / os.environ.get("KNOB_BUILD", "os/build") / "knob-os.bin" if what == "firmware" else root / "build/packs" / f"{what}.pack"
 if not file.is_file():
     sys.exit(f"tools/push: there is no {file}. Build it first.")
 

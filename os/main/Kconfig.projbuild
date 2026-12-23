@@ -10,6 +10,14 @@ menu "Knob OS"
             Run the bench display continuously, sampling once a second.
             Flash over USB. Games and network updates are unavailable in this mode.
 
+    config KNOB_PHOTO_SHOOT
+        bool "Wait for a tap before the startup film, to film it"
+        default n
+        help
+            The knob starts on a page that says "Tap Me". A tap clears the screen, and the
+            startup film begins 3 seconds later, which is time to start a camera.
+            sdkconfig.photo says how it is built. Not for a knob that leaves the house.
+
     config KNOB_DEV
         bool "Development build: settings change without the key"
         default n

@@ -1,0 +1,11 @@
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+# A build for filming the startup: the knob waits on "Tap Me" before its film (Kconfig's
+# KNOB_PHOTO_SHOOT). Built from os/ in its own folder, so the development build is left as
+# it was:
+#   idf.py -B ../build/photo -D SDKCONFIG=../build/photo/sdkconfig \
+#     -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.photo" build
+# and sent to a development knob with KNOB_BUILD=build/photo tools/push firmware.
+# tools/push firmware alone then puts the development build back.
+CONFIG_KNOB_PHOTO_SHOOT=y

@@ -73,7 +73,7 @@ esp_err_t socket_opened(httpd_req_t *req) {
     phone = next_phone++;
     sockets[phone] = httpd_req_to_sockfd(req);
   }
-  ESP_LOGI(tag, "Phone %d connected", phone);
+  ESP_LOGI(tag, "Phone %d connected%s", phone, diag::Heap().words);
   board::phone_joined(phone);
   return ESP_OK;
 }
@@ -118,7 +118,7 @@ void closed(httpd_handle_t, int socket) {
     asked.erase(socket);
   }
   if (phone != 0) {  // Not a page's connection, and not a phone the engine dropped.
-    ESP_LOGI(tag, "Phone %d has gone", phone);
+    ESP_LOGI(tag, "Phone %d has gone%s", phone, diag::Heap().words);
     board::phone_gone(phone);
   }
   close(socket);

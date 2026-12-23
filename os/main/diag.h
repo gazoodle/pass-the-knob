@@ -25,4 +25,13 @@ void recover();
 // Saves this run's report on the card. Call it just before restarting.
 void save();
 
+// How much internal memory is free, for the end of a log line: " [internal 41234 free, 20480 in
+// one piece, 31720 at its lowest]". Nothing in a release build. Why: on 2026-12-22 a
+// development Knob ran out of internal memory after 20 minutes of games and nothing in its
+// log said when it had gone, or to what (BACKLOG.md).
+struct Heap {
+  char words[80];
+  Heap();
+};
+
 }  // namespace diag
