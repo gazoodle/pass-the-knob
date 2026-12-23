@@ -5,6 +5,8 @@ says how it is kept.
 
 ## Unreleased
 
+## 2026.12.9
+
 - **Safecracker: a new game, played on the Knob as it is passed round.** The Knob is a
   safe's dial with three numbers, found by feel: a noisy safe clicks at every number but
   the right one and a quiet one clicks only there, and nobody is told which they have. A
@@ -30,10 +32,6 @@ says how it is kept.
   Pub Quiz until the quizmaster has read the question out, and "Play charades too?" in
   Christmas Cracker while the first cracker is being pulled. Before, a slip of the finger
   stood. Not tried on a Knob.
-- **Christmas Cracker: a hold on a cracker asks "Abandon game?"**, with a
-  twist and a tap to answer. Before, any hold left the game at once, so a finger held on a
-  question to keep a place in it ended the game. A hold still leaves from "Play charades
-  too?", which says so. Looked at in `tools/test`, not tried on a Knob.
 - **Christmas Cracker: "Would you rather…?" is answered with hands.** The card says "Read
   both out, then count to three", "Put one hand up for" the first "and two hands for" the
   second, and "1 … 2 … 3 …". Before, it asked for one finger or two. And a charade or a
@@ -64,7 +62,10 @@ says how it is kept.
   between. It took a two-second hold that nothing
   mentioned. Where a game has its own use for a hold, as Trivia's break has, and while the
   Knob is gripped in a race, a round of Ravenous Raptors or a Hot Potato hand-over, it is
-  still the two-second hold. Every game's credits now end by saying so. Not tried on a Knob.
+  still the two-second hold. In Christmas Cracker any hold used to leave the game at once,
+  so a finger held on a question to keep a place in it ended the game: it asks now too,
+  though a hold still leaves from "Play charades too?", which says so. Every game's credits
+  now end by saying so. Not tried on a Knob.
 - **Christmas Cracker: 48 crowns and 50 "Would you rather…?"**, where there were 10 and 12,
   which a table of eight would have seen twice in an evening. A charade or a word to
   describe that is no good to whoever has it is swapped with a swipe while it still shows.
@@ -79,10 +80,6 @@ says how it is kept.
   credits do, for whoever holds the Knob to read out. Twist on or tap to play whenever you like.
   Before, a table with no phones or big screen was told nothing. Tried on the computer, not
   yet on a Knob.
-
-- **The Knob: it says "Updating. Keep me switched on" while a firmware from the settings
-  page is being written.** Before, the screen gave no sign, and a Knob could hang part way
-  and restart on its old firmware. Not yet tried on a Knob.
 
 - **The Knob: passing it says "Press and hold the screen", and shows how.** It said "Hold the
   glass to take it", which people didn't understand. A tap or a twist there now plays a
@@ -102,11 +99,11 @@ says how it is kept.
   table. Before, a cracker was one thing, the joke was one of them, and the contents were
   simply there. Played once on a Knob, before the last of these changes.
 
-- **Knob OS: the knob does nothing while a firmware is being written, however the install
-  was started.** A twist, a touch and a controller are all ignored until it has finished.
-  Before, only an install started from the Knob's own update page locked the twist, and a
-  twist during one started from the settings page could hang the Knob, which then restarted
-  on its old firmware. Not yet tried on a Knob.
+- **The Knob: it says "Updating. Keep me switched on" and does nothing else while a firmware
+  is being written, however the install was started.** A twist, a touch and a controller
+  are all ignored until it has finished. Before, an install started from the settings page
+  gave no sign on the screen and didn't lock the twist, and a twist during one could hang
+  the Knob, which then restarted on its old firmware. Not yet tried on a Knob.
 
 - **The Knob: its battery is no longer judged from one reading.** The bars are made from
   half a minute of readings, and on the battery they only go down until the Knob is plugged
