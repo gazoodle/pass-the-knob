@@ -5,6 +5,15 @@ says how it is kept.
 
 ## Unreleased
 
+- **Safecracker: a new game, played on the Knob as it is passed round.** The Knob is a
+  safe's dial with three numbers, found by feel: a noisy safe clicks at every number but
+  the right one and a quiet one clicks only there, and nobody is told which they have. A
+  turn is 25 seconds, which is too short to find all three, so each person says what they
+  found as they pass it on, and need not tell the truth. Whoever opens the safe shares
+  the loot or pockets it in secret, and if it goes missing the table names one person.
+  Three safes make a game. Its clicks need this release's Knob OS: on an older one they
+  are all the same strength. Played through by `tools/test` and `tools/monkey` and looked
+  at in pictures. On a Knob only its dial has been tried, by the owner, and not by a table.
 - **Every game but Noughts and crosses: a practice round.** Before a game starts the Knob
   asks "Practice round first?", with Yes chosen the first time a game is played on it and
   No after that. In a practice the Knob and every page say what each step is and wait for
@@ -21,7 +30,7 @@ says how it is kept.
   Pub Quiz until the quizmaster has read the question out, and "Play charades too?" in
   Christmas Cracker while the first cracker is being pulled. Before, a slip of the finger
   stood. Not tried on a Knob.
-- **Christmas Cracker: a hold on a cracker asks "Carry on" or "Stop the game"**, with a
+- **Christmas Cracker: a hold on a cracker asks "Abandon game?"**, with a
   twist and a tap to answer. Before, any hold left the game at once, so a finger held on a
   question to keep a place in it ended the game. A hold still leaves from "Play charades
   too?", which says so. Looked at in `tools/test`, not tried on a Knob.
@@ -51,7 +60,8 @@ says how it is kept.
 - **A game's credits follow a twist.** While they roll up a game's page, a twist moves them
   a line at a time and they wait there. Left alone for three seconds they roll on, and the
   twist chooses a game again. Not tried on a Knob.
-- **A hold asks "Stop the game?" in any game.** It took a two-second hold that nothing
+- **A hold asks "Abandon game?" in any game**, with "Carry on" and "Abandon it" to twist
+  between. It took a two-second hold that nothing
   mentioned. Where a game has its own use for a hold, as Trivia's break has, and while the
   Knob is gripped in a race, a round of Ravenous Raptors or a Hot Potato hand-over, it is
   still the two-second hold. Every game's credits now end by saying so. Not tried on a Knob.

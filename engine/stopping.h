@@ -5,8 +5,8 @@
 //
 // A long hold on any game's screen brings it up, a twist chooses between carrying on and
 // stopping, and a tap does it. It is the engine's, so no game can be without a way out: the
-// owner has had to turn the knob off and on to leave one. Anything but a tap on "Stop the
-// game" carries on.
+// owner has had to turn the knob off and on to leave one. Anything but a tap on "Abandon
+// it" carries on.
 #pragma once
 
 #include <string>
@@ -35,8 +35,9 @@ inline void draw_choice(Canvas &canvas, const std::string &title, const char *ke
   canvas.text(small_font, "Twist to choose\nTap to do it", middle, 276, white);
 }
 
-inline void draw_stopping(Canvas &canvas, const std::string &title, bool stop) {
-  draw_choice(canvas, title, "Carry on", "Stop the game", stop);
+// The question is "Abandon game?" (owner, 2026-12-22), as the marshal's button is "Abandon game".
+inline void draw_stopping(Canvas &canvas, bool stop) {
+  draw_choice(canvas, "Abandon game?", "Carry on", "Abandon it", stop);
 }
 
 // A knob switched on with a table still at it, kept from before it went off (table.h), asks

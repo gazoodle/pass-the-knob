@@ -1,0 +1,27 @@
+#!/bin/bash
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+set -euo pipefail
+if [[ $# == 0 ]]; then
+  set -- https://{,www.}passtheknob.{com,co.uk}
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+fetch() {
+  curl -fsSL --proto '=https' --max-time 30 --max-redirs 5 "$@"
+}
+for url in "$@"; do
+  base=${url%/}
+  echo "Checking $base"
+  fetch "$base/" > "$tmp/index"
+  grep -qF 'https://github.com/gazoodle/pass-the-knob' "$tmp/index"
+  for asset in film.js style.css media/{film.jpg,portrait.jpg,logo.png}; do
+    fetch "$base/$asset" -o "$tmp/asset"
+    test -s "$tmp/asset"
+  done
+  for film in film portrait; do
+    result=$(fetch --range 0-1023 -o "$tmp/video" -w '%{http_code} %{content_type} %{size_download}' "$base/media/$film.mp4")
+    echo "$film $result"
+    [[ "$result" == "206 video/mp4 1024" ]]
+  done
+done

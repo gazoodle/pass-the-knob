@@ -136,8 +136,8 @@ What every game shares is in `CLAUDE.md`. Read this before changing the game.
   skips). "Swipe any way to skip" was the builder's, as the longest that clears the ring.
 - **A hold on a cracker asks whether to stop** (owner, 2026-12-22: someone may hold "their
   finger on a question to keep their place in a reading text"). The game does nothing with
-  a hold there, so the engine asks "Carry on" or "Stop the game" (`engine/stopping.h`). The
-  owner's word was "Abandon game?", and the engine's question was left as it is. A hold
+  a hold there, so the engine asks "Abandon game?" (`engine/stopping.h`), which the owner
+  had worded so for every game the same day, with "Carry on" and "Abandon it", the builder's. A hold
   still leaves at once from "Play charades too?", which was the builder's.
 - **A practice deals from the middle of what is left in each deck** (2026-12-22, the
   builder's, in `games/sdk/deck.h`), after the owner had the same joke in a practice and

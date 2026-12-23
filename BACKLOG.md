@@ -736,6 +736,8 @@ the cloner is built and has worked once.
   card from couldn't be had. A restart freed it (50 KB free after one). It is not known
   whether the practice round, its help films or something else in that build holds the
   memory. Play a practice round and watch "Internal memory free" at `/log` before a release.
+  - The owner wants the cause found (2026-12-23), and it may need diagnostics added to
+    Knob OS first, such as who holds the internal memory, logged as it falls.
 - **The practice round, going back and the shared list of questions asked have not been
   on a Knob** (built 2026-12-22; `docs/practice-round-brief.md` ends with what was built).
   Try each game's practice with people, and have the owner read the words the knob says.
@@ -758,9 +760,6 @@ the cloner is built and has worked once.
   Knob OS 2026.12.7-b9, which it needs. It was played through in `tools/sim` and has not
   been played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
   overrule. Left to do:
-  - Codex's seven films of the fish and its picture came on 2026-12-22 and are on the
-    knob. The films are 4.7 seconds each and 17 MB together, and have not been watched on
-    a knob: whether the card keeps up with 24 frames a second of them is not known.
   - The owner reading the 200 charades through.
   - The films of a pull (2026-12-22): Codex is making them, and none has been on a knob.
     A game can only tick or tap, so the deafening one gets a tap at its bang. The engine's

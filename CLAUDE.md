@@ -125,8 +125,14 @@ What is here:
   `prepare-pack` what checks them and adds Trivia's questions and Round the Houses' words,
   and `web/` the page, on the kit. The fish's films are `fish-<move>.bin` there, and the pull's
   `pull-<name>.bin`, which `tools/countdown` makes. Played through in `tools/sim` on 2026-12-22 and not yet by people.
-- `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?
-  and Hot Potato use it.
+- `games/safecracker/`: Safecracker, the fourteenth game, played on the knob alone as it is
+  passed round: the knob is a safe's dial, its three numbers are found by feel, and whoever
+  opens it shares the loot or pockets it in secret for the table to work out who did.
+  `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
+  `web/` the page, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`).
+  Played through in `tools/test` on 2026-12-22 and not yet by people.
+- `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?,
+  Hot Potato and Safecracker use it.
 - `games/sdk/secret.h`: something on the dial for whoever holds the knob alone, which hides
   itself after a moment and comes back for a look on a swipe or a twist. Christmas Cracker
   uses it for a charade and for the thing to describe.
@@ -718,7 +724,7 @@ with `esptool.py write_flash 0 <that file>`.
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
   `/config` and kept in `welcome/` on the card, so a factory reset keeps them. Why: knobs given
   to friends as presents.
-- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
+- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/`, `games/safecracker/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
   the evening across games. The engine draws a standard one on the dial and `web/table.js`

@@ -13,6 +13,7 @@
 #include "../engine/navigator.h"
 #include "../engine/test_pack.h"
 #include "../games/hotpotato/game.h"
+#include "../games/safecracker/game.h"
 #include "picture.h"
 
 using namespace engine;
@@ -355,11 +356,11 @@ void leaderboards(const std::string &folder) {
   draw_waiting(canvas, slow, false);
   save(*frame, folder + "/not-ready-by-the-marshal.bmp");
 
-  // Stopping a game part way: carrying on chosen, and stopping, with the longest title a pack may have.
-  draw_stopping(canvas, "Starts With...", false);
+  // Stopping a game part way: carrying on chosen, and abandoning it.
+  draw_stopping(canvas, false);
   save(*frame, folder + "/stopping.bmp");
-  draw_stopping(canvas, "Wilhelmina's Would I Lie to Yule, the Boxing Day Edition Again", true);
-  save(*frame, folder + "/stopping-long.bmp");
+  draw_stopping(canvas, true);
+  save(*frame, folder + "/stopping-chosen.bmp");
 
   // A table that came back when the knob was switched on, and the battery's warnings.
   draw_returned(canvas, 12, false);
@@ -487,6 +488,7 @@ void modes(const std::string &folder) {
 #include "screens_pubquiz.h"
 #include "screens_howmuch.h"
 #include "screens_hotpotato.h"
+#include "screens_safecracker.h"
 #include "screens_somebody.h"
 #include "screens_cracker.h"
 
@@ -509,6 +511,7 @@ int main(int count, char **arguments) {
   pubquiz(arguments[1], arguments[2]);
   howmuch(arguments[1], arguments[2]);
   hotpotato_screens(arguments[1], arguments[2]);
+  safecracker_screens(arguments[1], arguments[2]);
   somebody(arguments[1], arguments[2]);
   cracker(arguments[1], arguments[2]);
   credits(arguments[1]);

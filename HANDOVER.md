@@ -244,6 +244,15 @@ The Emit Machine's film is not in git: `tools/film` keeps it in the release `fil
   "works perfectly". What only a knob can still say: whether three beats of 0.8 seconds is
   the right time to hand it over; whether a gripping palm makes "Hands off!"
   impossible or sets off taps; and how the ticks and the rumble feel.
+- Safecracker (2026-12-22, `games/safecracker/DECISIONS.md`), built in an evening from the
+  owner's wish for the knob as a safe's tumbler. Its pack is on the development knob,
+  which also needs engine 2026.12.9-b8 or later for the clicks' three strengths.
+  On this computer the tests pass and its dial and page were looked at in pictures. The owner
+  tried only the first dial, a throwaway: the missing click could be found by creeping. What
+  only a knob and a table can say: whether tick, firm and tap are told apart, whether 30
+  numbers and 25 seconds suit, whether the choice to share or pocket can be kept from a
+  neighbour, and whether lying about a number is fun. It has no practice round. The
+  throwaway is still on that knob's card as `games/safe.pack`, "Safe test".
 - Noughts and crosses last among the games (owner, 2026-12-17: its `order` is 90). The pack
   went onto the knob from the stand-in (`tools/release serve`) with Knob OS 2026.12.1-b19.
 - A page that an update leaves half loaded (2026-12-17, the lease's ruling in `CLAUDE.md`).
@@ -294,6 +303,7 @@ for themselves. How Much of a Knob?'s 179 behaviours (`games/howmuch/behaviours`
 description and every word on its dial and page. Hot Potato's description, its tasks' words
 and every word on its dial and page, and the spinner's ("Who goes first?", "Put me in the
 middle of the table and spin me", "Is that you?", "Pick me up, twist to your name and tap").
+- Safecracker: its `description`, its `how`, and every word on its dial and page.
 
 ## Open faults nobody has looked into
 

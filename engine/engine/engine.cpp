@@ -71,7 +71,7 @@ void Engine::touched(const Touch &touch) {
   if (touch.gesture != Gesture::moving) took_ = false;
   if (touch.gesture != Gesture::moving && touch.gesture != Gesture::long_hold) held_open_ = false;  // Only the very next long hold is that finger's.
   // Stopping the game comes before everything (stopping.h): a long hold asks, on any screen
-  // of a game from the card, and then only a tap on "Stop the game" stops it. No game is
+  // of a game from the card, and then only a tap on "Abandon it" stops it. No game is
   // told a long hold.
   if (stopping_ || touch.gesture == Gesture::long_hold) {
     if (touch.gesture == Gesture::moving) return;
@@ -317,7 +317,7 @@ void Engine::settle() {
   stale_ = false;
   bool games = false;  // The screen is the game's own, or the Get Ready before its time.
   if (busy_installing()) draw_installing(canvas_);
-  else if (stopping_) draw_stopping(canvas_, playing_.title, stop_);
+  else if (stopping_) draw_stopping(canvas_, stop_);
   else if (low_shown()) draw_low(canvas_, power_);
   else if (returned_) draw_returned(canvas_, table_.seats(), clear_);
   else if (asked()) draw_asking(canvas_, table_.name(table_.asking()));
