@@ -5,6 +5,12 @@ says how it is kept.
 
 ## Unreleased
 
+- **The flasher makes a sound when it wants you.** A chime each time it asks for something,
+  such as the USB-C plug turned over, a fanfare when the Knob is done, and a low note if it
+  stops. Before, its window had to be watched. The sounds are the computer's own on a Mac
+  and on Windows, and the terminal's bell on Linux. Heard on a Mac, not tried on Windows or
+  Linux, and not yet through a whole flash.
+
 ## 2026.12.9
 
 - **Safecracker: a new game, played on the Knob as it is passed round.** The Knob is a

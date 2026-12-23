@@ -11,6 +11,7 @@ Rich draws it, which esptool brings. Text is never read as Rich's markup, becaus
 name, a fault and a question's "[y/N]" all hold square brackets.
 """
 import os
+import subprocess
 import sys
 from contextlib import contextmanager
 
@@ -35,6 +36,27 @@ tick = "✔" if (console.encoding or "").lower().startswith("utf") else "ok"
 spinner = "line"  # - \ | /, which every console can show.
 
 
+# A sound whenever the person is wanted, so the window needn't be watched (owner, 2026-12-23):
+# a Mac's and Windows' own sounds, and the terminal's bell anywhere else or if one won't play.
+sounds = {"ask": ("Glass", "chimes"), "done": ("Hero", "tada"), "stopped": ("Basso", "chord")}
+
+
+def sound(kind):
+    mac, windows = sounds[kind]
+    try:
+        if sys.platform == "darwin":
+            subprocess.Popen(["afplay", f"/System/Library/Sounds/{mac}.aiff"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        elif sys.platform == "win32":
+            import winsound
+            # Not waited for, and with no beep of Windows' own if the file isn't there.
+            winsound.PlaySound(rf"{os.environ['WINDIR']}\Media\{windows}.wav",
+                               winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
+        else:
+            console.bell()
+    except (OSError, KeyError, RuntimeError):
+        console.bell()
+
+
 def step(title):
     console.print()
     console.rule(Text(title, style="bold cyan"), align="left", style="cyan")
@@ -53,6 +75,7 @@ def mind(words):
 
 
 def ask(question):
+    sound("ask")
     try:
         return console.input(Text(question, style="bold yellow")).strip().lower()
     except EOFError:
@@ -67,11 +90,13 @@ def choose(title, choices):
 
 
 def finished(words):
+    sound("done")
     console.print()
     console.print(Panel(Text(words), border_style="green", expand=False))
 
 
 def stopped(words):
+    sound("stopped")
     console.print()
     console.print(words, style="bold red", markup=False)
 
