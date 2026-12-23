@@ -161,24 +161,6 @@ the room.
 | <a href="games/raptors/"><img src="docs/covers/raptors.png" width="184" alt=""><br>Ravenous&nbsp;Raptors</a> | 1 on the Knob + up to 5 on phones | Twist to aim at the food circling the pen. Tap to munch a highlighted piece or lean further to raid a neighbour’s fence. |
 | <a href="games/tictactoe/"><img src="docs/covers/tictactoe.png" width="184" alt=""><br>Noughts&nbsp;and&nbsp;crosses</a> | 1 | Just you against the Knob while everyone else reads the menu. |
 
-## New — Pub Quiz
-
-**One phone per team. One Knob for the room. Everyone plays.**
-
-Picture the family round the table at Christmas. Grandad knows his history, Mum’s got
-the music covered and the eight-year-old hasn’t got a phone.
-
-> “It’s a *stegosaurus*, Grandad. Give it here.”
-
-That’s the idea behind **Pub Quiz**. Pick a ridiculous team name, huddle over one
-phone and agree on one answer. Pass the phone round so everyone gets a turn having
-the final say.
-
-The quizmaster reads the question aloud from the Knob. Get it right and you earn
-two points. Stuck? The Knob lets the quizmaster in on the answer. Now they’ve got
-to describe it without saying it, and you can still pick up a point. Then it’s
-someone else’s turn with the Knob.
-
 ## From an idea to the pub in five hours
 
 **Friday 11 December 2026**
