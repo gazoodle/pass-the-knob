@@ -199,7 +199,9 @@ the cloner is built and has worked once.
     Check both before relying on them.
   - Refuse a target that isn't an ESP32-S3 with 16 MB of flash, and refuse on a low battery.
   - A development build may clone itself for now (owner: refusing would be a nuisance while
-    the owner's own Knob is one). The signing tool is where that is caught.
+    the owner's own Knob is one). The signing tool is where that is caught. Such a clone is
+    a development build on both chips, with the second chip's access point and the password
+    all those builds share, so it wants release builds written to it before it leaves.
   - Everything on the card goes across (owner), so a gift's welcome and private games need
     no second step, except `state/` and `tmp/`, which hold the cloner's table, its selfies
     and its used questions. That is what a factory reset would leave. The exception was the
@@ -469,6 +471,15 @@ the cloner is built and has worked once.
     all in the table and reach neither the scores nor what a game tells a seat, and that
     `games/sdk/knob.h` tells a game's author not to. `tools/monkey`'s secrecy checks could be
     made to watch the marshal's phone.
+  - **In a game started with no phones, a phone that joins part way and asks to be the
+    marshal is asked about on the knob at once**, over play, and the holder's next tap makes
+    them the marshal in place of being their move (found 2026-12-21, in every release).
+    `Engine::asked()` waits for the next go-ahead only once the game has asked for one
+    (`gated_`), and a game started without phones skips its first. Mended in Trivia alone,
+    with a test. Seen on this computer in every other game then built but Ravenous Raptors,
+    once a round was on. Trivia's mend may suit the horse race, Round the Houses and Pub
+    Quiz. Starts With…'s spoken round asks for no go-ahead, so there the phone would wait
+    for ever. It costs an interrupted turn, and nothing is lost.
   - Handing the role to someone with no phone, or whose page is closed, does nothing, and the
     marshal's page only says they need their page open.
   - Asking to be the marshal takes the knob's screen until it is answered, in a game as well.
@@ -580,8 +591,8 @@ the cloner is built and has worked once.
 
 ## The games
 
-- **Pub Quiz** (`games/pubquiz/`, built 2026-12-16, `DECISIONS.md` there). Not yet played
-  on a knob or by people.
+- **Pub Quiz** (`games/pubquiz/`, built 2026-12-16, `DECISIONS.md` there). Played on a knob
+  with three phones on 2026-12-21 and reworked after, so some of this may be overtaken.
   - Try it with two families, two phones and one knob, including a round where a child
     takes over the team's phone (owner, 2026-12-16). The best bit to listen for is "I told
     you it was that one!" The 60 seconds to huddle and the 45 for the clue are guesses.
@@ -657,7 +668,8 @@ the cloner is built and has worked once.
     more, where each person guesses for one minute in six, and whether the dial should say
     who is quizmaster.
   - It deals its words with its own code. It should move onto `games/sdk/deck.h`, which was
-    written from it, reading the files it has already kept on knobs.
+    written from it, reading the files it has already kept on knobs. Until it does, the
+    game after a practice round begins with the words the practice showed.
 - **Starts With…** (`games/startswith/`; feedback, section 5).
   - The numbers to tune are at the top of `game.h`: 3 minutes to write, and 5 seconds for the
     spin and the count-in. The marking's length with a full table has not been timed.
@@ -738,6 +750,42 @@ the cloner is built and has worked once.
   memory. Play a practice round and watch "Internal memory free" at `/log` before a release.
   - The owner wants the cause found (2026-12-23), and it may need diagnostics added to
     Knob OS first, such as who holds the internal memory, logged as it falls.
+  - Notes from reading the code on 2026-12-23, with no Knob to hand, so none of it measured:
+    - No leak was found in loading and leaving a game. `~WasmGame` frees the exec env, the
+      instance and the module in that order, `change_game()` drops the old game before the
+      next is read, and the board's queue, the phones' outbox (48 at most), the open files
+      and the films all give back what they take.
+    - Every allocation of 16 KB or less is made in internal memory first
+      (`CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=16384`), and only goes to the PSRAM when internal
+      memory is full. The 32 KB "reserve" is not kept from them: ESP-IDF gives it to ordinary
+      allocations last, but before the PSRAM (`esp_psram_extram_reserve_dma_pool`,
+      `heap_caps_malloc_default`). So small allocations can take internal memory to nothing
+      while 5 MB of PSRAM is free.
+    - WAMR is told to use the C allocator (`runtime()` in `engine/wasm_game.cpp`, whose
+      comment says that puts a module in the PSRAM). Only its big pieces go there. A game's
+      150 to 250 functions are a small allocation each, with its types, its table and its
+      function instances, which by their sizes is some 25 to 30 KB of internal memory for as
+      long as a game is loaded. That is an estimate. At rest the log shows 50 to 63 KB free
+      of which 32 KB is the reserve, so one loaded game may be enough to explain 31 KB free.
+      If a game was still loaded when the packs were refused, there may be no leak at all.
+    - Each change of game also loads the page again on every phone at once, and each of
+      those connections takes internal memory for a while. That could be the 7 KB.
+    - What then restarts the Knob is not known. A small `new` falls back to the PSRAM, so
+      it is likelier something that must have internal memory: a task's stack, a DMA buffer
+      for the card or the screen, the Wi-Fi. The log saved before the restart says which,
+      and is the first thing to read. Whether a card read that can't have its DMA buffer
+      is how a game was "malformed" on 2026-12-16 and How Much of a Knob? failed to load
+      on 2026-12-22 is worth checking.
+    - The PSRAM is the less likely: the navigator keeps up to 12 pictures of 259 KB
+      (`pictures_`), 3.1 MB, and keeps them while a game runs, and a game may grow to 4 MB
+      (`most_pages`).
+    - Diagnostics that would settle it: internal memory free and its largest block logged
+      as each game starts and ends; `heap_caps_register_failed_alloc_callback`, to log the
+      size and kind of every allocation that fails; and a development build with
+      `CONFIG_HEAP_TASK_TRACKING`. On this computer, a test that loads and leaves a game a
+      thousand times under a leak checker would rule WAMR in or out.
+    - If the estimate holds, the cure is to keep WAMR out of internal memory: an allocator
+      of its own that asks for PSRAM, or a much lower `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`.
 - **The practice round, going back and the shared list of questions asked have not been
   on a Knob** (built 2026-12-22; `docs/practice-round-brief.md` ends with what was built).
   Try each game's practice with people, and have the owner read the words the knob says.
@@ -782,6 +830,22 @@ the cloner is built and has worked once.
 
 ## Tests and tools
 
+- **`tools/test` builds in one folder whoever runs it** (`$TMPDIR/pass-the-knob-tests`,
+  `tools/host.sh`), so with several sessions testing, one links against another's objects.
+  A pre-commit run failed twice on 2026-12-22 on symbols that were in neither HEAD nor what
+  was staged, and 181f4e1 was committed with `--no-verify` for it. A folder for each run
+  would mend it, at the cost of building WAMR again each time unless that is kept apart.
+- **`tools/push` says little when it fails**: a traceback when the name doesn't resolve,
+  and "didn't come" after 30 seconds when the Knob refused the pack because another
+  session's was arriving ("An update is under way"). It pushes to `pass-the-knob.local`,
+  which two Knobs now answer to.
+- **The flasher's download has no timeout and its bar counts files**, so a stalled
+  connection waits for ever, and the 86 MB film looks stuck (owner, 2026-12-23, who
+  thought it had stopped at 18%). `tools/gift` refuses `KNOB_RELEASE`, so it always
+  fetches from GitHub.
+- **`esp-serial-flasher` can't change speed through a CH340**: it reads the line coding
+  before setting it, which that bridge doesn't answer. The cloner sets it blind
+  (`set_speed` in `os/main/clone/loader.h`).
 - **`tools/test` takes about 20 seconds** (2026-12-14), over its 15. Each game adds about a
   second, nearly all of it compiling, so it wants the games' tests built in parallel.
 - **The next runs of `tools/playtest` with Claude** (owner, 2026-12-14). Run Raptors, the
