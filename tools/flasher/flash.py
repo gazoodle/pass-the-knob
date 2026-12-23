@@ -50,16 +50,28 @@ from flasher import (  # noqa: E402
     mind, others, reach, say, second_chip, set_up_chip, step, stopped, turn_over, write_chip,
 )
 
-release = os.environ.get("KNOB_RELEASE", "https://github.com/gazoodle/pass-the-knob/releases/latest/download").rstrip("/")
+published = "https://github.com/gazoodle/pass-the-knob/releases/latest/download"
+release = os.environ.get("KNOB_RELEASE", published).rstrip("/")
+# What is downloaded from GitHub is kept between runs (owner, 2026-12-23, after 145 MB took nine
+# minutes twice in an evening), beside what flash.sh keeps. Only GitHub's: a published version
+# never changes, and a stand-in may serve another build under the same version.
+kept = Path(tempfile.gettempdir()) / "pass-the-knob-flasher" / "downloads" if release == published else None
 
 
 backups = Path.home() / "Pass the Knob backups"
 
 
-def fetch(name, folder):
-    path = folder / name.replace("/", "_")
-    with urllib.request.urlopen(f"{release}/{name}") as answer, open(path, "wb") as out:
-        out.write(answer.read())  # A short read raises: a cut download never reaches the knob.
+def fetch(name, version, folder):
+    """A release's file: a folder for each, with the file named by its version, so one fetched before is not fetched again."""
+    path = folder / name.replace("/", "_") / version
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for old in path.parent.iterdir():  # An earlier version of it, or a download that was cut short.
+            old.unlink()
+        arriving = path.with_name(f"{version}.arriving")
+        with urllib.request.urlopen(f"{release}/{name}") as answer:
+            arriving.write_bytes(answer.read())  # A short read raises: a cut download never reaches the knob.
+        arriving.replace(path)
     return path
 
 
@@ -74,9 +86,19 @@ def download_release(folder):
     places = {"console": "console.pack", "emit": "assets/emit.pack"}
     packs = [(places.get(part[0], f"games/{part[2]}"), part[2]) for part in parts if part[0] not in ("os", "esp32")]
     names = [chip.firmware for chip in chips.values()] + [name for _, name in packs]
-    with bar(f"Downloading {len(names)} files", len(names), sizes=False) as fetched:
-        got = {name: (fetch(name, folder), fetched(1))[0] for name in names}
-    good(f"Downloaded {megabytes(sum(path.stat().st_size for path in got.values()))}.")
+    # A whole flash has its firmware's version: knob-os-factory.bin is knob-os.bin's.
+    of = {part[2]: part[1] for part in parts}
+    version = {name: of[name.replace("-factory", "")] for name in names}
+    new = [name for name in names if not (folder / name / version[name]).exists()]
+    if new:
+        with bar(f"Downloading {len(new)} of its {len(names)} files", len(new), sizes=False) as fetched:
+            for name in new:
+                fetch(name, version[name], folder)
+                fetched(1)
+        good(f"Downloaded {megabytes(sum((folder / name / version[name]).stat().st_size for name in new))}.")
+    else:
+        good("All of it is here from an earlier run.")
+    got = {name: fetch(name, version[name], folder) for name in names}
     return {chip: got[chips[chip].firmware] for chip in chips}, [(place, got[name]) for place, name in packs]
 
 
@@ -166,7 +188,7 @@ def main():
         raise Problem("Nothing was done.")
 
     with tempfile.TemporaryDirectory() as folder:
-        firmware, packs = download_release(Path(folder))
+        firmware, packs = download_release(kept or Path(folder))
         if more := os.environ.get("KNOB_CARD"):
             packs += [("/".join(local.relative_to(more).parts), local) for local in sorted(Path(more).rglob("*")) if local.is_file()]
         first = True

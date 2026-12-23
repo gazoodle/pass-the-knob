@@ -15,3 +15,4 @@ build/
 .vscode/settings.json
 # The Emit Machine, 86 MB, made from docs/emit/ and kept out of git (owner, 2026-12-17).
 web/emit.bin
+__pycache__/

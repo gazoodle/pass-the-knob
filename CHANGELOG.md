@@ -10,6 +10,10 @@ says how it is kept.
   stops. Before, its window had to be watched. The sounds are the computer's own on a Mac
   and on Windows, and the terminal's bell on Linux. Heard on a Mac, not tried on Windows or
   Linux, and not yet through a whole flash.
+- **The flasher keeps what it downloads.** A release's files are kept in the computer's
+  temporary folder, so a second run, or a second Knob another day, fetches only what a newer
+  release has changed. Before, all 145 MB were fetched again each time it was started. Tried
+  against a release served from a computer, not yet from GitHub or through a whole flash.
 
 ## 2026.12.9
 
