@@ -14,6 +14,13 @@ what was built and every choice that was the builder's, and `BACKLOG.md` has wha
 game's practice is to be tried on the development Knob, and the owner is to read the words
 the knob says. How Much of a Knob?'s failure to load on 2026-12-22 is still not explained.
 
+**2026.12.9 is published** (2026-12-23), and is what GitHub offers every Knob. It is
+everything in `CHANGELOG.md` under that heading: Safecracker, the practice round, the swipe
+back, "Abandon game?" on a hold, the dial's choice chips, the battery's switching off and
+the rest. The practice round and Safecracker had not been played by people on a Knob when
+it went, and the development Knob's running out of internal memory (`BACKLOG.md`) was not
+explained. No Knob has yet been seen to find it and install it.
+
 **Gifts, their records and two releases** (2026-12-22). 2026.12.7 and 2026.12.8 were
 published that day. 2026.12.7 is everything since 2026.12.6: Christmas Cracker, Well,
 Somebody Did, the cloner, the marshal's page and the hang's fix. 2026.12.8 shows a welcome a
