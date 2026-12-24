@@ -24,6 +24,19 @@ release form on a Knob.
   from home, and the owner pronounced it "good to go". Its first look found nothing only
   because it looked before the release was up. It changes Knob OS and every game together. The development Knob
   still has the development builds that came before it (Knob OS b14, console b11).
+- **A Knob on 2026.12.9 or earlier can't take 2026.12.11 from its Update page** (found
+  2026-12-24, the evening it was published, by every gift Knob that tried). It stops at
+  "console.pack was not fetched", and one's log, freshly started with no phone and no
+  game, says "there was no memory to fetch it with", with 2 KB of internal memory at its
+  lowest. Nothing is changed on a Knob that fails. The test Knob took it because it was
+  on 2026.12.10, which keeps games out of that memory. **The way round is on the site's
+  update page, in two halves**: the settings page's "Firmware address" with "Save, and
+  update now" fetches Knob OS alone (`update::firmware()`), and then the new Knob OS
+  fetches the rest from its Update page. The first half worked on one gift Knob that
+  evening, and the second half's route was walked on the development Knob by script. Not
+  known when this was written: whether the second half finished on a gift Knob, and why
+  2026.12.9 managed its update to 2026.12.10 and not this one. The release was only
+  tried from 2026.12.10. `BACKLOG.md` has trying an update from the oldest release.
 - **One wheel and one chip, in the engine** (`engine/wheel.h`; owner: "done once. DRY").
   The menu, the engine's own questions and every game's lists and chips are drawn by it. A
   game reaches it through `chip`, `wheel` and `wheel_at`, whose numbers go as one block,

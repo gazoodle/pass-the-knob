@@ -603,11 +603,18 @@ the cloner is built and has worked once.
 ## Pages, the kit and the big screen
 
 - **The site's pages for a Knob's owner, after 2026.12.11** (2026-12-24, `site/public/`).
-  `update.html` says how a Knob on a release before 2026.12.11 is updated: a press and hold
-  to reach a code, then a twist back to Update. On 2026.12.11 a hold opens the menu, so its
-  second list must be written again before the next release is pointed at it.
-  `releases.html` was written by hand from `CHANGELOG.md` for its one release. With a second
-  release it should be made from the changelog, so the two can't differ.
+  `update.html` has the update in two halves, because a Knob on 2026.12.9 or earlier can't
+  fetch 2026.12.11 from its Update page (`HANDOVER.md`). Once every Knob given is on
+  2026.12.11 the first half can go, and the page says only how a Knob with the menu is
+  updated. `releases.html` was written by hand from `CHANGELOG.md` for its one release.
+  With a second release it should be made from the changelog, so the two can't differ.
+- **Before a release is published, its update is tried from the oldest release a Knob may
+  still be on** (2026-12-24, the builder's, for the owner to rule). 2026.12.11 was tried
+  only from 2026.12.10 and no Knob on 2026.12.9 could take it. It needs a Knob that can be
+  put back to an old release, or the release's own steps run against one. Also not known:
+  why Knob OS 2026.12.9 has 4 KB too little for a pack's download in this update, when the
+  same Knob OS fetched 2026.12.10's one pack.
+
 - **A phone stopped talking to the knob and wouldn't come back** (owner, 2026-12-23, his
   own phone, with seven phones at the table, twice). Only restarting the knob cured it.
   Not looked into. What isn't known: what the phone showed, whether it was still on the

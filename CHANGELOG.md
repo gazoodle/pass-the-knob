@@ -7,6 +7,11 @@ says how it is kept.
 
 ## 2026.12.11
 
+- **Breaking:** a Knob that has not been updated since it was given can't take this release
+  from its Update page, which stops at "console.pack was not fetched" and changes nothing.
+  It takes Knob OS first, from its settings page, and then the rest from the new Update
+  page. https://passtheknob.com/update.html says how. Found on the evening of 2026-12-24,
+  after this was published: a Knob on 2026.12.10 takes it as it is.
 - **Let this update run to its end, with the Knob plugged in.** It changes every game and
   Knob OS together, and the new games need the new Knob OS. A Knob whose update was cut
   short has only to run it again from its Update page.

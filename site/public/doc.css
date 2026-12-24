@@ -26,3 +26,5 @@ dd { margin:.3em 0 0; color:#ece0d2; font-size:clamp(17px,1.4vw,20px); line-heig
 h3 { margin:2em 0 .6em; color:#fff; font:bold clamp(17px,1.4vw,20px)/1.4 Arial,sans-serif }
 h2 time { display:block; margin-bottom:.5em; color:var(--gold); font:bold 12px/1.6 Arial,sans-serif; letter-spacing:.14em; text-transform:uppercase }
 p.way a { display:inline-block; margin:1.2em 0 0; padding:.7em 1.2em; border:1px solid var(--gold); border-radius:50px; text-decoration:none }
+code { user-select:all; -webkit-user-select:all; overflow-wrap:anywhere; color:#fff; background:#ffffff1a; padding:.15em .4em; border-radius:4px; font:inherit }
+p+ol { margin-top:1em }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Updating your Knob — Pass the Knob™</title>
-<meta name="description" content="How to put your Knob on your home Wi-Fi and install the newest release. It takes about ten minutes and a phone.">
+<meta name="description" content="How to put your Knob on your home Wi-Fi and install the newest release. It takes about twenty minutes and a phone.">
 <link rel="icon" href="media/logo.png">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="doc.css">
@@ -17,7 +17,7 @@
 <main>
   <small>For Knob owners</small>
   <h1>Updating <em>your Knob.</em></h1>
-  <p>Your Knob plays without ever going near your Wi-Fi, so it has probably never looked for an update. To get one it needs to join your home Wi-Fi once. It takes about ten minutes, and you need a phone and any USB-C charger cable.</p>
+  <p>Your Knob plays without ever going near your Wi-Fi, so it has probably never looked for an update. To get one it needs to join your home Wi-Fi once. It takes about twenty minutes, and you need a phone and any USB-C charger cable.</p>
   <p>Read this page through on your phone first and keep it open. Part of the way through, your phone will be on the Knob’s Wi-Fi, which has no internet, and this page will still be here.</p>
 
   <h2>First, put the Knob on your Wi-Fi</h2>
@@ -29,31 +29,54 @@
     <li>Press <b>Save, and join this network</b>. The Knob restarts by itself and joins your Wi-Fi. Your phone will go back to your own Wi-Fi.</li>
   </ol>
 
-  <h2>Then install the update</h2>
+  <h2>Then install the update, in two halves</h2>
+  <p>A Knob that has not been updated since you were given it can’t fetch this release in one go. If yours said <b>console.pack was not fetched</b>, that is why, and nothing on it was changed. It takes its own software first, and then the games.</p>
+  <p>If a press and hold on your Knob already opens a menu, it has the new software. Skip to the second half.</p>
+
+  <h3>The first half: the Knob’s own software</h3>
   <ol>
-    <li>Close the Knob’s page on every phone, so that nobody is at the table.</li>
+    <li>Put your phone on your home Wi-Fi, and close the Knob’s page on every phone, so that nobody is at the table.</li>
     <li>When the Knob has started, touch it if it is showing its welcome. You should be looking at a game’s cover.</li>
     <li><b>Press and hold</b> the screen until the page changes to a square code.</li>
-    <li><b>Twist back</b>, to the left, until you reach the page called <b>Update</b>.</li>
-    <li><b>Tap twice</b>, then <b>twist left</b>, then <b>twist right</b>. The Knob tells you each step. Anything else cancels it, and you can start again.</li>
-    <li>Leave it alone and plugged in while the ring fills twice. It restarts when it has finished, which takes a few minutes.</li>
+    <li><b>Twist to the right</b>, past Games, to the page called <b>Settings</b>, and scan its code with your phone’s camera.</li>
+    <li>On the page that opens on your phone, find the box called <b>Firmware address</b> and paste this into it:<br><code>https://github.com/gazoodle/pass-the-knob/releases/download/2026.12.11/knob-os.bin</code></li>
+    <li>Press <b>Save, and update now</b>. The page says “Fetching” and, after a couple of minutes, “Updated. Restarting into the new firmware.” The Knob restarts by itself.</li>
   </ol>
-  <p style="margin-top:1.4em">That is all. Your games, your welcome and your settings are kept. Next time there is an update, the Knob finds it whenever it is switched on at home, and you only need the second list.</p>
+
+  <h3>The second half: the games</h3>
+  <p>The Knob is worked a little differently now: a press and hold opens a menu, wherever you are.</p>
+  <ol>
+    <li>Touch the Knob if it is showing its welcome.</li>
+    <li><b>Press and hold</b> the screen. Gold dots run round the edge, and a menu opens when they meet.</li>
+    <li><b>Twist</b> to <b>System</b> and tap it. Then twist to <b>Look for an update</b> and tap it. The Knob shows its About page.</li>
+    <li><b>Twist back</b>, to the left, until you reach the page called <b>Update</b>. You pass Factory reset, Settings, Games and a square code on the way, and twisting past them changes nothing.</li>
+    <li><b>Tap twice</b>, then <b>twist left</b>, then <b>twist right</b>. The Knob tells you each step. Anything else cancels it, and you can start again.</li>
+    <li>Leave it alone and plugged in while the ring fills twice. It restarts when it has finished, which takes several minutes.</li>
+  </ol>
+  <p style="margin-top:1.4em">That is all. Your games, your welcome and your settings are kept. Next time there is an update, the Knob finds it whenever it is switched on at home, and you only need this last list. <a href="releases.html">What is in each release</a> is on its own page.</p>
 
   <h2>If something isn’t as it says</h2>
   <dl>
-    <dt>There is no Update page</dt>
-    <dd>The page is hidden while the Knob thinks people are at the table, and it remembers them for ten minutes after the last phone’s page is closed. Close the page on every phone, leave the Knob switched on for ten minutes and look again.</dd>
-    <dd>If it still isn’t there, twist all the way to the last page, <b>About</b>, and press and hold the screen. That makes the Knob look for an update again. Then twist back to find Update.</dd>
+    <dt>The Knob said “console.pack was not fetched”</dt>
+    <dd>It tried to fetch everything at once, which the software it was given with can’t do. Nothing was changed. Do the first half above, and then the second.</dd>
+
+    <dt>The settings page has no box called Firmware address, or asks you to scan a code</dt>
+    <dd>Open it from the Knob’s own <b>Settings</b> page, by scanning the code there with your phone on your home Wi-Fi. The box is a little way down the page, under the Wi-Fi.</dd>
+
+    <dt>The settings page says “Not updated”</dt>
+    <dd>Check the address has no spaces before or after it, move the Knob nearer your router and press <b>Save, and update now</b> again. The Knob is as it was until it says “Updated”.</dd>
+
+    <dt>There is no Update page in the second half</dt>
+    <dd>The page is only there when the Knob has found something new. Press and hold, choose <b>System</b> and then <b>Look for an update</b> again, wait ten seconds, and twist back to look for it.</dd>
 
     <dt>You want to know what the Knob found</dt>
     <dd>With your phone on your home Wi-Fi, open <a href="http://pass-the-knob.local/about" target="_blank" rel="noopener">http://pass-the-knob.local/about</a>. The line called Updates says whether there is a new release, or why the Knob couldn’t look.</dd>
 
-    <dt>The Wi-Fi called Pass the Knob is still there after step 5</dt>
+    <dt>The Wi-Fi called Pass the Knob is still there after you saved your Wi-Fi</dt>
     <dd>The Knob couldn’t join your Wi-Fi, usually because of a mistyped name or password, so it has gone back to its own. Start the first list again. This time the settings page asks you to scan a code: on the Knob, hold a game’s cover, twist to the right to the page called <b>Settings</b>, and scan its code with your phone’s camera.</dd>
     <dd>The Knob can only join a 2.4 GHz network. Most home routers have one. If yours has separate names for 2.4 GHz and 5 GHz, use the 2.4 GHz one.</dd>
 
-    <dt>The link in step 3 won’t open</dt>
+    <dt>The link to the Knob’s settings won’t open</dt>
     <dd>Check your phone is still on the Wi-Fi called Pass the Knob. Some phones leave a network that has no internet, and ask before they do. Join it again, choose to stay, and tap the link again.</dd>
 
     <dt>The Update page won’t start</dt>
