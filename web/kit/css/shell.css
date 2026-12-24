@@ -88,29 +88,114 @@
   padding: 0.35em 0.7em;
 }
 
-/* The marshal's chip (Marshal.jsx), over everything at a page's top right, as a big screen's
-   Full is. The go-ahead's bar is under it, and keeps its own words clear of it. */
-.marshal-chip {
-  position: fixed;
-  top: max(0.5em, env(safe-area-inset-top));
-  right: max(0.5em, env(safe-area-inset-right));
-  z-index: 55;
-  font-size: 0.75em;
+/* The top of a phone's page (Page.jsx, Bar.jsx): the bar, and under it the go-ahead's and
+   the word that the knob is lost. It stays at the top while the job scrolls under it. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--ground);
 }
-.goahead:has(~ .marshal-chip) {
-  padding-top: calc(max(0.6em, env(safe-area-inset-top)) + 1.6em);
+.top .goahead {
+  position: static;
+}
+.top .goahead {
+  padding-top: 0.6em;
+}
+/* The game's time, across the top of the job (play.css: `.timebar`). */
+.top > .timebar,
+.big #root > .timebar {
+  display: block;
+  max-width: 28em;
+  margin: 0.5em auto;
+  width: calc(100% - 2.2em);
+}
+/* On a big screen it is under the screen's own chips, which are at the top right. */
+.big #root > .timebar {
+  max-width: none;
+  width: auto;
+  margin: 2em 2.2em 0;
+  font-size: 1.4em;
+}
+/* Your face and name at the left, cut with "…" where they don't fit, and Back, Home, Help
+   and More at the right, each as tall and as wide as a thumb. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 75em;
+  margin: 0 auto;
+  padding: max(0.3em, env(safe-area-inset-top)) max(0.4em, env(safe-area-inset-right)) 0.3em max(0.9em, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+}
+.bar .who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 700;
+}
+.bar .who .face {
+  flex: none;
+  width: 2.2em;
+  height: 2.2em;
+}
+.bar .who .name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bar nav {
+  display: flex;
+}
+.bar .go {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.1em;
+  width: 3rem;
+  min-height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.6em;
+  background: none;
+  color: var(--words);
+  font: inherit;
+  font-size: 0.7em;
+  cursor: pointer;
+}
+.bar .go svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: currentColor;
+}
+.bar .go.help svg {
+  fill: var(--gold);
+}
+.bar .go.on {
+  background: var(--chip);
+}
+.bar .go:disabled {
+  color: var(--quiet);
+  opacity: 0.45;
+  cursor: default;
+}
+.bar .go.more:disabled {
+  opacity: 1;
 }
 
-/* The marshal's page, over the whole of whatever the phone was showing, which goes on
-   underneath. It scrolls by itself, and is as wide as a page is. */
+/* More, Help and the marshal's page take the job's place while they are open (Page.jsx). */
 .marshal-page {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
+  padding-bottom: 3em;
+}
+.panes .sheet,
+.panes .marshal-page {
+  grid-row: 2;
+  grid-column: 1;
+  min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: max(1em, env(safe-area-inset-top)) max(1.1em, calc(50vw - 15em)) 3em;
-  background: var(--ground);
+  padding: 0 0.5em 1em;
 }
 .marshal-page > .beside > .headline {
   margin: 0;
@@ -328,15 +413,35 @@
   padding-top: 0.55em;
 }
 
-/* The knob is not being heard (web/table.js). Over everything, at the top. */
-.lost {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 9;
-  margin: 0;
-  padding: 0.5em;
+/* Trouble (Page.jsx): what happened, what to do, and a button, in the job's place. */
+.trouble {
+  display: grid;
+  justify-items: center;
+  gap: 0.8em;
+  padding: 3em 0.5em;
   text-align: center;
-  font-weight: 700;
-  background: var(--bad);
-  color: var(--on-gold);
+}
+.trouble .headline,
+.trouble p {
+  margin: 0;
+  max-width: 22em;
+}
+.panes .trouble {
+  grid-row: 2;
+  grid-column: 1;
+}
+.big .trouble {
+  padding-top: 20vh;
+  font-size: 1.6em;
+}
+
+/* What a game shows a phone that is not in it can't be pressed (Page.jsx). */
+.watched {
+  display: contents;
+  pointer-events: none;
+}
+/* Nor is a button there at all. A choice stays, as a plain panel, for what it says
+   (said.css). */
+.watched button:not(.choice) {
+  display: none;
 }

@@ -14,6 +14,48 @@ by hand, asked for the wheel and its dots, and said yes to the release. `tools/t
 round and in Trivia, with System's settings code, Restart and Abandon game working. Not
 tried: phones with this build, and the firmware in its release form.
 
+- **Release 2026.12.11 was built and not published** (2026-12-24): the owner said no at the
+  tool's question, because the edge twist had not been tried, and then asked for more of
+  the guide first. What is below from "One wheel" on came after the two commits of that
+  day and is on the development Knob, b14 by the end, with the console's pages at b10.
+- **One wheel and one chip, in the engine** (`engine/wheel.h`; owner: "done once. DRY").
+  The menu, the engine's own questions and every game's lists and chips are drawn by it. A
+  game reaches it through `chip`, `wheel` and `wheel_at`, whose numbers go as one block,
+  because a call with more than eight arguments arrives scrambled on a Mac. So every pack
+  now needs this firmware (`BACKLOG.md`, "A pack now needs the firmware it was made for").
+- **Trivia has no hold of its own**, How Much of a Knob? passes with the engine's ring when
+  it has no names, the pass ring fills the whole way, and Christmas Cracker's answers have
+  bullets (`bulleted()` in `games/sdk/knob.h`).
+- **A hold draws a ring of gold dots while the finger is down, and a twist cancels it**
+  (b11; `pressed()` in `engine/engine.h`, `Gesture::pressed` from the board). It has its
+  host test. Nobody has seen it on a Knob: only a finger on the glass draws it.
+- **Everything pauses under the menu** (b12; `Engine::pause()`, `web/kit/Paused.jsx`,
+  console 2026.12.11-b1): the game's clock stands still and every page says "Paused", with
+  "Carry on" for the marshal. Trivia's test holds a question under the menu for three
+  times its length. The hold that does nothing in a horse race, Ravenous Raptors and Hot
+  Potato's hand-over is still there (`BACKLOG.md`, "The hold's menu, what is left").
+- **Phones have the guide's bar, More and Help** (console 2026.12.11-b2; `web/kit/Bar.jsx`,
+  `docs/style/phone.md`, "Built", which lists what is not built). It is the kit's, so no
+  game's pack changed. Looked at as pictures of made-up pages. No real phone has shown it.
+- **Time is a bar at the top of every page, losing the knob has a page of its own, and a
+  page in play can't be zoomed or pulled down** (console 2026.12.11-b3; `TimeBar` in
+  `web/kit/Play.jsx`, `Trouble` in `web/kit/Page.jsx`, `web/kit/css/base.css`). Looked at
+  as pictures of made-up pages. The guards have not been tried on a real phone.
+- **"You are watching"** for a phone with no seat, in every game (console 2026.12.11-b4;
+  `Watching` in `web/kit/Play.jsx`; `?mock=<name>&stranger` shows any made-up state to
+  one). Trivia, the horse race, Ravenous Raptors and Yule lost their own "Pull up a chair".
+- **"Are you one of these?"** (console 2026.12.11-b5; `web/kit/Join.jsx`): a phone with no
+  seat is offered the seats whose pages are closed. It is the kit's alone: the knob
+  already gave a seat back to whoever said its name.
+- **A swipe back doesn't leave a game's page, and everything pressed is 48 pixels tall**
+  (console 2026.12.11-b7; `connect()` in `web/table.js`, `web/kit/css/controls.css`).
+- **"Leave the table"** (engine and Knob OS 2026.12.11-b14, console b9): the word `leave`
+  from a seat goes through `Table::unseat()`, as the marshal's `unseat` does, and a game
+  that won't give the seat up has the phone told `refused`.
+- **A big screen's briefing shuts once a time is running, and its choices are plain
+  panels** (console 2026.12.11-b10; `web/kit/HowTo.jsx`, `web/kit/css/said.css`).
+- **A stopped game takes its time with it** (engine b13): b12's pause had left the last
+  countdown told to every page after a game was abandoned.
 - **A drag round the edge of the glass twists a Knob whose ring has not turned**
   (`turned()` in `engine/gestures.h`, `twisted()` in `os/main/board.cpp`; another session's,
   b6, the same day). It has its host test and is on the development Knob. Nobody had tried

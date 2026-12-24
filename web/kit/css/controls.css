@@ -44,6 +44,23 @@
   outline: 0.18em solid var(--words);
   outline-offset: 0.12em;
 }
+/* On a phone everything that is pressed is at least as tall as a thumb, 48 pixels
+   (docs/style/phone.md; owner, 2026-12-24), a small button too. */
+html:not(.big) :is(.button, .choice, .field, .tab, summary) {
+  min-height: 3rem;
+}
+html:not(.big) a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+html:not(.big) a.button.wide {
+  display: flex;
+}
+/* Not a flex box, which would lose a fold its arrow. */
+html:not(.big) summary {
+  padding-block: 0.8rem;
+}
 
 /* A command chip: small and quiet, for something seldom pressed that sits over the page, such
    as a big screen's Full (Page.jsx). A thin ring in the quiet colour, filled with gold while

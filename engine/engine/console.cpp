@@ -36,12 +36,9 @@ void Engine::pass(int seat, std::string_view words) {
 }
 
 void Engine::countdown(uint64_t begins, uint64_t ends, bool ready) {
-  if (practice_.on()) {
-    if (begins == practice_.begins && ends == practice_.ends && ready == practice_.ready) return;
-    practice_.begins = begins, practice_.ends = ends, practice_.ready = ready;
-    return time_practice();
-  }
-  count(begins, ends, ready);
+  if (begins == practice_.begins && ends == practice_.ends && ready == practice_.ready) return;
+  practice_.begins = begins, practice_.ends = ends, practice_.ready = ready;
+  time_practice();
 }
 
 // The game's time, on the board's clock.

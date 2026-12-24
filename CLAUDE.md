@@ -44,7 +44,7 @@ What is here:
   told, built on `seats.h`, the seats alone. `pads.h` makes a controller work the knob, and a
   controller the marshal gave a seat reaches the game instead. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
   evening's medals. `faces.h` keeps the selfies people take for their seats. `practice.h` is the practice round a game may have, and `back.h` the swipe to the right that undoes a choice. `passing.h` is the screen shown while a game has asked for the knob to be
-  passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the menu a hold opens, which `engine/menu.cpp` works. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, `ready.h` the fuse drawn for a Get Ready and `film.h` the film that takes its place when `console.pack` has a `ready.bin` (`tools/countdown <video>` makes one), and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the menu a hold opens, which `engine/menu.cpp` works, `wheel.h` a chip and a list to choose from as a wheel of chips, the one place either is drawn, for the menu and for every game. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, `ready.h` the fuse drawn for a Get Ready and `film.h` the film that takes its place when `console.pack` has a `ready.bin` (`tools/countdown <video>` makes one), and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call. `runtime_memory.h` is the
   memory WAMR is given, because WAMR's own way of growing a block is wrong on the knob.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
@@ -137,8 +137,9 @@ What is here:
 - `games/sdk/secret.h`: something on the dial for whoever holds the knob alone, which hides
   itself after a moment and comes back for a look on a swipe or a twist. Christmas Cracker
   uses it for a charade and for the thing to describe.
-- `games/sdk/choice.h`: a choice on the dial, the same in every game: the one chosen in a
-  chip with its neighbours above and below, a pair side by side, and the right answer shown.
+- `games/sdk/choice.h`: a choice on the dial, the same in every game: a list as a wheel of
+  chips and a chip, both drawn by the engine (`engine/wheel.h`), four answers all on the
+  screen, a pair side by side, and the right answer shown.
   Trivia, Pub Quiz and Christmas Cracker use it.
 - `games/sdk/practice.h`: what a game with a practice round includes, to say what each step
   is. Every game but Noughts and crosses and Colossal Cave uses it.
@@ -161,6 +162,7 @@ What is here:
   page uses to join the table and talk to the knob (`web/table/` is what it is split into). `web/kit/` is the kit every page is to be
   built on (`docs/look-and-feel.md`): one stylesheet and React components, served with React
   at `/kit/` from `console.pack` in every game. `web/kit/index.js` is what it offers a page,
+  `web/kit/Page.jsx` every page's shell, with `Bar.jsx` the bar at the top of a phone's and what More and Help hold,
   `web/kit/worst.js` the worst table, and `web/specimen.jsx` the page that shows it all.
   `vite.page.js` at the top is how every page is built, in one npm workspace.
 - `storage/README.md`: what is on the card, and what a pack is.
@@ -231,7 +233,8 @@ owner's knob takes its updates from: the address it prints is the knob's release
 
 Every page's package is in one npm workspace: `npm ci` at the top of the repository, once.
 Every page is on the kit. From its folder (`web/` and every game's `web/`): `npm run dev`, with `?mock=<name>` for one
-of its made-up states (`src/mock.js`), which a built page takes too. Yule's page reads the
+of its made-up states (`src/mock.js`), which a built page takes too. Adding `&stranger` shows that
+state to a phone with no seat. Yule's page reads the
 host's greeting from `VITE_GREETING` in `games/yule/web/.env.local`, which is not in git, so a
 pack built without that file has no greeting.
 
@@ -515,7 +518,8 @@ with `esptool.py write_flash 0 <that file>`.
     The icon (`web/kit/icon.svg`) is our own drawing of the knob face on, after Waveshare's
     blue case, whose photographs are theirs. Every page's head names it and the manifest
     (`vite.page.js`), which opens the icon at `/?big-screen`.
-  - **A phone or tablet on its side is two panes** (owner, 2026-12-15): the play at the left
+  - **A phone or tablet on its side is two panes** (owner, 2026-12-15; since 2026-12-24 the
+    right pane is More, open: `docs/style/phone.md`): the play at the left
     and the kit's parts at the right, each scrolling on its own, from landscape at 40em wide
     (`useWide()` in `web/kit/Page.jsx`, which marks the page `panes`). Upright is one column
     as before. Play that wants the whole screen says `alone`: a race and a Trivia question
@@ -650,7 +654,8 @@ with `esptool.py write_flash 0 <that file>`.
   broken skin can't shut anyone out. Both use the same data (`os/main/settings.h`). The
   phones' landing page, the games' picture and the welcome follow the same pattern. Why: a knob
   with a blank card must work and look presentable, and a card can then make it lovely.
-- **Every player's page ends with the maker's line, and the knob has an About page** (owner,
+- **Every player's page ends with the maker's line, and the knob has an About page** (the
+  line is at the foot of More and of Help since 2026-12-24, `docs/style/phone.md`; owner,
   2026-12-13): "Made with a heart by @gazoodle, (c) 2026" with the PolyForm Noncommercial
   credit, put there by `web/kit/Page.jsx`
   so every game's page has it, and never on a big screen. `/about` shows the firmware's and
@@ -971,7 +976,8 @@ with `esptool.py write_flash 0 <that file>`.
     same day, `said()` in `engine/navigator/navigator.cpp`): "Start" under the games on their
     page, with no tap on the knob. Why: they could abandon a game from the phone and not
     start one. The knob doesn't object to the table's size then, which was the builder's.
-  - **The marshal's controls are a page of their own, over the game** (owner, 2026-12-21;
+  - **The marshal's controls are a page of their own, over the game** (opened from More
+    since 2026-12-24, when the chip went: `docs/style/phone.md`; owner, 2026-12-21;
     built 2026-12-22, `web/kit/Marshal.jsx`, `web/kit/marshal/`): a Marshal chip at the top
     right of the marshal's phone opens it over whatever is showing, with tab chips as Casa
     Mia has them: People, Game, Knob and Records. Each person is a line that says how they

@@ -227,7 +227,7 @@ void a_shared_guess_starts_in_the_middle() {
       t.fits_the_round_screen();
       if (!secret) hidden = *t.board->frame;
       else assert(hidden == *t.board->frame);
-      t.hold();
+      t.take();
       assert(t.told(tv, R"("phase":"guessing")"));
       if (!secret) guessing = *t.board->frame;
       else assert(guessing == *t.board->frame);

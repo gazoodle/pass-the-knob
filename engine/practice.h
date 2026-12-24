@@ -49,19 +49,19 @@
 
 namespace engine {
 
-// The clock a game is told while it practises. It is the board's until start(). After that
-// it stands still while frozen, and between two of its own times, a countdown's, it goes at
-// half speed. Times are milliseconds, the game's or the board's, and never is Board::never.
+// The clock a game is told. It is the board's until start(), or until the menu's first
+// pause (hold()). After that it stands still while frozen or held, and in a practice it
+// goes at half speed between two of its own times, a countdown's. Times are milliseconds, the game's or the board's, and never is Board::never.
 class PracticeClock {
  public:
-  void start(uint64_t real) { on_ = true, frozen_ = false, base_real_ = base_game_ = real, slow_from_ = slow_to_ = 0; }
+  void start(uint64_t real) { on_ = true, frozen_ = held_ = false, base_real_ = base_game_ = real, slow_from_ = slow_to_ = 0; }
   void stop() { on_ = false; }
-  bool frozen() const { return on_ && frozen_; }
+  bool frozen() const { return on_ && (frozen_ || held_); }
 
   // The game's time at this time of the board's.
   uint64_t game(uint64_t real) const {
     if (!on_) return real;
-    if (frozen_ || real <= base_real_) return base_game_;
+    if (frozen_ || held_ || real <= base_real_) return base_game_;
     const uint64_t run = real - base_real_;
     if (slow_to_ <= base_game_ || slow_to_ <= slow_from_) return base_game_ + run;
     const uint64_t from = std::max(base_game_, slow_from_), before = from - base_game_, slow = (slow_to_ - from) * 2;
@@ -73,7 +73,7 @@ class PracticeClock {
   // When on the board's clock the game's reaches this time: never, while it stands still.
   uint64_t real(uint64_t game) const {
     if (!on_ || game == Board::never) return game;
-    if (frozen_) return Board::never;
+    if (frozen_ || held_) return Board::never;
     if (game <= base_game_) return base_real_;
     if (slow_to_ <= base_game_ || slow_to_ <= slow_from_) return base_real_ + (game - base_game_);
     const uint64_t from = std::max(base_game_, slow_from_), before = from - base_game_;
@@ -84,6 +84,17 @@ class PracticeClock {
 
   void freeze(uint64_t real) { rebase(real), frozen_ = true; }
   void thaw(uint64_t real) { base_real_ = real, frozen_ = false; }
+  // The menu's pause (Engine::pause()), which a freeze neither makes nor ends: the clock
+  // goes on only when it is neither frozen nor held.
+  void hold(uint64_t real) {
+    if (!on_) start(real);
+    if (!frozen_) rebase(real);
+    held_ = true;
+  }
+  void release(uint64_t real) {
+    if (!frozen_) base_real_ = real;
+    held_ = false;
+  }
   // Between these two of the game's times it goes at half speed. Two the same is no such time.
   void slow(uint64_t real, uint64_t from, uint64_t to) {
     if (!frozen_) rebase(real);
@@ -93,7 +104,7 @@ class PracticeClock {
  private:
   void rebase(uint64_t real) { base_game_ = game(real), base_real_ = real; }
 
-  bool on_ = false, frozen_ = false;
+  bool on_ = false, frozen_ = false, held_ = false;
   uint64_t base_real_ = 0, base_game_ = 0;  // The game's time was this at this time of the board's.
   uint64_t slow_from_ = 0, slow_to_ = 0;
 };
@@ -164,6 +175,9 @@ inline std::string wrapped(const Font &font, std::string_view words, int room) {
   return lines + line;
 }
 
+// What comes after a practice round: three answers as chips, all on the screen (wheel.h).
+constexpr Wheel over_wheel{168, 52, 300, false, rgb(10, 22, 58)};
+
 // "Practice" at the top of a game's screen, on a plate so that it reads over anything.
 inline void draw_tag(Canvas &canvas) {
   const int wide = Canvas::width(note_font, "Practice") + 24, left = middle - wide / 2, top = 6, tall = 22;
@@ -184,15 +198,13 @@ inline void draw_coach(Canvas &canvas, std::string_view words) {
   if (std::count(lines.begin(), lines.end(), '\n') >= 6) font = &note_font, lines = wrapped(*font, words, 290);
   const int count = 1 + static_cast<int>(std::count(lines.begin(), lines.end(), '\n'));
   canvas.text(*font, lines, middle, 172 - count * font->line() / 2 + font->ascent, white);
-  canvas.text(small_font, "Tap: got it", middle, 318, leaderboard::gold);
+  Chip{middle, 312, 20, 284, 0, leaderboard::gold}.draw(canvas, "Got it");
 }
 
 inline void draw_over(Canvas &canvas, int choice) {
   canvas.fill(ground);
   canvas.text(body_font, "That was\nthe practice", middle, 70, white);
-  const char *const answers[] = {"Play for real", "Practise again", "Leave"};
-  for (int each = 0; each < 3; ++each) canvas.text(large_font, answers[each], middle, 162 + each * 42, each == choice ? leaderboard::gold : dim);
-  canvas.text(note_font, "Twist to choose, tap to do it", middle, 304, white);
+  over_wheel.all(canvas, {"Play for real", "Practise again", "Leave"}, choice, leaderboard::gold);
 }
 
 }  // namespace practice

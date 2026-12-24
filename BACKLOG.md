@@ -452,19 +452,33 @@ the cloner is built and has worked once.
   pixels. Sharing one in `games/sdk/knob.h` would change where Yule's lines break, so it needs
   the owner's eye on Yule's screens. Colossal Cave doesn't use `knob.h`'s shared helpers yet
   either: its `touched()` and its seats are the places.
+- **The guide for phones and the big screen, what is left** (2026-12-24). The kit has the
+  shell: `docs/style/phone.md` and `docs/style/big-screen.md`, each under "Built", say
+  what, and under it what is not. What is left is in each game's page and not in the
+  kit: the five kinds of job each with one layout, a choice as chips on a phone, what
+  each page still shows that belongs behind More (Yule's lobby has the selfie), Yule's
+  own line for someone watching, a break in More, which wants a ruling on whether every
+  game is to have one, and on the big screen the three bands and the one order for a
+  reveal. The marshal's page keeps two links that leave a game's page.
 - **The hold's menu, what is left** (2026-12-24, `engine/engine/menu.cpp`; the rulings are in
   `docs/style/knob.md`, "Hold" and "Getting about"). Built: the menu, System and Restart.
   Not built, each of them ruled:
-  - A ring that fills while the finger is down, and a twist that cancels a hold. A board
-    must first tell the engine when a finger goes down (`engine/board.h`, `engine/gestures.h`).
-  - Everything pausing: the engine stopping the game's clock while the menu is open, and
-    every page saying so. The clock runs on today.
-  - The marshal's "Carry on" and the switch that stops the knob's hold in a game.
-  - A game's own lines in the menu. Until then Trivia keeps its hold for a break, and
-    Starts With…, How Much of a Knob? and Colossal Cave a hold of their own in play.
+  - The Easter egg, a hold at the centre and then a twist. The ring and the twist that
+    cancels a hold were built on 2026-12-24 (`pressed()` in `engine/engine.h`), and nobody
+    has yet seen the ring on a Knob: only a finger on the glass draws it.
+  - The marshal's switch that stops the knob's hold from opening the menu in a game. The
+    pause and the marshal's "Carry on" were built on 2026-12-24 (`Engine::pause()`,
+    `web/kit/Paused.jsx`), and no table of people has tried them.
+  - The joining codes, put over a game from the menu, don't pause it.
+  - A game's own lines in the menu. Until then a break in Trivia is asked for on a phone
+    alone (its hold went on 2026-12-24), and Starts With…, How Much of a Knob? and Colossal
+    Cave keep a hold of their own in play.
   - The hold that does nothing in a horse race, a round of Ravenous Raptors and Hot
     Potato's hand-over is still there. The long hold of 2 seconds is how the menu is
     reached in those, and it was to go. A controller's B is a hold, so it can't make one.
+    The builder left it on 2026-12-24, though the menu now pauses the game: a thumb resting
+    on the glass in a race would stop it for the whole table, Hot Potato has no marshal to
+    switch the hold off, and nobody has played either that way. It is the owner's to say.
   - The round rebuilt: the settings code, the reset, the update and About in System alone,
     and pages that don't come and go with who is about. System opens them whoever is
     about, and they are still in the round of a knob with nobody at it.
@@ -474,11 +488,30 @@ the cloner is built and has worked once.
   - Help is one page of the four moves. How the game being played is played is to go there.
   - A hold at the middle of the knob's own pages opens the menu when the finger lets go,
     because the Easter egg starts there.
-- **Choices on the knob, what is left** (2026-12-24, `games/sdk/choice.h`). The highlight
-  following a finger as it goes down, a drag as a twist, the controller's coloured badge
-  for A, B, X and Y, and the "no" that the owner is to choose by feel (it is a buzz).
-  Yule and Starts With… are not on it, and Yule, Noughts and crosses, Colossal Cave, a few
-  lines of Safecracker, Starts With…, Well, Somebody Did and Pub Quiz still say "Tap to…".
+- **Choices on the knob, what is left** (2026-12-24, `engine/wheel.h`, which a game
+  reaches through `games/sdk/choice.h`). All ruled in `docs/style/knob.md`, "Choices":
+  - The wheel as a real cylinder that rolls. The screen showed about 17 frames a second for
+    the first screen's film, so a roll of 200 ms is three or four frames.
+  - What a game still lays out for itself with the engine's chip, and is to be the
+    engine's whole: the four answers all on the screen and the pair (`choice.h`), which the
+    engine has its own of for its questions (`Wheel::all()`), and the green band. The "go
+    on" chip works out for itself how wide it may be low on the round screen (`way_on()`
+    in `knob.h`), which the engine is to say.
+  - **A pack now needs the firmware it was made for.** Every game calls `chip`, and four
+    call `wheel`, which a firmware before 2026.12.11 hasn't. A pack loads there and fails
+    when it first draws a chip. An update fetches the packs first and Knob OS last
+    (`os/main/update.cpp`), so a Knob whose update stops between the two has games that
+    fail until it is updated again. A pack should say which engine it needs, and the
+    update should not leave the two apart.
+  - The highlight following a finger as it goes down, a drag as a twist, the controller's
+    coloured badge for A, B, X and Y, and the "no" that the owner is to choose by feel (it
+    is a buzz).
+  - Yule and Starts With… are not on it, and Yule, Colossal Cave and Starts With… still say
+    "Tap to…" for a way on. Yule's lines carry "Twist: back" too, with no room for that
+    and a chip, so they go when its choices are a wheel. The horse race, Ravenous Raptors
+    and Hot Potato say "Tap to…" of a move in play, which is the game's own.
+  - Trivia, and probably other games, move a list one place for a twist of several clicks.
+    The knob's own pages do too, seen on 2026-12-24 when a script twisted three at once.
 - **What the scores left open** (2026-12-13, `engine/scores.h`).
   - The horse race's cup and Raptors' round end on the engine's leaderboard on the dial, in
     place of the screens they had. The owner has not yet judged either on the knob.

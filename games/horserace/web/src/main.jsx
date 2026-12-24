@@ -9,7 +9,7 @@
 // what it is told. Between races it shows the cup's scores, as every game shows scores.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Context, Face, giver, Join, Leaderboard, Page, Sure, useTable } from 'kit';
+import { Context, Face, giver, Leaderboard, Page, Sure, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -156,7 +156,6 @@ function Play({ now, act }) {
           End the cup
         </Sure>
       )}
-      {!big && !(now.you >= 0) && <Join />}
       {/* The buttons are made afresh for each race, so that neither side is the last pressed. */}
       {rides && <Hooves key={now.race} racing={phase === 'racing'} waiting={riders[me].waiting} jumps={(now.hurdles ?? []).length > 0} act={act} onStride={() => setCounted({ stage, strides: strides + 1 })} />}
     </div>

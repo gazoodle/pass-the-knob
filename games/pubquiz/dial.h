@@ -73,7 +73,7 @@ void paint() {
     case Phase::reading:
       draw_place(200);
       draw_question({Font::reading, Font::note, Font::small, Font::body}, 60, 210, 270);
-      text(Font::small, game.shared() ? "Tap for the answer" : "Read it out, then tap", middle, 306, gold);
+      way_on(game.shared() ? "The answer" : "Start the clock", 306);
       break;
 
     case Phase::huddle: {
@@ -107,7 +107,7 @@ void paint() {
       text(Font::reading, ruling.second ? "said, after the clue" : "said", middle, 120, faint);
       line({Font::note, Font::small, Font::body, Font::large}, ruling.second ? game.second(ruling.seat) : game.first(ruling.seat), 320, 178, white);
       marking.pair("Wrong", "Right", selected ? allowed : -1, urgent, good);
-      text(Font::reading, "Is that right? Tap one", middle, 296, gold);
+      text(Font::reading, "Is that right?", middle, 296, gold);
       break;
     }
 
@@ -117,7 +117,7 @@ void paint() {
       line({Font::note, Font::small, Font::body, Font::large, Font::heading}, game.right(), 300, 148, gold);
       if (game.shared()) {
         marking.pair("Wrong", "Right", selected ? allowed : -1, urgent, good);
-        text(Font::small, "Did you get it? Tap one", middle, 296, gold);
+        text(Font::small, "Did you get it?", middle, 296, gold);
         break;
       }
       int got = 0;

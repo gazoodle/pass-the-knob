@@ -40,6 +40,15 @@
   text-align: left;
   cursor: pointer;
 }
+/* To someone who is watching it is a plain panel, which nobody would take for a button
+   (.watched, shell.css), and on a big screen too, where nothing on the stage is to look
+   like a control (docs/style/big-screen.md). Why :where(): a game's own colours for a
+   choice, such as a right answer's, must still win. */
+:where(.watched, .big .play) .choice {
+  border-color: var(--line);
+  background: var(--card);
+  cursor: default;
+}
 .choice[aria-pressed='true'] {
   background: var(--paper);
   color: var(--ink);

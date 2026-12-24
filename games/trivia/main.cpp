@@ -15,8 +15,8 @@
 // question doesn't come again until all of its category have been asked, from one evening to
 // the next (deck.h). A table with a child at it is asked more of the easiest.
 //
-// A hold during a game asks for a break, as a phone can (knob::pause()), and the game rests
-// after the question until the table carries it on.
+// A phone asks for a break (the kit's Pause), and the game rests after the question until the
+// table carries it on. A hold on the dial is the engine's menu, as everywhere.
 //
 // What a phone says, each with the number of the question it was said at, so that a press
 // made as the game moved on is not taken for the next:
@@ -461,16 +461,10 @@ KNOB_EXPORT(woke) void woke();
 
 KNOB_EXPORT(touched) void touched(int gesture, int, int y, int, int) {
   const Phase phase = game.phase();
-  // Before a game and after one a hold leaves. During one it asks for a break.
-  if (phase == Phase::lobby || phase == Phase::finished) {
-    if (left_on_hold(gesture)) return;
-  } else if (gesture == static_cast<int>(Gesture::hold)) {
-    if (paused()) return;
-    click(Click::tap);
-    pause();
-    redraw();
-    return;
-  }
+  // A hold is the engine's, for its menu, at every point. It asked for a break while a
+  // question was out, which showed so little that the owner held, saw nothing and couldn't
+  // get out (2026-12-24). A break is asked for on a phone.
+  if (left_on_hold(gesture)) return;
   // The taps that start the game, carry it on and play it again are the table's go-ahead,
   // which the engine takes (go()).
   if (!is_tap(gesture)) return;

@@ -29,6 +29,8 @@ void Table::said(int phone, std::string_view message, Game &game) {
     if (has(found->second)) pause(found->second);
   } else if (word == "join") {
     join(phone, rest, game);
+  } else if (word == "leave") {
+    if (has(found->second)) unseat(found->second, game, phone);
   } else if (word == "marshal") {
     if (ask(found->second, words::number(rest, found->second))) tell_tables();
   } else if (word == "support") {
@@ -43,16 +45,17 @@ void Table::said(int phone, std::string_view message, Game &game) {
     if (found->second != display || !has(marshal_) || rest.size() > 48 * 1024 || !words::utf8(rest)) return;
     for (const auto &[other, seat] : phones_)
       if (seat == marshal_) board_.send(other, "{\"screen\":" + std::to_string(phone) + ",\"voices\":" + quoted(rest) + "}");
-  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "steam" || word == "go" || word == "back" || word == "pad" || word == "records" || word == "voice" || word == "practice") {
+  } else if (word == "knob" || word == "seat" || word == "rename" || word == "unseat" || word == "codes" || word == "abandon" || word == "resume" || word == "steam" || word == "go" || word == "back" || word == "pad" || word == "records" || word == "voice" || word == "practice") {
     // What only the marshal may say.
     if (!has(found->second) || found->second != marshal_) return board_.log("Only the marshal may say \"" + std::string(word) + "\"");
     if (word == "knob") name_knob(rest);
     else if (word == "seat") seat_someone(phone, rest, game);
     else if (word == "rename") rename(phone, rest);
-    else if (word == "unseat") unseat(rest, game);
+    else if (word == "unseat") unseat(words::number(rest, nobody), game);
     else if (word == "codes") codes_ = true;
     else if (word == "steam") steam_ = true;
     else if (word == "abandon") abandon_ = true;
+    else if (word == "resume") resume_ = true;
     else if (word == "practice") practice_ = rest.substr(0, 8);
     else if (word == "pad") give_pad(rest);
     else if (word == "records") records_ = {phone, std::max(0, words::number(rest, 0))};
@@ -163,12 +166,16 @@ void Table::rename(int phone, std::string_view said) {
   tell_tables();
 }
 
-void Table::unseat(std::string_view said, Game &game) {
-  const int seat = words::number(said, nobody);
+// A seat goes, taken away by the marshal or given up by its own phone, which is `leaver`
+// and is told if the game won't have it.
+void Table::unseat(int seat, Game &game, int leaver) {
   if (!has(seat)) return board_.log("No seat was taken away: there is no such seat");
-  if (!game.unseated(seat)) return board_.log(seats_[seat].name + " keeps their seat: the game won't give one up now");
+  if (!game.unseated(seat)) {
+    if (leaver != nobody) board_.send(leaver, "{\"refused\":true}");
+    return board_.log(seats_[seat].name + " keeps their seat: the game won't give one up now");
+  }
 
-  board_.log(seats_[marshal_].name + " took " + seats_[seat].name + "'s seat away");
+  board_.log(leaver != nobody ? seats_[seat].name + " left the table" : seats_[marshal_].name + " took " + seats_[seat].name + "'s seat away");
   const std::string face = seats_[seat].face;
   seats_.erase(seats_.begin() + seat);
   forget_face(face);

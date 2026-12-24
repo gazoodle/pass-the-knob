@@ -66,7 +66,7 @@ void paint() {
         text(Font::small, "Answer locked in", middle, 262, good);
       } else answering.all(lettered, shown, gold);
       if (game.asked() < game.length())
-        text(Font::fine, paused() ? "Break after this" : "Press and hold to pause or join", middle, 316, faint);
+        text(Font::fine, paused() ? "Break after this" : "Press and hold for the menu", middle, 316, faint);
       break;
     }
 
@@ -90,7 +90,7 @@ void paint() {
       text(Font::small, "After question " + std::to_string(game.asked()) + of, middle, 100, faint);
       text(Font::heading, "A break", middle, 164, gold);
       go_on("Carry on", 232);
-      text(Font::small, "Hold for joining codes", middle, 280, faint);
+      text(Font::small, "Press and hold for the menu", middle, 280, faint);
       break;
 
     // The final scores are the engine's leaderboard, as every game's are.

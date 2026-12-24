@@ -190,14 +190,9 @@ function Phone({ now, act }) {
       </>
     );
   }
-  // Someone with no seat gives a name, whatever the game is doing.
+  // Someone with no seat is offered one by the page's shell, whatever the game is doing.
   if (now.you < 0) {
-    return (
-      <>
-        <Join />
-        <Tree names={now.table} />
-      </>
-    );
+    return <Tree names={now.table} />;
   }
   if (phase === 'lobby') {
     return (

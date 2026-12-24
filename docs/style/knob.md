@@ -102,6 +102,26 @@ The rest of what is agreed:
   The twist that cancels a hold and the Easter egg need it (`engine/board.h`,
   `engine/gestures.h`).
 
+The ring and the twist that cancels were built on 2026-12-24 (`pressed()` and `turned()`
+in `engine/engine.h`, `draw_hold_ring()` in `engine/stopping.h`). The ring is gold dots
+round the edge, which start 180 ms after the finger goes down, so that a tap draws
+nothing, and are full when the hold happens. In a horse race, a round of Ravenous Raptors
+and Hot Potato's hand-over, where the hold of 2 seconds is still how the menu is reached,
+the ring carries on for those 2 seconds. A passed knob has its own ring and no second
+one. The 180 ms was the builder's.
+
+Everything pausing was built on 2026-12-24 (`Engine::pause()` in
+`engine/engine/practice.cpp`, `web/kit/Paused.jsx`). While the menu is over a game, the
+game's clock stands still, with its countdown and whatever it was waiting for, and every
+phone and big screen has "Paused" over the play. The game carries on from where it was
+when the menu is shut, on the knob or with the marshal's "Carry on" on their phone. The
+clock is the one a practice round stops (`PracticeClock` in `engine/practice.h`).
+
+Trivia's hold went on 2026-12-24: the owner held while a question was out, saw nothing and
+couldn't get out, because the hold asked for a break after the question. A hold there
+opens the menu, and a break is asked for on a phone until a game can put a line of its own
+in the menu.
+
 What this takes away, when the guide is applied: Trivia's hold for a break and Starts
 With…'s hold for its own menu, which become lines of the action menu; a hold that leaves
 a game before and after play ("Hold to leave"); "Abandon game?" as a page of its own; and
@@ -177,6 +197,18 @@ hand-over, which the builder put there on 2026-12-22 in case a grip was read as 
   first: an edge is "a hint there is more" (owner). A dot for each option runs down the right-hand edge, with the highlighted
   one larger and in gold. A long list's dots are closer together so they stay at the
   right. The sizes are the builder's, drawn and not yet agreed.
+- **The cut-off edge has the near part of its chip's words in it** (owner, 2026-12-24:
+  "that will help with making it clear what's going on"). The owner saw it in the menu on
+  the DEV Knob and called the menu workable.
+- **Every control is in the engine, and is written once** (owner, 2026-12-24: "I expect
+  all these controls to be in the engine, so it's done once. DRY."). The builder had
+  written the wheel once in the engine for the menu and again in the SDK for a game's
+  lists, and then made the next change to both. It is one now: `engine/wheel.h` draws a
+  chip and the wheel, the menu uses it, and a game reaches it through `chip`, `wheel` and
+  `wheel_at`. A control a game draws for itself with the SDK's rectangles is a defect.
+- **The wheel is to be a real cylinder that rolls** (owner, 2026-12-24, for later): the
+  chips drawn on it at their true height as they go round, and rolling into place in
+  place of being redrawn where they end up. The menu as it is, is workable until then.
 - **Two options are side by side, in chips.** Where neither is the safe one, neither is
   highlighted to begin with, and a tap off both does nothing.
 - **A choice stops at its ends and never goes round**, and the hand feels the stop.
@@ -213,6 +245,11 @@ hand-over, which the builder put there on 2026-12-22 in case a grip was read as 
   a tick and the words in black** (owner, 2026-12-24, who chose it over large green words
   from mock-ups of both). Under it, what you said, in red with a cross where it was wrong.
   A band is what states something, and a chip is what can be tapped.
+
+- **Things that are read out and not chosen from are a list with a bullet before each**,
+  the bullets in a column (owner, 2026-12-24, of Christmas Cracker's quiz answers, which
+  ran on from the question as more lines of it). They are never chips, because nothing
+  there can be tapped. `bulleted()` in `games/sdk/knob.h` draws it.
 
 - **A touch or a twist that does nothing here is felt as a "no"**: a short buzz of its
   own, used for nothing else, that means "I felt that, and it does nothing here". A tap

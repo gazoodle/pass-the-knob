@@ -7,7 +7,7 @@
 // (play.css). The paintings are files in the pack, beside this page.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Join, Page, useTable } from 'kit';
+import { Page, useTable } from 'kit';
 import './play.css';
 
 const hundredths = value => `${value / 3.6}%`; // A painting is 360 units each way.
@@ -58,7 +58,7 @@ function Cave({ now, act }) {
           </p>
         ))}
         {/* A phone types what it has a seat for: a command, or else a name to sit down with. */}
-        {now.you >= 0 ? <Command act={act} /> : <Join />}
+        {now.you >= 0 && <Command act={act} />}
       </section>
     </div>
   );

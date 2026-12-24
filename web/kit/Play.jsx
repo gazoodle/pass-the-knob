@@ -84,23 +84,67 @@ function useClock(time) {
   return { now, begins: clock.current.begins, ends: clock.current.ends };
 }
 
-// A countdown: a bar that starts full and empties, and the time left beside it. The time is
-// the game's, which the knob says each second and to a page as it loads (`countdown` in the
-// table, engine/countdown.h): the milliseconds until it `starts`, during which the bar stays
-// full and the seconds to go are shown large, those `left`, and the `total` the bar was full at.
-// Between the knob's words the bar runs on this page's own clock. `time` is for a page that
-// shows a time of its own making, as the specimen does. The last ten seconds are marked, and
-// with `tick` they tick, if <Sound> was pressed. `onEnding` is called once, half a second
-// before the end, for a page to send what it still holds. `children` go before the bar: the
-// thing the time is for, such as a letter. `notice` is for a time that has been cut short: it
-// is given the seconds left, and what it says flashes under the bar.
+// Time running down, drawn the same way everywhere (docs/style/phone.md and big-screen.md;
+// owner, 2026-12-24): a bar across the top of the job that empties, with the seconds in it,
+// red for the last ten. <Page> puts it at the top of every page while the game's time runs,
+// so it is in the same place in every game and no game draws its own. The time is the
+// game's, which the knob says each second and to a page as it loads (`countdown` in the
+// table, engine/countdown.h): the milliseconds until it `starts`, during which the bar is
+// full, those `left`, and the `total` the bar was full at. Between the knob's words it runs
+// on this page's own clock. `time` is for a page that shows a time of its own making.
+export function TimeBar({ time }) {
+  const said = useContext(Table).countdown;
+  time ??= said;
+  const { now, begins, ends } = useClock(time);
+  if (!time) return null;
+
+  const running = now >= begins;
+  const remaining = running ? Math.max(ends - now, 0) : time.total;
+  // A time that has run out has nothing left to show, though the game may not have taken
+  // it back yet.
+  if (remaining <= 0) return null;
+  const seconds = Math.ceil(remaining / 1000);
+  const left = seconds < 60 ? String(seconds) : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  // The seconds are written twice, light on the empty bar and dark on what is left of it,
+  // so they can be read wherever the edge between the two has got to.
+  const gone = 100 - Math.min(remaining / (time.total || 1), 1) * 100;
+  return (
+    <div className={running && seconds <= 10 ? 'timebar urgent' : 'timebar'} role="timer" aria-label={`${seconds} seconds left`}>
+      <span>{left}</span>
+      <i style={{ clipPath: `inset(0 ${gone}% 0 0)` }}>{left}</i>
+    </div>
+  );
+}
+
+// A phone that is not in the game says so, and who is playing, and shows no control
+// (docs/style/phone.md; owner, 2026-12-24). The page's shell shows it to a phone with no
+// seat (Page.jsx), and a game shows it to a seat it has not dealt in, with `children` saying
+// when it will be.
+export function Watching({ children }) {
+  const { table = [] } = useContext(Table);
+  return (
+    <section className="card watching">
+      <h2 className="headline">You are watching</h2>
+      {children && <p className="instruction">{children}</p>}
+      {table.length > 0 && <People seats={table.map((_, seat) => seat)} />}
+    </section>
+  );
+}
+
+// What a game does with its time, and what the time is for. The bar itself is the page's
+// (TimeBar, above). The last ten seconds tick with `tick`, if <Sound> was pressed.
+// `onEnding` is called once, half a second before the end, for a page to send what it still
+// holds. `children` are the thing the time is for, such as a letter. `notice` is for a time
+// that has been cut short: it is given the seconds left, and what it says flashes. `time`
+// is for a page that shows a time of its own making, as the specimen does, and has its bar
+// here.
 export function Countdown({ time, tick = false, onEnding, notice, children }) {
   const said = useContext(Table).countdown;
+  const own = Boolean(time);
   time ??= said;
   const { now, begins, ends } = useClock(time);
   const done = useRef({ said: -1, ending: false });
 
-  const total = time?.total ?? 1;
   const remaining = Math.max(ends - now, 0);
   const seconds = Math.ceil(remaining / 1000);
   const running = now >= begins;
@@ -118,14 +162,13 @@ export function Countdown({ time, tick = false, onEnding, notice, children }) {
 
   // Between a game's times there is none, and only what the time was for is shown.
   if (!time) return children ?? null;
+  const hurry = notice && running && <p className="hurry">{notice(seconds)}</p>;
+  if (!own && !children && !hurry) return null;
   return (
-    <div className={urgent ? 'countdown urgent' : running ? 'countdown' : 'countdown soon'}>
+    <div className="countdown">
       {children}
-      <div className="bar">
-        <i style={{ width: `${(running ? Math.min(remaining / total, 1) : 1) * 100}%` }} />
-      </div>
-      <span className="time">{running ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : Math.ceil((begins - now) / 1000)}</span>
-      {notice && running && <p className="hurry">{notice(seconds)}</p>}
+      {own && <TimeBar time={time} />}
+      {hurry}
     </div>
   );
 }

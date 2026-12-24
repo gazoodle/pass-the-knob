@@ -1,12 +1,16 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-import { useContext, useEffect, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useRef, useSyncExternalStore } from 'react';
+import { Bar, Help, More } from './Bar.jsx';
 import { GoAhead } from './GoAhead.jsx';
 import { HowTo, useHow } from './HowTo.jsx';
-import { Marshal, MarshalPage } from './Marshal.jsx';
+import { Join } from './Join.jsx';
+import { MarshalPage } from './Marshal.jsx';
 import { Nudged, NudgeVoice, taunts as plain, useSound } from './Nudge.jsx';
+import { useOver } from './over.js';
 import { Table } from './Person.jsx';
-import { GetReady } from './Play.jsx';
+import { GetReady, TimeBar, Watching } from './Play.jsx';
+import { Paused } from './Paused.jsx';
 import { Practice } from './Practice.jsx';
 
 // The big screen over the whole of its device's screen, with the browser's bars gone: the
@@ -88,21 +92,24 @@ const heard = told => {
 const useWide = () => useSyncExternalStore(heard, () => wide.matches);
 
 // Every page's shell. `state` and `act` are what useTable() gave the page, and everything
-// inside can then draw people and reach the knob (Table, whose `act` is what the page can do). A player's page has the go-ahead's
-// bar at its top, and at its foot the marshal's part and the maker's line. The marshal's has a chip at its top right
-// too, which opens the marshal's page over it (Marshal.jsx). A big screen has
-// none of them and takes the kit's big-screen sizes, with a Full chip at its top right. `title` is the game's, and may be left
-// out where a big screen needs the room. A page that puts
-// the marshal's part somewhere of its own says `marshal={false}` and uses <Marshal />.
+// inside can then draw people and reach the knob (Table, whose `act` is what the page can do).
+// A big screen takes the kit's big-screen sizes, with a Full chip at its top right, and
+// `title` is the game's there, which may be left out where a big screen needs the room.
 // Every page shows the Get Ready before a game's time begins (Play.jsx).
 // A player's page also shows a nudge when one comes. `taunts` are the game's own lines for
 // one, each a function of the victim's name, which go after the kit's.
 //
-// A player's page is two parts: `children`, the play, and the side, which is the marshal's
-// part, then `side`, then the maker's line. Upright the side follows the play. On its side
-// (`panes`) the play is the left pane and the side the right, each scrolling on its own, so
-// the play stays in view. `alone` leaves the side out on its side, for play that wants the
-// whole screen while it lasts, such as a race. Upright the side is under the play as ever.
+// A player's page has two parts and no more (docs/style/phone.md; owner, 2026-12-24): the
+// bar at the top (Bar.jsx), with the go-ahead's under it, and the job, which is `children`
+// and fills the rest. Everything else is behind More: the marshal's part, then `side`,
+// which is the page's own, then what the kit has for every page. More, Help and the
+// marshal's page each take the job's place while they are open, with the job kept as it
+// was underneath. A page that puts the marshal's part somewhere of its own says
+// `marshal={false}` and uses <Marshal />.
+//
+// On its side (`panes`), a tablet or a phone has the job at the left and More open at the
+// right, each scrolling on its own. `alone` leaves More shut there, for play that wants the
+// whole screen while it lasts, such as a race.
 export function Page({ state, act, title, marshal = true, side, alone = false, taunts = [], children }) {
   const big = Boolean(state?.display);
   const panes = useWide() && !big;
@@ -121,15 +128,65 @@ export function Page({ state, act, title, marshal = true, side, alone = false, t
   );
 }
 
+// The one layout for trouble (docs/style/phone.md and knob.md): what happened, one line of
+// what to do, and a button. Here it is the knob not being heard (web/table.js), which takes
+// the job's place until it is. On its own Wi-Fi the knob is always at this address, and its
+// Wi-Fi is named. A home network is never named, here or on the knob.
+function Trouble({ big }) {
+  const { act } = useContext(Table);
+  const own = location.hostname === '192.168.4.1';
+  return (
+    <div className="trouble" role="alert">
+      <h2 className="headline">Lost touch with the knob</h2>
+      <p className="instruction">
+        {own ? 'Check this is on the Wi-Fi “Pass the Knob”, and that the knob is switched on.' : 'Check this is on the same Wi-Fi as the knob, and that the knob is switched on.'}
+      </p>
+      {!big && (
+        <button type="button" className="button" onClick={() => act.retry()}>
+          Try again
+        </button>
+      )}
+      <p className="note">It keeps trying by itself too.</p>
+    </div>
+  );
+}
+
 // The page inside the table's context, which the game's briefing reads (HowTo.jsx).
 function Framed({ big, panes, alone, title, marshal, side, children }) {
-  const { lost } = useContext(Table);
-  const state = useContext(Table).page !== undefined;
+  const { lost, gate, page, you } = useContext(Table);
+  const state = page !== undefined;
+  // A phone with no seat is not in the game: it is told so and offered a seat, and whatever
+  // the game shows it can't be pressed (docs/style/phone.md). The offer is here and not the
+  // game's.
+  const watching = !big && state && page !== '' && !(you >= 0);
   const how = useHow();
+  // A phone has how the game is played over its job only while a go-ahead is waited for,
+  // which is before the game and between its rounds, and in Help at any time. Why: a page
+  // loaded part way through a game had it open above the question.
+  const briefed = how.open && (big || Boolean(gate?.what));
+
+  // What is over the job. On its side More is beside the job already, so it is over nothing.
+  const beside = panes && !alone;
+  const open = useOver().at(-1);
+  const shown = big || !state || (open === 'more' && beside) ? undefined : open;
+  // The job is where it was when what was over it is shut.
+  const left = useRef(0);
+  useEffect(() => {
+    if (shown) left.current = scrollY;
+    scrollTo(0, shown ? 0 : left.current);
+  }, [shown]);
+
+  const more = state && <More marshal={marshal} side={side} />;
   return (
     <>
-      {lost && <p className="lost" role="status">Lost touch with the knob. Trying again&hellip;</p>}
-      {!big && <GoAhead />}
+      {!big && (
+        <header className="top">
+          <Bar title={title} shown={shown} beside={beside} />
+          <GoAhead />
+          {state && <TimeBar />}
+        </header>
+      )}
+      {big && state && <TimeBar />}
       {big && (
         <div className="screen-controls">
           {window.speechSynthesis && window.SpeechSynthesisUtterance && <NudgeVoice />}
@@ -137,30 +194,26 @@ function Framed({ big, panes, alone, title, marshal, side, children }) {
         </div>
       )}
       <main className={panes && alone ? 'page alone' : big && state && how.open && how.lines.length ? 'page briefing' : 'page'}>
-        {title && <h1 className="headline">{title}</h1>}
-        <div className="play">
-          {state && how.open && <HowTo how={how} big={big} />}
-          {state ? children : <p className="note">Looking for the knob&hellip;</p>}
+        {big && title && <h1 className="headline">{title}</h1>}
+        {lost && <Trouble big={big} />}
+        <div className="play" hidden={Boolean(shown) || Boolean(lost)}>
+          {state && briefed && <HowTo how={how} big={big} />}
+          {watching && <Watching />}
+          {watching && <Join />}
+          {!state ? <p className="note">Looking for the knob&hellip;</p> : watching ? <div className="watched">{children}</div> : children}
         </div>
-        {!big && !(panes && alone) && (
-          <div className="side">
-            {state && marshal && <Marshal />}
-            {state && !how.open && <HowTo how={how} />}
-            {state && side}
-            {/* The maker's name is not a link: on the knob's own Wi-Fi there is no internet
-                for it to lead to, and in a playtest on 2026-12-14 it took a player out of the
-                game to a page that never loaded. */}
-            <footer className="credit">
-              Made with &#x2764;&#xFE0F; by @gazoodle &copy; 2026 &middot; <a href="/about">About</a>
-              <br />
-              <a href="/about#licence">PolyForm Noncommercial 1.0.0</a>
-            </footer>
+        {shown === 'more' && !lost && <div className="sheet">{more}</div>}
+        {shown === 'help' && !lost && (
+          <div className="sheet">
+            <Help how={how} />
           </div>
         )}
+        {shown === 'marshal' && !lost && <MarshalPage />}
+        {!big && beside && <div className="side">{more}</div>}
       </main>
-      {state && !big && <MarshalPage />}
       {state && !big && <Nudged />}
       {state && <Practice />}
+      {state && <Paused />}
       {state && <GetReady />}
     </>
   );

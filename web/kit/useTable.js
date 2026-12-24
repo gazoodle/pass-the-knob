@@ -5,8 +5,9 @@ import { connect } from '../table.js';
 
 // `?mock=<name>` in a page's address shows one of the page's made-up states and connects to
 // nothing, so that every state of a page can be looked at, and photographed, without a knob
-// or anyone to play.
-const mock = new URLSearchParams(location.search).get('mock');
+// or anyone to play. With `&stranger` the state is shown to a phone with no seat.
+const asked = new URLSearchParams(location.search);
+const mock = asked.get('mock');
 
 let state = null; // What the knob last said. Nothing until it has.
 let knob = null; // What the page can do (web/table.js).
@@ -26,6 +27,7 @@ export function useTable(page, mocks = {}) {
   if (!knob) {
     if (mock) {
       state = mocks[mock] ?? null;
+      if (state && asked.has('stranger')) state = { ...state, you: -1, name: '' };
       knob = pretend;
       if (!state) console.warn(`This page has no made-up state called ${mock}. It has: ${Object.keys(mocks).join(', ')}`);
     } else {

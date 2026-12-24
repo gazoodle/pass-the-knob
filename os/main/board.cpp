@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
+#include <cmath>
 #include <cstring>
 #include <cstdio>
 #include <dirent.h>
@@ -596,8 +597,15 @@ class Knob : public engine::Board {
     if (!finger_) {
       finger_ = true;
       gestures_.down({x, y}, time);
+      // The engine is told of a finger going down, for the ring that fills as a hold is made.
+      if (!deaf()) events_->touched({engine::Gesture::pressed, {x, y}, {x, y}});
+#ifdef CONFIG_KNOB_DEV
+      // Where fingers land while the edge may twist, so that one try says whether the edge is too narrow.
+      if (!ring_works_) ESP_LOGI(tag, "A finger went down %d from the middle, and the edge that twists is from %d", static_cast<int>(std::hypot(x - 180, y - 180)), engine::Gestures::rim_from);
+#endif
     } else {
       if (const int detents = gestures_.turned({x, y})) {
+        if (!std::exchange(edge_twisted_, true)) ESP_LOGI(tag, "A drag round the edge of the glass twisted the knob, which its ring has not done in this run");
         // The ring clicks as it turns and the glass doesn't, so the knob ticks for it.
         if (!screen::introducing()) haptic::play(haptic::tick);  // descend() ticks for itself.
         twisted(detents);
@@ -627,6 +635,7 @@ class Knob : public engine::Board {
   bool dimmed_ = false;
   engine::Gestures gestures_;
   bool ring_works_ = false;  // A detent has come from the ring in this run.
+  bool edge_twisted_ = false;  // And one from the edge of the glass, said once in the log.
   bool finger_ = false;
   uint64_t finger_at_ = 0;  // When the controller last reported the finger.
 };

@@ -12,6 +12,7 @@
 // `words` is the game's line for the top of the screen, such as what the last turn scored.
 #pragma once
 #include <cmath>
+#include <algorithm>
 #include <string>
 #include "canvas.h"
 #include "font.h"
@@ -21,6 +22,15 @@ namespace engine {
 
 inline constexpr uint64_t take_ms = 700;        // How long the ring takes to fill. To be tuned on the knob.
 inline constexpr uint64_t take_frame_ms = 50;   // How often it is drawn as it fills.
+// The ring is full this long before the knob is taken. Why: it was drawn every 50 ms and
+// the knob was taken the moment it would have been full, so the last ring anyone saw was
+// short of the whole way round, at about 55 on a clock's face (owner, 2026-12-24).
+inline constexpr uint64_t take_full_ms = 150;
+// How much of the ring is filled, in thousandths, with this long to go until the knob is taken.
+inline int ring_filled(uint64_t left_ms) {
+  const uint64_t filling = take_ms - take_full_ms, left = std::min(std::max(left_ms, take_full_ms) - take_full_ms, filling);
+  return 1000 - static_cast<int>(left * 1000 / filling);
+}
 
 // `filled` is how much of the ring is, in thousandths.
 inline void draw_passing(Canvas &canvas, const std::string &name, const std::string &words, int filled) {

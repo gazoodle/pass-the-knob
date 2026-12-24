@@ -11,6 +11,7 @@
 #include "film.h"
 #include "font.h"
 #include "runtime_memory.h"
+#include "wheel.h"
 #include "wasm_export.h"
 
 namespace engine {
@@ -288,6 +289,33 @@ const Font &font(int32_t number) {
 void draw_text(wasm_exec_env_t env, int32_t number, const char *words, uint32_t size, int32_t centre, int32_t baseline, int32_t colour) {
   if (Canvas *canvas = WasmGame::of(env).canvas()) canvas->text(font(number), text(words, size), centre, baseline, static_cast<Colour>(colour));
 }
+// A chip, and a list to choose from as a wheel of them, drawn here so that they are the same
+// in every game and in the engine's own menu (wheel.h). A wheel's options come a line each.
+// Their numbers come as one block, because a call with more than eight arguments is passed
+// differently on a Mac from what WAMR does, and the last of them arrived as each other's.
+template <size_t count>
+bool numbers(const int32_t *from, uint32_t size, int32_t (&into)[count]) {
+  if (size != sizeof into) return false;
+  std::memcpy(into, from, size);
+  return true;
+}
+void chip(wasm_exec_env_t env, const char *words, uint32_t size, const int32_t *numbered, uint32_t numbered_size) {
+  int32_t with[9];  // centre, row, half, room, wide, colour, ink, outline, ground.
+  Canvas *canvas = WasmGame::of(env).canvas();
+  if (!canvas || !numbers(numbered, numbered_size, with)) return;
+  Chip{with[0], with[1], with[2], with[3], with[4], static_cast<Colour>(with[5]), static_cast<Colour>(with[6]), with[7] != 0, static_cast<Colour>(with[8])}.draw(*canvas, std::string(text(words, size)));
+}
+void wheel(wasm_exec_env_t env, const char *options, uint32_t size, const int32_t *numbered, uint32_t numbered_size) {
+  int32_t with[8];  // chosen, row, pitch, room, round, ground, colour, ink.
+  Canvas *canvas = WasmGame::of(env).canvas();
+  if (!canvas || !numbers(numbered, numbered_size, with)) return;
+  std::vector<std::string> each;
+  for (std::string_view left = text(options, size); !left.empty(); left.remove_prefix(std::min(left.find('\n'), left.size() - 1) + 1)) each.emplace_back(left.substr(0, left.find('\n')));
+  Wheel{with[1], with[2], with[3], with[4] != 0, static_cast<Colour>(with[5])}.draw(*canvas, each, with[0], static_cast<Colour>(with[6]), static_cast<Colour>(with[7]));
+}
+int32_t wheel_at(wasm_exec_env_t, int32_t y, int32_t count, int32_t chosen, int32_t row, int32_t pitch, int32_t round) {
+  return Wheel{row, pitch, 0, round != 0}.at(y, count, chosen);
+}
 int32_t text_width(wasm_exec_env_t, int32_t number, const char *words, uint32_t size) {
   return Canvas::width(font(number), text(words, size));
 }
@@ -353,6 +381,9 @@ NativeSymbol console[] = {
     NATIVE("rect", rect, "(iiiii)"),
     NATIVE("disc", disc, "(iiii)"),
     NATIVE("text", draw_text, "(i*~iii)"),
+    NATIVE("chip", chip, "(*~*~)"),
+    NATIVE("wheel", wheel, "(*~*~)"),
+    NATIVE("wheel_at", wheel_at, "(iiiiii)i"),
     NATIVE("text_width", text_width, "(i*~)i"),
     NATIVE("font_ascent", font_ascent, "(i)i"),
     NATIVE("font_line", font_line, "(i)i"),

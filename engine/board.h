@@ -44,7 +44,10 @@ struct Point {
 // It comes after the hold it began as.
 // `released` is a finger lifting after a hold without having been dragged. Only the engine
 // hears it, for the taking of a passed knob (passing.h), and no game is told.
-enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving, long_hold, released };
+// `pressed` is a finger going down, before anyone knows what it will do. Only the engine
+// hears it, for the ring that fills while a hold is being made (stopping.h), and a board
+// that never says it has no such ring.
+enum class Gesture { tap, double_tap, hold, hold_drag, north, east, south, west, moving, long_hold, released, pressed };
 
 struct Touch {
   Gesture gesture;

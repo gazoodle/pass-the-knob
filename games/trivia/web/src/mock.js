@@ -64,6 +64,8 @@ export const mocks = {
   watching: { ...game, phase: 'picking', number: 5, picker: 9, offer, pause: 3 },
   // A question: not yet answered, answered, in its last seconds, and one that is true or false.
   asking,
+  late: { ...asking, watching: true },
+  latereveal: { ...reveal, watching: true, mine: -1 },
   answered: { ...asking, mine: 1, answered: [...asking.answered, worst.you] },
   ending: { ...asking, ...time(4000), pause: worst.you },
   truefalse: { ...asking, ...short },

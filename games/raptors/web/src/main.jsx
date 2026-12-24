@@ -9,7 +9,7 @@
 // a round it shows the stashes, as every game shows scores.
 import { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Countdown, giver, Join, Leaderboard, Page, Sound, useTable } from 'kit';
+import { Countdown, giver, Leaderboard, Page, Sound, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -210,7 +210,6 @@ function Play({ now, act }) {
       ) : (
         <Pen now={now} mine={mine} />
       )}
-      {!big && !(now.you >= 0) && <Join />}
       {mine >= 0 && phase !== 'result' && <Jaws say={what => phase === 'playing' && act.say(what)} />}
       {big && phase !== 'result' && <Sound />}
     </div>

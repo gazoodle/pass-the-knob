@@ -18,9 +18,56 @@ says how it is kept.
   the factory reset**, whoever is at the table. Before, the settings code and the reset
   were pages of the Knob only while nobody was about, and a Knob could be restarted only
   with its switch. Restart and Abandon game ask "Sure?" and take a second tap.
-- Trivia still takes a hold for a break while a question is out, and a hold does nothing
-  in a horse race, a round of Ravenous Raptors and Hot Potato's hand-over. In those the
-  menu opens on a hold of two seconds.
+- **Trivia: a hold opens the menu while a question is out, as it does everywhere.** It
+  asked for a break after the question, which showed so little that it looked as if
+  nothing had happened. A break is asked for on a phone.
+- **A press and hold shows itself: gold dots run round the edge of the screen while the
+  finger is down, and the menu opens when they meet.** A twist before they meet cancels
+  the hold. Before, nothing showed until the menu opened. Tried by the tests on a
+  computer, and not yet seen on a Knob.
+- **A game stands still while the menu is open over it.** Its clock stops, every phone
+  and big screen says "Paused" over the play, and it carries on from where it was when
+  the menu is shut. The marshal's phone has "Carry on" there too, which shuts the menu on
+  the Knob. Before, the game's time ran on under the menu. Tried by the tests on a
+  computer and by a script on the development Knob, and not by a table of people.
+- **Phones and tablets: every page has the same bar at the top**, with your face and name
+  and four buttons: Back, Home, Help and More. The thing to do now fills the page under
+  it. Nudges, shouting, your selfie, the scores and the marshal's part are behind More,
+  and how the game is played is behind Help. Before, all of those ran down the page under
+  the game, and the marshal had a chip at the top right, which is now in More. A tablet or
+  a phone on its side has More open at the right. Looked at on made-up pages at a phone's
+  and an iPad's size, and not yet used by a table of people.
+- **Phones, tablets and the big screen: a game's time is a bar across the top of the
+  page**, with the seconds written in it, and it is red for the last ten. Before, each
+  game put its time somewhere of its own, and on a long page it could scroll out of
+  sight. Looked at on made-up pages, and not yet by a table of people.
+- **Big screen: one opened part way through a game no longer has "how to play" over the
+  question.** It stayed there until the next go-ahead, which in Trivia is a round away.
+  The answers on a big screen are plain panels now, which nobody would take for buttons.
+- **"Lost touch with the knob" has the page to itself**, with what to check and a "Try
+  again" button. Before, it was a red strip above a game that no longer answered. A
+  phone still tries again by itself.
+- **A phone with no seat is told "You are watching"**, with who is playing and a place to
+  give a name, on every game's page. What the game shows it can't be pressed and doesn't
+  look as if it could. Before, Trivia showed its four answers switched off, with no
+  words, and some games offered a seat and some didn't. Someone who sits down part way
+  through a Trivia question is told the same, and when they can answer.
+- **A phone that comes back with no seat is asked "Are you one of these?"**, with the
+  people whose pages are closed, before it is asked for a name. Two taps on yourself and
+  you are back in your seat with your points. Before, a phone that came back in another
+  browser or a private tab had to type its name exactly as before, or it became a second
+  player. Tried on a Knob with two browsers, and not by a table of people.
+- **"Leave the table" is at the foot of More.** Your seat goes, and your points with it.
+  Before, only the marshal could take a seat away. Most games keep their seats while they
+  are played, and the phone says so and lets you leave afterwards. Tried on a Knob
+  between games.
+- **Every button on a phone is at least as tall as a thumb.** The nudge buttons, "I need
+  a break" and the marshal's tabs were about two thirds of that.
+- **A page in play can't be zoomed, selected or pulled down to load again by accident,
+  and a swipe back from the edge of a phone doesn't leave a game's page.** Not tried on a
+  real phone.
+- A hold still does nothing in a horse race, a round of Ravenous Raptors and Hot Potato's
+  hand-over, where the Knob is gripped. In those the menu opens on a hold of two seconds.
 - **Trivia: all four answers are on the Knob's screen at once, and a tap on one gives it.**
   Before, the screen showed one answer in a chip with its neighbours as small grey words,
   and a tap anywhere gave the answer in the chip. A tap that misses every answer now gives
@@ -33,9 +80,22 @@ says how it is kept.
   or "Play again", in every game that waits for the table's go-ahead. It was a line of
   words, "Tap to start". Where the marshal gives the go-ahead from their phone it still
   says who is waited for.
+  Noughts and crosses has "Play again" as a chip and Safecracker "Try the handle", which
+  were "Tap to…" in words too.
+- **The Knob's own questions have chips for their answers**: "Practice round first?", what
+  to do after a practice, and whether a table that came back is still here. A tap on an
+  answer takes it. They were two lines of words with "Twist to choose, Tap to do it".
+- **The ring that fills as a passed Knob is taken goes the whole way round.** It stopped
+  short, at about five to the hour on a clock's face, because the Knob was taken before
+  the last of it was drawn.
+- **Christmas Cracker: a quiz question's answers each have a bullet before them.** They
+  were plain lines under the question and read as more of it.
+- **How Much of a Knob?: a table with no names passes the Knob as every other game does**,
+  with the ring that fills. It had a screen of its own, "Hold to guess".
 - **A list to choose from on the Knob shows every option as a chip**: the highlighted one
   filled in, the ones above and below in outline, the cut-off edge of the next chip beyond
-  them to show there is more, and a dot for each option down the right-hand edge. The menu
+  them with the top of its words, to show there is more and what, and a dot for each option
+  down the right-hand edge. The menu
   a hold opens is drawn the same way. Trivia's and Pub Quiz's categories and Safecracker's
   suspects are these. "Twist to choose, then tap" is gone from them. The owner asked for
   the edge and the dots after trying the first build on the development Knob.

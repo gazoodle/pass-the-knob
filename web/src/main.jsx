@@ -13,7 +13,7 @@
 // this one's place.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Join, Leaderboard, Lobby, Nudges, Page, People, Shout, useTable } from 'kit';
+import { Join, Leaderboard, Lobby, Page, People, useTable } from 'kit';
 import { mocks } from './mock.js';
 import './console.css';
 
@@ -103,18 +103,19 @@ function Phone({ state, act }) {
   const everyone = state.table.map((_, seat) => seat);
   return (
     <>
-      <Join>
-        <People all seats={everyone} notes={notes(state)} />
-        <p className="note">
-          {state.picked ? `${marshal ? 'You' : 'The marshal'} picked ${state.picked.title}. Whoever holds the knob starts it.` : marshal ? 'Pick a game on your marshal’s page, or leave it to be chosen on the knob.' : 'Waiting for a game to be chosen on the knob.'}
-        </p>
-      </Join>
+      {!seated && <Join />}
       {/* Someone who hasn't joined yet sees who is already there, and is offered the big
-          screen: someone with a seat is a player. */}
-      {!seated && state.count > 0 && (
+          screen: someone with a seat is a player. Their name and selfie are behind More. */}
+      {state.count > 0 && (
         <section className="card">
           <h2 className="headline">At the table</h2>
           <People all seats={everyone} notes={notes(state)} />
+          {seated && (
+            <p className="instruction">
+              {state.picked ? `${marshal ? 'You' : 'The marshal'} picked ${state.picked.title}. Whoever holds the knob starts it.` : marshal ? 'Pick a game on your marshal’s page, behind More, or leave it to be chosen on the knob.' : 'Waiting for a game to be chosen on the knob.'}
+            </p>
+          )}
+          {seated && !state.faces?.[state.you] && <p className="note">Your selfie for your seat is behind More.</p>}
         </section>
       )}
       {!seated && (
@@ -132,14 +133,8 @@ function Side({ state, act }) {
   const marshal = seated && state.you === state.marshal;
   return (
     <>
-      <Nudges />
-      <Shout />
       {marshal && !state.screens && <NoBigScreen />}
-      <Evening state={state} />
       {seated && <Child key={state.ages?.[state.you] ?? ''} state={state} act={act} />}
-      <a className="button second wide" href="/help">
-        Help
-      </a>
     </>
   );
 }

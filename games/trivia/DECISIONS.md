@@ -62,8 +62,9 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
     seconds. A game is 20 questions unless the marshal chooses. A phone's answer is one press
     and can't be changed. Whoever holds the knob plays on the dial with no phone, is in the
     game from their first answer, and a question waits for the dial only if it answered the
-    last one. Anyone may make the pick on the dial. A hold on the dial during a game asks for
-    a break, and before and after one it leaves. The answers
+    last one. Anyone may make the pick on the dial. A hold on the dial opens the
+    knob's menu at every point (owner, 2026-12-24: it asked for a break during a game, and
+    the owner held in a question, saw nothing and couldn't get out). A phone asks for a break. The answers
     are one to a line on a phone and two by two on a big screen. It comes after Starts With…
     in the games. The marshal has no step back in it.
   - **A child's question is for a child** (owner, 2026-12-15; built the same day). A

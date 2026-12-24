@@ -9,7 +9,8 @@
 // and below (draw()). A twist moves the highlight and a tap on an option takes that option.
 // A tap on no option takes nothing, and the game answers it with the "no". Shown, the right
 // one is on a green band with a tick, and a wrong one that was given is under it in red.
-// It is compiled into each game that includes this, so the engine knows nothing of it.
+// A chip and the list are drawn by the engine (engine/wheel.h), which draws its own menu with
+// the same code, so neither is written twice.
 #pragma once
 #include <algorithm>
 #include <cmath>
@@ -31,23 +32,11 @@ struct Choice {
   // choose it by feel on a knob (docs/style/knob.md, "What the hand feels").
   static constexpr Click no = Click::buzz;
 
-  // Which is shown `offset` places from the one chosen, or -1 where there is none.
-  int beside(int count, int chosen, int offset) const {
-    int at = chosen + offset;
-    if (round && count > 2) at = (at % count + count) % count;
-    return at >= 0 && at < count ? at : -1;
-  }
-
   // Words in a chip with its middle on `middle_row`: filled, or in outline where `line` is
   // given, which is then the colour of its edge. It is as wide as its words need, or `wide`.
   void chip(std::string_view said, int middle_row, Colour colour, Colour ink = black, int centre = screen_size / 2, int half = 20, bool line = false, int wide = 0) const {
-    const Font font = largest({Font::reading, Font::note, Font::small, Font::body}, said, room - 40);
-    const std::string words = fit(font, std::string(said), room - 40);
-    if (!wide) wide = std::max(text_width(font, words) + 40, 100);
-    const int left = centre - wide / 2;
-    pill(left, middle_row, wide, half, colour);
-    if (line) pill(left + 2, middle_row, wide - 4, half - 2, ground);
-    text(font, words, centre, middle_row + font_ascent(font) * 3 / 8, ink);
+    const int32_t numbers[] = {centre, middle_row, half, room, wide, colour, ink, line, ground};
+    knob_chip(said.data(), static_cast<uint32_t>(said.size()), numbers, sizeof numbers);
   }
   // An option that is not the highlighted one.
   void other(std::string_view said, int middle_row, int wide = 0) const { chip(said, middle_row, quiet, white, screen_size / 2, std::min(20, pitch / 2 - 3), true, wide); }
@@ -56,66 +45,16 @@ struct Choice {
     text(Font::reading, fit(Font::reading, std::string(said), room - 30), screen_size / 2, row + offset * pitch + font_ascent(Font::reading) * 3 / 8, colour);
   }
 
-  // One colour part of the way to another, for something that fades into what is behind it.
-  static constexpr Colour faded(Colour from, Colour to, int percent) {
-    const int red = ((from >> 11) * (100 - percent) + (to >> 11) * percent) / 100, green = (((from >> 5) & 63) * (100 - percent) + ((to >> 5) & 63) * percent) / 100,
-              blue = ((from & 31) * (100 - percent) + (to & 31) * percent) / 100;
-    return static_cast<Colour>(red << 11 | green << 5 | blue);
-  }
-  // A dot for each of `count` options down the right-hand edge of the screen, the one at
-  // `chosen` larger and in the highlight's colour, which say how long the list is.
-  void marks(int count, int chosen, Colour colour) const {
-    // A long list's dots are closer, so that they stay on the right-hand side.
-    const double step = std::min(0.15, 2.0 / std::max(count - 1, 1)), reach = screen_size / 2 - 14;
-    for (int each = 0; each < count; ++each) {
-      const double angle = (each - (count - 1) / 2.0) * step;
-      disc(screen_size / 2 + static_cast<int>(std::lround(reach * std::cos(angle))), screen_size / 2 + static_cast<int>(std::lround(reach * std::sin(angle))), each == chosen ? 5 : 3,
-           each == chosen ? colour : faded(quiet, ground, 40));
-    }
-  }
-
-  // How wide the chip for these words is.
-  int wide_of(std::string_view said) const {
-    const Font font = largest({Font::reading, Font::note, Font::small, Font::body}, said, room - 40);
-    return std::max(text_width(font, fit(font, std::string(said), room - 40)) + 40, 100);
-  }
-  // The near edge of the chip that comes next round the wheel, and no more of it: its
-  // border, and the start of the curve at each end, fading as it goes. `way` is 1 for the
-  // chip below, whose top edge shows and curves down, and -1 for the chip above.
-  void edge(std::string_view said, int way) const {
-    const int half = std::min(20, pitch / 2 - 3), wide = wide_of(said), left = screen_size / 2 - wide / 2, from = row + way * (2 * pitch - half);
-    const auto inset = [&](int depth) { return half - static_cast<int>(std::lround(std::sqrt(static_cast<double>(half * half - (half - depth) * (half - depth))))); };
-    for (int depth = 0; depth < 13; ++depth) {
-      const Colour colour = faded(quiet, ground, depth * 7);
-      const int in = inset(depth), y = from + way * depth;
-      // Two lines of border along the edge, and then only the curve at each end.
-      if (depth < 2) rect(left + in, y, wide - 2 * in, 1, colour);
-      else rect(left + in, y, inset(depth - 1) - in + 2, 1, colour), rect(left + wide - inset(depth - 1) - 2, y, inset(depth - 1) - in + 2, 1, colour);
-    }
-  }
-
-  // A list as it is chosen from, drawn as a wheel (owner, 2026-12-24, who couldn't tell that
-  // there were more than the three that showed): the highlighted one on the row, the one
-  // before it above and the one after it below, and beyond each of those the near edge of
-  // the next chip, as the rim of a wheel shows what is coming round. Dots at the right say
-  // how many there are.
+  // A list as a wheel: the highlighted option in the middle, its neighbours in outline, the
+  // cut-off edge of the ones beyond, and a dot for each down the right-hand edge.
   void draw(const std::vector<std::string> &options, int chosen, Colour colour, Colour ink = black) const {
-    const int count = static_cast<int>(options.size());
-    if (chosen < 0 || chosen >= count) return;
-    for (const int offset : {-2, 2})
-      if (const int at = beside(count, chosen, offset); count > 3 && at >= 0) edge(options[at], offset / 2);
-    for (const int offset : {-1, 1})
-      if (const int at = beside(count, chosen, offset); at >= 0) other(options[at], row + offset * pitch);
-    chip(options[chosen], row, colour, ink);
-    marks(count, chosen, colour);
+    std::string lines;
+    for (const std::string &option : options) lines += option + "\n";
+    const int32_t numbers[] = {chosen, row, pitch, room, round, ground, colour, ink};
+    knob_wheel(lines.data(), static_cast<uint32_t>(lines.size()), numbers, sizeof numbers);
   }
-
-  // Which of the list a tap at this height is on, or -1 for a tap on none of them. An option
-  // has the whole of its row, with no gap between rows.
-  int tapped(int count, int chosen, int y) const {
-    const int from = y - (row - pitch * 3 / 2);
-    return from < 0 || from >= 3 * pitch ? -1 : beside(count, chosen, from / pitch - 1);
-  }
+  // Which of the list a tap at this height is on, or -1 for a tap on none of them.
+  int tapped(int count, int chosen, int y) const { return knob_wheel_at(y, count, chosen, row, pitch, round); }
 
   // Up to four options, all on the screen, the first on the row and the rest below it,
   // every chip as wide as the room there is.

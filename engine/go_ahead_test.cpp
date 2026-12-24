@@ -341,7 +341,7 @@ void a_table_that_came_back_is_kept_or_cleared_on_the_knob() {
   cleared.board.say(screen, "display");
   assert(cleared.asks());
   cleared.board.turn(1);
-  cleared.board.tap(180, 180);
+  cleared.board.tap(180, 246);  // "Clear the table", the second of the two chips.
   assert(!cleared.asks() && cleared.board.sent.count(screen) == 1);
   phone = cleared.board.connect();
   cleared.board.say(phone, "hello");

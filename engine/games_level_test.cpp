@@ -389,10 +389,52 @@ void the_games_are_marked_by_dots_in_one_row_then_two_and_then_a_ring() {
 
 }  // namespace
 
+// A hold is seen as it is made (stopping.h): a ring fills round the rim from a moment after
+// a finger goes down, the menu opens when the hold comes, and a twist while the finger is
+// down takes that finger's hold away.
+void a_hold_is_seen_as_it_is_made() {
+  InGames knob({{"games/only.pack", game_pack("Only")}});
+  auto &board = *knob.board;
+  const auto count = [&](const char *line) { return std::count(board.logged.begin(), board.logged.end(), std::string(line)); };
+  const Frame page = *board.frame;
+
+  // A tap is over before the ring would show.
+  board.touch(Gesture::pressed, {90, 180}, {90, 180});
+  board.advance(hold_dwell_ms - 20);
+  assert(*board.frame == page);
+  // A finger that stays down has its ring, further round each time it is drawn.
+  board.advance(120);
+  const Frame begun = *board.frame;
+  assert(begun != page);
+  board.advance(150);
+  assert(*board.frame != begun && *board.frame != page);
+  board.touch(Gesture::hold, {90, 180}, {90, 180});
+  assert(count("A hold opened the menu") == 1);
+  board.touch(Gesture::released, {90, 180}, {90, 180});
+  board.tap(180, 190);  // "Carry on".
+  assert(*board.frame == page);
+
+  // A twist while the finger is down wipes the ring, and the hold that follows opens nothing.
+  board.touch(Gesture::pressed, {90, 180}, {90, 180});
+  board.advance(300);
+  assert(*board.frame != page);
+  board.turn(-9);
+  const Frame twisted = *board.frame;
+  board.touch(Gesture::hold, {90, 180}, {90, 180});
+  board.touch(Gesture::long_hold, {90, 180}, {90, 180});
+  assert(count("A hold opened the menu") == 1 && *board.frame == twisted);
+  // The next finger's hold is its own.
+  board.touch(Gesture::released, {90, 180}, {90, 180});
+  board.touch(Gesture::pressed, {90, 180}, {90, 180});
+  board.touch(Gesture::hold, {90, 180}, {90, 180});
+  assert(count("A hold opened the menu") == 2);
+}
+
 int main() {
   the_guide_precedes_the_first_game();
   boot_browse_join_and_return();
   a_single_cover_survives_connections_and_the_menu();
+  a_hold_is_seen_as_it_is_made();
   an_old_console_pack_keeps_the_cover();
   a_given_welcome_follows_the_film_until_the_knob_is_touched();
   the_eye_waits_for_the_boot_zoom();

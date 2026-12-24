@@ -51,11 +51,7 @@ void paint() {
         answered.shown(second);
         return onto(onward());
       }
-      int row = 196 + 14 * (4 - static_cast<int>(answers.size()));
-      for (const std::string &answer : answers) {
-        text(Font::small, answer, middle, row, white);
-        row += 28;
-      }
+      bulleted(Font::small, answers, 196 + 14 * (4 - static_cast<int>(answers.size())), 28, white);
       return onto(game.revealed ? onward() : "The answer");
     }
 

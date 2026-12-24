@@ -9,7 +9,7 @@
 // touched it. The four answers are named A, B, X and Y, as a
 // controller's buttons are, for whoever answers with one.
 import { createRoot } from 'react-dom/client';
-import { Context, Countdown, giver, Leaderboard, Page, Pause, Person, Sound, Turn, useEffect, useLayoutEffect, useRef, useState, useTable } from 'kit';
+import { Context, Countdown, giver, Leaderboard, Page, Pause, Person, Sound, Turn, useEffect, useLayoutEffect, useRef, useState, useTable, Watching } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -119,14 +119,16 @@ function Play({ now, act }) {
   const note = {
     lobby: now.missing ? 'This game’s questions are missing from its pack.' : `A game of ${now.length} questions. ${giver(now)} starts it.`,
     picking: me >= 0 && me === now.picker ? 'Your pick. The round’s questions all come from it.' : '',
-    asking: now.watching ? waiting : me < 0 ? '' : now.mine >= 0 ? 'Your answer is in.' : 'One press, and it can’t be changed.',
-    reveal: now.watching ? waiting : '',
+    asking: now.watching || me < 0 ? '' : now.mine >= 0 ? 'Your answer is in.' : 'One press, and it can’t be changed.',
     resting: `${giver(now)} carries the game on, once everyone is ready.`,
     finished: `${giver(now)} plays again.`,
   }[phase];
 
+  const answers = <Answers key={now.number} now={now} me={me} act={act} onTold={() => setTold(now.number)} />;
   return (
     <div className="trivia">
+      {/* Someone who sat down part way through a question watches it out. */}
+      {shown && now.watching && <Watching>{waiting}</Watching>}
       <Context round={playing && now.number > 0 ? `Question ${now.number} of ${now.length}` : ''} points={me >= 0 && phase !== 'lobby' ? now.points : undefined} />
       {phase === 'picking' && (now.picker < 0
         ? <p className="turn headline">Pick a category on the Knob</p>
@@ -176,7 +178,8 @@ function Play({ now, act }) {
         </section>
       )}
 
-      {shown && <Answers key={now.number} now={now} me={me} act={act} onTold={() => setTold(now.number)} />}
+      {shown && now.watching && <div className="watched">{answers}</div>}
+      {shown && !now.watching && answers}
       {phase === 'asking' && (big || now.mine >= 0) && now.answered.length > 0 && (
         <section className="card">
           <p className="note">Answered</p>

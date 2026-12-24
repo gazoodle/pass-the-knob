@@ -23,7 +23,9 @@ std::vector<std::string> Engine::menu_lines() const {
 
 void Engine::open_menu() {
   stopping_ = held_open_ = true, menu_ = Menu::action, menu_at_ = 0, sure_ = false, stale_ = true;
-  board_.click(Click::tick);
+  pause(true);
+  press_at_ = Board::never;  // The ring is full, and this is what it was for.
+  board_.click(Click::tap);
   board_.log("A hold opened the menu");
 }
 
@@ -40,7 +42,7 @@ void Engine::menu_touched(const Touch &touch, bool tap) {
   // and out of the menu to whatever was under it.
   if (touch.gesture == Gesture::east) {
     board_.click(Click::tap);
-    if (menu_ == Menu::action) stopping_ = false;
+    if (menu_ == Menu::action) stopping_ = false, pause(false);
     else menu_ = Menu::action, menu_at_ = 0;
     sure_ = false, stale_ = true;
     return;
@@ -51,8 +53,8 @@ void Engine::menu_touched(const Touch &touch, bool tap) {
   if (menu_ == Menu::help) return board_.click(Click::tap), menu_ = Menu::action, stale_ = true, void();
 
   // A line has the whole of its row, and a tap above or below the five that show is on none.
-  const int on = menu_at_ + menu_row(touch.down.y);
-  if (menu_row(touch.down.y) == menu_miss || on < 0 || on >= static_cast<int>(menu_lines().size())) return board_.click(Click::buzz);
+  const int on = menu_wheel.at(touch.down.y, static_cast<int>(menu_lines().size()), menu_at_);
+  if (on < 0) return board_.click(Click::buzz);
   if (on != menu_at_) sure_ = false;
   menu_at_ = on, stale_ = true;
   menu_chosen(menu_lines()[on]);
@@ -69,6 +71,7 @@ void Engine::menu_chosen(const std::string &line) {
   if (line == "Help") return menu_ = Menu::help, void();
   if (line == "Back" && menu_ == Menu::system) return menu_ = Menu::action, menu_at_ = 0, void();
   stopping_ = false;
+  pause(false);
   if (line == "Back") {
     // In a game it undoes a choice, where the game can (back.h). On the knob's own pages it
     // goes up from the games, which is what a hold did before it opened this.

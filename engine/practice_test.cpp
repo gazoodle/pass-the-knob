@@ -76,7 +76,10 @@ void asked_practised_and_then_for_real() {
   assert(knob.told(phone, "{\"practice\":{\"stage\":\"ask\",\"yes\":false}}"));
   board.turn(1);
 
-  knob.tap();
+  // The answers are chips, and a tap between or beside them answers nothing.
+  board.tap(180, 120);
+  assert(!knob.logged("probe practising") && !knob.logged("probe for real"));
+  board.tap(180, 246);  // "Yes, show us how", the second of them.
   assert(knob.logged("probe practising") && knob.logged("The Probe is being practised, so nothing in it counts"));
   // A practice deals from the middle of the deck, so the game after it doesn't begin with the same.
   assert(knob.logged("probe dealt 5"));

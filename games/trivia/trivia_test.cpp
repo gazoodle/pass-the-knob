@@ -136,7 +136,6 @@ void the_dial_plays_without_a_phone() {
   Knob knob({}, true, false);
   auto &board = knob.board;
   const auto tap = [&] { board.tap(180, 222); };
-  const auto hold = [&] { board.touch(Gesture::hold, {180, 180}, {180, 180}); };
   assert(knob.phase("picking") && knob.value(knob.screen, "length") == "10");
   for (int number = 1; number <= 10; ++number) {
     if (number == 1 || number == 6) {
@@ -146,8 +145,17 @@ void the_dial_plays_without_a_phone() {
     }
     assert(knob.asking() && knob.number() == std::to_string(number));
     if (number == 1) {
-      hold();
-      board.advance(answer_ms);
+      // A hold while a question is out opens the knob's menu, as it does everywhere, and
+      // "Carry on" there leaves the question as it was, with all of the time it had.
+      board.advance(answer_ms / 2);
+      board.touch(Gesture::hold, {180, 180}, {180, 180});
+      assert(knob.logged("A hold opened the menu"));
+      board.advance(answer_ms * 3);
+      board.tap(180, 190);
+      assert(knob.asking());
+      board.advance(answer_ms / 2 - 100);
+      assert(knob.asking());
+      board.advance(100);
     } else {
       // The answers are all on the screen, a row each (choice.h). A tap beside them gives
       // nothing, and a tap on the one the twists have reached gives that one.
@@ -160,10 +168,6 @@ void the_dial_plays_without_a_phone() {
     // The answer stays until its time is up, or until a tap, with nobody else playing.
     if (number == 2) tap();
     else board.advance(reveal_ms);
-    if (number == 1) {
-      assert(knob.phase("resting"));
-      tap();
-    }
   }
   assert(knob.phase("finished"));
   assert(knob.last(knob.screen, "leaderboard").find(R"("points":9)") != std::string::npos);
@@ -186,7 +190,7 @@ void a_phone_can_join_the_dial_between_questions() {
   assert(knob.told(late, R"("watching":true)") && !knob.told(late, R"("right":)"));
   knob.answer(late, knob.right());
   assert(knob.told(late, R"("mine":-1)"));
-  hold();
+  board.say(late, "pause");
   tap();
   assert(knob.phase("reveal") && knob.told(late, R"("points":0)"));
   const int friend_phone = knob.join("Friend");
@@ -236,7 +240,7 @@ void a_late_phone_asks_to_be_the_marshal_at_a_break() {
   const Frame question = *board.frame;
   board.say(late, "marshal");
   assert(*board.frame == question && knob.last(late, "table").find(R"("asking":0)") != std::string::npos);
-  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.say(late, "pause");
   tap();
   assert(knob.phase("reveal") && !is_marshal(late));
 
@@ -382,6 +386,31 @@ void the_dial_and_a_controller_answer_too() {
   assert(knob.phase("reveal") && knob.number() == "3");
 }
 
+// Everything pauses under the menu (docs/style/knob.md, "Hold"): every page is told, and
+// the marshal's "Carry on" shuts it from a phone.
+void every_page_is_told_of_a_pause() {
+  Knob knob;
+  knob.begin();
+  knob.board.tap(180, 222);
+  const auto told = [&](const char *said) {
+    const auto &all = knob.board.sent.at(knob.rowan);
+    return std::count(all.begin(), all.end(), std::string(said));
+  };
+  assert(knob.asking());
+  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  assert(knob.asking() && told("{\"paused\":true}") == 1 && told("{\"paused\":false}") == 0);
+  knob.board.advance(answer_ms * 3);
+  assert(knob.asking());
+  knob.board.say(knob.rowan, "resume");  // Rowan is the marshal.
+  assert(knob.asking() && told("{\"paused\":false}") == 1 && knob.logged("The marshal shut the menu"));
+  knob.board.advance(answer_ms - 100);
+  assert(knob.asking());
+
+  // A game that is stopped takes its time with it, and no page goes on showing it.
+  knob.board.say(knob.rowan, "abandon");
+  assert(knob.last(knob.rowan, "countdown") == "{\"countdown\":null}");
+}
+
 void a_break_is_taken_after_the_question() {
   Knob knob;
   knob.begin();
@@ -395,11 +424,6 @@ void a_break_is_taken_after_the_question() {
   knob.go();
   assert(knob.asking() && knob.number() == "2" && knob.last(knob.rowan, "table").find("\"pause\"") == std::string::npos);
 
-  // A hold on the dial asks for one as well.
-  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
-  assert(knob.last(knob.rowan, "table").find("\"pause\":-1") != std::string::npos);
-  knob.board.advance(answer_ms + reveal_ms);
-  assert(knob.phase("resting"));
 }
 
 void a_low_battery_is_warned_of_between_two_questions() {
@@ -550,6 +574,7 @@ int main(int count, char **arguments) {
   the_marshal_sets_the_length_and_the_first_at_the_table_picks();
   nobody_is_told_the_answer_until_the_time_is_up();
   the_dial_and_a_controller_answer_too();
+  every_page_is_told_of_a_pause();
   a_break_is_taken_after_the_question();
   a_low_battery_is_warned_of_between_two_questions();
   a_game_asks_each_question_once_and_keeps_what_it_asked();

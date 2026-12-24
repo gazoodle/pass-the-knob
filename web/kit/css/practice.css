@@ -20,6 +20,10 @@
   background: color-mix(in srgb, var(--ground) 94%, transparent);
   text-align: center;
 }
+/* The pause (Paused.jsx) is over a practice's own cover too. */
+.practice.paused {
+  z-index: 81;
+}
 .practice .headline,
 .practice p {
   margin: 0;

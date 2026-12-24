@@ -26,6 +26,8 @@ export const mocks = {
   empty: { ...worst, you: -1, name: '', marshal: -1, count: 0, table: [], faces: [], away: [], knob: 'The Knob', picked: null, leaderboard: none },
   // The table is full, and this phone has no seat.
   join: { ...seated, you: -1, name: '', leaderboard: none },
+  // Someone who may be one of several people whose pages are closed, the longest name among them.
+  returning: { ...seated, you: -1, name: '', away: [4, 9, 6], leaderboard: none },
   // Seated, with nobody the marshal yet.
   seated: { ...seated, marshal: -1, leaderboard: none },
   // Seated with a selfie, a game picked, and the evening's medals.
@@ -34,6 +36,7 @@ export const mocks = {
   asking: { ...seated, marshal: -1, asking: worst.you, leaderboard: none },
   // The knob has gone quiet.
   lost: { ...seated, lost: true, leaderboard: none },
+  biglost: { ...seated, you: -1, name: '', display: true, codes: [], lost: true, leaderboard: none },
   // Someone asks while there is a marshal: as the marshal sees it, as the table does, and as whoever asked does.
   handover: { ...seated, you: worst.marshal, asking: 7, ask: { by: 'marshal', short: 6, backed: false }, leaderboard: none },
   backing: { ...seated, asking: 7, ask: { by: 'marshal', short: 6, backed: false }, leaderboard: none },
@@ -65,6 +68,11 @@ export const mocks = {
   practiceasked: { ...seated, practice: { stage: 'ask', yes: false }, leaderboard: none },
   practicecoach: { ...seated, marshal: worst.you, practice: { stage: 'on', coach: 'Whoever holds the knob reads the question out, and then everyone answers on their own phone before the time runs out. Nobody says theirs aloud.' }, leaderboard: none },
   practicecoached: { ...seated, practice: { stage: 'on', coach: 'Twist to choose.' }, leaderboard: none },
+  // The game standing still under the knob's menu (web/kit/Paused.jsx), on the marshal's
+  // phone, on anyone else's and on a big screen.
+  paused: { ...seated, marshal: worst.you, paused: true, leaderboard: none },
+  pausedother: { ...seated, paused: true, leaderboard: none },
+  bigpaused: { ...seated, you: -1, name: '', display: true, codes: [], paused: true, leaderboard: none },
   practising: { ...seated, practice: { stage: 'on' }, leaderboard: none },
   practiceover: { ...seated, marshal: worst.you, practice: { stage: 'over', choice: 0 }, leaderboard: none },
   bigcoach: { ...seated, you: -1, name: '', display: true, codes: [], practice: { stage: 'on', coach: 'Whoever holds the knob reads the question out, and then everyone answers on their own phone before the time runs out. Nobody says theirs aloud.' }, leaderboard: none },

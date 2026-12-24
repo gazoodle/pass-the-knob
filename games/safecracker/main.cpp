@@ -263,7 +263,8 @@ KNOB_EXPORT(draw) void draw() {
       std::string so_far;
       for (int which = 0; which < wheels; ++which) so_far += (which ? "   " : "") + (which < game.dial.wheel ? std::to_string(game.dial.set[which]) : std::string("–"));
       text(Font::body, so_far, middle, 250, gold);
-      text(Font::small, aside ? aside : "Tap to try the handle", middle, 282, aside ? red : faint);
+      if (aside) text(Font::small, aside, middle, 282, red);
+      else way_on("Try the handle", 288);
       return;
     }
 
@@ -297,8 +298,9 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::small, "Someone has the loot.\nAgree who it was", middle, 100, white);
       std::vector<std::string> names;
       for (int seat = 0; seat < game.players; ++seat) names.push_back(who(seat));
+      // What can't be undone asks "Sure?" on the chip itself, as the knob's menu does.
+      if (sure) text(Font::small, "Naming " + names[suspect], middle, 304, red), names[suspect] = "Sure?";
       suspects.draw(names, suspect, sure ? red : gold);
-      text(Font::small, sure ? "Tap again to name them" : "Twist to them, and tap", middle, 300, sure ? red : faint);
       return;
     }
 

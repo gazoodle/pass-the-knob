@@ -37,6 +37,7 @@
 #include "marshal.h"
 #include "pack.h"
 #include "pads.h"
+#include "gestures.h"
 #include "passing.h"
 #include "picture.h"
 #include "ready.h"
@@ -78,6 +79,12 @@ class Engine : public Events, private Console {
   }
 
   void turned(int detents) override {
+    // A twist while a finger is down is not a hold: the ring goes and that finger's hold
+    // is not acted on, so a hand that grips the screen to twist doesn't open the menu.
+    if (press_at_ != Board::never) {
+      if (hold_ring() > 0) stale_ = true;
+      press_at_ = Board::never, hold_off_ = true;
+    }
     if (steam_turn(detents)) return;
     if (stopping_) menu_turned(detents);
     else if (low_shown()) board_.click(Click::tick);  // Only a tap puts the warning away.
@@ -109,6 +116,7 @@ class Engine : public Events, private Console {
     if (countdown_.running()) board_.send(phone, countdown_.json(board_.now()));
     if (power_.source != Power::Source::unknown) board_.send(phone, power_json(power_));
     if (practice_.stage != Practice::Stage::off) board_.send(phone, practice_.json());
+    if (paused_) board_.send(phone, "{\"paused\":true}");
   }
   void said(int phone, std::string_view message) override {
     if (message.substr(0, 5) == "time ") return clock(message.substr(5));
@@ -302,8 +310,24 @@ class Engine : public Events, private Console {
 
   void change_game();
 
+  // How full the ring of a hold being made is, in thousandths: none until a finger has been
+  // down a moment, and full when the hold is.
+  int hold_ring() const {
+    const uint64_t now = board_.now(), from = press_at_ == Board::never ? Board::never : press_at_ + hold_dwell_ms;
+    if (from == Board::never || now < from) return 0;
+    return static_cast<int>(std::min<uint64_t>(1000, (now - from) * 1000 / std::max<uint64_t>(press_until_ - from, 1)));
+  }
+  // A finger went down. On the menu, a passed knob's screen and an install, a hold is not
+  // what opens the menu, so there is no ring.
+  void pressed() {
+    if (stopping_ || passing_ != Table::nobody || busy_installing()) return;
+    press_at_ = board_.now(), press_until_ = press_at_ + Gestures::hold_ms, hold_off_ = false;
+    arm();
+  }
+
   void arm() {
-    const uint64_t ring = take_at_ == Board::never ? Board::never : std::min(take_at_, board_.now() + take_frame_ms);
+    const uint64_t pressing = press_at_ == Board::never ? Board::never : std::max(press_at_ + hold_dwell_ms, board_.now() + hold_frame_ms);
+    const uint64_t ring = std::min(pressing, take_at_ == Board::never ? Board::never : std::min(take_at_, board_.now() + take_frame_ms));
     const uint64_t help = help_from_ == Board::never ? Board::never : board_.now() + 1000 / ReadyFilm::fps;
     const uint64_t coached = practice_.film_from == Board::never ? Board::never : board_.now() + 1000 / ReadyFilm::fps;
     board_.wake_at(std::min({busy_installing() ? Board::never : practice_.clock.real(game_wake_), empty_at_, tick_at_, frame_at_, pulse_at_, back_at_, table_.due(), ring, help, coached}));
@@ -378,6 +402,7 @@ class Engine : public Events, private Console {
   void practise();
   void tell_practice();
   void time_practice();
+  void pause(bool paused);
   void got_it();
   void practice_answer(std::string_view answer);
   void practice_turned(int detents);
@@ -407,6 +432,7 @@ class Engine : public Events, private Console {
   Pack pack_;                     // Its pack.
   Choice next_;                   // The game asked for with play(), until it is started.
   bool leaving_ = false;          // The running game asked to quit, or failed.
+  bool paused_ = false;           // Whether the game stands still under the menu (pause()).
   bool stopping_ = false;         // Whether to stop the game is asked on the screen (stopping.h).
   // The menu a hold opens (engine/menu.cpp), which is what `stopping_` now says is showing:
   // which part of it, the line highlighted, and whether that line has turned to "Sure?".
@@ -422,6 +448,10 @@ class Engine : public Events, private Console {
   int passing_ = Table::nobody;   // The seat the knob is being passed to, at the game's asking.
   std::string passing_words_;     // The game's line for that screen.
   uint64_t take_at_ = Board::never;  // When the ring that takes a passed knob will be full, while a finger holds.
+  uint64_t press_at_ = Board::never;     // When the finger that is down went down, while it may yet be a hold.
+  uint64_t press_until_ = Board::never;  // And when its ring will be full.
+  bool hold_off_ = false;                // A twist came while it was down, so its hold is not acted on.
+  bool ring_due_ = false;                // The ring is to be drawn further round, over the screen as it is.
   bool took_ = false;             // The finger that took it is still down.
   bool stirred_ = false;          // The game did something with what it was last told: clicked, drew, paused or left.
   bool held_open_ = false;        // The finger whose hold asked whether to stop is still down.

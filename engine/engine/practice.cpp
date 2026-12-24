@@ -30,18 +30,34 @@ void Engine::practise() {
   practice_ = {};
   practice_.stage = Practice::Stage::on;
   practice_.clock.start(board_.now());
+  if (paused_) practice_.clock.hold(board_.now());
   tell_practice();
   loaded_->practise();
   loaded_->start(*this);
 }
 
-// The game's countdown is said on the board's clock, and its own goes at half speed while
-// the countdown runs. There is none while the knob is saying something.
+// The game's countdown is said on the board's clock. In a practice its own goes at half
+// speed while the countdown runs. There is none while the knob is saying something, or
+// while the menu is over the game.
 void Engine::time_practice() {
   if (practice_.clock.frozen()) return count(0, 0, false);
-  const bool timed = practice_.ends > practice_.begins;
-  practice_.clock.slow(board_.now(), timed ? practice_.begins : 0, timed ? practice_.ends : 0);
+  const bool timed = practice_.ends > practice_.begins, slow = timed && practice_.on();
+  practice_.clock.slow(board_.now(), slow ? practice_.begins : 0, slow ? practice_.ends : 0);
   count(timed ? practice_.clock.real(practice_.begins) : 0, timed ? practice_.clock.real(practice_.ends) : 0, practice_.ready);
+  arm();
+}
+
+// Everything pauses under the menu (docs/style/knob.md, "Hold"; owner, 2026-12-23): the
+// game's clock stands still, with its countdown and whatever it has asked to be woken for,
+// and every page says so over the play. Why here: the clock is the one a practice stops.
+void Engine::pause(bool paused) {
+  if (!loaded_ || paused == paused_) return;
+  paused_ = paused;
+  board_.log(paused ? playing_.title + " is paused while the menu is open" : playing_.title + " carries on");
+  if (paused) practice_.clock.hold(board_.now());
+  else practice_.clock.release(board_.now());
+  time_practice();
+  table_.everyone(paused ? "{\"paused\":true}" : "{\"paused\":false}");
   arm();
 }
 
@@ -98,6 +114,7 @@ void Engine::practice_answer(std::string_view answer) {
     board_.click(Click::tap);
     if (answer == "yes") return practise();
     practice_ = {};
+    if (paused_) practice_.clock.hold(board_.now());
     tell_practice();
     board_.log(playing_.title + " is played for real, with no practice");
     return loaded_->start(*this);
@@ -128,6 +145,12 @@ void Engine::practice_touched(const Touch &touch) {
   // A tap on the film goes to the words, and a tap on the words is "Got it".
   if (practice_.film_from != Board::never) return practice_.film_from = Board::never, stale_ = true, arm();
   static constexpr const char *const next[] = {"real", "again", "leave"};
+  // An answer is a chip, a tap on one takes that one, and a tap on none takes nothing.
+  if (practice_.stage == Practice::Stage::asking || practice_.stage == Practice::Stage::over) {
+    const int on = practice_.stage == Practice::Stage::asking ? choice_wheel.all_at(touch.down.y, 2) : practice::over_wheel.all_at(touch.down.y, 3);
+    if (on < 0) return board_.click(Click::buzz);
+    practice_.choice = on;
+  }
   practice_answer(practice_.stage == Practice::Stage::asking ? (practice_.choice ? "yes" : "no") : practice_.stage == Practice::Stage::over ? next[practice_.choice] : "got");
 }
 

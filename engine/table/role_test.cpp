@@ -209,6 +209,19 @@ void the_marshal_puts_the_table_right() {
   room.board.say(hazel, "unseat 0");
   assert(room.table.seats() == 1 && room.table.marshal() == Table::nobody && room.table.name(0) == "Ashley");
 
+  // Anyone gives up their own seat, with no marshal needed, unless the game keeps it.
+  room.game.gives_up = false;
+  room.board.say(ash, "leave");
+  assert(room.table.seats() == 1 && room.last(ash) == R"({"refused":true})");
+  room.game.gives_up = true;
+  room.board.say(rowan, "leave");  // Rowan has no seat to give up.
+  assert(room.table.seats() == 1);
+  room.board.say(ash, "leave");
+  assert(room.table.seats() == 0 && room.table.take_unseated() == 0 && room.board.logged.back() == "Ashley left the table");
+  assert(room.last(ash).find(R"("you":-1)") != std::string::npos);
+  room.board.say(ash, "join Ashley");
+  assert(room.table.seats() == 1);
+
   // The joining codes are asked for by the marshal alone.
   room.board.say(ash, "codes");
   assert(!room.table.take_codes());

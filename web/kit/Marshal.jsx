@@ -1,28 +1,20 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
-// The marshal's part of every page (engine/table.h). At a page's foot is a card that says who
-// the marshal is, with the way to ask to be. The marshal also has a chip at the top right of
-// every page, which opens the marshal's page over whatever is showing (owner, 2026-12-21: "a
-// proper management page", in place of a fold-out at the foot with every button of every
-// seat). The game goes on underneath, and Close goes back to it.
-import { Fragment, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+// The marshal's part of every page (engine/table.h). Behind More is a card that says who the
+// marshal is, with the way to ask to be, and for the marshal the way to their page, which
+// opens over the job (owner, 2026-12-21: "a proper management page", in place of a fold-out
+// with every button of every seat; and 2026-12-24, behind More, where the chip at the top
+// right of every page was). The game goes on underneath, and Back or Close goes back to it.
+import { Fragment, useContext, useEffect, useRef, useState } from 'react';
 import { role } from '../table/role.js';
 import { Sure } from './GoAhead.jsx';
 import { People } from './marshal/People.jsx';
+import { over } from './over.js';
 import { Records } from './marshal/Records.jsx';
 import { Table } from './Person.jsx';
 import { Choice } from './Said.jsx';
 
-// Whether the marshal's page is open, which the chip and the card's button both work.
-let open = false;
-const watchers = new Set();
-const watch = watcher => (watchers.add(watcher), () => watchers.delete(watcher));
-const show = on => {
-  open = on;
-  watchers.forEach(watcher => watcher());
-};
-const useOpen = () => useSyncExternalStore(watch, () => open);
 
 // The knob's battery as its own About page draws it (`draw_power()` in engine/power.h): bars
 // in a case, the last one amber, the case red when empty, and a bolt alone on USB power,
@@ -105,7 +97,7 @@ export function Marshal() {
         </button>
       )}
       {marshal === you && (
-        <button type="button" className="button second" onClick={() => show(true)}>
+        <button type="button" className="button second" onClick={() => over.open('marshal')}>
           Open the marshal&rsquo;s page
         </button>
       )}
@@ -137,7 +129,7 @@ function Game() {
                   {chosen && (
                     <button type="button" className="button" onClick={() => {
                       act.say('start');
-                      show(false);
+                      over.home();
                     }}>
                       Start {game.title}
                     </button>
@@ -252,20 +244,12 @@ const WITH_SCREEN = { ...TABS, Voice };
 // and it is nothing on anyone else's. Someone who stops being the marshal loses the page.
 export function MarshalPage() {
   const { you, marshal, knob, screens } = useContext(Table);
-  const on = useOpen();
   const [tab, setTab] = useState('People');
   const mine = you >= 0 && marshal === you;
   useEffect(() => {
-    if (!mine) show(false);
+    if (!mine) over.shut('marshal');
   }, [mine]);
   if (!mine) return null;
-  if (!on) {
-    return (
-      <button type="button" className="command-chip marshal-chip" onClick={() => show(true)}>
-        Marshal
-      </button>
-    );
-  }
 
   const tabs = screens ? WITH_SCREEN : TABS;
   const current = tabs[tab] ? tab : 'People';
@@ -274,7 +258,7 @@ export function MarshalPage() {
     <div className="marshal-page" role="dialog" aria-label="The marshal's page">
       <div className="beside">
         <h1 className="headline">Marshal</h1>
-        <button type="button" className="command-chip tab" onClick={() => show(false)}>
+        <button type="button" className="command-chip tab" onClick={() => over.shut('marshal')}>
           Close
         </button>
       </div>

@@ -58,6 +58,11 @@ KNOB_IMPORT(fill) void knob_fill(int colour);
 KNOB_IMPORT(rect) void knob_rect(int left, int top, int width, int height, int colour);
 KNOB_IMPORT(disc) void knob_disc(int x, int y, int radius, int colour);
 KNOB_IMPORT(text) void knob_text(int font, const char *text, uint32_t size, int centre, int baseline, int colour);
+// A chip and a list to choose from as a wheel of chips, which the engine draws (engine/wheel.h): choice.h is how a game asks.
+// Their numbers go as one block: a chip's are centre, row, half, room, wide, colour, ink, outline and ground, and a wheel's chosen, row, pitch, room, round, ground, colour and ink.
+KNOB_IMPORT(chip) void knob_chip(const char *words, uint32_t size, const int32_t *numbers, uint32_t numbers_size);
+KNOB_IMPORT(wheel) void knob_wheel(const char *options, uint32_t size, const int32_t *numbers, uint32_t numbers_size);
+KNOB_IMPORT(wheel_at) int knob_wheel_at(int y, int count, int chosen, int row, int pitch, int round);
 KNOB_IMPORT(text_width) int knob_text_width(int font, const char *text, uint32_t size);
 KNOB_IMPORT(font_ascent) int knob_font_ascent(int font);
 KNOB_IMPORT(font_line) int knob_font_line(int font);
@@ -327,10 +332,21 @@ inline Font largest(std::initializer_list<Font> fonts, std::string_view words, i
 }
 
 // A shape with round ends, `half` above and below its middle row: what a chip is drawn as.
-inline void pill(int left, int middle_row, int wide, int half, Colour colour) {
-  rect(left + half, middle_row - half, wide - 2 * half, 2 * half + 1, colour);
-  disc(left + half, middle_row, half, colour);
-  disc(left + wide - half - 1, middle_row, half, colour);
+// Things to be read out and not chosen from, a line each with a bullet before it and the
+// bullets in a column (owner, 2026-12-24, of Christmas Cracker's answers, which ran on from
+// the question as more lines of it). They are never chips: a chip is what can be tapped.
+// `baseline` is the first line's, and `pitch` is from one line to the next.
+inline void bulleted(Font font, const std::vector<std::string> &lines, int baseline, int pitch, Colour colour, int room = 270) {
+  std::vector<std::string> shown;
+  int widest = 0;
+  for (const std::string &line : lines) {
+    shown.push_back(fit(font, "\xE2\x80\xA2 " + line, room));
+    widest = std::max(widest, text_width(font, shown.back()));
+  }
+  for (const std::string &line : shown) {
+    text(font, line, screen_size / 2 - widest / 2 + text_width(font, line) / 2, baseline, colour);
+    baseline += pitch;
+  }
 }
 
 // Gold is what can be acted on now (docs/style/knob.md, "Colour").
@@ -345,10 +361,9 @@ inline void way_on(std::string_view next, int baseline) {
   // Low on the round screen there is less room, so the words are in a smaller font there.
   const int row = baseline - 9, down = std::max(row + 20 - screen_size / 2, 0), glass = screen_size / 2 - 6;
   const int room = std::min(254, 2 * static_cast<int>(std::sqrt(static_cast<double>(std::max(glass * glass - down * down, 0)))));
-  const Font font = largest({Font::reading, Font::note, Font::small, Font::body}, next, room - 44);
-  const int wide = std::max(text_width(font, next) + 44, 120);
-  pill(screen_size / 2 - wide / 2, row, wide, 20, acting);
-  text(font, next, screen_size / 2, row + font_ascent(font) * 3 / 8, rgb(0, 0, 0));
+  // The chip is the engine's, as every chip is (engine/wheel.h).
+  const int32_t numbers[] = {screen_size / 2, row, 20, room, 0, acting, rgb(0, 0, 0), false, 0};
+  knob_chip(next.data(), static_cast<uint32_t>(next.size()), numbers, sizeof numbers);
 }
 inline void go_on(std::string_view next, int baseline) {
   if (marshalled()) text(Font::body, go_words(next), screen_size / 2, baseline, rgb(255, 255, 255));

@@ -51,11 +51,15 @@
 //   shout <words>        From a seat: something said for the room, which the big screens
 //   think <words>        draw as a bubble from whoever said it. It is passed on and never
 //                        kept, cut to 40 characters, and one in two seconds from a seat.
+//   leave                From a seat: gives its own seat up, as the marshal takes one away
+//                        below. A game that won't give it up has the phone told `refused`.
 //   rename <seat> <name> From the marshal: puts a name right.
 //   unseat <seat>        From the marshal: takes a seat away, if the game will give it up
 //                        (Game::unseated()). The seats after it move down by one.
 //   codes                From the marshal: the knob shows its joining codes again, over a game.
 //   steam                From the marshal: request the Steam Room between games.
+//   resume               From the marshal: the menu a hold opened over a game is shut, and the
+//                        game carries on (Engine::pause()).
 //   abandon              From the marshal: the game is stopped where it is, as a long hold on
 //                        the knob stops it (stopping.h), and the knob goes back to its games.
 //   pad <seat> <n>       From the marshal: gives the seat controller n, 0 to 3, which then plays
@@ -240,6 +244,8 @@ class Table : public Role {
   std::string take_practice() { return std::exchange(practice_, {}); }
   // The marshal asked for the game to be abandoned since this was last asked.
   bool take_abandon() { return std::exchange(abandon_, false); }
+  // The marshal said to carry on, shutting the menu that is over the game.
+  bool take_resume() { return std::exchange(resume_, false); }
   // The seat the marshal took away since this was last asked, or nobody.
   int take_unseated() { return std::exchange(unseated_, nobody); }
   int take_renamed() { return std::exchange(renamed_, nobody); }  // And the seat it renamed.
@@ -329,7 +335,7 @@ class Table : public Role {
 
   // Takes a seat away. The seats after it move down by one, and so do the phones in them,
   // which is why the game is asked: one that is running has the old numbers.
-  void unseat(std::string_view said, Game &game);
+  void unseat(int seat, Game &game, int leaver = nobody);
 
   void give_pad(std::string_view said);
 
@@ -401,6 +407,7 @@ class Table : public Role {
   bool codes_ = false;         // The marshal asked for the joining codes.
   bool steam_ = false;
   std::pair<int, int> records_{nobody, 0};  // The marshal's phone that asked for the records, and how many to leave out.
+  bool resume_ = false;        // The marshal said to carry on under the knob's menu.
   bool abandon_ = false;       // The marshal asked for the game to be abandoned.
   std::string practice_;       // The marshal's answer to the practice's question, until the engine has heard.
   int unseated_ = nobody;      // The seat the marshal took away, until the engine has heard.

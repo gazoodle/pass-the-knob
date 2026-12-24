@@ -30,52 +30,42 @@
   font-size: 0.6em;
 }
 
-/* A countdown: what the time is for, a bar that empties, and the time left. On a phone it
-   stays in sight while the page moves under it. */
-.countdown {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.9em;
-  margin: 0 -1.1em 1em;
-  padding: 0.5em 1.1em;
-  border-bottom: 1px solid var(--line);
-  background: var(--ground);
-}
-.big .countdown {
-  position: static;
-  margin: 0 0 1em;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.countdown .bar {
+/* Time running down (Play.jsx: TimeBar): a bar that empties from the right, with the seconds
+   in it, light on what has gone and dark on what is left, and red for the last ten. A page
+   has it at its top (shell.css), in the same place in every game. */
+.timebar {
+  position: relative;
   flex: 1;
-  height: 0.8em;
+  min-width: 6em;
+  height: 1.8em;
   border-radius: 1em;
   background: var(--card);
   overflow: hidden;
-}
-.countdown .bar i {
-  display: block;
-  height: 100%;
-  border-radius: 1em;
-  background: var(--gold);
-}
-.countdown .time {
-  min-width: 2.6em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  text-align: right;
 }
-/* Before the time starts, the seconds to go are what matters. */
-.countdown.soon .time {
-  min-width: 1.2em;
-  font-size: 3em;
-  line-height: 1;
-  color: var(--gold);
+.timebar span,
+.timebar i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+.timebar i {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.timebar.urgent i {
+  background: var(--bad);
+}
+/* What a game's time is for (Play.jsx: Countdown), with a bar of its own only on a page that
+   makes its own time. */
+.countdown {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin: 0 0 1em;
 }
 /* A time cut short says why, under the bar, and flashes. */
 .countdown:has(.hurry) {
@@ -93,12 +83,6 @@
   to {
     opacity: 0.35;
   }
-}
-.countdown.urgent .bar i {
-  background: var(--bad);
-}
-.countdown.urgent .time {
-  color: var(--bad);
 }
 
 /* Get Ready, over the whole page: the seconds to go in a wheel that empties, and then "Go"

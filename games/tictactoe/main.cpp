@@ -15,7 +15,7 @@ using namespace tictactoe;
 namespace {
 
 constexpr Colour ground = rgb(10, 22, 58), cell_colour = rgb(24, 40, 92), lit = rgb(52, 78, 150);
-constexpr Colour gold = rgb(255, 196, 64), faint = rgb(140, 152, 196);
+constexpr Colour gold = rgb(255, 196, 64);
 constexpr int middle = screen_size / 2;
 // The board: three cells a side with a gap between, in the middle of the glass and a little
 // above it, so that what is going on can be said underneath.
@@ -109,5 +109,5 @@ KNOB_EXPORT(draw) void draw() {
   const bool yours_won = line >= 0 && game.cells[lines[line][0]] == Mark::you;
   const char *saying = !game.over() ? (yours ? "Your go" : "The knob's go") : line < 0 ? "A draw" : yours_won ? "You win!" : "The knob wins";
   text(Font::body, saying, middle, 298, game.over() ? gold : white);
-  if (game.over()) text(Font::small, "Tap to play again", middle, 328, faint);
+  if (game.over()) way_on("Play again", 332);
 }

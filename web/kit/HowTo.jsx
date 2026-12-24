@@ -9,11 +9,11 @@ import { Table } from './Person.jsx';
 // are the game's `how` file, a line each, which its pack serves at /how.txt (tools/pack).
 //
 // It is open until the first go-ahead this page sees given in the game, which is the game
-// starting, and after that it is a line to open again. A table that plays the same game
+// starting, or the first time it sees running, and after that it is a line to open again. A table that plays the same game
 // again is not shown it twice. Page puts it above the play while it is open and under it
 // once it is shut, so that it is not in the way of a round.
 export function useHow() {
-  const { page, gate } = useContext(Table);
+  const { page, gate, countdown } = useContext(Table);
   const [lines, setLines] = useState([]);
   const [shutFor, setShutFor] = useState(() => sessionStorage.knobHow ?? ''); // The game it was last shut for.
   const open = Boolean(page) && shutFor !== page;
@@ -35,6 +35,13 @@ export function useHow() {
     sessionStorage.knobHow = now ? page : '';
     setShutFor(now ? page : '');
   };
+  // A time that is running says the game is under way, whatever this page saw of its start.
+  // Why: a big screen opened part way through a game had the lines over the question until
+  // the next go-ahead, which in Trivia is a round away.
+  const timed = Boolean(countdown);
+  useEffect(() => {
+    if (open && timed) shut(true);
+  }, [open, timed]);
 
   return { lines: page ? lines : [], open, shut };
 }

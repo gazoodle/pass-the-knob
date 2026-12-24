@@ -58,6 +58,18 @@ bool Engine::steam_touch(const Touch &touch) {
 }
 
 void Engine::touched(const Touch &touch) {
+  // A finger going down starts the ring of a hold (stopping.h), and is told to nobody.
+  if (touch.gesture == Gesture::pressed) return pressed();
+  const bool hold = touch.gesture == Gesture::hold || touch.gesture == Gesture::long_hold;
+  if (hold && hold_off_) return;  // A twist took this finger's hold away.
+  if (touch.gesture == Gesture::released) hold_off_ = false;
+  if (press_at_ != Board::never) {
+    if (hold_ring() > 0) stale_ = true;
+    // A game that keeps a hold for itself is left with the long hold, and the ring starts
+    // again for that. Anything else the finger did was not a hold, and the ring goes.
+    if (touch.gesture == Gesture::hold && loaded_) press_at_ = board_.now() - hold_dwell_ms, press_until_ = board_.now() + Gestures::long_hold_ms - Gestures::hold_ms;
+    else press_at_ = Board::never;
+  }
   if (steam_touch(touch)) return;
   const bool tap = touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap;
   // A finger that lets go, or is dragged off, before a passed knob's ring has filled has not
@@ -83,11 +95,14 @@ void Engine::touched(const Touch &touch) {
   // answered with one (stopping.h). Nothing else does anything to either.
   if (low_shown() || returned_) {
     if (!tap) return;
+    // The question's answers are chips, and a tap on neither answers nothing.
+    const int on = low_shown() ? 0 : choice_wheel.all_at(touch.down.y, 2);
+    if (on < 0) return board_.click(Click::buzz);
     board_.click(Click::tap);
     stale_ = true;
     if (low_shown()) {
       low_ = false;
-    } else if (returned_ = false; std::exchange(clear_, false)) {
+    } else if (returned_ = clear_ = false; on == 1) {
       board_.log("The table that came back was cleared on the knob");
       table_.empty();
       scores_.forget_evening();
@@ -219,6 +234,9 @@ void Engine::table_heard(int marshal, int asking) {
   // The marshal abandons the game from their phone (owner, 2026-12-15), as a long hold on
   // the knob stops it. Why: a game the table has had enough of must not need the knob.
   if (const std::string answer = table_.take_practice(); !answer.empty()) practice_answer(answer);
+  // The marshal's "Carry on" shuts the menu over a game (docs/style/knob.md, "Hold"), so
+  // that whoever holds the knob can't keep a game stopped.
+  if (table_.take_resume() && paused_) stopping_ = false, stale_ = true, pause(false), board_.log("The marshal shut the menu");
   if (table_.take_abandon() && loaded_ != nullptr) {
     board_.log(playing_.title + " was abandoned by the marshal");
     stopping_ = false;
@@ -277,6 +295,11 @@ void Engine::woke() {
       game().passed(seat);
     }
   }
+  // The ring of a hold being made is drawn on as it fills. One whose hold never came is wiped.
+  if (press_at_ != Board::never) {
+    if (now > press_until_ + 300) press_at_ = Board::never, stale_ = true;
+    else if (hold_ring() > 0) ring_due_ = true;
+  }
   arm();
   settle();
 }
@@ -291,10 +314,11 @@ void Engine::change_game() {
     waiting_ = nudged_ = stopping_ = false;
     gated_ = false;
     if (std::exchange(practice_, {}).stage != Practice::Stage::off) table_.everyone(practice_.json());
+    if (std::exchange(paused_, false)) table_.everyone("{\"paused\":false}");
     scores_.forget_game();
     game_wake_ = Board::never;  // Its wake is not the navigator's.
     felt_ = true;  // The next game's time is felt unless it says not.
-    countdown(0, 0, false);
+    count(0, 0, false);  // Not countdown(), which sees no change: `practice_` has gone, above.
     arm();
   }
   leaving_ = false;
@@ -321,8 +345,10 @@ void Engine::settle() {
   if (scores_.take_changed()) table_.leaderboard(scores_.json());
   // An asking for the marshal's role has times of its own to be woken at (role.h).
   if (std::exchange(role_due_, table_.due()) != table_.due()) arm();
+  // The ring of a hold goes on over the screen as it is, which is not drawn again for it.
+  if (!stale_ && std::exchange(ring_due_, false) && hold_ring() > 0) return draw_hold_ring(canvas_, hold_ring()), board_.show(*frame_);
   if (!stale_) return;
-  stale_ = false;
+  stale_ = ring_due_ = false;
   bool games = false;  // The screen is the game's own, or the Get Ready before its time.
   if (busy_installing()) draw_installing(canvas_);
   else if (stopping_ && menu_ == Menu::help) draw_menu_help(canvas_, loaded_ != nullptr);
@@ -347,7 +373,7 @@ void Engine::settle() {
   }
   else if (passing_ == Table::nobody) game().draw(canvas_);
   else if (help_from_ != Board::never && help_.draw(board_, card_, *frame_, board_.now() - help_from_)) {}
-  else draw_passing(canvas_, table_.name(passing_), passing_words_, take_at_ == Board::never ? 0 : 1000 - static_cast<int>(std::min<uint64_t>(take_at_ - std::min(take_at_, board_.now()), take_ms) * 1000 / take_ms));
+  else draw_passing(canvas_, table_.name(passing_), passing_words_, take_at_ == Board::never ? 0 : ring_filled(take_at_ - std::min(take_at_, board_.now())));
   // What the game shows can be undone: the "<" pulses until it can't (back.h).
   const bool back = games && passing_ == Table::nobody && loaded_ && loaded_->undoable();
   if (back) draw_back(canvas_, board_.now() / back_pulse_ms % 2 == 0);
@@ -355,6 +381,7 @@ void Engine::settle() {
   if (practice_.stage == Practice::Stage::on && practice_.coach.empty()) practice::draw_tag(canvas_);
   // The warning's own page says it already (power.h).
   if (!low_shown() && marked(power_, loaded_ != nullptr)) draw_mark(canvas_, power_);
+  if (hold_ring() > 0) draw_hold_ring(canvas_, hold_ring());
   board_.show(*frame_);
 }
 

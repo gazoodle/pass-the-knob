@@ -211,7 +211,8 @@ KNOB_EXPORT(draw) void draw() {
       question(150, 132);
       const int in = game.in();
       text(Font::small, std::to_string(in) + " of " + std::to_string(game.players) + " have answered", middle, 254, faint);
-      text(Font::note, game.can_close() ? "Tap when all are in" : "Answer on your phones", middle, 300, gold);
+      if (game.can_close()) way_on("All in", 300);
+      else text(Font::note, "Answer on your phones", middle, 300, faint);
       return;
     }
 

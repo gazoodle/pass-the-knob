@@ -45,6 +45,25 @@ a {
   color: inherit;
 }
 
+/* A phone's page can't be left or upset by accident (docs/style/phone.md; owner,
+   2026-12-24, after seven people on phones): it doesn't zoom at two taps or a pinch, its
+   words aren't selected by a finger that rests on them, and pulling it down doesn't load it
+   again. What is typed in a box is still selected as usual. A swipe from the screen's edge
+   is the browser's own and can't be turned off from here. */
+html:not(.big) {
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+}
+html:not(.big) body {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+html:not(.big) :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* A long word breaks only where it would otherwise run out of its box. Not `anywhere`: that
    lets a name beside something that won't shrink be squeezed to a letter a line. */
 body {
@@ -60,7 +79,7 @@ body {
 .page {
   max-width: 30em;
   margin: 0 auto;
-  padding: max(1.5em, env(safe-area-inset-top)) 1.1em 2em;
+  padding: 1em 1.1em 2em;
 }
 .big .page {
   max-width: none;
@@ -86,7 +105,7 @@ body {
   grid-template-columns: minmax(0, 3fr) minmax(15em, 2fr);
   grid-template-rows: auto minmax(0, 1fr);
   column-gap: 1em;
-  padding: max(1em, env(safe-area-inset-top)) max(0.6em, env(safe-area-inset-right)) 0 max(0.6em, env(safe-area-inset-left));
+  padding: 0.8em max(0.6em, env(safe-area-inset-right)) 0 max(0.6em, env(safe-area-inset-left));
 }
 .panes .page.alone {
   grid-template-columns: minmax(0, 1fr);

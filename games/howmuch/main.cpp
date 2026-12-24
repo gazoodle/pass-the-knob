@@ -141,7 +141,7 @@ void setting(const std::string &asks, const char *hint) {
   text(Font::giant, std::to_string(game.pointer), middle, 150, white);
   if (game.pointer == lowest || game.pointer == highest) text(Font::small, end_words[game.pointer == highest], middle, 180, shade(game.pointer));
   text_centred(block({Font::reading, Font::note, Font::small}, behaviours[showing], 196, 60), middle, 226, faint);
-  text(Font::note, hint, middle, 322, gold);
+  way_on(hint, 322);
 }
 
 }  // namespace
@@ -202,10 +202,6 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
     tell_all();
     return redraw();
   }
-  if (shared && game.phase == Phase::handing) {
-    if (gesture == static_cast<int>(Gesture::hold)) passed(0);
-    return;
-  }
   // A practice is one behaviour.
   if (is_tap(gesture) && practising() && game.phase == Phase::reveal) return practised();
   if (!is_tap(gesture) || behaviours.empty() || !game.tap(shared ? fewest : seats())) return;
@@ -214,9 +210,11 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   // What the tap led to.
   if (game.phase == Phase::reading) {
     deal();
-  } else if (!shared && game.phase == Phase::handing) {
-    log(seat_name(game.rater) + " has scored it");
-    pass(game.guesser(), "Now guess their score");
+  } else if (game.phase == Phase::handing) {
+    // The pass is the engine's, with its ring, for a table with no names too. It was a
+    // screen of this game's own that a hold took, when a hold is for the knob's menu.
+    if (!shared) log(seat_name(game.rater) + " has scored it");
+    pass(shared ? on : game.guesser(), "Now guess their score");
   } else if (!shared && game.phase == Phase::reveal) {
     log(seat_name(game.rater) + " gave it " + std::to_string(game.secret) + " and the table said " + std::to_string(game.guess) + ", for " + std::to_string(game.points()));
   } else if (game.phase == Phase::summary) {
@@ -236,24 +234,19 @@ KNOB_EXPORT(draw) void draw() {
       return notice("This takes two or\nmore at the table");
 
     case Phase::handing:
-      if (shared) {
-        text(Font::body, "Pass the Knob", middle, 148, white);
-        text(Font::small, "Next player", middle, 204, faint);
-        text(Font::small, "Hold to guess", middle, 248, gold);
-      }
-      return;
+      return;  // The engine's pass screen is over this.
 
     case Phase::reading:
       text(Font::note, shared ? "Read this out" : named(Font::note, seat_name(game.rater) + ", read this out", "Read this out", 200), middle, 60, faint);
       text_centred(block({Font::plain, Font::body, Font::large, Font::heading}, behaviours[showing], 264, 168), middle, 176, white);
-      text(Font::small, "Tap when it's read", middle, 304, gold);
+      way_on("Score it", 304);
       return;
 
     case Phase::rating:
-      return setting(shared ? "Twist in secret" : "Your score, in secret", "Tap to hide it");
+      return setting(shared ? "Twist in secret" : "Your score, in secret", "Hide it");
 
     case Phase::guessing:
-      return setting(shared ? "Twist to guess" : named(Font::note, "What did " + seat_name(game.rater) + " give it?", "What did they give it?", 200), "Tap to reveal");
+      return setting(shared ? "Twist to guess" : named(Font::note, "What did " + seat_name(game.rater) + " give it?", "What did they give it?", 200), "Reveal");
 
     case Phase::reveal: {
       // The table's guess is a ring and the score it was given a gold disc that fits inside

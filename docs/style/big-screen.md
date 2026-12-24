@@ -40,6 +40,22 @@ From `README.md`, `knob.md` and `phone.md` (owner, 2026-12-23 and 2026-12-24), a
   rule for every game that reveals something.
 - **When it loses the knob it says so in the one layout for trouble**, large.
 
+## Built (2026-12-24)
+
+- **The trouble layout** (`Trouble` in `web/kit/Page.jsx`), with no button, since nobody
+  is at a television to press one. It tries again by itself.
+- **Time is a bar across the top**, under the screen's own controls (`TimeBar` in
+  `web/kit/Play.jsx`), as on a phone.
+- **"Paused"** over the play while the menu is open on the knob.
+- **A choice on the stage is a plain panel** (`web/kit/css/said.css`), with no outline to
+  take for a button. Trivia's four answers are what it changes today.
+- **How the game is played goes once a time is seen running** (`useHow()` in
+  `web/kit/HowTo.jsx`). A big screen opened part way through a game had it over the
+  question until the next go-ahead.
+
+Looked at as pictures of made-up pages at 1280 by 720. Not built: the three bands, the
+letter on every panel, and the one order for a reveal.
+
 ## Open
 
 - **TV5. Celebration is on the big screen and nowhere else**: a winner, medals, confetti

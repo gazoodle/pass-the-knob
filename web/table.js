@@ -154,10 +154,20 @@ export function connect(page, show) {
   let go = 0; // When the knob last said "Go", by this page's clock.
   let scores = { board: [], final: false, evening: [] }; // The leaderboards (engine/scores.h).
   let joining = null; // Settles the join() under way.
+  let leaving = null; // Settles the leave() under way.
   let seating = null; // Settles the seat() under way, and how many were at the table before it.
   let retry = 500;
   let fresh = false; // The seat was taken just now, by a join, so the selfie this phone keeps goes with it.
   let shouts = {}; // On a big screen, what each seat is saying or thinking for the room, by seat.
+  let paused = false; // Whether the game stands still under the knob's menu (Engine::pause()).
+
+  // A game's page is not left by a swipe from the edge of a phone, or by the browser's Back
+  // (docs/style/phone.md; owner, 2026-12-24): going back lands on this page again. A
+  // browser honours it only once the page has been touched.
+  if (page && window === top) {
+    history.pushState(null, '');
+    addEventListener('popstate', () => history.pushState(null, ''));
+  }
   let practice = null; // The practice round, while a game is asked about one or has one (engine/practice.h).
   let power = null; // The knob's power, once it has said: `words`, `bars` of 4 on its battery, and `usb` (engine/power.h).
   let recording = null; // Settles the records() under way.
@@ -167,7 +177,7 @@ export function connect(page, show) {
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
   const publish = () => {
     if (!table) return;
-    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts, power, practice });
+    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts, power, practice, paused });
   };
   repaint = publish;
 
@@ -246,6 +256,7 @@ export function connect(page, show) {
   // dead (2026-12-15). `lost` in what a page is shown says the knob is not being heard.
   let lost = false;
   let quiet = null; // The wait for the knob's next word.
+  let again = null; // The wait before the next try at connecting.
   let first = ''; // The number in the first beat heard: this run of the knob, and its packs.
   let latest = ''; // The number in the last beat heard,
   let since = 0; // and when it was first heard.
@@ -269,7 +280,7 @@ export function connect(page, show) {
     recording?.(null);
     recording = null;
     // Out of range, or the knob is restarting. Try again, a little later each time.
-    setTimeout(open, retry);
+    again = setTimeout(open, retry);
     retry = Math.min(retry * 2, 4000);
   };
 
@@ -308,6 +319,7 @@ export function connect(page, show) {
         behind = message.table.page !== page;
         if (behind) return follow();
         table = message.table;
+        if (!(table.you >= 0)) leaving?.(true), leaving = null;
         if (!display) keep();
         if (seating && table.count > seating.count) {
           seating.settle(true);
@@ -322,6 +334,9 @@ export function connect(page, show) {
         countdown = message.countdown;
         if (message.go) go ||= performance.now();
         else go = 0;
+        publish();
+      } else if ('paused' in message) {
+        paused = message.paused;
         publish();
       } else if ('practice' in message) {
         practice = message.practice;
@@ -363,6 +378,8 @@ export function connect(page, show) {
       } else if (message.refused) {
         joining?.(false);
         joining = null;
+        leaving?.(false);
+        leaving = null;
         seating?.settle(false);
         seating = null;
       }
@@ -374,11 +391,23 @@ export function connect(page, show) {
   return {
     // Says anything to the table, in its own words (engine/table.h).
     tell: send,
+    // Tries for the knob again now, while it is lost, without waiting for the next try.
+    retry: () => {
+      if (!lost || socket.readyState === WebSocket.CONNECTING) return;
+      clearTimeout(again);
+      retry = 500;
+      open();
+    },
     onVoice: listener => { voiceListener = listener; },
     // Takes a seat, or takes back the seat with this name. Resolves to whether it worked.
     join: name => new Promise(resolve => {
       joining = resolve;
       if (!send(`join ${name}`)) resolve(false);
+    }),
+    // Gives this phone's seat up. Resolves to whether the game let it go.
+    leave: () => new Promise(resolve => {
+      leaving = resolve;
+      if (!send('leave')) resolve(false);
     }),
     // Nudges a seat. `line` is which of the page's taunts goes with it.
     nudge: (seat, line) => send(`nudge ${seat} ${line}`),
