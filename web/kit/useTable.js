@@ -23,6 +23,10 @@ const pretend = new Proxy({}, { get: (_, did) => async () => (did === 'records' 
 // page can do, which is what connect() there returns. `page` is the game's name, or '' for
 // the console's. `mocks` is the page's made-up states by name. The state is nothing until the
 // knob has spoken.
+// What the knob last said, whatever the page has made of it: for the page's shell, which
+// shows the table before the game has spoken (Page.jsx).
+export const useHeard = () => useSyncExternalStore(watch, () => state);
+
 export function useTable(page, mocks = {}) {
   if (!knob) {
     if (mock) {

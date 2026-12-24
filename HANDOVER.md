@@ -54,6 +54,10 @@ tried: phones with this build, and the firmware in its release form.
   that won't give the seat up has the phone told `refused`.
 - **A big screen's briefing shuts once a time is running, and its choices are plain
   panels** (console 2026.12.11-b10; `web/kit/HowTo.jsx`, `web/kit/css/said.css`).
+- **The shell shows the table before the game has spoken** (console 2026.12.11-b11;
+  `useHeard()` in `web/kit/useTable.js`, `web/kit/Page.jsx`). Most games' pages give
+  `<Page>` no state until the game says its phase, and the practice question comes first,
+  so its buttons never reached the marshal's phone. `?mock=starting` on Trivia's page.
 - **A stopped game takes its time with it** (engine b13): b12's pause had left the last
   countdown told to every page after a game was abandoned.
 - **A drag round the edge of the glass twists a Knob whose ring has not turned**

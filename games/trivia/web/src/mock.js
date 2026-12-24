@@ -55,6 +55,11 @@ const offer = [
 ];
 
 export const mocks = {
+  // Before the game has said anything, while the knob asks whether to practise: the marshal,
+  // anyone else, and a big screen.
+  starting: { ...game, number: 0, points: 0, marshal: worst.you, practice: { stage: 'ask', yes: false } },
+  startingother: { ...game, number: 0, points: 0, practice: { stage: 'ask', yes: false } },
+  bigstarting: { ...game, ...big, number: 0, practice: { stage: 'ask', yes: false } },
   // Before the game, as a player and as the marshal, who says how long it is.
   lobby: { ...game, phase: 'lobby', number: 0, points: 0, gate: gate('Start the game') },
   marshal: { ...game, phase: 'lobby', number: 0, points: 0, marshal: worst.you, gate: gate('Start the game') },

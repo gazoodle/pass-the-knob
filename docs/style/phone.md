@@ -122,6 +122,9 @@ every game. No real phone has shown it.
   its points, as when the marshal takes one away, and the page is back at "Pull up a
   chair". A game that holds its seats keeps it until it is over, and the page says so.
   Tried on the development Knob between games.
+- **The bar and the practice question are there before the game has spoken**
+  (`web/kit/Page.jsx`). A game's page said "Looking for the knob" while the knob asked
+  "Practice round first?", and the marshal's two buttons for it never showed.
 - **Everything that is pressed is at least 48 pixels tall** on a phone
   (`web/kit/css/controls.css`): buttons, the small ones too, choices, fields, the
   marshal's tabs and the fold of "How to play". Measured on every made-up state of every

@@ -12,6 +12,7 @@ import { Table } from './Person.jsx';
 import { GetReady, TimeBar, Watching } from './Play.jsx';
 import { Paused } from './Paused.jsx';
 import { Practice } from './Practice.jsx';
+import { useHeard } from './useTable.js';
 
 // The big screen over the whole of its device's screen, with the browser's bars gone: the
 // browser's Fullscreen API, as Casa Mia's Camera Commander has it (its commander/screen.ts),
@@ -110,7 +111,15 @@ const useWide = () => useSyncExternalStore(heard, () => wide.matches);
 // On its side (`panes`), a tablet or a phone has the job at the left and More open at the
 // right, each scrolling on its own. `alone` leaves More shut there, for play that wants the
 // whole screen while it lasts, such as a race.
+//
+// A game's page gives `state` only once the game has spoken, and the knob asks "Practice
+// round first?" before that. The shell goes by what the knob last said, so the bar, that
+// question and the marshal's answers to it are there meanwhile. Why: a marshal who started
+// Trivia from their phone had "Looking for the knob" until someone tapped the knob.
 export function Page({ state, act, title, marshal = true, side, alone = false, taunts = [], children }) {
+  const started = Boolean(state);
+  const heard = useHeard();
+  state ??= heard;
   const big = Boolean(state?.display);
   const panes = useWide() && !big;
   const lines = [...plain, ...taunts];
@@ -123,7 +132,7 @@ export function Page({ state, act, title, marshal = true, side, alone = false, t
   const told = state ? { ...state, act, taunts: lines } : { table: [], faces: [], act, taunts: lines };
   return (
     <Table.Provider value={told}>
-      <Framed big={big} panes={panes} alone={alone} title={title} marshal={marshal} side={side}>{children}</Framed>
+      <Framed big={big} panes={panes} alone={alone} title={title} marshal={marshal} side={side}>{started ? children : state && <p className="note">Starting&hellip;</p>}</Framed>
     </Table.Provider>
   );
 }
