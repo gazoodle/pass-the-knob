@@ -5,19 +5,15 @@ says how it is kept.
 
 ## Unreleased
 
-- **Knob OS: a Knob whose ring has stopped working can still be played.** A finger dragged
-  round the edge of the glass, clockwise or anticlockwise, twists the Knob as the ring does,
-  with a tick for each step. It works from the moment the Knob is switched on until the
-  ring itself is felt to turn, so a Knob whose ring works is as it was. Before, a Knob
-  whose ring had failed stayed on its first screen, which only a twist got past, and
-  nothing could be done with it. Built and on the development Knob, and not yet tried by
-  hand: how wide the edge is and how far a finger must go are guesses.
+## 2026.12.11
+
 - **A press and hold on the Knob opens a menu, wherever you are**: Carry on, Back, Home,
   Help, Joining codes and System, with Abandon game in Home's place while a game is played.
   A twist moves the highlight, a tap on a line takes it, and a swipe to the right puts the
   menu away. Before, a hold did a different thing on each page and in each game: it left
   some games, asked "Abandon game?" in others and went up from the games. "Hold to leave"
-  is gone from every game. Tried on the development Knob by a script, and not yet by hand.
+  is gone from every game. Tried on the development Knob on 2026-12-24, by a script and by
+  the owner.
 - **System, in that menu, has the settings code, Look for an update, About, Restart and
   the factory reset**, whoever is at the table. Before, the settings code and the reset
   were pages of the Knob only while nobody was about, and a Knob could be restarted only
@@ -25,12 +21,11 @@ says how it is kept.
 - Trivia still takes a hold for a break while a question is out, and a hold does nothing
   in a horse race, a round of Ravenous Raptors and Hot Potato's hand-over. In those the
   menu opens on a hold of two seconds.
-
 - **Trivia: all four answers are on the Knob's screen at once, and a tap on one gives it.**
   Before, the screen showed one answer in a chip with its neighbours as small grey words,
   and a tap anywhere gave the answer in the chip. A tap that misses every answer now gives
-  nothing, and the Knob buzzes. A twist stops at the first and last answer. Drawn on the
-  computer and not yet tried on a Knob.
+  nothing, and the Knob buzzes. A twist stops at the first and last answer. On the
+  development Knob since 2026-12-24, and not yet played by a table of people.
 - **A right answer is on a green band across the screen, with a tick**, in Trivia and
   Christmas Cracker, and a wrong one that was given is under it in red. It was a green
   chip, which looked as if it could be tapped.
@@ -39,10 +34,18 @@ says how it is kept.
   words, "Tap to start". Where the marshal gives the go-ahead from their phone it still
   says who is waited for.
 - **A list to choose from on the Knob shows every option as a chip**: the highlighted one
-  filled in and the ones above and below in outline, with a faded hint of the next beyond
-  them and a dot for each option down the right-hand edge. The menu a hold opens is drawn
-  the same way. Trivia's and Pub Quiz's categories and
-  Safecracker's suspects are these. "Twist to choose, then tap" is gone from them.
+  filled in, the ones above and below in outline, the cut-off edge of the next chip beyond
+  them to show there is more, and a dot for each option down the right-hand edge. The menu
+  a hold opens is drawn the same way. Trivia's and Pub Quiz's categories and Safecracker's
+  suspects are these. "Twist to choose, then tap" is gone from them. The owner asked for
+  the edge and the dots after trying the first build on the development Knob.
+- **Knob OS: a Knob whose ring has stopped working can still be played.** A finger dragged
+  round the edge of the glass, clockwise or anticlockwise, twists the Knob as the ring does,
+  with a tick for each step. It works from the moment the Knob is switched on until the
+  ring itself is felt to turn, so a Knob whose ring works is as it was. Before, a Knob
+  whose ring had failed stayed on its first screen, which only a twist got past, and
+  nothing could be done with it. Built and on the development Knob, and not yet tried by
+  hand: how wide the edge is and how far a finger must go are guesses.
 
 ## 2026.12.10
 
