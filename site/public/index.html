@@ -6,27 +6,34 @@
 <title>Pass the Knob™ — Phones out. Heads up.</title>
 <meta name="description" content="Using tech to reconnect people three feet apart. A little games console for the middle of the table, currently in prototype.">
 <link rel="icon" href="media/logo.png">
-<link rel="stylesheet" href="style.css">
-<script defer src="film.js"></script>
+<link rel="stylesheet" href="style.css?v=6">
+<script defer src="film.js?v=6"></script>
 </head>
 <body>
 <main>
-  <video muted playsinline loop poster="media/film.jpg" aria-hidden="true"></video>
+  <video muted playsinline loop preload="none" poster="media/three-feet-apart.jpg" src="media/three-feet-apart.mp4?v=6" aria-hidden="true"></video>
   <header>
     <img src="media/logo.png" alt="Pass the Knob™">
-    <button id="about" aria-haspopup="dialog">The prototype <span aria-hidden="true">+</span></button>
+    <nav aria-label="About Pass the Knob">
+      <a href="story.html">The making of</a>
+      <button id="about" aria-haspopup="dialog">The prototype <span aria-hidden="true">+</span></button>
+    </nav>
   </header>
   <section>
     <h1>Phones out.<br><em>Heads up.</em></h1>
     <p>Using tech to reconnect people three feet apart.</p>
   </section>
+  <a id="direct" href="media/three-feet-apart.mp4?v=6">Open the film directly ↗</a>
+  <p id="caption"></p>
+  <div id="game"><em></em><p></p></div>
   <footer>
     <button id="play" class="round" aria-label="Play film">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/></svg>
     </button>
+    <button id="sound" aria-label="Play from the start with sound">↻ With sound</button>
     <span id="time">00:00</span>
-    <input type="range" aria-label="Film position in seconds" min="0" max="18" value="0" step=".05">
-    <span id="duration">00:18</span>
+    <input type="range" aria-label="Film position in seconds" min="0" max="65" value="0" step=".05">
+    <span id="duration">01:05</span>
     <button class="round" id="cinema" aria-label="Hide titles" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/></svg>
     </button>

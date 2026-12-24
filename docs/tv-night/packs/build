@@ -1,0 +1,26 @@
+#!/bin/bash
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+root=$PWD
+export TV="$root/docs/tv-night"
+out="$root/build/tv-night"
+mkdir -p "$out"
+scratch=$(mktemp -d "$out/work.XXXXXX")
+trap 'rm -rf "$scratch"' EXIT
+# Only the scratch tree has games/<id>/title. Release discovery never sees them.
+mkdir -p "$scratch/games" "$scratch/tools"
+for f in tools/{pack,wasm,art,notices,index-pack} games/sdk LICENSE LICENSES PLAYING-ANYWHERE.md node_modules os engine web; do
+  ln -s "$root/$f" "$scratch/$f"
+done
+for id in ping scrap; do
+  game="$scratch/games/$id"
+  cp -R "$TV/packs/$id" "$game"
+  cp "$TV/packs/prepare-pack" "$game/"
+  if [[ $id == ping ]]; then cover=eye; else cover=poster; fi
+  sips -c 940 940 -s format png "$TV/$cover.jpg" --out "$game/art.png" >/dev/null
+  (cd "$scratch" && TMPDIR="$scratch" tools/pack "$id")
+done
+mv "$scratch"/build/packs/*.pack "$out/"
+echo "$out"

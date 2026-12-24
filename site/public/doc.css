@@ -1,0 +1,28 @@
+/* Copyright (c) 2026 Gazoodle */
+/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+/* A page of words for a Knob's owner: updating, and the releases. On top of style.css. */
+body { background:radial-gradient(ellipse 80% 650px at 90% 0,#372113,transparent),#100b09 }
+nav,main { width:min(760px,100% - 2 * var(--edge)); margin:auto }
+nav { display:flex; align-items:center; justify-content:space-between; padding:28px 0 }
+nav img { width:64px }
+nav a { margin:0; font-size:15px }
+main { height:auto; overflow:visible; padding:3vh 0 10vh }
+main::after { content:none }
+small { color:var(--gold); font: bold 12px/1.6 Arial,sans-serif; letter-spacing:.14em; text-transform:uppercase }
+h1 { font-size:clamp(44px,6vw,72px); margin:20px 0 28px }
+h2 { font-size:clamp(26px,3vw,36px); margin:56px 0 14px; line-height:1.1; letter-spacing:-.03em }
+p,li { color:#ece0d2; font-size:clamp(17px,1.4vw,20px); line-height:1.6 }
+p { margin:0 }
+p+p { margin-top:1em }
+ol,ul { margin:0; padding-left:1.4em }
+li { padding-left:.3em }
+li+li { margin-top:.7em }
+li::marker { color:var(--gold); font-weight:bold }
+main a { display:inline; margin:0; text-underline-offset:4px; overflow-wrap:anywhere }
+b { color:#fff }
+dl { margin:0 }
+dt { color:#fff; font:bold clamp(17px,1.4vw,20px)/1.4 Arial,sans-serif; margin-top:1.4em }
+dd { margin:.3em 0 0; color:#ece0d2; font-size:clamp(17px,1.4vw,20px); line-height:1.6 }
+h3 { margin:2em 0 .6em; color:#fff; font:bold clamp(17px,1.4vw,20px)/1.4 Arial,sans-serif }
+h2 time { display:block; margin-bottom:.5em; color:var(--gold); font:bold 12px/1.6 Arial,sans-serif; letter-spacing:.14em; text-transform:uppercase }
+p.way a { display:inline-block; margin:1.2em 0 0; padding:.7em 1.2em; border:1px solid var(--gold); border-radius:50px; text-decoration:none }

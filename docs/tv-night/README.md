@@ -1,4 +1,24 @@
-# TV Night · Three Moves to Scrap
+# TV Night
+
+## Optional Knob packs
+
+**Whatever You Do, Don’t Ping** takes 1–5 phones. **Three Moves to Scrap** takes 1–4, with computer pilots filling empty places. Both packs live outside the default distribution. The Node previews below are separate. Installed packs run on the Knob.
+
+From the repository root with the usual pack build tools and npm dependencies installed, run
+
+```sh
+docs/tv-night/packs/build
+docs/tv-night/packs/check
+docs/tv-night/packs/check --play
+```
+
+The checks need `build/packs/console.pack`. Run `tools/pack console` first if it is missing. The last command starts a simulator with a separate card. Open the [dial](http://localhost:8754/dial), [TV](http://localhost:8754/?big-screen) and [player](http://localhost:8754/) in separate browser profiles. Use a fresh profile per player.
+
+To try either pack on hardware, follow the [SDK installation instructions](../game-sdk.md#install-a-pack) with `build/tv-night/ping.pack` or `build/tv-night/scrap.pack`. Open the Knob address with `/?big-screen` on the TV and tap to enable sound. Join on each phone using the table code, then join the crew or draw a droid. Start on the Knob or use the marshal controls.
+
+The simulator currently keeps the game clock running while the Knob hold menu is open. Verify pause behaviour and loading times on hardware before wider release.
+
+## Three Moves to Scrap
 
 ![Jackknife flips Shredder in the Foundry](poster.jpg)
 

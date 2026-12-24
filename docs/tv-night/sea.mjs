@@ -156,5 +156,10 @@ document.addEventListener('keydown',e=>{
     if(!e.repeat){enable();send(keys[e.key])}
   }
 })
-send()
-setInterval(()=>send(),160)
+if(location.pathname==='/stage.html'){
+  window.soundStage=on=>{muted=!on;enable()}
+  window.showStage=s=>{sounds(s);state=s;render(s)}
+}else{
+  send()
+  setInterval(()=>send(),160)
+}

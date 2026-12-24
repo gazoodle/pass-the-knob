@@ -5,6 +5,13 @@ static directory. Serve only `public/` on a host with MP4 byte-range support.
 There is no backend, data capture or dependency on the device firmware.
 
 [Director’s script](DIRECTOR.md) covers the intended 25-second film.
+The homepage plays `public/media/three-feet-apart.mp4` (25 seconds at 24 fps)
+in both orientations. Its matching JPG is the opening frame. The picture has
+no burnt-in captions. `film.js` times the dialogue, titles and framing changes
+against the 600-frame edit. The review cut in `build/` already includes captions.
+
+## Original animatic
+
 The first cut is an 18-second silent animatic. The three generated reference
 frames in `frames/` are 1672 × 941. Each includes the broad diagonal flats,
 black base and real screen artwork from `docs/first-twist.png`.
@@ -25,7 +32,7 @@ and light positions are visual estimates from the prototype photos.
 On a Mac with Swift and FFmpeg, run `./render` here for the 1080p landscape
 and 720 × 1280 portrait films, posters and site logo. Run `./render --uhd` for
 an upscaled 3840 × 2160 review copy in `build/master.mp4` outside the web root.
-The web player serves the lighter files. The browser chooses framing by orientation.
+These renders leave the current 25-second homepage loop and its poster untouched.
 Check a paused opening, both passes, the loop join, scrubbing, title toggle,
 prototype panel and reduced motion in landscape and portrait before launch.
 

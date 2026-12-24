@@ -1,0 +1,47 @@
+body:has(.hand){overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+.hand button,.hand .button,.side .button,.goahead .button{min-height:48px;touch-action:manipulation}
+.hand button,.tvtools button{cursor:pointer}
+.hand h2{font-size:1.16em;margin:.5em 0}
+.hand .job{text-align:center;touch-action:manipulation}
+.hand .job .button{width:100%;margin:0}
+.hand .buttons{display:flex;flex-wrap:wrap;gap:.32em}
+.hand .buttons .button{flex:1 0 46%;padding:.35em}
+.hand .toolbar,.faces,.orders,.tvtools{display:flex;align-items:center;gap:.35em}
+.hand .toolbar{position:sticky;top:0;background:var(--ground);z-index:3;padding:.2em 0;gap:0}
+.hand .toolbar>:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.hand .toolbar button,.hand .quiet,.tvtools button{background:none;border:0;font:inherit;color:var(--words);min-width:48px}
+.hand .toolbar button{font-size:.9em;padding:0 .25em}
+.hand .toolbar .help{color:var(--gold);font-weight:bold;font-size:1.3em}
+.hand .still{padding:18vh 0}
+.hand .note{font-size:.9em;margin:.55em 0}
+.hand .map{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}
+.hand .map span{background:var(--card);font:bold .84em/1.6 monospace;min-height:1.6em}
+.hand .map .danger{outline:1px dashed var(--quiet)}
+.hand .map .track{background:var(--words);color:var(--ground)}
+.hand .orders>div{flex:1;font-size:.86em;min-height:3em;padding:.25em 0}
+.hand .orders>div>div{color:var(--quiet)}
+#root:has(.hand) .play>.howto,#root:has(.hand) .side>.howto,#root:has(.hand) .marshal-chip,#root:has(.hand) .side{display:none}
+#root:has(.hand[data-panel=more]) .side{display:block}
+#root:has(.hand) .goahead{position:static}
+#root:has(.hand[data-panel=help]) .goahead,#root:has(.hand[data-panel=more]) .goahead{display:none}
+.panes #root:has(.hand) .page{display:block;overflow:auto}
+.panes #root:has(.hand[data-panel=""]) .page{display:grid}
+.panes #root:has(.hand[data-panel=""]) .side{display:block}
+.theatre .speech{position:absolute;bottom:100%;background:var(--paper);color:var(--ink);padding:.5em;min-width:10em}
+.theatre .faces>div{position:relative;max-width:20%}
+.hand .toolbar .help:after{content:"";position:absolute;inset:9px;border:2px solid currentColor;border-radius:100%}
+.hand .toolbar .help{position:relative;height:48px}
+#root:has(.hand) .button.second{color:var(--words);border-color:var(--quiet)}
+#root:has(.hand) .button.second:active{background:var(--gold);color:var(--on-gold)}
+#root:has(.hand) .button:disabled{opacity:.55}
+.theatre{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--ground)}
+.theatre iframe{border:0;width:100%;flex:1;min-height:0;pointer-events:none}
+.theatre .cue{text-align:center;font-size:1.4em;font-weight:700;padding:.35em}
+.theatre .faces{justify-content:space-evenly;padding:.4em;text-align:center}
+.theatre .person{font-size:1.3em}
+.theatre .waiting{animation:pending 1.7s ease-in-out infinite alternate}
+@keyframes pending{to{opacity:.6}}
+.theatre .tvtools{position:absolute;left:.6em;top:.4em;font-size:.86em}
+.theatre .tvtools button{border:1px solid var(--quiet);border-radius:2em;padding:.4em .75em}
+.trouble{position:fixed;inset:0;background:var(--ground);text-align:center;z-index:100;padding:25vh 1em}
+@media(prefers-reduced-motion:reduce){.theatre .waiting{animation:none}}

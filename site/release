@@ -6,23 +6,24 @@ cd "$(dirname "$0")"
 mkdir -p build
 stage=$(mktemp -d "$PWD/build/release.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
-mkdir "$stage/media"
-for file in index.html style.css film.js media/{logo.png,film.jpg,portrait.jpg,film.mp4,portrait.mp4}; do
+mkdir -p "$stage/public/media"
+for file in _headers index.html story.html update.html releases.html style.css doc.css film.js media/{logo.png,yule.jpg,three-feet-apart.jpg,three-feet-apart.mp4,first-ten.jpg,first-ten.mp4}; do
   src="public/$file"
   [[ -s "$src" && ! -L "$src" && $(wc -c < "$src") -le 26214400 ]] || {
     echo "Missing, linked, empty or oversized asset: $src" >&2
     exit 1
   }
-  cp "$src" "$stage/$file"
+  cp "$src" "$stage/public/$file"
 done
-grep -qF 'https://github.com/gazoodle/pass-the-knob' "$stage/index.html"
+grep -qF 'https://github.com/gazoodle/pass-the-knob' "$stage/public/index.html"
 case ${1:-pack} in
   pack)
-    (cd "$stage" && zip -qX upload.zip index.html style.css film.js media/*)
-    unzip -tq "$stage/upload.zip"
-    mv "$stage/upload.zip" build/pass-the-knob.zip
+    (cd "$stage/public" && zip -qX upload.zip _headers index.html story.html update.html releases.html style.css doc.css film.js media/*)
+    unzip -tq "$stage/public/upload.zip"
+    mv "$stage/public/upload.zip" build/pass-the-knob.zip
     echo "$PWD/build/pass-the-knob.zip" ;;
   deploy)
-    npx wrangler@4 deploy --name pass-the-knob --assets "$stage" --compatibility-date 2025-09-09 ;;
+    cp film-worker.mjs wrangler.jsonc "$stage/"
+    npx wrangler@4 deploy --config "$stage/wrangler.jsonc" ;;
   *) echo 'Usage: ./release [pack|deploy]' >&2; exit 2 ;;
 esac

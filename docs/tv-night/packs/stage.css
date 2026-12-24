@@ -1,0 +1,8 @@
+/* The kit owns the controls, live clock and faces around this read-only scene. */
+header,footer,nav,#clock,#help,.cover button,.actions,.instruments>div:first-child,.poster+.roster {display:none!important}
+body {padding:0 1vw;overflow:hidden}
+body .arena {width:min(98%,114vh)}
+body .brass {height:73vh;width:min(96vw,146vh)}
+.cover,.poster {min-height:98vh}
+#log {font-size:2.6vh}
+body .instruments {height:10vh}

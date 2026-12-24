@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+game=$(dirname "$0")
+tools/wasm "$game/main.cpp" "$1/game.wasm"
+id=$(basename "$game")
+export TV_GAME=$id
+(cd "$TV/packs/web" && "$TV/../../node_modules/.bin/vite" build --outDir "$1/web" --emptyOutDir false)
+cd "$TV"
+if [ "$id" = ping ]; then
+  html=dive.html; code=sea; rules=dive
+  cp dive.css eye.jpg kraken.jpg wreck.jpg loot.png "$1/web/"
+else
+  html=index.html; code=ui; rules=battle
+  cp style.css poster.jpg arena.jpg bots.png "$1/web/"
+fi
+cp "$rules.mjs" "$1/web/$rules.js"
+sed 's/\.mjs/\.js/g' "$code.mjs" > "$1/web/$code.js"
+cp packs/stage.css "$1/web/"
+sed 's/\.mjs/\.js/g;s|<body>|<link rel="stylesheet" href="/stage.css"><body>|' "$html" > "$1/web/stage.html"

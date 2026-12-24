@@ -11,13 +11,19 @@ changing it.
 owner tried Knob OS 2026.12.11-b5, the engine and twelve game packs on the development Knob
 by hand, asked for the wheel and its dots, and said yes to the release. `tools/test` and
 `tools/monkey` pass. By the dev way (`/dial`) the menu was seen on the Knob's screen, in the
-round and in Trivia, with System's settings code, Restart and Abandon game working. Not
-tried: phones with this build, and the firmware in its release form.
+round and in Trivia, with System's settings code, Restart and Abandon game working. The
+phones' pages were tried by scripts and as pictures, and a few by the owner on his own
+phone against the development Knob. Not tried: a table of people, and the firmware in its
+release form on a Knob.
 
-- **Release 2026.12.11 was built and not published** (2026-12-24): the owner said no at the
-  tool's question, because the edge twist had not been tried, and then asked for more of
-  the guide first. What is below from "One wheel" on came after the two commits of that
-  day and is on the development Knob, b14 by the end, with the console's pages at b10.
+- **Release 2026.12.11 is published** (2026-12-24, the last before the 27th or 28th), and
+  is what GitHub offers every Knob. The owner had said no at the tool's question earlier in
+  the day, because the edge twist had not been tried, asked for more of the guide, and then
+  said yes without a Knob having taken it: he has the test Knob with him and takes it
+  first. The test Knob took it from GitHub that evening, away
+  from home, and the owner pronounced it "good to go". Its first look found nothing only
+  because it looked before the release was up. It changes Knob OS and every game together. The development Knob
+  still has the development builds that came before it (Knob OS b14, console b11).
 - **One wheel and one chip, in the engine** (`engine/wheel.h`; owner: "done once. DRY").
   The menu, the engine's own questions and every game's lists and chips are drawn by it. A
   game reaches it through `chip`, `wheel` and `wheel_at`, whose numbers go as one block,

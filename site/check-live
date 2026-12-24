@@ -15,13 +15,23 @@ for url in "$@"; do
   echo "Checking $base"
   fetch "$base/" > "$tmp/index"
   grep -qF 'https://github.com/gazoodle/pass-the-knob' "$tmp/index"
-  for asset in film.js style.css media/{film.jpg,portrait.jpg,logo.png}; do
+  grep -qF "media/three-feet-apart.mp4" "$tmp/index"
+  fetch "$base/story.html" > "$tmp/story"
+  grep -qF 'media/first-ten.mp4' "$tmp/story"
+  fetch "$base/update.html" > "$tmp/update"
+  grep -qF 'http://192.168.4.1/config' "$tmp/update"
+  fetch "$base/releases.html" > "$tmp/releases"
+  grep -qF 'href="update.html"' "$tmp/releases"
+  for asset in film.js style.css doc.css media/{three-feet-apart.jpg,first-ten.jpg,yule.jpg,logo.png}; do
     fetch "$base/$asset" -o "$tmp/asset"
     test -s "$tmp/asset"
   done
-  for film in film portrait; do
-    result=$(fetch --range 0-1023 -o "$tmp/video" -w '%{http_code} %{content_type} %{size_download}' "$base/media/$film.mp4")
+  for film in three-feet-apart first-ten; do
+    result=$(fetch --range 0-1023 -D "$tmp/headers" -o "$tmp/video" -w '%{http_code} %{content_type} %{size_download}' "$base/media/$film.mp4")
     echo "$film $result"
     [[ "$result" == "206 video/mp4 1024" ]]
+    tag=$(awk 'tolower($1)=="etag:" {sub(/\r$/,"",$2); print $2}' "$tmp/headers" | tail -1)
+    test -n "$tag"
+    [[ $(fetch --range 1024-1025 -H "If-Range: $tag" -o "$tmp/video" -w '%{http_code} %{size_download}' "$base/media/$film.mp4") == "206 2" ]]
   done
 done

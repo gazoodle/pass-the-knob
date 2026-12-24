@@ -12,12 +12,34 @@ button { border:1px solid #fff7; background:#130d0938; backdrop-filter:blur(12px
 button:hover { background:#fff2 }
 #about { padding:0 19px; height:44px; gap:16px; font-size:14px }
 #about span { font-size:21px; font-weight:300 }
-section { position:absolute; left:var(--edge); bottom:19%; pointer-events:none }
+header nav { display:flex; align-items:center; gap:clamp(14px,2.5vw,40px) }
+header nav a { display:grid; align-items:center; margin:0; min-height:44px; font-size:14px; color:var(--paper); text-shadow:0 1px 4px #000,0 0 8px #000 }
+@media (max-width:420px) {
+  header img { width:54px }
+  #about { padding:0 10px; gap:5px }
+  header nav { gap:10px }
+  header nav a,#about { font-size:13px }
+}
+section { position:absolute; left:var(--edge); bottom:16%; pointer-events:none }
+section h1 { font-size:min(7.6vw,13vh) }
 h1,h2 { font:normal min(8.6vw,15vh)/.91 'Times New Roman',serif; margin:0; letter-spacing:-.063em }
 em { color:var(--gold); letter-spacing:-.065em }
 section p { font-size:clamp(16px,1.38vw,28px); max-width:22em; line-height:1.4; margin:1.4em 0 0; text-wrap:balance }
+#caption { position:absolute; bottom:max(12%,68px); right:var(--edge); margin:0; padding:.23em .6em; background:#0c0805c4; font:clamp(20px,2.2vw,38px)/1.2 Georgia,serif; text-align:center; text-wrap:balance }
+#caption:empty { display:none }
+.insert #caption,.clean #caption { right:50%; transform:translateX(50%); width:max-content; max-width:90% }
+@media (orientation:landscape) {
+  .pub #caption { bottom:27% }
+  section { max-width:42% }
+  body:not(.insert,.clean) #caption { max-width:44% }
+}
 footer { bottom:max(4vh,env(safe-area-inset-bottom)); gap:clamp(10px,1.5vw,28px); font:12px monospace }
 .round { width:44px; height:44px; flex:none; font-size:24px }
+#sound { height:44px; min-width:104px; white-space:nowrap; color:var(--gold); font:14px Arial,sans-serif }
+@media (max-width:480px) {
+  footer { gap:6px; left:12px; right:12px }
+  #duration { display:none }
+}
 svg { fill:currentColor; width:19px; height:19px }
 input { appearance:none; cursor:pointer; min-width:0; flex:1; height:34px; background:linear-gradient(to right,var(--gold) var(--progress,0%),#fff6 0) center / 100% 2px no-repeat }
 input::-webkit-slider-thumb { appearance:none; width:9px; height:9px; border-radius:50%; background:var(--gold) }
@@ -33,9 +55,14 @@ h2 { font-size:clamp(36px,9vw,63px); margin:30px 0 }
 dialog p { line-height:1.55 }
 a { display:inline-block; color:var(--gold); text-underline-offset:6px; margin-top:10px }
 @media (orientation:portrait) {
-  main::after { background:linear-gradient(0deg,#090403e6 0%,#09040377 32%,transparent 59%) }
+  video { height:min(100%,116vw); top:max(0px,25% - 44vw); mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent) }
+  .insert video,.clean video { top:50%; transform:translateY(-50%); height:min(100%,112vw) }
+  .verdict video { object-position:89% center }
+  main::after { background:linear-gradient(0deg,#100b09 0%,#100b0980 32%,transparent 52%) }
+  #caption { bottom:44%; right:50%; transform:translateX(50%); width:max-content; max-width:90% }
+  .insert #caption,.clean #caption { bottom:max(13%,68px) }
   section { bottom:15% }
-  h1 { font-size:min(16vw,12vh) }
+  section h1 { font-size:min(16vw,11vh) }
   section p { max-width:85vw; margin-top:1em }
 }
 @media (max-height:530px) {
@@ -47,3 +74,22 @@ a { display:inline-block; color:var(--gold); text-underline-offset:6px; margin-t
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none!important } }
 .insert section,.insert main::after { opacity:0 }
+.gameplay video { object-fit:contain; mask-image:none }
+#game { display:none }
+@media (max-aspect-ratio: 2/3) and (min-height:560px) {
+  .gameplay:not(.clean) #game {
+    display:flex; position:absolute; inset:calc(50% - 28.125vw) var(--edge);
+    justify-content:center; text-align:center; pointer-events:none;
+  }
+  #game em { position:absolute; bottom:107%; font:italic 12vw Georgia,serif }
+  #game p { position:absolute; top:107%; max-width:20em; margin:0; line-height:1.45; text-wrap:balance }
+}
+@media (orientation:landscape) {
+  .gameplay header img { width:clamp(44px,7vh,84px) }
+  .gameplay:not(.clean) video {
+    top:max(64px,12vh);
+    height:calc(100% - max(64px,12vh) - max(58px,11vh));
+  }
+}
+#direct { position:absolute; right:var(--edge); bottom:calc(4vh + 52px); background:#100b09; padding:8px }
+#direct[hidden] { display:none }

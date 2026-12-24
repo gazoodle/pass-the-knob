@@ -163,5 +163,18 @@ stage.onclick=e=>{
     el('controls').innerHTML=controller()
   }
 }
-request()
-setInterval(()=>request(),250)
+if(location.pathname==='/stage.html'){
+  window.soundStage=on=>{
+    if(on&&window.AudioContext){audio ||= new AudioContext();audio.resume()}
+    else audio?.suspend()
+  }
+  window.showStage=data=>{
+    const id=[data.match,data.phase,data.round,data.step,data.seats,data.locked].join('|')
+    if(last===id)return
+    if(data.phase==='run'||data.phase==='end')sound(data.events.length?130:400,.32)
+    state=data;last=id;render()
+  }
+}else{
+  request()
+  setInterval(()=>request(),250)
+}
