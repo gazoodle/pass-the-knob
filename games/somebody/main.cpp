@@ -110,7 +110,6 @@ void closed() {
 
 void notice(const char *words) {
   text(Font::body, words, middle, 160, white);
-  text(Font::small, "Hold to leave", middle, 290, faint);
 }
 
 // The question in the middle of the dial, under "Have you ever".
@@ -205,7 +204,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::body, "Well,", middle, 112, faint);
       text(Font::heading, "Somebody Did", middle, 160, white);
       text(Font::small, "Answer each question on your\nphone, in secret. Then guess\nhow many said yes.", middle, 204, faint);
-      text(Font::body, go_words("Tap to start"), middle, 300, gold);
+      go_on("Start", 300);
       return;
 
     case Phase::asking: {
@@ -230,7 +229,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::giant, std::to_string(game.yeses), middle, 158, gold);
       text(Font::small, "said yes. The table said " + std::to_string(game.guess), middle, 194, white);
       text(Font::body, out == 0 ? "Spot on! 2 points" : out == 1 ? "One out. 1 point" : std::to_string(out) + " out. No points", middle, 236, game.points() ? gold : rose);
-      text(Font::body, go_words(game.asked >= questions ? "Tap for the score" : "Tap for the next"), middle, 300, gold);
+      go_on(game.asked >= questions ? "The score" : "Next question", 300);
       return;
     }
 
@@ -238,8 +237,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::body, "Round over", middle, 90, white);
       text(Font::giant, std::to_string(game.score), middle, 170, gold);
       text(Font::small, "out of " + std::to_string(game.most()), middle, 202, white);
-      text(Font::body, go_words("Tap to play on"), middle, 270, gold);
-      text(Font::note, "Hold to leave", middle, 306, faint);
+      go_on("Play on", 270);
       return;
   }
 }

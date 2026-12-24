@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdint>
 #include <initializer_list>
+#include <algorithm>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -288,15 +289,11 @@ inline void pixels(int left, int top, int width, int height, const uint16_t *dat
 // that takes it as a tap too.
 inline bool is_tap(int gesture) { return gesture == static_cast<int>(Gesture::tap) || gesture == static_cast<int>(Gesture::double_tap); }
 
-// Leaves for the knob's menu if the screen was held, as a hold goes back up there. First in
-// touched(), wherever a hold may end the game: if (left_on_hold(gesture)) return;
-inline bool left_on_hold(int gesture) {
-  if (gesture != static_cast<int>(Gesture::hold)) return false;
-  click(Click::tick);
-  log("Leaving, because the screen was held");
-  quit();
-  return true;
-}
+// A hold used to leave a game before and after play. Every hold is now the engine's, which
+// opens its menu on one a game does nothing with, and "Abandon game" there leaves (owner,
+// 2026-12-23, docs/style/knob.md, "Hold"). So this does nothing, and says whether the
+// screen was held, for the games that still call it to be gone through.
+inline bool left_on_hold(int gesture) { return gesture == static_cast<int>(Gesture::hold); }
 
 // The names of everyone at the table, in seat order: who a game gives a place to in start().
 inline std::vector<std::string> table() {
@@ -327,6 +324,35 @@ inline Font largest(std::initializer_list<Font> fonts, std::string_view words, i
   for (const Font font : fonts)
     if (text_width(font, words) <= room) best = font;
   return best;
+}
+
+// A shape with round ends, `half` above and below its middle row: what a chip is drawn as.
+inline void pill(int left, int middle_row, int wide, int half, Colour colour) {
+  rect(left + half, middle_row - half, wide - 2 * half, 2 * half + 1, colour);
+  disc(left + half, middle_row, half, colour);
+  disc(left + wide - half - 1, middle_row, half, colour);
+}
+
+// Gold is what can be acted on now (docs/style/knob.md, "Colour").
+constexpr Colour acting = rgb(255, 196, 64);
+
+// The way on, where a go-ahead is awaited: a gold chip that says what comes next, such as
+// "Next question", with its words' baseline where the line it replaces had its own. Where
+// the go-ahead is the marshal's to give, a tap on the knob gives nothing, so there is no
+// chip and the words say who is waited for (docs/style/knob.md, "What can be tapped").
+// way_on() is the chip alone, for a tap that is the knob's own to take.
+inline void way_on(std::string_view next, int baseline) {
+  // Low on the round screen there is less room, so the words are in a smaller font there.
+  const int row = baseline - 9, down = std::max(row + 20 - screen_size / 2, 0), glass = screen_size / 2 - 6;
+  const int room = std::min(254, 2 * static_cast<int>(std::sqrt(static_cast<double>(std::max(glass * glass - down * down, 0)))));
+  const Font font = largest({Font::reading, Font::note, Font::small, Font::body}, next, room - 44);
+  const int wide = std::max(text_width(font, next) + 44, 120);
+  pill(screen_size / 2 - wide / 2, row, wide, 20, acting);
+  text(font, next, screen_size / 2, row + font_ascent(font) * 3 / 8, rgb(0, 0, 0));
+}
+inline void go_on(std::string_view next, int baseline) {
+  if (marshalled()) text(Font::body, go_words(next), screen_size / 2, baseline, rgb(255, 255, 255));
+  else way_on(next, baseline);
 }
 
 // A clock as a ring of dots round the edge of the glass, in draw(). The last `lit` of `dots`

@@ -314,8 +314,8 @@ void a_hold_part_way_asks_whether_to_stop() {
 
   knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
   knob.board.touch(Gesture::released, {180, 180}, {180, 180});
-  knob.board.turn(1);
-  knob.tap();
+  knob.board.turn(1), knob.board.turn(1), knob.board.tap(180, 196);  // The menu's "Abandon game", and then its "Sure?".
+  knob.board.tap(180, 196);
   assert(knob.board.serving == "console.pack");
 }
 

@@ -160,7 +160,7 @@ void a_cup_is_three_races_and_then_another() {
   assert(knob.board.logged.size() == logged);
   knob.go();
   assert(knob.said("A new cup, with 3 riders") && knob.told(knob.rowan, "\"points\":0,\"waiting\":false},{\"name\":\"Rowan\",\"at\":0,\"place\":1,\"points\":0"));
-  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.abandon();
   assert(knob.navigator.page() == Page::game && knob.board.serving == "console.pack");
 }
 
@@ -169,9 +169,9 @@ void a_hold_between_races_leaves_the_cup() {
   Knob knob;
   knob.race(knob.hazel);
   assert(knob.said("Race 1 went to Hazel"));
-  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.abandon();
   const std::vector<std::string> &logged = knob.board.logged;
-  assert(std::find(logged.begin(), logged.end(), "Leaving, because the screen was held") != logged.end());
+  
   assert(knob.navigator.page() == Page::game && knob.board.serving == "console.pack");
 
   // The game's clock stopped with it.
@@ -240,9 +240,10 @@ void a_long_hold_a_twist_and_a_tap_stop_the_game() {
   knob.board.tap(180, 180);  // "Carry on" is what a tap alone does.
   assert(knob.board.serving == "games/horserace.pack");
 
+  // "Abandon game" is the menu's third line, and asks "Sure?" (engine/menu.cpp).
   knob.board.touch(Gesture::long_hold, {180, 180}, {180, 180});
-  knob.board.turn(1);
-  knob.board.tap(180, 180);
+  knob.board.turn(1), knob.board.turn(1);
+  knob.board.tap(180, 180), knob.board.tap(180, 180);
   const std::vector<std::string> &logged = knob.board.logged;
   assert(std::find(logged.begin(), logged.end(), "Horse Race was stopped from the knob") != logged.end());
   assert(knob.board.serving == "console.pack");

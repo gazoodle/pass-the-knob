@@ -79,7 +79,7 @@ struct Knob {
 void emit_on_about() {
   Knob knob;
   auto &b = *knob.board;
-  b.touch(Gesture::hold,{90,180},{90,180});
+  b.menu_back();
   for (int n=0;n<10 && knob.navigator.page()!=Page::about;++n) b.turn(1);
   assert(knob.navigator.page() == Page::about);
   Point label{20,92};
@@ -115,6 +115,8 @@ void steam_is_only_between_games() {
     b.pad(0, pad);
     pad.buttons = 0;
     b.pad(0, pad);
+    // B is a hold, which opens the menu, and its second line is Back (engine/menu.cpp).
+    b.turn(1), b.tap(180, 196);
     assert(knob.navigator.page() == expected);
   }
   const auto page = knob.navigator.page();
@@ -138,11 +140,14 @@ void steam_is_only_between_games() {
   assert(b.active);
   centre(Gesture::long_hold);
   assert(knob.navigator.page()==Page::game);
+  // A plain hold at the middle opens the menu when it is let go, and Back is its second line.
   centre(Gesture::hold);
   centre(Gesture::released);
+  b.turn(1), b.tap(180, 196);
   assert(knob.navigator.page()==Page::page);
   centre(Gesture::hold);
   centre(Gesture::released);
+  b.turn(1), b.tap(180, 196);
   knob.play();
   assert(b.serving == "games/probe.pack");
   b.say(rowan, "steam");
@@ -306,8 +311,7 @@ void a_game_that_fails_is_stopped_and_the_navigator_says_so() {
   assert(*knob.board->frame != quit);  // Its page says it stopped.
 
   // The knob goes on working.
-  knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
-  knob.board->touch(Gesture::released, {180, 180}, {180, 180});
+  knob.board->menu_back();  // Up from the games, by the menu a hold opens.
   knob.board->turn(1);
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::settings);
@@ -487,8 +491,7 @@ void a_game_keeps_score_and_the_evening_gets_its_medals() {
   // the games. A phone that opens its page later is told the evening too.
   knob.board->turn(9);
   assert(knob.last(rowan).find("{\"leaderboard\":{\"board\":[],\"final\":false," + evening) == 0);
-  knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
-  knob.board->touch(Gesture::released, {180, 180}, {180, 180});
+  knob.board->menu_back();  // Up from the games, by the menu a hold opens.
   assert(knob.navigator.page() == Page::page);
   knob.board->turn(1);
   knob.board->turn(1);

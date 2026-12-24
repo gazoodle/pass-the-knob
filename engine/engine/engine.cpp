@@ -49,8 +49,8 @@ bool Engine::steam_touch(const Touch &touch) {
     else if (steps == emit_held && touch.gesture == Gesture::released &&
              navigator_.emit_at(touch.down) && board_.start_emit(*frame_)) return true;
     else if (!steps || steps == emit_held) {
-      // A plain centre hold still goes back or checks for an update on About.
-      navigator_.touched({Gesture::hold, touch.down, touch.down});
+      // A plain centre hold opens the menu, as a hold anywhere else does.
+      open_menu();
       settle();
     }
   }
@@ -75,13 +75,8 @@ void Engine::touched(const Touch &touch) {
   // told a long hold.
   if (stopping_ || touch.gesture == Gesture::long_hold) {
     if (touch.gesture == Gesture::moving) return;
-    const bool asks = !stopping_ && loaded_ != nullptr;
-    if (stopping_ && tap && stop_) {
-      board_.log(playing_.title + " was stopped from the knob");
-      quit("");
-    }
-    stopping_ = asks, stop_ = false, stale_ = true;
-    board_.click(tap ? Click::tap : Click::tick);
+    if (stopping_) menu_touched(touch, tap);
+    else if (loaded_) open_menu();
     return settle();
   }
   // The battery's warning goes with a tap, and the question of a table that came back is
@@ -138,15 +133,15 @@ void Engine::touched(const Touch &touch) {
       stale_ = true;
       return settle();
     }
+    // On the knob's own pages every hold opens the menu (engine/menu.cpp). The navigator is
+    // told of it too, because a hold part way through a factory reset must cancel it.
+    if (touch.gesture == Gesture::hold && !loaded_) return open_menu(), game().touched(touch), settle();
     stirred_ = false;
     game().touched(touch);
     // A hold that a game from the card had no use for asks whether to stop it (owner,
     // 2026-12-22: "hold needs to work everywhere", and nobody knew of the long hold). A game
     // that leaves on a hold, or pauses on one, has done so by now.
-    if (touch.gesture == Gesture::hold && loaded_ && !stirred_) {
-      stopping_ = held_open_ = true, stop_ = false, stale_ = true;
-      board_.click(Click::tick);
-    }
+    if (touch.gesture == Gesture::hold && loaded_ && !stirred_) open_menu();
   } else if (touch.gesture != Gesture::hold) {
     if (touch.gesture == Gesture::tap || touch.gesture == Gesture::double_tap || (touch.gesture >= Gesture::north && touch.gesture <= Gesture::west)) show_how_to_take();
   } else if (take_at_ == Board::never) {
@@ -330,7 +325,8 @@ void Engine::settle() {
   stale_ = false;
   bool games = false;  // The screen is the game's own, or the Get Ready before its time.
   if (busy_installing()) draw_installing(canvas_);
-  else if (stopping_) draw_stopping(canvas_, stop_);
+  else if (stopping_ && menu_ == Menu::help) draw_menu_help(canvas_, loaded_ != nullptr);
+  else if (stopping_) draw_menu(canvas_, menu_ == Menu::system ? "System" : loaded_ ? playing_.title : "Pass the Knob", menu_lines(), menu_at_, sure_);
   else if (low_shown()) draw_low(canvas_, power_);
   else if (returned_) draw_returned(canvas_, table_.seats(), clear_);
   else if (asked()) draw_asking(canvas_, table_.name(table_.asking()));

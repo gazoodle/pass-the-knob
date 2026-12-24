@@ -191,10 +191,10 @@ void Navigator::draw(Canvas &canvas) {
       if (pictured) {
         // Low down, where the picture is darkened for them, so it shows above.
         canvas.text(font, words, middle, 250 - (lines(words) - 1) * font.line(), white);
-        if (!bare_) canvas.text(small_font, empty ? "Twist for setup" : "Hold for games", middle, 303, accent);
+        if (!bare_) canvas.text(small_font, empty ? "Twist for setup" : "Twist for games", middle, 303, accent);
       } else {
         canvas.text(font, words, middle, 138 - (lines(words) - 1) * font.line() / 2 + (large ? 0 : -10), white);
-        if (!bare_) canvas.text(body_font, empty ? "Twist for setup" : "Hold for games", middle, 238, accent);
+        if (!bare_) canvas.text(body_font, empty ? "Twist for setup" : "Twist for games", middle, 238, accent);
       }
       return;  // It has no marker of its own, though it is counted in the others'.
     }
@@ -213,7 +213,7 @@ void Navigator::draw(Canvas &canvas) {
       return;  // No marker: it is the only page there is to twist to.
     }
     case Page::wifi:
-      coded(draw_joining(canvas, network_, false, console_->games().empty() ? "Already on it? Twist on" : "Twist on or hold to exit"));
+      coded(draw_joining(canvas, network_, false, console_->games().empty() ? "Already on it? Twist on" : "Twist on"));
       break;
     case Page::joined:
       if (network_.joined == 0) {
@@ -230,7 +230,7 @@ void Navigator::draw(Canvas &canvas) {
       }
       break;
     case Page::page:
-      coded(draw_joining(canvas, network_, true, console_->games().empty() ? "Twist for games" : "Hold for games"));
+      coded(draw_joining(canvas, network_, true, "Twist for games"));
       break;
     case Page::passed:
       // The Yule prototype's page, line for line and place for place. Its places are the tops
@@ -240,7 +240,7 @@ void Navigator::draw(Canvas &canvas) {
       canvas.rect(60, 190, 240, 90, button);
       canvas.text(plain_font, "Passed to me,", middle, 208 + plain_font.ascent, white);
       canvas.text(plain_font, "let me in!", middle, 236 + plain_font.ascent, white);
-      if (!console_->games().empty()) canvas.text(small_font, "Hold for games", middle, 305, accent);
+      if (!console_->games().empty()) canvas.text(small_font, "Twist for games", middle, 305, accent);
       return;  // It is not one of the round, so it has no dots.
     case Page::directory: {
       const int games = static_cast<int>(console_->games().size());
@@ -257,7 +257,7 @@ void Navigator::draw(Canvas &canvas) {
         console_->wake_at(eye_at_);
       }
       const auto cover = [&] {
-        game_page(canvas, console_->big_screens() ? "Hold for menu" : "Hold to join");
+        game_page(canvas, "Press and hold for the menu");
         marker(canvas, static_cast<int>(console_->games().size()), game_);
       };
       if (!eye_at_ || now < eye_at_) return cover();

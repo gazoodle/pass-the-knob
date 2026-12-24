@@ -116,6 +116,10 @@ class Navigator : public Game {
     }
   }
 
+  // What the menu a hold opens asks of the knob's own pages (engine/menu.cpp). System's pages
+  // are in the round only once one of them has been opened, and until another page is shown.
+  void go(Place place) override;
+
   Page page() const { return passed_ ? Page::passed : objecting_ ? Page::objection : browsing_ ? Page::game : pages_[at_]; }
   // What the code on this page says to a phone, or nothing if the page has no code.
   std::string code() const;
@@ -153,6 +157,7 @@ class Navigator : public Game {
   std::vector<Page> pages_;  // The pages of the round there are now, in order.
   int at_ = 0;               // Which of them is showing, or was when the games were opened.
   bool gathering_ = false;   // Someone is at the table.
+  bool system_ = false;      // System opened one of its pages, so they are in the round whoever is about.
   bool accepted_ = false;    // The first instructions have been accepted, so the round is the usual one.
   int step_ = 0;             // Which step of them is showing.
   std::string picked_;       // The game the marshal picked, by name, or nothing.

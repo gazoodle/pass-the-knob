@@ -40,8 +40,6 @@ namespace {
 
 constexpr Colour ground = rgb(30, 18, 66), gold = rgb(255, 196, 64), faint = rgb(190, 178, 224), urgent = rgb(255, 110, 90),
                  dim = rgb(74, 58, 122), good = rgb(120, 224, 146);
-// The four answers are a controller's A, B, X and Y, in a controller's colours.
-constexpr Colour colours[most_answers] = {rgb(110, 210, 110), rgb(245, 100, 90), rgb(96, 160, 255), rgb(250, 204, 70)};
 constexpr char names[] = "ABXY";
 constexpr int middle = screen_size / 2;
 constexpr int record = 256;  // As make-questions writes them.
@@ -66,8 +64,9 @@ std::string question;     // The one being asked,
 bool young = false;       // whether it is one a child can answer,
 std::vector<std::string> answers;  // and its answers as they are shown.
 int dial = 0;             // The answer the dial shows.
-// Where a choice is on the dial (choice.h): the answers, which go round, and the categories.
-constexpr Choice answering{222, true}, picking{200};
+// Where a choice is on the dial (choice.h): the answers, all of them on the screen under the
+// question, the categories as a list, and the right answer once it is shown.
+constexpr Choice answering{164, false, 264, 38, ground}, picking{200, false, 284, 44, ground}, revealing{180, false, 240, 44, ground};
 // The game and the picked category as they were before a pick, which whoever made it undoes
 // until its first question is asked: with a swipe to the right on the dial (engine/back.h),
 // or "unpick" from the phone that picked.
@@ -449,9 +448,9 @@ KNOB_EXPORT(turned) void turned(int detents) {
   else if (game.phase() == Phase::asking && !game.answered(on_knob)) shown = &dial, count = game.answers();
   if (!shown) return;
 
-  // The answers go round, as there is no first among them. The others stop at their ends.
-  const int next = shown == &dial ? (dial + step + count) % count : std::clamp(*shown + step, 0, count - 1);
-  if (next == *shown) return;
+  // Each stops at its ends, and the hand feels that a twist went nowhere.
+  const int next = std::clamp(*shown + step, 0, count - 1);
+  if (next == *shown) return click(Choice::no);
   *shown = next;
   click(Click::tick);
   if (shown == &length) game.choose(lengths[length]), update();
@@ -480,9 +479,14 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int y, int, int) {
     if (game.seen(now())) woke();
     return;
   }
-  // A tap on the one above or below the one chosen takes that one (choice.h).
-  if (phase == Phase::picking) begin_round(chosen = picking.tapped(static_cast<int>(offer.size()), chosen, y)), before.can = true, before.by = on_knob;
-  else if (phase != Phase::asking || game.answered(on_knob) || !answer(on_knob, dial = answering.tapped(game.answers(), dial, y))) return;
+  // A tap on an option takes that option, and a tap on none of them takes nothing (choice.h).
+  int on = 0;
+  if (phase == Phase::picking) on = picking.tapped(static_cast<int>(offer.size()), chosen, y);
+  else if (phase == Phase::asking && !game.answered(on_knob)) on = answering.all_tapped(game.answers(), y);
+  else return;
+  if (on < 0) return click(Choice::no);
+  if (phase == Phase::picking) begin_round(chosen = on), before.can = true, before.by = on_knob;
+  else if (!answer(on_knob, dial = on)) return;
   click(Click::tap);
   update();
 }

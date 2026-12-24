@@ -273,6 +273,9 @@ class Board {
   // firmware's address) and restarts it as it was when new. It returns first, so that a last
   // frame can be shown.
   virtual void factory_reset() = 0;
+  // Restarts the board, with everything kept. It returns first, as factory_reset() does.
+  // System in the menu a hold opens has it (owner, 2026-12-24).
+  virtual void restart() = 0;
 
   // Adds a sentence to the board's log: something the engine or a game did, and why.
   virtual void log(std::string_view sentence) = 0;

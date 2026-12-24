@@ -88,7 +88,6 @@ KNOB_EXPORT(seated) int seated(int) { return 1; }
 
 KNOB_EXPORT(draw) void draw() {
   fill(ground);
-  text(Font::plain, "Hold to leave", middle, 42, faint);
 
   const int line = game.won();
   for (int cell = 0; cell < 9; ++cell) {

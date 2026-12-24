@@ -74,16 +74,14 @@ void paint() {
       text(Font::heading, title, middle, 84, gold);
       if (asks.empty()) {
         text(Font::small, "This game's questions\nare missing from its pack", middle, 160, white);
-        text(Font::plain, "Hold to leave", middle, 300, faint);
         break;
       }
       const Length &length = game.length();
       text(Font::body, std::to_string(game.count()) + " at the table", middle, 140, white);
       text(Font::note, std::string(length.rounds == long_game.rounds ? "A long game: " : "A short game: ") + std::to_string(length.rounds) + " rounds of " + std::to_string(length.questions), middle, 178, faint);
       text(Font::reading, "Sides and the length are\nchosen by the marshal", middle, 214, faint);
-      if (game.can_start()) text(Font::body, go_words("Tap to start"), middle, 288, white);
+      if (game.can_start()) go_on("Start", 288);
       else text(Font::small, "It takes two to play", middle, 286, faint);
-      text(Font::fine, "Hold to leave", middle, 322, faint);
       break;
     }
 
@@ -92,7 +90,6 @@ void paint() {
         text(Font::body, "Take turns aloud", middle, 108, white);
         text(Font::small, "One minute", middle, 158, faint);
         text(Font::body, "Spin for a letter", middle, 226, gold);
-        text(Font::reading, "Hold to leave", middle, 292, faint);
         break;
       }
       if (passing) break;  // The engine draws this one.
@@ -155,7 +152,7 @@ void paint() {
         const std::string same = named(Mark::same, Font::reading, 320 - text_width(Font::reading, "The same: "));
         if (!same.empty()) text(Font::reading, "The same: " + same, middle, 228, urgent);
         if (ends > now()) text(Font::body, "Give them a moment", middle, 276, faint);
-        else text(Font::body, game.question() + 1 < game.length().questions ? "Tap for the next" : "Tap to finish the round", middle, 276, white);
+        else way_on(game.question() + 1 < game.length().questions ? "Next one" : "Finish the round", 276);
         text(Font::fine, "Challenge an answer on your phone", middle, 310, faint);
         break;
       }
@@ -185,7 +182,7 @@ void paint() {
       const bool last = game.round() == game.length().rounds;
       text(Font::small, "Round " + std::to_string(game.round()) + " of " + std::to_string(game.length().rounds), middle, 96, faint);
       text(Font::heading, "Marked", middle, 164, gold);
-      text(Font::body, go_words(last ? "Tap for the scores" : "Tap for the next spin"), middle, 244, white);
+      go_on(last ? "The scores" : "Next spin", 244);
       text(Font::fine, "Hold for the menu", middle, 322, faint);
       break;
     }
@@ -195,14 +192,12 @@ void paint() {
       if (game.spoken()) {
         text(Font::body, "Round over", middle, 92, white);
         text(Font::giant, std::to_string(game.total()), middle, 182, gold);
-        text(Font::small, "Tap to play again", middle, 258, white);
-        text(Font::reading, "Hold to leave", middle, 296, faint);
+        way_on("Play again", 258);
         break;
       }
       text(Font::plain, "Final scores", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      text(Font::body, go_words("Tap to play again"), middle, 296, white);
-      text(Font::plain, "Hold to leave", middle, 326, faint);
+      go_on("Play again", 296);
       break;
   }
 }

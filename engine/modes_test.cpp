@@ -312,7 +312,7 @@ void the_marshal_picks_the_game() {
   knob.board->turn(1);
   assert(knob.navigator.page() == Page::picked);
   knob.board->tap(180, 180);
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.page() == Page::picked);
 
   // A second tap plays it, and the pick is used up: the games are back when the knob is.

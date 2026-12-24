@@ -31,8 +31,8 @@ it or moves it up.
 - **No mark on the screen says that a hold opens the menu.** No clutter. The hold is
   taught with the help film.
 
-- **System has the settings code, Look for an update, About and the factory reset**, which
-  keeps its two taps and two twists.
+- **System has the settings code, Look for an update, About, Restart and the factory
+  reset**, which keeps its two taps and two twists. Restart is the owner's, 2026-12-24.
 - **The knob's round is the welcome, the joining codes, the games and Today.** The
   settings code, the reset, the update and About are in System alone, so each thing is in
   one place.
@@ -168,6 +168,15 @@ hand-over, which the builder put there on 2026-12-22 in case a grip was read as 
 - **More than four is a scroller**: the highlighted chip in the middle, one above and one
   below, and a mark at the edge that shows how many there are and where you are in them.
   The action menu, categories, names and numbers are all this.
+- **A scroller is drawn as a wheel, with dots down the right-hand edge** (owner,
+  2026-12-24, of the first build on the DEV Knob: "it's not obvious there are more items
+  below the one shown"). Beyond the chip above and the chip below there is a hint of the
+  next one, faded into the ground, "as if on a wheel": only the near edge of the next chip, its border and the start of the curve at each end,
+  cut off (owner, the same day, of a plain grey bar the builder drew first). The hold's
+  menu has the same edge and not a smaller, dimmer chip, which the builder drew there
+  first: an edge is "a hint there is more" (owner). A dot for each option runs down the right-hand edge, with the highlighted
+  one larger and in gold. A long list's dots are closer together so they stay at the
+  right. The sizes are the builder's, drawn and not yet agreed.
 - **Two options are side by side, in chips.** Where neither is the safe one, neither is
   highlighted to begin with, and a tap off both does nothing.
 - **A choice stops at its ends and never goes round**, and the hand feels the stop.

@@ -79,7 +79,7 @@ class Engine : public Events, private Console {
 
   void turned(int detents) override {
     if (steam_turn(detents)) return;
-    if (stopping_) stop_ = detents > 0, stale_ = true, board_.click(Click::tick);
+    if (stopping_) menu_turned(detents);
     else if (low_shown()) board_.click(Click::tick);  // Only a tap puts the warning away.
     else if (returned_) clear_ = detents > 0, stale_ = true, board_.click(Click::tick);
     else if (asked()) answer(false);
@@ -408,7 +408,17 @@ class Engine : public Events, private Console {
   Choice next_;                   // The game asked for with play(), until it is started.
   bool leaving_ = false;          // The running game asked to quit, or failed.
   bool stopping_ = false;         // Whether to stop the game is asked on the screen (stopping.h).
-  bool stop_ = false;             // And "Abandon it" is the choice a tap would make.
+  // The menu a hold opens (engine/menu.cpp), which is what `stopping_` now says is showing:
+  // which part of it, the line highlighted, and whether that line has turned to "Sure?".
+  enum class Menu { action, system, help };
+  Menu menu_ = Menu::action;
+  int menu_at_ = 0;
+  bool sure_ = false;
+  std::vector<std::string> menu_lines() const;
+  void open_menu();
+  void menu_turned(int detents);
+  void menu_touched(const Touch &touch, bool tap);
+  void menu_chosen(const std::string &line);
   int passing_ = Table::nobody;   // The seat the knob is being passed to, at the game's asking.
   std::string passing_words_;     // The game's line for that screen.
   uint64_t take_at_ = Board::never;  // When the ring that takes a passed knob will be full, while a finger holds.

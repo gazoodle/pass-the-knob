@@ -230,6 +230,10 @@ class Game {
   virtual void network_changed() {}
   virtual void games_changed() {}
   virtual void update_changed() {}
+  // Where the menu a hold opens sends the knob's own pages (engine/menu.cpp): home, up from
+  // the games, or to one of System's pages. Only the navigator goes anywhere.
+  enum class Place { home, up, settings, about, reset };
+  virtual void go(Place) {}
   // Whether what it is showing is an install's own page, with how far it has got.
   virtual bool shows_install() const { return false; }
   virtual void table_changed() {}

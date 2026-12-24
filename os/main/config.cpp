@@ -186,6 +186,13 @@ void start() {
   ESP_LOGI(tag, "Running from %s", esp_ota_get_running_partition()->label);
 }
 
+bool restart_in_a_second() {
+  ESP_LOGI(tag, "Asked to restart");
+  const bool started = xTaskCreate(restart_soon, "restart", restart_stack, nullptr, 5, nullptr) == pdPASS;
+  if (!started) ESP_LOGE(tag, "There was no memory to start a restart: nothing is changed");
+  return started;
+}
+
 bool forget_everything() {
   ESP_LOGI(tag, "Asked to forget everything");
   const bool started = xTaskCreate(restart_soon, "restart", restart_stack, &forget, 5, nullptr) == pdPASS;

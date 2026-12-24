@@ -44,7 +44,7 @@ What is here:
   told, built on `seats.h`, the seats alone. `pads.h` makes a controller work the knob, and a
   controller the marshal gave a seat reaches the game instead. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
   evening's medals. `faces.h` keeps the selfies people take for their seats. `practice.h` is the practice round a game may have, and `back.h` the swipe to the right that undoes a choice. `passing.h` is the screen shown while a game has asked for the knob to be
-  passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the one for stopping a game part way. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, `ready.h` the fuse drawn for a Get Ready and `film.h` the film that takes its place when `console.pack` has a `ready.bin` (`tools/countdown <video>` makes one), and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
+  passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the menu a hold opens, which `engine/menu.cpp` works. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, `ready.h` the fuse drawn for a Get Ready and `film.h` the film that takes its place when `console.pack` has a `ready.bin` (`tools/countdown <video>` makes one), and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
   WebAssembly module in WAMR, and its table of natives is the list of what a game may call. `runtime_memory.h` is the
   memory WAMR is given, because WAMR's own way of growing a block is wrong on the knob.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
@@ -835,6 +835,15 @@ with `esptool.py write_flash 0 <that file>`.
 - **Games that ask the same questions share one list of those asked** (owner, 2026-12-22,
   who was asked a question in one game that he had had in another; `games/sdk/asked.h`).
   What a game keeps under a name beginning `shared-` is in `state/shared/`.
+- **A press and hold opens one menu, wherever the knob is** (owner, 2026-12-23 and 24; the
+  first part built 2026-12-24, `engine/engine/menu.cpp`, tried on the development Knob by a
+  script). Carry on, Back, Home, Help, Joining codes and System, with Abandon game in Home's
+  place in a game. System has the settings code, Look for an update, About, Restart and the
+  factory reset. Abandon game and Restart turn to "Sure?" and take a second tap. No game
+  leaves on a hold: `left_on_hold()` in the SDK does nothing now. The rulings, and what a
+  hold is still to become, are in `docs/style/knob.md` ("Hold", "Getting about"), and what
+  is not built is in `BACKLOG.md`. The two rulings below are how the menu is reached in a
+  game today: on a hold the game does nothing with, and on the long hold.
 - **A hold a game has no use for asks whether to stop it** (owner, 2026-12-22: "hold needs
   to work everywhere", and of the long hold, "I never knew that"). The engine asks when a
   game neither clicked, drew, paused nor left on being told a hold (`stirred_` in
@@ -1054,6 +1063,16 @@ with `esptool.py write_flash 0 <that file>`.
     the order people sat down. It is code each game includes, so it needed no new firmware,
     and it moves to the engine when the dial's kit is built. These were the builder's.
     The owner tried it on a table the same day: "works perfectly".
+- **A finger dragged round the edge of the glass twists the knob, while its ring has not
+  been seen to work** (owner, 2026-12-24, after a gift Knob's ring stopped counting: it
+  stayed on its first screen, which only a twist passed, and could not be played;
+  `turned()` in `engine/gestures.h`, `twisted()` in `os/main/board.cpp`). The drag gives
+  the same detents as the ring, clockwise and anticlockwise, so every page and game works
+  until the knob is mended or replaced. Once a detent comes from the ring in a run, the
+  edge stops twisting for that run. That was the builder's. Why: a hand that grips the
+  glass in play would twist a knob whose ring is fine, and a release must not make a
+  working Knob worse. The band (from 140 pixels out), 30 degrees for the first detent and
+  15 for each after, and a tick for each, were the builder's, to be tuned on the knob.
 - **A knob that loses its power offers to carry on** (owner, 2026-12-14, not built,
   `BACKLOG.md`). Why: the owner's knob is powered by USB, and the plug can fall out as the
   knob is passed.

@@ -61,7 +61,7 @@ bool Navigator::arrange() {
   if (!gathering_) pages_.push_back(Page::welcome);
   // Updates, settings and reset are only for an unattended table. Another knob on a cable is
   // offered whoever is about: someone has just held the About page to look for it.
-  if (const Update update = console_->update(); !update.news.empty() && (resting || update.clone)) pages_.push_back(Page::update);
+  if (const Update update = console_->update(); !update.news.empty() && (resting || system_ || update.clone)) pages_.push_back(Page::update);
   // While a big screen shows the joining codes to the whole room, the knob doesn't: it is
   // then only for choosing the game (owner, 2026-12-15). The screen's connection is the lease,
   // so a television that sleeps brings them back once the knob has seen it go.
@@ -71,7 +71,7 @@ bool Navigator::arrange() {
   }
   pages_.push_back(picked_.empty() ? Page::directory : Page::picked);
   if (!console_->scores().evening().empty()) pages_.push_back(Page::evening);
-  if (resting) pages_.insert(pages_.end(), {Page::settings, Page::reset});
+  if (resting || system_) pages_.insert(pages_.end(), {Page::settings, Page::reset});
   // Always there (owner, 2026-12-22): hiding it with the settings got in the way of everything
   // it is for, and it changes nothing by being looked at.
   pages_.push_back(Page::about);
@@ -108,8 +108,29 @@ int Navigator::index_of(const std::string &game) const {
   return found == games.end() ? -1 : static_cast<int>(found - games.begin());
 }
 
+void Navigator::go(Place place) {
+  if (place == Place::home) {
+    show(std::max(0, first(Page::welcome)), "Home was chosen");
+  } else if (place == Place::up) {
+    // What a hold did before it opened the menu: up from the games to the round, and from
+    // the round back to the game that was last looked at.
+    if (!accepted_ || careful() || page() == Page::about || console_->games().empty()) return;
+    if (objecting_) browsing_ ? browse(game_, "the objection was held") : show(at_, "the objection was held");
+    else if (browsing_ || page() == Page::picked) show(onward(), "Join was opened");
+    else home("the menu was closed");
+  } else {
+    system_ = true;
+    arrange();
+    const Page page = place == Place::settings ? Page::settings : place == Place::reset ? Page::reset : Page::about;
+    if (const int at = first(page); at >= 0) show(at, "System opened it");
+  }
+  console_->redraw();
+}
+
 void Navigator::show(int at, const std::string &why) {
   at_ = at;
+  // System's pages leave the round again once any other page is shown.
+  if (system_ && pages_[at_] != Page::settings && pages_[at_] != Page::reset && pages_[at_] != Page::about && pages_[at_] != Page::update) system_ = false, arrange();
   if (eye_at_) console_->wake_at(Board::never);
   eye_at_ = 0;
   passed_ = browsing_ = objecting_ = false;
@@ -260,12 +281,9 @@ void Navigator::touched(const Touch &touch) {
   if (tap && page() == Page::game && eye_at_ && console_->now() >= eye_at_) {
     return browse(game_, "the eye was tapped");
   }
-  if (accepted_ && touch.gesture == Gesture::hold && !careful() && page() != Page::about && !console_->games().empty()) {
-    console_->click(Click::tick);
-    if (objecting_) return browsing_ ? browse(game_, "the objection was held") : show(at_, "the objection was held");
-    if (browsing_ || page() == Page::picked) return show(onward(), "Join was opened");
-    return home("the menu was closed");
-  }
+  // A hold opens the engine's menu, whose Back goes up from the games (go()). Here it does
+  // only what any wrong action does on a careful page, which is to cancel what was under way.
+  if (touch.gesture == Gesture::hold && !careful()) return;
   if (passed_) {
     if (!tap) return;
     console_->click(Click::tap);

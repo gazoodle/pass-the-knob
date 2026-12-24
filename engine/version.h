@@ -7,6 +7,6 @@
 
 namespace engine {
 
-inline constexpr char version[] = "2026.12.10";
+inline constexpr char version[] = "2026.12.11-b6";
 
 }  // namespace engine

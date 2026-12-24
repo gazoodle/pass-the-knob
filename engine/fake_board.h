@@ -23,6 +23,7 @@ class FakeBoard : public Board {
   std::map<int, std::vector<std::string>> sent;  // By phone, for the phones still connected.
   std::vector<std::string> logged;
   int resets = 0;                                // Factory resets asked for.
+  int restarts = 0;                              // Restarts asked for.
   std::string serving;                           // The pack the phones' pages come from.
 
   // What the test supplies.
@@ -38,6 +39,19 @@ class FakeBoard : public Board {
   void turn(int detents) { events().turned(detents); }
   void power_is(Power::Source source, int bars) { events().power(power = {source, bars}); }
   void tap(int x, int y) { touch(Gesture::tap, {x, y}, {x, y}); }
+  // The menu a hold opens (engine/menu.cpp), worked as a hand would: "Abandon game" is its
+  // third line and asks "Sure?", and "Back" is its second.
+  // The hold is off the middle, which on the knob's own pages is kept for something else.
+  void abandon() {
+    touch(Gesture::hold, {90, 180}, {90, 180});
+    turn(1), turn(1);
+    tap(180, 196), tap(180, 196);
+  }
+  void menu_back() {
+    touch(Gesture::hold, {90, 180}, {90, 180});
+    turn(1);
+    tap(180, 196);
+  }
   void pad(int controller, const Pad &now) { events().pad(controller, now); }
   void touch(Gesture gesture, Point down, Point up) { events().touched({gesture, down, up}); }
   int connect() {
@@ -122,6 +136,7 @@ class FakeBoard : public Board {
   uint64_t now() override { return now_; }
   void wake_at(uint64_t time) override { wake_ = time; }
   void factory_reset() override { ++resets; }
+  void restart() override { ++restarts; }
   Update updates;
   int looks = 0, installs = 0;
   Update update() override { return updates; }

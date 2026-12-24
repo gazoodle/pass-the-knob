@@ -30,7 +30,7 @@ void the_guide_precedes_the_first_game() {
   Knob restarted(clean, {board->files.begin(), board->files.end()});
   assert(restarted.navigator.page() == Page::game && *restarted.board->frame == *board->frame);
   assert(restarted.logged("Showing Trivia's page, because the knob started"));
-  restarted.hold();
+  restarted.board->menu_back();
   for (int i = 0; i < 10 && restarted.navigator.page() != Page::reset; ++i) restarted.board->turn(1);
   assert(restarted.navigator.page() == Page::reset);
   restarted.board->tap(180, 180);
@@ -65,20 +65,20 @@ void boot_browse_join_and_return() {
   board.turn(-1);
   board.change(with_joined(clean, 1));
   assert(knob.navigator.page() == Page::game && knob.navigator.code().empty());
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.page() == Page::wifi);
   knob.fits_the_round_screen();
   board.turn(1);
   board.turn(1);
   assert(knob.navigator.code() == "http://knob.test/");
-  knob.hold();
+  knob.board->menu_back();
   assert(board.logged.back() == "Showing Trivia's page, because the menu was closed");
   board.change(at_home);
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.code() == "http://10.0.0.7/");
   knob.player("Rowan");
   assert(knob.navigator.page() == Page::passed);
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.page() == Page::game);
   assert(board.logged.back() == "Showing Trivia's page, because the menu was closed");
 
@@ -100,14 +100,14 @@ void a_single_cover_survives_connections_and_the_menu() {
   board.say(tv, "display");
   knob.player("Rowan");
   assert(knob.navigator.page() == Page::game);
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.page() == Page::directory && knob.navigator.code().empty());
-  knob.hold();
+  knob.board->menu_back();
   board.disconnect(tv);
   assert(knob.navigator.page() == Page::game);
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.page() == Page::page);
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.page() == Page::game);
 }
 
@@ -206,7 +206,7 @@ void an_idle_cover_looks_around_then_gives_the_game_back() {
   const int shown = board.shown;
   board.advance(60000);
   assert(board.shown == shown);
-  knob.hold();
+  knob.board->menu_back();
   const Frame code = *board.frame;
   board.advance(16000);
   assert(*board.frame == code);
@@ -287,7 +287,7 @@ void the_knob_objects_when_the_table_is_the_wrong_size() {
   // So does a hold. Someone sitting down changes what the objection says, and once the table
   // is the right size there is nothing left to object to.
   knob.board->tap(180, 180);
-  knob.hold();
+  knob.board->menu_back();
   assert(knob.navigator.page() == Page::game);
   knob.board->tap(180, 180);
   assert(knob.navigator.page() == Page::objection);
@@ -329,7 +329,7 @@ void a_page_with_no_picture_is_given_one() {
   assert(knob.pixel(180, 20) != 0 && knob.pixel(180, 20) != ground);
 
   // The games' own page has one too, and the console's pack can supply it.
-  knob.hold();
+  knob.board->menu_back();
   knob.board->turn(1);
   assert(knob.pixel(180, 20) != 0 && knob.pixel(180, 20) != ground);
   std::vector<uint8_t> green(picture_bytes);

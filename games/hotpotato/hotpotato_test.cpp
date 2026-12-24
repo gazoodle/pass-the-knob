@@ -152,7 +152,7 @@ void the_table_spins_for_who_has_the_knob_first() {
   Table leaving;
   leaving.three();
   leaving.play();
-  leaving.hold();
+  leaving.board->abandon();
   assert(leaving.board->serving == "console.pack");
 }
 
@@ -291,7 +291,7 @@ void pass_without_names() {
   knob.board->turn(-1);
   assert(*knob.board->frame == solo);
   knob.board->turn(1);
-  knob.hold();
+  knob.board->abandon();
   assert(knob.board->serving == "console.pack");
 }
 
@@ -351,7 +351,7 @@ void one_person_alone_does_as_many_as_they_can() {
   alone.tap();
   alone.board->advance(hotpotato::solo_ms + hotpotato::hands_off_ms);
   alone.fits_the_round_screen();
-  alone.hold();
+  alone.board->abandon();
   assert(alone.board->serving == "console.pack");
 }
 
@@ -385,7 +385,7 @@ void the_longest_names_fit_the_glass() {
   knob.fits_the_round_screen();
 
   // After a game, a hold leaves for the knob's menu.
-  knob.hold();
+  knob.board->abandon();
   assert(knob.navigator.page() == Page::game && knob.board->serving == "console.pack");
 }
 

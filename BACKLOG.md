@@ -452,10 +452,33 @@ the cloner is built and has worked once.
   pixels. Sharing one in `games/sdk/knob.h` would change where Yule's lines break, so it needs
   the owner's eye on Yule's screens. Colossal Cave doesn't use `knob.h`'s shared helpers yet
   either: its `touched()` and its seats are the places.
-- **What the stop menu left open** (2026-12-15, `engine/stopping.h`). A controller can't make a
-  long hold: B is a hold (`engine/pads.h`). The game's clock runs on while the question is up.
-  Starts With… still has its own menu on a hold, with "end the round" and "end the game",
-  which the engine's has not.
+- **The hold's menu, what is left** (2026-12-24, `engine/engine/menu.cpp`; the rulings are in
+  `docs/style/knob.md`, "Hold" and "Getting about"). Built: the menu, System and Restart.
+  Not built, each of them ruled:
+  - A ring that fills while the finger is down, and a twist that cancels a hold. A board
+    must first tell the engine when a finger goes down (`engine/board.h`, `engine/gestures.h`).
+  - Everything pausing: the engine stopping the game's clock while the menu is open, and
+    every page saying so. The clock runs on today.
+  - The marshal's "Carry on" and the switch that stops the knob's hold in a game.
+  - A game's own lines in the menu. Until then Trivia keeps its hold for a break, and
+    Starts With…, How Much of a Knob? and Colossal Cave a hold of their own in play.
+  - The hold that does nothing in a horse race, a round of Ravenous Raptors and Hot
+    Potato's hand-over is still there. The long hold of 2 seconds is how the menu is
+    reached in those, and it was to go. A controller's B is a hold, so it can't make one.
+  - The round rebuilt: the settings code, the reset, the update and About in System alone,
+    and pages that don't come and go with who is about. System opens them whoever is
+    about, and they are still in the round of a knob with nobody at it.
+  - "Back" on a page of the round goes to the game last looked at, which is what a hold
+    did there. The builder kept it, and the owner has not said what Back does there.
+  - In a game, System has only Restart, because its other pages are the navigator's.
+  - Help is one page of the four moves. How the game being played is played is to go there.
+  - A hold at the middle of the knob's own pages opens the menu when the finger lets go,
+    because the Easter egg starts there.
+- **Choices on the knob, what is left** (2026-12-24, `games/sdk/choice.h`). The highlight
+  following a finger as it goes down, a drag as a twist, the controller's coloured badge
+  for A, B, X and Y, and the "no" that the owner is to choose by feel (it is a buzz).
+  Yule and Starts With… are not on it, and Yule, Noughts and crosses, Colossal Cave, a few
+  lines of Safecracker, Starts With…, Well, Somebody Did and Pub Quiz still say "Tap to…".
 - **What the scores left open** (2026-12-13, `engine/scores.h`).
   - The horse race's cup and Raptors' round end on the engine's leaderboard on the dial, in
     place of the screens they had. The owner has not yet judged either on the knob.

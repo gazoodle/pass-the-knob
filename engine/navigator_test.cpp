@@ -230,11 +230,14 @@ void a_wrong_action_cancels_the_factory_reset() {
 
 void the_factory_reset_page_is_left_alone_until_it_is_tapped() {
   AtReset knob;
-  // A swipe up, a hold or a drag before the first tap is nothing, and a twist is still a twist.
+  // A swipe up or a drag before the first tap is nothing, and a twist is still a twist.
   knob.board->touch(Gesture::moving, {300, 180}, {200, 180});
   knob.board->touch(Gesture::north, {180, 300}, {180, 60});
-  knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
   assert(knob.board->shown == 5);
+  // A hold opens the menu, as it does everywhere, and a swipe to the right puts it away.
+  knob.board->touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board->touch(Gesture::east, {60, 180}, {300, 180});
+  assert(knob.navigator.page() == Page::reset && knob.board->resets == 0);
   // So is a swipe across: to the left goes on, as a twist to the right does, and to the right back.
   knob.board->touch(Gesture::west, {300, 180}, {60, 180});
   assert(knob.navigator.page() == Page::about);
@@ -337,14 +340,16 @@ void an_update_has_a_page_and_is_installed_with_the_careful_gesture() {
   passed.board->turn(1);
   assert(passed.navigator.page() != Page::update);
 
-  // A hold on the About page looks again, and nowhere else does.
+  // A hold looks for nothing: it opens the menu, whose System has "Look for an update" as
+  // its third line, and choosing that looks again and shows the About page (engine/menu.cpp).
   Knob about(at_home);
   about.board->touch(Gesture::hold, {180, 180}, {180, 180});
   assert(about.board->looks == 0);
   for (int twist = 0; twist < 5; ++twist) about.board->turn(1);
-  assert(about.navigator.page() == Page::about);
-  about.board->touch(Gesture::hold, {180, 180}, {180, 180});
-  assert(about.board->looks == 1);
+  about.board->tap(180, 196);
+  for (int twist = 0; twist < 2; ++twist) about.board->turn(1);
+  about.board->tap(180, 196);
+  assert(about.board->looks == 1 && about.navigator.page() == Page::about);
 }
 
 // The About page has the picture of the knob's power beside the words for it (power.h).

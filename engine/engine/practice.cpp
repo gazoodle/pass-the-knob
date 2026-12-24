@@ -122,8 +122,7 @@ void Engine::practice_turned(int detents) {
 void Engine::practice_touched(const Touch &touch) {
   // A hold asks whether to stop the game, as one that a game has no use for does.
   if (touch.gesture == Gesture::hold) {
-    stopping_ = held_open_ = true, stop_ = false, stale_ = true;
-    return board_.click(Click::tick);
+    return open_menu();
   }
   if (touch.gesture != Gesture::tap && touch.gesture != Gesture::double_tap) return;
   // A tap on the film goes to the words, and a tap on the words is "Got it".

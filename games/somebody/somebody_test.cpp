@@ -72,7 +72,7 @@ void it_waits_for_three() {
   knob.phones.push_back(knob.player("Ash"));
   assert(knob.told(knob.phones[1], R"("phase":"lobby")"));
   knob.fits_the_round_screen();
-  knob.hold();
+  knob.board->abandon();
   assert(knob.board->serving == "console.pack");
 }
 
@@ -186,7 +186,7 @@ void a_round_is_eight_questions_and_the_go_ahead_moves_it_on() {
   done.play();
   done.go();
   for (int question = 0; question < 8; ++question) done.answer({false, false, false}), done.tap(), done.go();
-  done.hold();
+  done.board->abandon();
   assert(done.board->serving == "console.pack");
 }
 
@@ -196,7 +196,7 @@ void a_pack_with_no_questions_says_so() {
   knob.play();
   assert(knob.logged("The pack has no questions in it, so there is nothing to play"));
   knob.fits_the_round_screen();
-  knob.hold();
+  knob.board->abandon();
   assert(knob.board->serving == "console.pack");
 }
 

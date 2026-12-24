@@ -35,7 +35,7 @@ constexpr int64_t settle_ms = 700;  // After the safe opens, before a tap can ch
 constexpr Click strengths[levels] = {Click::tick, Click::firm, Click::tap};
 // The phases as the pages are told them. Choosing is told as cracking: nobody is to know.
 constexpr const char *phase_names[] = {"ready", "cracking", "cracking", "passing", "opened", "alarm", "accusing", "verdict", "over"};
-constexpr Choice loot{214}, suspects{206, true};
+constexpr Choice loot{214, false, 284, 44, ground}, suspects{206, true, 284, 44, ground};
 
 Spinner spinner;
 Game game;
@@ -149,7 +149,7 @@ void dial() {
 }
 
 // Who goes on from a safe that is done with, in the words of the dial's foot.
-void onward() { text(Font::body, go_words(game.safe + 1 < safes ? "Tap for the next safe" : "Tap for the scores"), middle, 300, gold); }
+void onward() { go_on(game.safe + 1 < safes ? "Next safe" : "The scores", 300); }
 
 }  // namespace
 
@@ -252,7 +252,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::note, of_safes() + ", turn " + std::to_string(game.turn + 1) + " of " + std::to_string(game.planned), middle, 62, faint);
       name({Font::small, Font::body, Font::large, Font::heading, Font::title}, game.holder, 128, 290, gold);
       text(Font::small, "You have " + std::to_string(turn_ms / 1000) + " seconds\nat the dial. Keep it\nwhere only you can see", middle, 172, white);
-      text(Font::body, "Tap to start", middle, 278, gold);
+      way_on("Start", 278);
       return;
 
     case Phase::cracking: {
@@ -319,8 +319,7 @@ KNOB_EXPORT(draw) void draw() {
     case Phase::over:
       text(Font::note, "Safecracker", middle, 62, faint);
       leaderboard(82, 258, white, gold);
-      text(Font::small, go_words("Tap to play again"), middle, 288, gold);
-      text(Font::note, "Hold to leave", middle, 314, faint);
+      go_on("Play again", 288);
       return;
   }
 }

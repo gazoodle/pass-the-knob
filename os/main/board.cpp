@@ -329,6 +329,7 @@ class Knob : public engine::Board {
   }
 
   void factory_reset() override { config::forget_everything(); }
+  void restart() override { config::restart_in_a_second(); }
 
   // A knob found on the cable is offered before a release: it was looked for just now, by hand.
   engine::Update update() override {
@@ -349,6 +350,7 @@ class Knob : public engine::Board {
   }
 
   void start_timers() {
+    gestures_.rim(true);  // Until the ring is seen to turn (handle()).
     wake_timer_.start();
     hold_timer_.start();
     release_timer_.start();
@@ -381,6 +383,14 @@ class Knob : public engine::Board {
   // to, and the watchdog restarted the knob on its old firmware. The knob's own update page
   // locked its twist already (engine/navigator).
   static bool locked() { return update::writing(); }
+  // Nor does a touch reach the engine while the first screen waits to be twisted away.
+  static bool deaf() { return locked() || screen::introducing(); }
+
+  // The ring turned, or a finger went round the edge of the glass in its place (finger()).
+  void twisted(int detents) {
+    if (screen::introducing()) screen::descend(detents);
+    else if (!locked()) events_->turned(detents);
+  }
 
   // The battery is at its end (battery.cpp): the knob says so, keeps its log for the next
   // start and sleeps for good, which only its switch ends. Why: on 2026-12-22 a knob left to
@@ -430,19 +440,23 @@ class Knob : public engine::Board {
     switch (event.kind) {
       case Kind::turned:
         if (const int detents = knob::take()) {
-          if (screen::introducing()) screen::descend(detents);
-          else if (!locked()) events_->turned(detents);
+          // The ring works, so the edge of the glass is no longer a ring too: a hand that
+          // grips the knob in play must not twist it. Until a detent is seen it is, so a
+          // knob whose ring has failed gets past its first screen and can be played.
+          if (!std::exchange(ring_works_, true)) ESP_LOGI(tag, "The ring turned, so a drag round the edge of the glass no longer twists the knob");
+          gestures_.rim(false);
+          twisted(detents);
         }
         break;
       case Kind::finger:
-        if (!screen::introducing()) finger();
+        finger();
         break;
       case Kind::finger_check:
         // The timer may have fired just as another interrupt came. Only a real silence counts.
         if (finger_ && now() - finger_at_ >= release_ms) lifted();
         break;
       case Kind::hold:
-        if (const auto touch = gestures_.held(now()); touch && !locked()) events_->touched(*touch);
+        if (const auto touch = gestures_.held(now()); touch && !deaf()) events_->touched(*touch);
         hold_timer_.set(gestures_.hold_at(), now());  // A finger that stays on holds long next.
         break;
       case Kind::wake:
@@ -582,8 +596,13 @@ class Knob : public engine::Board {
     if (!finger_) {
       finger_ = true;
       gestures_.down({x, y}, time);
-    } else if (const auto touch = gestures_.moved({x, y}); touch && !locked()) {
-      events_->touched(*touch);
+    } else {
+      if (const int detents = gestures_.turned({x, y})) {
+        // The ring clicks as it turns and the glass doesn't, so the knob ticks for it.
+        if (!screen::introducing()) haptic::play(haptic::tick);  // descend() ticks for itself.
+        twisted(detents);
+      }
+      if (const auto touch = gestures_.moved({x, y}); touch && !deaf()) events_->touched(*touch);
     }
     finger_at_ = time;
     release_timer_.set(time + release_ms, time);
@@ -595,7 +614,7 @@ class Knob : public engine::Board {
     finger_ = false;
     release_timer_.set(never, time);
     hold_timer_.set(never, time);
-    if (const auto touch = gestures_.up(time); touch && !locked()) events_->touched(*touch);
+    if (const auto touch = gestures_.up(time); touch && !deaf()) events_->touched(*touch);
   }
 
   engine::Events *events_ = nullptr;
@@ -607,6 +626,7 @@ class Knob : public engine::Board {
   int packs_ = 0;                        // And how many packs have arrived in it.
   bool dimmed_ = false;
   engine::Gestures gestures_;
+  bool ring_works_ = false;  // A detent has come from the ring in this run.
   bool finger_ = false;
   uint64_t finger_at_ = 0;  // When the controller last reported the finger.
 };

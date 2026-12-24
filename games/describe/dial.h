@@ -51,7 +51,6 @@ void paint() {
       text(title, "Round the Houses", middle, 74, gold);
       if (no_words()) {
         text(Font::small, "This game's words\nare missing from its pack", middle, 160, white);
-        text(Font::plain, "Hold to leave", middle, 300, faint);
         break;
       }
       // A row for each pair, and one for those with no partner yet.
@@ -70,9 +69,8 @@ void paint() {
 
       // What a tap would start, which depends on whether everyone has a partner.
       if (can_start && !game.pairs().empty()) text(Font::note, in_pairs ? "In pairs" : "Each for themselves", middle, 266, gold);
-      if (can_start) text(Font::body, go_words("Tap to start"), middle, 294, white);
+      if (can_start) go_on("Start", 294);
       else text(Font::small, "It takes two to play", middle, 290, faint);
-      text(Font::fine, "Hold to leave", middle, 326, faint);
       break;
     }
 
@@ -84,8 +82,7 @@ void paint() {
         text(Font::small, "60 seconds", middle, 65, faint);
         text(Font::large, game.turn() ? "Swap roles" : "Describe the word", middle, 118, gold);
         text(Font::small, "Keep the screen hidden.\nGive clues without\nsaying the word.", middle, 161, white);
-        text(Font::body, "Tap to start", middle, 269, gold);
-        text(Font::note, "Hold to leave", middle, 306, faint);
+        way_on("Start", 269);
         break;
       }
       const std::string describer = seat_name(game.describer()), guesser = seat_name(game.guesser());
@@ -97,7 +94,7 @@ void paint() {
       text(second, fit(second, guesser, 300), middle, 196, white);
       text(Font::note, "Tap for each one they get", middle, 232, white);
       text(Font::note, "Swipe to skip one, for no points", middle, 254, white);
-      text(Font::body, "Tap to start", middle, 296, gold);
+      way_on("Start", 296);
       text(Font::fine, std::to_string(turn_ms / 1000) + " seconds" + (easier() ? ", easier words" : ""), middle, 324, faint);
       break;
     }
@@ -122,8 +119,7 @@ void paint() {
         text(Font::giant, std::to_string(game.right()), middle, 140, gold);
         text(Font::small, "right this turn", middle, 171, white);
         text(Font::body, "Team total: " + std::to_string(game.points()), middle, 218, white);
-        text(Font::body, "Tap to swap roles", middle, 271, gold);
-        text(Font::note, "Hold to leave", middle, 308, faint);
+        way_on("Swap roles", 271);
         break;
       }
       const std::string side = game.solo() ? fit(Font::plain, seat_name(game.guesser()), 250) : names(Font::plain, game.playing(), 250);
@@ -131,7 +127,7 @@ void paint() {
       text(Font::giant, std::to_string(game.right()), middle, 126, gold);
       text(Font::small, "right this turn", middle, 156, faint);
       text(Font::plain, side + "  " + std::to_string(game.points()), middle, 204, white);
-      text(Font::body, finishing ? "Tap to finish" : next_describer() != game.describer() ? "Tap to pass it on" : "Tap to go on", middle, 282, white);
+      way_on(finishing ? "Finish" : next_describer() != game.describer() ? "Pass it on" : "Go on", 282);
       if (!marshalled()) text(Font::fine, finishing ? "Twist back to go on" : "Twist to finish the game", middle, 314, faint);
       break;
     }
@@ -140,8 +136,7 @@ void paint() {
     case Phase::finished:
       text(Font::plain, "Final scores", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      text(Font::body, go_words("Tap to play again"), middle, 296, white);
-      text(Font::plain, "Hold to leave", middle, 326, faint);
+      go_on("Play again", 296);
       break;
   }
 }

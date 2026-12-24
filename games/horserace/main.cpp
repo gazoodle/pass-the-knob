@@ -249,12 +249,11 @@ KNOB_EXPORT(draw) void draw() {
 
   switch (game.phase()) {
     case Phase::lineup:
-      text(Font::plain, "Hold to leave", middle, 42, faint);
       text(Font::title, "Horse Race", middle, 112, gold);
       text(Font::plain, "Riding the knob", middle, 162, faint);
       text(Font::body, mine.name, middle, 196, white);
       text(Font::small, riders(), middle, 240, faint);
-      text(Font::body, go_words("Tap to start"), middle, 296, white);
+      go_on("Start", 296);
       break;
 
     case Phase::countdown:  // The engine draws this one: its Get Ready.
@@ -286,16 +285,14 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::body, game.riders()[game.winner()].name, middle, 182, white);
       text(Font::small, "won the race", middle, 210, faint);
       text(Font::small, std::to_string(mine.points) + (mine.points == 1 ? " point" : " points") + " so far", middle, 248, faint);
-      text(Font::body, go_words("Tap for the next race"), middle, 296, white);
-      text(Font::plain, "Hold to leave", middle, 326, faint);
+      go_on("Next race", 296);
       break;
 
     // The cup is the engine's leaderboard, as every game's is: everyone's points, best first.
     case Phase::finished:
       text(Font::plain, "The cup", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      text(Font::body, go_words("Tap for a new cup"), middle, 296, white);
-      text(Font::plain, "Hold to leave", middle, 326, faint);
+      go_on("A new cup", 296);
       break;
   }
 }

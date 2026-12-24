@@ -26,6 +26,8 @@ std::string link();
 // it couldn't be started, and then nothing is changed. Asked for by the page below with its
 // key, or by the factory reset page on the knob's own screen.
 bool forget_everything();
+// Restarts the knob a second from now, with everything kept. False if it couldn't be started.
+bool restart_in_a_second();
 
 // The settings as JSON, for the page at /config (settings.h) and for whoever came with this
 // key. Everyone is told the firmware's "version" and the "engine"'s, "where" the knob is and

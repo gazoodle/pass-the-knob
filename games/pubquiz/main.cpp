@@ -69,7 +69,7 @@ struct {
 std::vector<int> offer;   // The categories a round is picked from.
 int chosen = 0;           // Which of them the dial shows. One past the last ends the game.
 // Where a choice is on the dial (choice.h): the categories, and Wrong and Right.
-constexpr Choice picking{200}, marking{236};
+constexpr Choice picking{200, false, 284, 44, ground}, marking{236, false, 284, 44, ground};
 int category = 0;         // The round's.
 std::vector<int> coming;  // The round's questions still to be asked, by their numbers in the category.
 std::string question;     // The one being asked.
@@ -425,8 +425,10 @@ KNOB_EXPORT(touched) void touched(int gesture, int x, int y, int, int) {
   // engine takes (go()). The rest are the quizmaster's.
   if (!is_tap(gesture)) return;
   if (phase == Phase::picking) {
-    // A tap on the one above or below the one chosen takes that one (choice.h).
-    chosen = picking.tapped(static_cast<int>(offer.size()) + may_end(), chosen, y);
+    // A tap on an option takes that option, and a tap on none of them takes nothing (choice.h).
+    const int on = picking.tapped(static_cast<int>(offer.size()) + may_end(), chosen, y);
+    if (on < 0) return click(Choice::no);
+    chosen = on;
     if (chosen < static_cast<int>(offer.size())) begin_round(chosen);
     else if (game.end()) over("The quizmaster ended the game");
   } else if (phase == Phase::reading) {

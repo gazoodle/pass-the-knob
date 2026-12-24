@@ -20,7 +20,7 @@ inline constexpr Step what_next[] = {
     {"Pass the Knob", "Play Trivia on the knob alone or pass it around. Friends can join on phones for their own scores."},
     {"Its own Wi-Fi", "The knob has its own Wi-Fi for everyone to join. Later, in its settings, you can join it to your home Wi-Fi instead."},
     {"A big screen", "A TV, computer or tablet can join too, and is best joined first: it shows everyone the codes. Every game plays without one."},
-    {"Two codes", "Hold a game cover for the codes. Scan the first for Wi-Fi. Twist to the second for the game page. Hold to return."},
+    {"Two codes", "Press and hold for the menu, and choose Joining codes. Scan the first for Wi-Fi. Twist to the second for the game page."},
     {"Twist and tap", "Twist to browse games. Tap a cover to play. Try Trivia first. Twist to choose an answer and tap to lock it in."},
 };
 

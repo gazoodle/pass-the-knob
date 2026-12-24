@@ -205,7 +205,7 @@ void a_round_is_one_each_with_no_behaviour_twice_and_the_best_is_kept() {
   assert(knob.told(knob.hazel, R"("best":3,"beaten":false)"));
 
   // After a round, a hold leaves for the knob's menu.
-  knob.hold();
+  knob.board->abandon();
   assert(knob.navigator.page() == Page::game && knob.board->serving == "console.pack");
 }
 
@@ -260,13 +260,13 @@ void it_waits_for_a_second_person() {
   Table spinning;
   spinning.rowan = spinning.player("Rowan"), spinning.hazel = spinning.player("Hazel");
   spinning.play();
-  spinning.hold();
+  spinning.board->abandon();
   assert(spinning.board->serving == "console.pack");
 
   // With nobody else it is left with a hold.
   Table alone;
   alone.play();
-  alone.hold();
+  alone.board->abandon();
   assert(alone.board->serving == "console.pack");
 }
 
@@ -277,7 +277,7 @@ void a_pack_with_no_behaviours_says_so() {
   assert(knob.logged("The pack has no behaviours in it, so there is nothing to play") && knob.sent_to().empty());
   knob.tap();
   knob.fits_the_round_screen();
-  knob.hold();
+  knob.board->abandon();
   assert(knob.board->serving == "console.pack");
 }
 

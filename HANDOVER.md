@@ -7,6 +7,30 @@ changing it.
 
 ## What comes next
 
+**The style guide's first build** (2026-12-24, `docs/style/`), for release 2026.12.11. The
+owner tried Knob OS 2026.12.11-b5, the engine and twelve game packs on the development Knob
+by hand, asked for the wheel and its dots, and said yes to the release. `tools/test` and
+`tools/monkey` pass. By the dev way (`/dial`) the menu was seen on the Knob's screen, in the
+round and in Trivia, with System's settings code, Restart and Abandon game working. Not
+tried: phones with this build, and the firmware in its release form.
+
+- **A drag round the edge of the glass twists a Knob whose ring has not turned**
+  (`turned()` in `engine/gestures.h`, `twisted()` in `os/main/board.cpp`; another session's,
+  b6, the same day). It has its host test and is on the development Knob. Nobody had tried
+  it by hand when this was written, and the dev way can't: `/dial` doesn't go through the
+  board's fingers.
+- **A hold opens the menu** (`engine/engine/menu.cpp`, drawn in `engine/stopping.h`), and
+  System is in it with Restart (`Board::restart()`). `Game::go()` is how the menu sends the
+  navigator to a page. What the guide rules and this doesn't do yet is in `BACKLOG.md`
+  ("The hold's menu, what is left").
+- **Choices on the knob** (`games/sdk/choice.h`): Trivia's four answers all on the screen,
+  lists as chips in outline, the right answer on a green band, and a tap on no option
+  buzzes. Trivia, Pub Quiz, Christmas Cracker and Safecracker use it.
+- **The way on is a gold chip** (`go_on()` and `way_on()` in `games/sdk/knob.h`) in place
+  of "Tap to…" in every game but Yule, Noughts and crosses and Colossal Cave.
+- Release 2026.12.10 was published the same morning, and the owner's test Knob took it
+  from GitHub.
+
 **The sweep before Christmas** (2026-12-23). Every open session was asked what it had left
 unwritten, and 19 of 24 answered. Nothing was found uncommitted but the website (`site/`,
 Codex's) and the memory notes in `BACKLOG.md`. `tools/test` passes on HEAD. What follows is
@@ -21,10 +45,11 @@ What a Knob that has been given could meet in 2026.12.9, none of it seen to happ
   say nothing. It needs six readings in a row at 3.2 V or under, on the battery, to happen.
   The bands were benched on a 600 mAh cell and the gift Knobs have Waveshare's.
 - **Internal memory running out** (`BACKLOG.md`, The games), unexplained. A restart clears it.
-- **A hold the game has no use for asks "Abandon game?"**, and only the horse race, Ravenous
-  Raptors and Hot Potato's hand-over were gone through for moments when the glass is gripped
-  in play. Yule, Starts With…, Round the Houses, Well, Somebody Did, How Much of a Knob? and
-  Safecracker were not. It opens on "Carry on", so it interrupts and loses nothing.
+- **A hold the game has no use for opens the menu** (it asked "Abandon game?" in 2026.12.9),
+  and only the horse race, Ravenous Raptors and Hot Potato's hand-over were gone through for
+  moments when the glass is gripped in play. Yule, Starts With…, Round the Houses, Well,
+  Somebody Did, How Much of a Knob? and Safecracker were not. It opens on "Carry on", so it
+  interrupts and loses nothing.
 - **A charade or a thing to describe hides after 6 seconds** in Christmas Cracker
   (`games/sdk/secret.h`), with "Swipe up to look again" on the dial and nothing in Help.
   Its times are guesses.

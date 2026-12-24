@@ -166,7 +166,7 @@ void two_share_the_knob() {
     if (turn == 1) tap();
   }
   for (const auto &message : board.sent[tv]) assert(message.find("\"word\"") == std::string::npos);
-  board.touch(Gesture::hold, {180,180}, {180,180});
+  board.abandon();
   assert(board.serving == "console.pack");
 }
 
@@ -431,7 +431,7 @@ void the_table_finishes_the_game_and_the_pairs_get_medals() {
   // The go-ahead plays again with the same pairs, and a hold leaves for the knob's menu.
   knob.tap();
   assert(knob.told(knob.ash, R"("phase":"pairing","partners":[1,0,3,2])") && knob.told(knob.ash, "\"can_start\":true"));
-  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.abandon();
   assert(knob.board.serving == "console.pack");
 }
 

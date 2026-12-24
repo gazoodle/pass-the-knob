@@ -133,7 +133,7 @@ void the_room_counts_fresh_answers() {
   k.board.advance(startswith::countdown_ms);
   for (int i = 0; i < 12; ++i) k.tap();
   assert(k.told(k.screen, R"("phase":"finished")") && k.told(k.screen, R"("total":12)"));
-  k.hold();
+  k.board.abandon();
   assert(k.board.serving == "console.pack");
 }
 
@@ -176,7 +176,7 @@ void a_pack_with_no_questions_cannot_be_played() {
   knob.board.tap(180, 180);
   knob.board.say(knob.rowan, "go");
   assert(knob.phase("sides") && knob.told(knob.ash, "\"missing\":true") && knob.awaited().empty());
-  knob.hold();
+  knob.board.abandon();
   assert(knob.board.serving != "games/startswith.pack");
 }
 

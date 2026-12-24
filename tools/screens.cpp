@@ -56,7 +56,7 @@ void yule(const std::string &folder, const std::string &built) {
     board.tap(180, 180);
   };
 
-  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.menu_back();
   join("Rowan");
   shot("console-passed-on");
   join("Hazel");
@@ -119,7 +119,7 @@ void tictactoe(const std::string &folder, const std::string &built) {
   take(0), shot("tictactoe-02-first-go");
   for (int cell = 1; cell < 9 && board.logged.back().find(" won") == std::string::npos && board.logged.back() != "A draw"; ++cell) take(cell);
   shot("tictactoe-03-over");
-  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.abandon();
 
   for (int game = 1; game <= 8; ++game) board.put("games/more" + std::to_string(game) + ".pack", make_pack({{"title", bytes_of("Game " + std::to_string(game) + "\n")}, {"game.wasm", bytes_of("x")}}));
   shot("console-two-rows-9-lower");
@@ -185,8 +185,8 @@ void horserace(const std::string &folder, const std::string &built) {
   run(true), shot("10-cup");
 
   // The cup gave its medals, so the evening's leaderboard follows the games in the round.
-  board.touch(Gesture::hold, {180, 180}, {180, 180});
-  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.abandon();
+  board.menu_back();
   board.turn(1);
   save(*board.frame, folder + "/evening.bmp");
 }
@@ -338,11 +338,21 @@ void leaderboards(const std::string &folder) {
   draw_waiting(canvas, slow, false);
   save(*frame, folder + "/not-ready-by-the-marshal.bmp");
 
-  // Stopping a game part way: carrying on chosen, and abandoning it.
-  draw_stopping(canvas, false);
-  save(*frame, folder + "/stopping.bmp");
-  draw_stopping(canvas, true);
-  save(*frame, folder + "/stopping-chosen.bmp");
+  // The menu a hold opens (engine/menu.cpp): as it opens on the knob's own pages, in a game
+  // with its longest line and "Sure?", System at its last line, and Help.
+  const std::vector<std::string> lines = {"Carry on", "Back", "Abandon game", "Help", "Joining codes", "System"};
+  draw_menu(canvas, "Pass the Knob", {"Carry on", "Back", "Home", "Help", "Joining codes", "System"}, 0, false);
+  save(*frame, folder + "/menu.bmp");
+  draw_menu(canvas, "Well, Somebody Did", lines, 2, false);
+  save(*frame, folder + "/menu-in-a-game.bmp");
+  draw_menu(canvas, "Well, Somebody Did", lines, 2, true);
+  save(*frame, folder + "/menu-sure.bmp");
+  draw_menu(canvas, "System", {"Back", "Settings code", "Look for an update", "About", "Restart", "Factory reset"}, 5, false);
+  save(*frame, folder + "/menu-system.bmp");
+  draw_menu(canvas, "System", {"Back", "Settings code", "Look for an update", "About", "Restart", "Factory reset"}, 2, false);
+  save(*frame, folder + "/menu-system-longest.bmp");
+  draw_menu_help(canvas, true);
+  save(*frame, folder + "/menu-help.bmp");
 
   // A table that came back when the knob was switched on, and the battery's warnings.
   draw_returned(canvas, 12, false);
@@ -433,7 +443,7 @@ void modes(const std::string &folder) {
   board.say(rowan, "join Rowan");
   // Two phones with the page open and no name given yet, which the page after the Wi-Fi code counts.
   for (int looking = 0; looking < 2; ++looking) board.say(board.connect(), "hello");
-  board.touch(Gesture::hold, {180, 180}, {180, 180});
+  board.menu_back();
   for (int page = 1, shown = 0; page <= 12 && board.shown != shown; ++page) {
     shown = board.shown;
     save(*board.frame, folder + "/gathering-" + std::to_string(page) + ".bmp");

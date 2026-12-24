@@ -255,11 +255,13 @@ class Monkey {
     const Point middle{180, 180};
     board_->touch(Gesture::hold, middle, middle);
     if (game() != from) return void(++left_by[from]["hold"]);
+    // The menu (engine/menu.cpp): two twists to "Abandon game", a tap, and a tap on "Sure?".
     board_->touch(Gesture::long_hold, middle, middle);
-    board_->turn(1);
-    board_->tap(180, 180);
+    board_->turn(2);
+    board_->tap(180, 196);
+    board_->tap(180, 196);
     if (game() != from) return void(++left_by[from]["long hold, twist, tap"]);
-    find("no way out: a long hold, a twist and a tap don't leave it", phase_.empty() ? "(no page open to be told a phase)" : "in " + phase_);
+    find("no way out: the menu's Abandon game doesn't leave it", phase_.empty() ? "(no page open to be told a phase)" : "in " + phase_);
   }
 
   std::string say(int phone, const std::string &text) {

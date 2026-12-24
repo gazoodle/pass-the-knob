@@ -3,6 +3,7 @@
 //
 // What counts as each gesture (gestures.h). Prints nothing and exits 0 when it passes.
 #include <cassert>
+#include <cmath>
 #include "gestures.h"
 
 using namespace engine;
@@ -169,7 +170,68 @@ void a_stray_up_is_nothing() {
 
 }  // namespace
 
+// A place on the glass this far from the middle and this many degrees round from three o'clock.
+Point at(int out, float degrees) {
+  const float turn = degrees / 57.29578f;
+  return {static_cast<int>(std::lround(180 + out * std::cos(turn))), static_cast<int>(std::lround(180 + out * std::sin(turn)))};
+}
+
+void a_drag_round_the_edge_twists_the_knob() {
+  Gestures gestures;
+  gestures.rim(true);
+  const int edge = 160, first = Gestures::rim_first, step = Gestures::rim_step;
+
+  // Clockwise: nothing until it has gone far enough, then a detent, then one for each step.
+  gestures.down(at(edge, 0), 0);
+  assert(gestures.turned(at(edge, first - 3)) == 0);
+  assert(!gestures.moved(at(edge, first - 3)));  // And it is not told as a drag while it may turn.
+  const int began = first + 3;
+  assert(gestures.turned(at(edge, began)) == 1);
+  assert(gestures.turned(at(edge, began + step - 3)) == 0);
+  assert(gestures.turned(at(edge, began + step * 3 + 3)) == 3);
+  // And back the other way.
+  assert(gestures.turned(at(edge, began + step - 3)) == -2);
+  // Having turned, the finger is nothing else: no hold, and no swipe or tap as it lifts.
+  assert(gestures.hold_at() == Board::never);
+  assert(!gestures.moved(at(edge, 0)));
+  assert(!gestures.up(100));
+
+  gestures.down(at(edge, 170), 0);
+  assert(gestures.turned(at(edge, -170)) == 0);  // Twenty degrees on, through the wrap.
+  assert(gestures.turned(at(edge, -155)) == 1);
+  gestures.up(100);
+  gestures.down(at(edge, 0), 0);
+  assert(gestures.turned(at(edge, -first - 1)) == -1);  // Anticlockwise.
+  gestures.up(100);
+
+  // A swipe that starts at the edge and comes inward is a swipe.
+  gestures.down(at(170, 0), 1000);
+  assert(gestures.turned(at(100, 0)) == 0);
+  assert(gestures.moved(at(100, 0)));
+  assert(gestures.turned(at(100, 90)) == 0);  // And it can't turn later by wandering round.
+  assert(gestures.up(1100)->gesture == Gesture::west);
+
+  // A tap at the edge is a tap, and a hold there is a hold that a drag doesn't turn.
+  gestures.down(at(edge, 0), 2000);
+  assert(gestures.up(2050)->gesture == Gesture::tap);
+  gestures.down(at(edge, 0), 5000);
+  assert(gestures.held(5000 + Gestures::hold_ms)->gesture == Gesture::hold);
+  assert(gestures.turned(at(edge, 90)) == 0);
+  assert(gestures.moved(at(edge, 90))->gesture == Gesture::moving);
+  assert(gestures.up(6000)->gesture == Gesture::hold_drag);
+
+  // A finger that starts inside the edge never turns it, and nor does any with the rim off.
+  gestures.down(at(100, 0), 7000);
+  assert(gestures.turned(at(160, 90)) == 0);
+  gestures.up(7100);
+  Gestures ringed;
+  ringed.down(at(edge, 0), 0);
+  assert(ringed.turned(at(edge, 90)) == 0);
+  assert(ringed.moved(at(edge, 90)));
+}
+
 int main() {
+  a_drag_round_the_edge_twists_the_knob();
   a_tap_stays_put();
   a_swipe_goes_towards_an_edge();
   a_second_tap_makes_a_double();

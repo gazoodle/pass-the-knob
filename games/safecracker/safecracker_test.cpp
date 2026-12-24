@@ -119,7 +119,7 @@ void the_table_spins_and_a_hold_leaves_before_a_game() {
   Table leaving;
   leaving.three();
   leaving.play();
-  leaving.hold();
+  leaving.board->abandon();
   assert(leaving.board->serving == "console.pack");
 }
 
@@ -291,7 +291,7 @@ void the_alarm_and_a_whole_game() {
   }
   knob.tap();
   assert(knob.told(knob.rowan, "\"phase\":\"over\""));
-  knob.hold();
+  knob.board->abandon();
   assert(knob.board->serving == "console.pack");
 }
 

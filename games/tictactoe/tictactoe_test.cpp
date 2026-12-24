@@ -90,7 +90,7 @@ void a_game_ends_and_the_next_starts_with_the_other_side() {
 void a_hold_leaves_for_the_knobs_menu() {
   Knob knob;
   knob.take(0);
-  knob.board.touch(Gesture::hold, {180, 180}, {180, 180});
+  knob.board.abandon();
   assert(knob.navigator.page() == Page::game && knob.board.serving == "console.pack");
 
   // The knob's go was still to come. It must not reach the navigator, or the next game.

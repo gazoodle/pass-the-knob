@@ -149,8 +149,12 @@ void the_dial_plays_without_a_phone() {
       hold();
       board.advance(answer_ms);
     } else {
+      // The answers are all on the screen, a row each (choice.h). A tap beside them gives
+      // nothing, and a tap on the one the twists have reached gives that one.
       for (int i = knob.right(); i > 0; --i) board.turn(1);
-      tap();
+      board.tap(180, 130);
+      assert(knob.asking());
+      board.tap(180, 164 + 38 * knob.right());
     }
     assert(knob.phase("reveal"));
     // The answer stays until its time is up, or until a tap, with nobody else playing.
@@ -166,8 +170,8 @@ void the_dial_plays_without_a_phone() {
   tap();
   assert(knob.phase("picking") && knob.number() == "0");
   board.touch(Gesture::long_hold, {180, 180}, {180, 180});
-  board.turn(1);
-  tap();
+  board.turn(1), board.turn(1), board.tap(180, 196);  // The menu's "Abandon game", and then its "Sure?".
+  board.tap(180, 196);
   assert(board.serving == "console.pack" && knob.navigator.page() == Page::game);
 }
 
@@ -340,7 +344,7 @@ void the_dial_and_a_controller_answer_too() {
 
   // Whoever holds the knob twists to an answer and taps, and is in the game from then.
   for (int twist = 0; twist < right; ++twist) knob.board.turn(1);
-  knob.board.tap(180, 222);
+  knob.board.tap(180, 164 + 38 * right);
   knob.board.turn(1), knob.board.tap(180, 222);  // It can't be changed.
   assert(knob.told(knob.screen, R"("holder":true)") && knob.told(knob.screen, R"("answered":[-1])"));
 

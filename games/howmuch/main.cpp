@@ -129,7 +129,6 @@ void sum_up() {
 
 void notice(const char *words) {
   text(Font::body, words, middle, 150, white);
-  text(Font::small, "Hold to leave", middle, 290, faint);
 }
 
 // The dial while a score is set: the scale with its pointer, the number, and the behaviour.
@@ -270,7 +269,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::giant, std::to_string(game.secret), middle, 146, gold);
       text(Font::small, "The table said " + std::to_string(game.guess), middle, 182, white);
       text(Font::body, verdict, middle, 226, game.points() ? gold : faint);
-      text(Font::note, game.turns >= game.players ? "Tap for the scores" : "Tap for the next", middle, 322, gold);
+      way_on(game.turns >= game.players ? "The scores" : "Next one", 268);
       return;
     }
 
@@ -282,8 +281,7 @@ KNOB_EXPORT(draw) void draw() {
       text(Font::small, "out of " + std::to_string(game.most()), middle, 198, white);
       if (beaten) text(Font::note, "The best yet for " + size, middle, 238, gold);
       else if (record > 0) text(Font::note, "The best for " + size + " is " + std::to_string(record), middle, 238, faint);
-      text(Font::small, "Tap to play on", middle, 284, gold);
-      text(Font::note, "Hold to leave", middle, 312, faint);
+      way_on("Play on", 284);
       return;
     }
   }

@@ -372,14 +372,13 @@ KNOB_EXPORT(draw) void draw() {
         text(Font::small, game.passing ? "Do the task, then pass.\nHolding it at the bang?\nYou lose!" :
              "How many can you do\nin 30 seconds?", middle, 134, white);
         if (!game.passing && best > 0) text(Font::note, "Best: " + std::to_string(best), middle, 192, faint);
-        text(Font::body, "Tap to start", middle, 236, gold);
+        way_on("Start", 236);
         text(Font::small, game.passing ? "Twist for solo" : "Twist to pass it on", middle, 273, white);
-        text(Font::note, "Hold to leave", middle, 308, faint);
       } else {
         text(Font::note, "Hot Potato", middle, 62, faint);
         name({Font::small, Font::body, Font::large, Font::heading, Font::title}, game.holder, 132, 290, gold);
         hearts(game.lives[game.holder], 180);
-        text(Font::body, "Tap to light\nthe fuse", middle, 236, white);
+        way_on("Light the fuse", 236);
       }
       return;
 
@@ -400,13 +399,12 @@ KNOB_EXPORT(draw) void draw() {
       if (game.passing) {
         text(Font::body, "You lose!", middle, 180, white);
         text(Font::small, std::to_string(game.done) + (game.done == 1 ? " pass" : " passes"), middle, 215, white);
-        if (now() >= game.until) text(Font::small, "Tap to play again", middle, 270, gold);
-        text(Font::note, "Hold to leave", middle, 304, white);
+        if (now() >= game.until) way_on("Play again", 270);
         return;
       }
       name({Font::small, Font::body, Font::large}, game.holder, 182, 290, white);
       hearts(game.lives[game.holder], 230);
-      if (now() >= game.until) text(Font::small, game.out() ? "Tap for the scores" : "Tap to go on", middle, 290, gold);
+      if (now() >= game.until) way_on(game.out() ? "The scores" : "Go on", 290);
       return;
 
     case Phase::over:
@@ -416,15 +414,13 @@ KNOB_EXPORT(draw) void draw() {
         text(Font::small, "done", middle, 198, white);
         if (beaten) text(Font::note, "Your best yet", middle, 238, gold);
         else if (best > 0) text(Font::note, "The best is " + std::to_string(best), middle, 238, faint);
-        text(Font::small, "Tap to go again", middle, 284, gold);
-        text(Font::note, "Hold to leave", middle, 312, faint);
+        way_on("Go again", 284);
       } else {
         // Who went out, because the scores below have room only for those who did best.
         const std::string out = seat_name(game.holder) + " is out";
         text(largest({Font::note, Font::small}, out, 230), fit(Font::note, out, 230), middle, 62, hot);
         leaderboard(82, 258, white, gold);
-        text(Font::small, "Tap to play again", middle, 288, gold);
-        text(Font::note, "Hold to leave", middle, 314, faint);
+        way_on("Play again", 288);
       }
       return;
   }

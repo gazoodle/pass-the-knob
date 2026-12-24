@@ -99,7 +99,7 @@ Game game;
 
 bool asking = false;        // Whoever started it is saying whether charades are in.
 // Where a choice is on the dial (choice.h): Yes and No to charades, and a question's answer.
-constexpr Choice yes_or_no{226}, answered{230};
+constexpr Choice yes_or_no{226, false, 284, 44, ground}, answered{230, false, 284, 44, ground};
 bool charades_in = false;
 
 // What is out: a line saying what it is, the thing itself, and its second half, or for a

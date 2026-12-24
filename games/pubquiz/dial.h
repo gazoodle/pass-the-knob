@@ -39,16 +39,14 @@ void paint() {
       text(Font::heading, title, middle, 84, gold);
       if (categories.empty()) {
         text(Font::small, "This game's questions\nare missing from its pack", middle, 160, white);
-        text(Font::plain, "Hold to leave", middle, 300, faint);
         break;
       }
       const int teams = game.teams();
       text(Font::body, teams == 1 ? "1 team" : std::to_string(teams) + " teams", middle, 140, white);
       text(Font::small, std::to_string(std::max(teams, fewest) * game.length() * round_size) + " questions", middle, 184, gold);
       text(Font::reading, marshalled() ? "The marshal chooses how many" : "Twist to change how many", middle, 212, faint);
-      if (teams >= fewest) text(Font::body, go_words("Tap to start"), middle, 288, white);
+      if (teams >= fewest) go_on("Start", 288);
       else text(Font::small, "It takes two teams", middle, 286, faint);
-      text(Font::fine, "Hold to leave", middle, 322, faint);
       break;
     }
 
@@ -57,19 +55,18 @@ void paint() {
 
     case Phase::picking: {
       if (game.shared()) {
-        text(Font::body, "Choose a category", middle, 98, gold);
-        text(Font::note, "Six questions", middle, 128, faint);
+        text(Font::body, "Choose a category", middle, 90, gold);
+        text(Font::note, "Six questions", middle, 114, faint);
       } else {
         text(Font::fine, "Round " + std::to_string(game.round() + 1) + " of " + std::to_string(game.rounds()), middle, 44, faint);
-        line({Font::small, Font::body, Font::large}, seat_name(game.quizmaster()), 260, 96, gold);
-        text(Font::note, "chooses a category", middle, 126, faint);
+        line({Font::small, Font::body, Font::large}, seat_name(game.quizmaster()), 260, 88, gold);
+        text(Font::note, "chooses a category", middle, 114, faint);
       }
       std::vector<std::string> titles;
       for (const int each : offer) titles.push_back(categories[each].title);
       if (may_end()) titles.push_back("End the quiz here");
       const bool ending = chosen >= static_cast<int>(offer.size());
       picking.draw(titles, chosen, ending ? urgent : gold);
-      text(Font::reading, ending ? "Tap for the final scores" : "Twist to choose, then tap", middle, 282, faint);
       break;
     }
 
@@ -127,7 +124,7 @@ void paint() {
       for (int seat = 0; seat < game.count(); ++seat) got += game.gained(seat) > 0;
       text(Font::small, got == 0 ? "Nobody got it" : got == 1 ? "1 team got it" : std::to_string(got) + " teams got it", middle, 210, white);
       const bool last = game.number() >= round_size;
-      text(Font::small, go_words(!last ? "Tap for the next question" : game.round() + 1 >= game.rounds() ? "Tap for the final scores" : "Tap to pass the knob on"), middle, 284, gold);
+      go_on(!last ? "Next question" : game.round() + 1 >= game.rounds() ? "The final scores" : "Pass the knob on", 284);
       break;
     }
 
@@ -136,15 +133,13 @@ void paint() {
       if (game.shared()) {
         text(Font::body, "You got", middle, 102, faint);
         text(Font::large, std::to_string(game.total()) + " out of " + std::to_string(shared_size), middle, 180, gold);
-        text(Font::small, "Tap to play again", middle, 262, white);
-        text(Font::reading, "Hold to leave", middle, 294, faint);
+        way_on("Play again", 262);
         break;
       }
       text(Font::plain, "Final scores", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      if (game.teams() >= fewest) text(Font::body, go_words("Tap for a rematch"), middle, 296, white);
+      if (game.teams() >= fewest) go_on("A rematch", 296);
       else text(Font::small, "It takes two teams", middle, 294, faint);
-      text(Font::plain, "Hold to leave", middle, 326, faint);
       break;
   }
 }

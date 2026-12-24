@@ -183,11 +183,10 @@ KNOB_EXPORT(draw) void draw() {
 
   switch (game.phase()) {
     case Phase::lineup:
-      text(Font::plain, "Hold to leave", middle, 42, faint);
       text(Font::heading, "Ravenous\nRaptors", middle, 104, gold);
       text(Font::small, "Twist to turn your head\nTap to munch", middle, 200, faint);
       text(Font::small, std::to_string(game.count()) + " raptors", middle, 258, faint);
-      text(Font::body, go_words("Tap to start"), middle, 300, white);
+      go_on("Start", 300);
       break;
 
     case Phase::countdown:  // The engine draws this one: its Get Ready.
@@ -228,8 +227,7 @@ KNOB_EXPORT(draw) void draw() {
     case Phase::result:
       text(Font::plain, "The round", middle, 46, faint);
       leaderboard(66, 266, white, gold);
-      text(Font::body, go_words("Tap to go again"), middle, 296, white);
-      text(Font::plain, "Hold to leave", middle, 326, faint);
+      go_on("Go again", 296);
       break;
   }
 }

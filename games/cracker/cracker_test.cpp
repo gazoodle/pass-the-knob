@@ -368,7 +368,7 @@ void a_secret_hides_itself_and_a_swipe_or_a_twist_shows_it_again() {
 void a_hold_leaves_only_from_the_question_and_asks_on_a_cracker() {
   Table leaving;
   for (int taps = 0; taps < 4 && leaving.board->serving != pack_path; ++taps) leaving.tap();
-  leaving.hold();
+  leaving.board->abandon();
   assert(leaving.board->serving != pack_path);
 
   Table knob;
@@ -382,8 +382,8 @@ void a_hold_leaves_only_from_the_question_and_asks_on_a_cracker() {
 
   knob.hold();
   knob.board->touch(Gesture::released, {180, 180}, {180, 180});
-  knob.board->turn(1);
-  knob.tap();
+  knob.board->turn(1), knob.board->turn(1);  // "Abandon game" is the menu's third line, and asks "Sure?".
+  knob.tap(), knob.tap();
   assert(knob.board->serving != pack_path);
 }
 
