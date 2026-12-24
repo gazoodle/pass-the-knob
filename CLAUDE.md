@@ -45,7 +45,8 @@ What is here:
   controller the marshal gave a seat reaches the game instead. `scores.h` is the scores: a game's leaderboard, where two seats may be a pair, and the
   evening's medals. `faces.h` keeps the selfies people take for their seats. `practice.h` is the practice round a game may have, and `back.h` the swipe to the right that undoes a choice. `passing.h` is the screen shown while a game has asked for the knob to be
   passed to someone, `marshal.h` the two the engine shows for the marshal, and `stopping.h` the one for stopping a game part way. `role.h` is the marshal's role, between `seats.h` and `table.h`, `countdown.h` the game's time as every page is told it, `ready.h` the fuse drawn for a Get Ready and `film.h` the film that takes its place when `console.pack` has a `ready.bin` (`tools/countdown <video>` makes one), and `card.h` what the engine reads off the card. `pack.h` reads a file out of a pack where it lies. `wasm_game.cpp` runs a game's
-  WebAssembly module in WAMR, and its table of natives is the list of what a game may call.
+  WebAssembly module in WAMR, and its table of natives is the list of what a game may call. `runtime_memory.h` is the
+  memory WAMR is given, because WAMR's own way of growing a block is wrong on the knob.
   `engine.h` runs the navigator or one game from a pack on a board. `navigator.h` is the
   welcome, the codes that bring a phone to the knob, the games (a level of their own, with a
   page for each game on the card), the settings code and the factory reset. `picture.h` is the
@@ -266,6 +267,13 @@ is up is rolled back at the next boot.
 Through the S3, with no Wi-Fi to join: `curl -4 http://pass-the-knob.local/esp32/log` is the
 second chip's log, and a development build of Knob OS replaces its firmware with
 `curl -4 --data-binary @os/esp32/build/knob-esp32.bin http://pass-the-knob.local/esp32/update`.
+
+A development build is worked from this computer as `tools/sim`'s dial is, so that a script
+can play a game on a knob: `curl -4 --data "tap 180 180" http://pass-the-knob.local/dial`, with
+`turn 2`, `hold 180 180` and `longhold 180 180` the others, and `/dial.bmp` is its screen as
+the engine last drew it (`os/main/files.h`). `crash` there faults on purpose, and the next
+start's `/log` says where a crash was, as addresses for
+`xtensa-esp32s3-elf-addr2line -pfiaC -e os/build/knob-os.elf` (`os/main/diag.cpp`).
 
 A development build lists the card's files at `/card`, a line each with its size, and
 `/card/<path>` is that file. `curl -X DELETE` on one removes it, or a folder with all that is
@@ -582,20 +590,20 @@ with `esptool.py write_flash 0 <that file>`.
   screen, or else a placeholder the engine paints from the game's name (`engine/picture.h`).
   The games' own page takes its picture from `console.pack`. The engine darkens any picture
   towards the bottom so the words can be read on it.
-- **A game is put into words once, and the knob rolls them up its page as credits** (owner,
+- **A game is put into words once** (owner,
   2026-12-22, after the first person to play Christmas Cracker didn't know what to do, and
   after finding the README, the pack and the phones each had their own words: "DRY
   anyone?"). `games/<game>/description` is the one sentence or two that says what a game is,
   and `how` is how it is played, a line for each thing to know. The phones' list of games and
   the README's "How it goes" column say the `description` (`tools/readme-games` writes the
   column, and `tools/test` fails if they differ), and the phones' briefing says the `how`.
-  On the knob, 2 seconds after a game's page in the games is come to, its `description` and
-  `how` roll slowly up from under the game's name, over its picture, which is darkened
-  behind them, with the rest of the page as it is (owner: "coming out from underneath the
-  game title, over the game artwork"). They roll once, and again when the page is twisted
-  away from and back to, and the eye waits until they have rolled (`credits()` in
-  `engine/navigator/drawing.cpp`). A game writes no instructions of its own into its dial.
-  The speed, the size and the tint were the builder's, to be tuned on the knob.
+  A game writes no instructions of its own into its dial.
+  - **Nothing rolls on a game's page** (owner, 2026-12-24; `docs/style/knob.md`). From
+    2026-12-22 the knob rolled a game's `description` and `how` up its page as credits, two
+    seconds after the page was come to, and a twist while they rolled moved the words. It
+    confused everyone the owner showed it to, so it was taken out: a game's page is its
+    picture and its name, and a twist always goes to the next game. On the knob, how a game
+    is played is to go into Help when the action menu is built.
 - **While a firmware is being written, the knob says "Updating" and draws nothing else**
   (2026-12-22, the builder's, after two hangs and the owner switching off a knob whose
   screen showed nothing; `busy_installing()` in `engine/engine.h`). No game or page is woken
@@ -719,11 +727,32 @@ with `esptool.py write_flash 0 <that file>`.
     amber on the knob's own pages, and in a game only the red one (owner: "the orange view is
     not shown, but red has to be otherwise a game could simply stop mid-flow"). Play carries
     on under it. The buzz and the place at the top were the builder's.
+- **Games live in the PSRAM, and internal memory is kept for what must have it** (owner,
+  2026-12-24: "Games stay in PSRAM mostly unless needed"; Knob OS 2026.12.10-b4,
+  `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0` in `os/sdkconfig.defaults`, whose comment has the
+  figures). Whatever asks for memory without saying which kind gets the PSRAM first. The
+  Wi-Fi, the card's reads and each task's stack ask for internal memory by name. Why: a
+  loaded game held 23 to 36 KB of internal memory, and with seven phones the start of a
+  second game left none, so the card couldn't be read, phones were stranded on the plain
+  page and one that dropped off couldn't return, which is what happened to the owner's
+  phone on 2026-12-23. The table's own memory moves with the games, which the owner's words
+  did not say and the builder told him. `BACKLOG.md` has what is still to be tried on it.
 - **The knob's own Wi-Fi takes twelve phones** (owner, 2026-12-13), as many as the table seats.
   The chip allows 15. The web server's sockets are the tighter limit (`BACKLOG.md`).
 - **A knob can be given its own welcome** (owner, 2026-12-13): words and a picture, set at
   `/config` and kept in `welcome/` on the card, so a factory reset keeps them. Why: knobs given
   to friends as presents.
+- **A style and UX guide is being written, for the knob, phones and tablets, and the big
+  screen, and a game differs from it only by a one-off dispensation** (owner, 2026-12-23,
+  after people shown Trivia were still confused about how to work the system). The rulings
+  and the order of work are in `docs/style/README.md`, and what exists today in
+  `docs/style/census.md`. The look of play is still the game's own. Why: the same kind of
+  thing is worked differently from game to game.
+- **Yule is a game like every other, and every rule applies to it** (owner, 2026-12-24:
+  "Why do we keep referring to Yule like it's special?"). Why: the rule that it look and
+  feel as the prototype did was to stop it changing during the move to this repository,
+  which is over. So the builder's choice below, that Yule is moved on by its quizmaster and
+  not by the table's go-ahead, is overruled, and moving it is in `BACKLOG.md`.
 - **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/`, `games/safecracker/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
@@ -811,14 +840,11 @@ with `esptool.py write_flash 0 <that file>`.
   game neither clicked, drew, paused nor left on being told a hold (`stirred_` in
   `engine/engine.h`). A game that is gripped as it is played draws again on a hold to keep
   it: a horse race, a round of Ravenous Raptors and Hot Potato's hand-over, which was the
-  builder's. The long hold below still stops any game. Every game's credits end by saying so.
+  builder's. The long hold below still stops any game.
 - **A choice on the dial is the kit's** (owner, 2026-12-22, after someone didn't see that a
   twist would show another Trivia answer; `games/sdk/choice.h`): the chosen one large in a
   chip, the others smaller above and below, and a tap on one takes it. A right answer is
   "bold and in your face": a green chip with a tick. Yule and Starts With… are not on it yet.
-- **A game's credits follow a twist** (owner, 2026-12-22): a twist while they roll moves
-  them and they wait, and after three seconds with no twist they roll on and the twist is
-  the games' again. The owner ruled out a twist past their end going to the next game.
 - **Every game can be stopped part way, and that is the engine's job** (owner, 2026-12-14;
   built 2026-12-15, engine 0.13.0, `engine/stopping.h`): a long hold, a prompt, a twist and a
   tap. Why: the owner has had to turn the knob off and on to get out of a game. A long hold

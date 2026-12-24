@@ -26,6 +26,13 @@ void phone_said(int phone, std::unique_ptr<std::string> message);
 void phone_gone(int phone);
 // A controller connected, went, or changed what it is doing (pads.h). From any task.
 void pad_changed(int controller, const engine::Pad &now);
+// For whoever is developing the knob (files.h): works the knob by the words tools/sim takes for
+// its dial, such as "turn 2" and "tap 180 180". From any task: it queues the event. False if the
+// queue was full.
+bool dial(std::unique_ptr<std::string> command);
+// The frame the engine last showed, or none before its first. The engine draws into it on its
+// own task, so a copy made on another may be part of one picture and part of the next.
+const engine::Frame *shown();
 // Turns the screen a quarter clockwise and shows the picture that way up. From any task.
 void turn_screen();
 // What update.h says of an update has changed, so the engine is to ask again. From any task.

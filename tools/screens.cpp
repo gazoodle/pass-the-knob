@@ -95,24 +95,6 @@ void yule(const std::string &folder, const std::string &built) {
   board.turn(1), shot("yule-22-new-game");
 }
 
-// A game's credits rolling up its page, with the most words a game has (Pub Quiz's).
-void credits(const std::string &folder) {
-  FakeBoard board;
-  board.net = {false, "", "http://192.168.1.50", 0, true};
-  board.files["games/pubquiz.pack"] = make_pack({{"title", file_bytes("games/pubquiz/title")},
-                                                 {"description", file_bytes("games/pubquiz/description")},
-                                                 {"web/how.txt", file_bytes("games/pubquiz/how")},
-                                                 {"art", file_bytes("build/screens-art/pubquiz")},
-                                                 {"game.wasm", bytes_of("x")}});
-  Navigator navigator;
-  Engine engine(board, navigator);
-  board.advance(2000);
-  for (int second : {3, 6, 9, 14}) {
-    board.advance(second * 1000 - (board.now() - 2000));
-    save(*board.frame, folder + "/credits-" + std::to_string(second) + "s.bmp");
-  }
-}
-
 // The games level with tic-tac-toe on the card, then with nine games, eleven and fourteen,
 // which are marked by two rows of dots, and fifteen, by a ring, and a game of tic-tac-toe
 // with each of its screens.
@@ -514,7 +496,6 @@ int main(int count, char **arguments) {
   safecracker_screens(arguments[1], arguments[2]);
   somebody(arguments[1], arguments[2]);
   cracker(arguments[1], arguments[2]);
-  credits(arguments[1]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);

@@ -10,6 +10,16 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y
 CONFIG_SPIRAM_SPEED_80M=y
+# Whatever asks for memory without saying which kind gets the PSRAM first, whatever its size
+# (owner, 2026-12-24). ESP-IDF's 16384 gives a request of 16 KB or less internal memory
+# first, and a game's module is hundreds of small pieces: Trivia held 36 KB of internal memory
+# and Yule 23 KB for as long as they were loaded. On a knob that had played one game,
+# starting a second with seven phones left 128 bytes, the card could not be read for want of
+# a DMA buffer, every phone was served the plain page and connections were refused. With 0,
+# internal memory stayed at 95 to 101 KB free through five games with seven phones (both
+# measured 2026-12-24, BACKLOG.md). The Wi-Fi, the card's reads and every task's stack ask
+# for internal memory by name and still get it.
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0
 # The log goes out over the S3's own USB port, the one the computer sees.
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
 CONFIG_FREERTOS_HZ=1000

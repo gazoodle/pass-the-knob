@@ -5,6 +5,46 @@ says how it is kept.
 
 ## Unreleased
 
+## 2026.12.10
+
+- **Knob OS: a game no longer uses up the memory the Wi-Fi and the card need.** With several
+  phones at the table, starting a second or third game could leave the Knob with none: a
+  phone was shown a plain page saying the card "has no pages for this yet" and stayed on it,
+  a phone that had dropped off couldn't get back, and an update wouldn't start. Games are now
+  kept in the Knob's larger memory. Measured on the development Knob on 2026-12-24 with
+  seven phones in a browser on a computer, and tried there by the owner. Not yet tried with
+  a table of people, over the cable or when cloning a Knob.
+- **A game that is sound always loads.** Now and then the Knob refused a game whose file
+  was sound, said it "couldn't be started" and went back to the games, and the same game
+  started at the next tap. It showed most as a practice round that ended with its game never
+  starting, and once, on a development build, it crashed the Knob. The cause was a fault in
+  how the part that runs games asks for memory, which is mended. A game that still won't
+  load is read from the card and tried again, twice, before the Knob gives up. Tried on the
+  development Knob on 2026-12-24 with games started by a script, and not yet by people.
+- **Knob OS: after a crash, the Knob's log says where it crashed.** Before, a Knob that
+  crashed kept the log from before it and nothing of the crash itself. The log at `/log` now
+  has the kind of fault, the task it was in and the addresses it was at. Tried on the
+  development Knob on 2026-12-24 with a crash made on purpose.
+- **A game's page in the games stays still.** Before, two seconds after you came to a game,
+  what it is and how it is played rolled up over its picture, and while the words rolled a
+  twist moved them and didn't go to the next game. It confused everyone it was shown to.
+  Now nothing moves and a twist always goes to the next game. How a game is played is on
+  the phones and in its practice round. Tried on the development Knob by the owner on
+  2026-12-24.
+- **A nudge makes its noise on a phone.** No phone ever had, though a computer did. The
+  page now lets itself make sound when a finger is lifted, and tries again at each touch,
+  so a phone whose screen locked makes the noise again too. Yule's own sounds had the same
+  fault and the same mend. Measured in a browser on a computer, with a touch, and not yet
+  tried on an iPhone or an Android phone. An iPhone still doesn't buzz.
+- **Knob OS: the Knob's log keeps its last warnings and errors apart, at the top of `/log`.**
+  Before, a busy Knob wrote over them within minutes, and why a game had failed to start
+  was gone before anyone could read it. A game that won't start, or fails as it is played,
+  is now among them. Tried on the development Knob, where the section shows; no game has
+  failed there since.
+- **Knob OS: the signal that tells phones the Knob is still there can't stop for good.**
+  If one was ever lost, no more were sent until the Knob was switched off and on, and every
+  phone showed "Lost touch with the knob" every twelve seconds. It has only been seen on a
+  build made for filming. Tried on the development Knob.
 - **The flasher makes a sound when it wants you.** A chime each time it asks for something,
   such as the USB-C plug turned over, a fanfare when the Knob is done, and a low note if it
   stops. Before, its window had to be watched. The sounds are the computer's own on a Mac

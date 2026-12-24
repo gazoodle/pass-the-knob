@@ -12,6 +12,10 @@ idf_component_register(
              esp_driver_gpio esp_driver_i2c esp_driver_uart esp_driver_ledc esp_driver_spi esp_driver_sdmmc esp_driver_usb_serial_jtag
              bootloader_support esp_mm esp_partition esp_timer fatfs nvs_flash pthread sdmmc spi_flash usb)
 
+# Every call of ESP-IDF's panic handler goes through ours first, which keeps where the firmware
+# crashed for the next start to say (diag.cpp).
+target_link_libraries(${COMPONENT_LIB} INTERFACE "-Wl,--wrap=esp_panic_handler")
+
 # The maker's public key, which a knob checks the record of where it was made against
 # (provenance.cpp). tools/provenance init writes it. A firmware built without it checks nothing
 # and says so in its log.

@@ -7,8 +7,85 @@ changing it.
 
 ## What comes next
 
-**The practice round, going back and one list of questions asked** (2026-12-22) are built
-and have not been on a Knob or played by people. `docs/practice-round-brief.md` ends with
+**The sweep before Christmas** (2026-12-23). Every open session was asked what it had left
+unwritten, and 19 of 24 answered. Nothing was found uncommitted but the website (`site/`,
+Codex's) and the memory notes in `BACKLOG.md`. `tools/test` passes on HEAD. What follows is
+what the sessions said that no file had, most important first.
+
+What a Knob that has been given could meet in 2026.12.9, none of it seen to happen there:
+
+- **The switch-off at 3.2 V is published and nobody has seen it work.** Not that it
+  switches off, stays dark, or comes back with the switch. Nothing wakes the sleep, so a
+  Knob plugged in after it stays dark until its switch is worked. Its last page says so
+  for five seconds ("Charge the knob, then switch it off and on"), and Help and the leaflet
+  say nothing. It needs six readings in a row at 3.2 V or under, on the battery, to happen.
+  The bands were benched on a 600 mAh cell and the gift Knobs have Waveshare's.
+- **Internal memory running out** (`BACKLOG.md`, The games), unexplained. A restart clears it.
+- **A hold the game has no use for asks "Abandon game?"**, and only the horse race, Ravenous
+  Raptors and Hot Potato's hand-over were gone through for moments when the glass is gripped
+  in play. Yule, Starts With…, Round the Houses, Well, Somebody Did, How Much of a Knob? and
+  Safecracker were not. It opens on "Carry on", so it interrupts and loses nothing.
+- **A charade or a thing to describe hides after 6 seconds** in Christmas Cracker
+  (`games/sdk/secret.h`), with "Swipe up to look again" on the dial and nothing in Help.
+  Its times are guesses.
+- **A phone that joins a game started with no phones and asks to be the marshal** takes the
+  knob's screen at once (`BACKLOG.md`, What the marshal left open). Mended in Trivia only.
+- A phone or tablet left blank after an update, and a kept seat hiding the Update page, are
+  in `BACKLOG.md` under "Before a knob leaves the house" and have not changed.
+
+In 2026.12.9 and never tried in the hand on a Knob, by anyone who has said so: the dial's
+choice chips, a twist on a game's credits, the pass screen's "the next player", Cracker's
+"Would you rather…?" words and its swipe for another, the fish's seven films, the marshal's
+"Start", the marshal's page on a real phone, twist and touch ignored while a firmware is
+written, the low battery's warning and mark, and a practice round in any game but Cracker,
+of which the owner played two. Christmas Cracker's paper crown, vote and fish on a twist were
+never run in `tools/monkey` or `tools/sim`, only in `tools/test` and pictures. A firmware
+update started while a game's credits roll was not tried after "Updating" was built.
+
+Before any Knob leaves the house:
+
+- **A Knob cloned from the development Knob is a development build on both chips**: settings
+  and the card open with no key, and the second chip's access point with the password every
+  such build shares. Any Knob cloned on 2026-12-22 wants both chips written with release
+  builds first (`tools/gift` or the flasher).
+- **A second Knob on the home network answers to `pass-the-knob.local`** and took a
+  development build meant for the other (Knob OS 2026.12.9-b4, pushed by name). Push by
+  address with `KNOB=`. The owner has not said whether to leave it.
+- The development Knob's second chip has a development build again, with its access point
+  (2026-12-22). Whether the release build goes back is the owner's to say.
+- A second gift Knob was begun with the plain flasher on 2026-12-23 and wants `tools/gift`
+  run over it for its record and welcome. That path is read from the code and not seen.
+- `tools/gift` erases every setting on the chip as it writes the record, a saved home
+  network with them. A Knob the owner has tried wants a factory reset before it is boxed,
+  as No. 1 did, so that "What next" comes back.
+- The leaflet as it is in git, with the softer line about fire, has not been printed.
+
+Before the next release:
+
+- `tools/release publish` stops on untracked files, so `site/` blocks it until it is
+  committed or left out.
+- The flasher's `KNOB_CARD` and `KNOB_MADE`, its sounds and its kept downloads have not been
+  through a whole flash. Its download has no timeout, and its bar counts files, so the
+  86 MB film looks stuck for minutes on a slow line.
+- `build/packs/` holds strays (`safe.pack`, `leak.pack`, `glasstestexowyb.pack`), which
+  `tools/sim` and `tools/monkey` pick up. A release makes its packs by name, so none goes out.
+- The development Knob has no release address, so it can't show that 2026.12.9 is found on
+  GitHub. GitHub counts three fetches of most of its packs and one of `knob-os.bin`.
+
+Open on GitHub: 14 issues, all features from the pick-up-and-play plan of 2026-12-19 and
+none a fault. #7's fix is released and it looks ready to close. Pull requests are limited
+to collaborators, which is a setting on GitHub and is in no file.
+
+Owed by the owner, beyond what is below: the email to The Pi Hut was drafted on 2026-12-21
+and held, and says "ten games"; `MAKING-GAMES.md` is public and unread by him; two of
+Cracker's jokes were queried (`games/cracker/jokes`, line 48, and 22 and 44 as not
+Christmas ones); and a first name was taken out of three files in 9fc24eb in case it was
+real. `CLAUDE.md` has no line for `product/`.
+
+**The practice round, going back and one list of questions asked** (2026-12-22) are built.
+All twelve packs went onto the development Knob with Knob OS 2026.12.9-b13 that day, and
+the owner had played two practice rounds of Christmas Cracker. The other games' practices,
+going back and the shared list have not been played by people. `docs/practice-round-brief.md` ends with
 what was built and every choice that was the builder's, and `BACKLOG.md` has what is left.
 `tools/test` passes and `tools/monkey` plays the practice round. Before a release, each
 game's practice is to be tried on the development Knob, and the owner is to read the words
@@ -48,11 +125,14 @@ a record on a Knob that has left. The README has four badges after Casa Mia's (o
 release and the licence. Downloads is every file of every release, whoever fetched it
 (owner: "downloads are downloads").
 
-The development Knob has Knob OS 2026.12.9-b1 and the same welcome, put there to try it.
-2026.12.9-b1 draws the About page from what the second chip last said (`learn()` in
+The development Knob had Knob OS 2026.12.9-b1 and the same welcome, put there to try it,
+and has had later builds since. From 2026.12.9-b1 Knob OS draws the About page from what the second chip last said (`learn()` in
 `os/main/link.h`), not by asking it each time. Its facts came in 0.03 to 0.05 seconds over
 the web where they took 0.13 to 0.26. Not yet looked at on the dial, nor tried with the
-second chip stopping and starting.
+second chip stopping and starting. It asks the second chip once, so both About pages may
+say "Not answering" for the first 8 seconds after a start, and for longer if the second
+chip takes the controllers' connection before it answers. That is in 2026.12.9, and was
+only ever run as a development build.
 
 **Knobs are with other people now** (owner, 2026-12-22; the ruling is the first of
 `CLAUDE.md`'s decisions): no release may break what works, releases go on until 2026-12-24
@@ -85,6 +165,44 @@ for someone, through every game (`BACKLOG.md`), which is part of section 2.
 The look and feel (`docs/look-and-feel.md`) has steps 1 to 5 built: every page is on the kit.
 Steps 6 to 8 are not started; step 6 is the dial's kit. Which comes first, the feedback or
 step 6, is the owner's to say.
+
+A style and UX guide was begun on 2026-12-23 (`docs/style/README.md`). The census of what
+exists is `docs/style/census.md`. The knob's guide (`docs/style/knob.md`) and the phone's
+(`docs/style/phone.md`) each say what the owner has agreed and what is open, and the three
+personalities are agreed in the README. The big screen's guide is `docs/style/big-screen.md`.
+`docs/style/mock.cpp` draws mock-ups of the knob's new screens, which the owner judged on
+2026-12-24 and which are on the development Knob's dev page as `mock-*`. Nothing of
+the guide is applied yet, and `knob.md` ends with the rulings in `CLAUDE.md` that applying
+it withdraws. It overlaps step 6 above and section 2 of the feedback, and
+`docs/look-and-feel.md` still says its dial's kit is settled.
+
+Built on 2026-12-24 ahead of the guide, and in no release: a game's page in the games no
+longer rolls its words up as credits (engine 2026.12.10-b2), and a nudge's noise is
+unlocked as each touch ends (console and Yule 2026.12.10-b1). Tested on this computer and
+not tried on a Knob or a phone. Whatever is said of a game's credits elsewhere in this file
+is of something that has gone.
+
+Also on 2026-12-24, on the development Knob as Knob OS 2026.12.10-b6 and engine
+2026.12.10-b4 and in no release:
+- A development build is tapped and twisted from a computer at `/dial` and gives its screen
+  at `/dial.bmp` (`CLAUDE.md` says how). With it, play was measured and the owner's jammed
+  phone reproduced: a loaded game takes 23 to 36 KB of internal memory, and starting a
+  second game ran the Knob out. The owner's cure is that whatever asks for memory gets the
+  PSRAM first (`CLAUDE.md`), in from b4. `BACKLOG.md` has the figures and what is still to
+  be tried on it before a release.
+- **Why a sound game was refused now and then is found and mended**: WAMR's own way of
+  growing a block of memory on ESP-IDF is wrong, the module loader uses it, and the engine
+  now gives WAMR memory functions of its own (`engine/runtime_memory.h`, which says how).
+  It was the "malformed" refusals from 2026-12-16 on, the practice round that ended with no
+  game, and one crash of b4 while loading a game. On b6 a hundred starts of Pub Quiz by a
+  script all loaded, with nothing refused. The engine still reads a refused module again
+  and tries it twice, for a card that misreads.
+- After a crash the next start's `/log` says where it crashed (`os/main/diag.cpp`), and
+  `crash` at `/dial` makes one on purpose.
+- Seen and not mended: a phone whose page doesn't load at all stays on the browser's error
+  page (`BACKLOG.md`).
+The firmware on the development Knob was built from a working tree that holds another
+session's uncommitted engine and OS work too.
 
 The owner wants to revisit [The Eye and other things that live in the dial](docs/the-eye.md)
 on the Mac. Add the earlier Eye ideas and any decisions there. The sketches are open for
@@ -188,6 +306,8 @@ The Emit Machine's film is not in git: `tools/film` keeps it in the release `fil
 
 ## Where things stand
 
+- This list is from 2026-12-17 and has not been gone through since. The development Knob
+  has had builds up to 2026.12.9-b13, and two Knobs now answer to pass-the-knob.local.
 - The knob runs Knob OS 2026.12.1-b14 (`tools/version`), a development build, on the home network,
   so `tools/push` reaches it at pass-the-knob.local with nothing set. If it is ever its own
   Wi-Fi only, join this computer to "Pass the Knob" and use `KNOB=http://192.168.4.1 tools/push`.
@@ -206,7 +326,7 @@ The Emit Machine's film is not in git: `tools/film` keeps it in the release `fil
   from what is built and `tools/release serve` serves it. With nothing serving, the knob says
   at each start that it couldn't look, and carries on.
 - Colossal Cave's pack on the knob is from before the kit (`BACKLOG.md`).
-- Nothing has been pushed to the remote. `.vscode/` is left out of git.
+- `main` is level with GitHub at 4beeb58 (2026-12-23). `.vscode/` is left out of git.
 
 ## Built and not yet tried on the knob
 
@@ -215,15 +335,16 @@ The Emit Machine's film is not in git: `tools/film` keeps it in the release `fil
 - The marshal's "Abandon game" (0.29.1).
 - Trivia's reveal with real players: the faces flying to the answers (`?mock=bigfamily` shows
   it with a made-up table).
-- Pub Quiz, all of it (2026-12-16, `games/pubquiz/DECISIONS.md`): its pack is on the knob
-  and nobody has started it there. On this computer its tests pass, `tools/monkey` finds
-  nothing, and three phones and a big screen played a game through in `tools/sim`. How
-  answers are marked, who answers after the clue and the times are the builder's choices,
-  for the owner to overrule after a table has played it.
+- Pub Quiz was played on the knob with three phones on 2026-12-21 and reworked after
+  (`games/pubquiz/DECISIONS.md`). Nobody has read its questions to see that each works
+  asked aloud with no choices: `games/trivia/make-questions --open` leaves out only those
+  with "of these" in them and those with two answers.
 - Starts With…'s challenges as a vote on the phones, its wait of 15 seconds on each
   question, "Looks fine", and the kit's pulse (2026-12-17, `games/startswith/DECISIONS.md`;
   `?mock=challenge`, `voted`, `same`, `allfine`, `bigmarking`, `bigvote`). Played through in
-  `tools/sim` with three phones and a big screen; not yet pushed to the knob.
+  `tools/sim` with three phones and a big screen, and on the knob since 2026-12-17, where
+  nobody has played the vote. The wait's bar goes red for its last 10 seconds, as every
+  countdown of the kit's does, which may alarm for a pause to read in.
 - Trivia's pad of four big buttons on a phone while a big screen is open (2026-12-16,
   feedback 2a; `?mock=pad`).
 - Trivia's second set of questions, 1,302 in the 18 categories that aren't fan ones
@@ -311,6 +432,12 @@ description and every word on its dial and page. Hot Potato's description, its t
 and every word on its dial and page, and the spinner's ("Who goes first?", "Put me in the
 middle of the table and spin me", "Is that you?", "Pick me up, twist to your name and tap").
 - Safecracker: its `description`, its `how`, and every word on its dial and page.
+- Christmas Cracker: 38 of its crowns and 38 of its votes (`decrees`, `votes`). The dial's
+  choice hints ("Twist to choose, then tap", "Tap for the next question", "Swipe for
+  another one", "Is that right? Tap one", "Did you get it? Tap one"), Trivia's verdicts
+  ("You got it!", "Not this time", "Time's up"), "Abandon it", the credits' last line, the
+  practice round's coaching, Help's "People with no phone", and the note a page shows
+  when it can't start (`faults` in `vite.page.js`).
 
 ## Open faults nobody has looked into
 
@@ -326,12 +453,6 @@ middle of the table and spin me", "Is that you?", "Pick me up, twist to your nam
   knob to another page at most once in 3 seconds, and a move refused for being too soon was
   never tried again, so a game left within 3 seconds of starting stranded every page. The
   move is now put off, not dropped. Tried in `tools/sim` and not yet by the owner on the knob.
-- **A game was refused as malformed twice and started at the third tap** (2026-12-16, Knob OS
-  2026.12.1-b10): "Noughts and crosses couldn't be started: WASM module load failed: type
-  mismatch: br_table targets must all use same result type", twice, five seconds apart, with
-  no read error logged. The runtime's check depends only on the module's bytes, so the bytes
-  it was given were wrong: the card's reading or the memory. From b11 the log says the sum
-  of the bytes and of a second reading, which will tell the two apart when it happens again.
 - **Knob OS 2026.12.1-b9 said it had "started because the firmware crashed" (reason 4)** on
   2026-12-15, at its first start after b8 installed it as an update with four packs. b8's saved
   log ends "update: Restarting", so the crash was in that restart or in b9's first start, and
@@ -339,6 +460,28 @@ middle of the table and spin me", "Is that you?", "Pick me up, twist to your nam
   at its second start after it was flashed over USB: its first start, which a reset over USB
   began, ended in a panic within about two minutes, with no update and no `restart_soon()`
   in it. It has run since, through a restart.
+- **A gift Knob showed the red "WASM" message on 2026-12-23** (owner, which game and which
+  Knob not recorded), so on a release, 2026.12.9 at the newest. Its `/log`, read before it
+  is switched off, is the only thing that says why: the line has "couldn't be started" and,
+  for a load that failed, the sums of two readings of the module. From Knob OS
+  2026.12.10-b2 that line is kept with the warnings and errors at the top of `/log`, and
+  survives a busy log. On the development Knob that day, internal memory was never under
+  40 KB in 8.5 hours with the largest piece 31,744 bytes throughout, so nothing there says
+  memory is short at rest.
+- **How Much of a Knob? failed to load on 2026-12-22** with a red message beginning "WASM",
+  which is a failure to load or start the module and not a fault in play. The log was lost
+  to an update's restart. The pack on the Knob was the built one byte for byte, and it
+  plays on this computer. Start it on the development Knob and read `/log` at once.
+- **The development Knob changed version by itself on 2026-12-22**, from 2026.12.9-b8 to b7
+  and back, and later b13 then b12. Several sessions were pushing, and it may have been a
+  firmware rolled back at a start. Nobody has looked.
+- **A twist while a firmware was written hung the engine for 9 seconds** (2026-12-22) and
+  the watchdog put the old firmware back. Twists are ignored during an install since, and
+  why the page it turned to hung was not found.
+- **On USB with a flat cell charging, single readings dip to 4.27 to 4.32 V**, under the
+  4.35 V taken for a charger (`os/main/battery.h`). Six in a row would be read as a full
+  battery. A 2.53 V reading was logged once at a start. And "The second chip has stopped
+  talking about controllers" was logged once, 271 seconds into a run, cause unknown.
 - **Knob OS 0.20.0 said it had "started because the firmware crashed"**, and 0.21.0 restarted
   the knob while a horse race was played on it.
 

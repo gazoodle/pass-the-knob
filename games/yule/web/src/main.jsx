@@ -314,10 +314,12 @@ function Yule() {
   const now = state?.phase ? state : null;
   useCues(now);
   useTally(now);
-  // A browser makes no sound until the page has been touched.
+  // A browser makes no sound until a touch on the page has ended, and the door is tried at
+  // every one (web/kit/Nudge.jsx says why).
   useEffect(() => {
-    addEventListener('pointerdown', unlock, { once: true });
-    return () => removeEventListener('pointerdown', unlock);
+    const touches = ['pointerup', 'touchend', 'click', 'keydown'];
+    touches.forEach(touch => addEventListener(touch, unlock));
+    return () => touches.forEach(touch => removeEventListener(touch, unlock));
   }, []);
 
   const Shown = now?.display ? BigScreen : Phone;

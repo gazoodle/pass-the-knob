@@ -234,6 +234,7 @@ class Engine : public Events, private Console {
   void redraw() override { stale_ = stirred_ = true; }
   void click(Click click) override { stirred_ = true, board_.click(click); }
   void log(std::string_view sentence) override { board_.log(sentence); }
+  void fault(std::string_view sentence) override { board_.fault(sentence); }
   // A game's times are its own clock's, which is the board's but in a practice (practice.h).
   uint64_t now() override { return practice_.clock.game(board_.now()); }
   void wake_at(uint64_t time) override;

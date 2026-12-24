@@ -169,20 +169,33 @@ bool Engine::start(const Choice &game) {
   } else {
     fault_.clear();
     const auto sum = [](const std::vector<uint8_t> &bytes) { return static_cast<unsigned>(faces::sum({reinterpret_cast<const char *>(bytes.data()), bytes.size()})); };
-    const unsigned size = module.size(), first = sum(module);
+    unsigned size = module.size(), summed = sum(module);
     loaded_ = load_game(std::move(module), fault_);
-    // A module that won't load is read again, only for the log to say whether the card gave
-    // the same bytes twice. On 2026-12-16 a game was refused twice as malformed and started
-    // at the third tap, with nothing to say whether the card or the memory was at fault.
-    std::vector<uint8_t> again;
-    if (!loaded_ && board_.read(path, file->offset, file->size, again)) {
+    // A module that won't load is read from the card and tried again, twice at most (owner,
+    // 2026-12-24). It was built for the runtime refusing a module whose bytes were right,
+    // which was the runtime's memory and is mended there (runtime_memory.h). It stays for a
+    // card that reads wrongly once. Each refusal is logged with the sum of the bytes refused
+    // and of those read next, which says whether the card gave the same bytes twice: on
+    // 2026-12-16 a game was refused twice and started at the third tap, with nothing to say
+    // whether the card or the memory was at fault.
+    for (int tries = 0; !loaded_ && tries < 2; ++tries) {
+      std::vector<uint8_t> again;
+      if (!board_.read(path, file->offset, file->size, again)) break;
+      const unsigned again_size = again.size(), again_summed = sum(again);
       char sums[112];
-      std::snprintf(sums, sizeof sums, ". Its %u bytes summed to %08x, and read again %u summed to %08x", size, first, static_cast<unsigned>(again.size()), sum(again));
+      std::snprintf(sums, sizeof sums, ". Its %u bytes summed to %08x, and read again %u summed to %08x", size, summed, again_size, again_summed);
       detail = sums;
+      size = again_size, summed = again_summed;
+
+      const std::string refusal = fault_;
+      loaded_ = load_game(std::move(again), fault_);
+      if (!loaded_) continue;
+      board_.fault(game.title + " was refused and then loaded when it was tried again: " + refusal + detail);
+      fault_.clear();
     }
   }
   if (!loaded_) {
-    board_.log(game.title + " couldn't be started: " + fault_ + detail);
+    board_.fault(game.title + " couldn't be started: " + fault_ + detail);
     return false;
   }
 

@@ -39,17 +39,21 @@ function raspberry() {
   };
 }
 
-// A browser makes no sound until its page has been touched, so the first touch anywhere
-// opens the door. Page does this.
+// A browser makes no sound until its page has been touched, and for a finger that is when
+// it comes up: a finger going down counts for nothing, though a mouse's press does. So the
+// door is tried as each touch ends, and every time, not once: the one try at `pointerdown`
+// failed on every phone (owner, 2026-12-24: no phone had ever made the noise), and a phone
+// that locks its screen shuts the door again. Page does this.
+const touches = ['pointerup', 'touchend', 'click', 'keydown'];
 export function useSound() {
   useEffect(() => {
     const unlock = () => {
-      audio.resume().catch(() => {});
+      if (audio.state !== 'running') audio.resume().catch(() => {});
       // An iPhone otherwise obeys its silent switch, which would spoil the nudge.
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
     };
-    addEventListener('pointerdown', unlock, { once: true });
-    return () => removeEventListener('pointerdown', unlock);
+    touches.forEach(touch => addEventListener(touch, unlock));
+    return () => touches.forEach(touch => removeEventListener(touch, unlock));
   }, []);
 }
 

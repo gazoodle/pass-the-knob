@@ -10,6 +10,7 @@
 #include <cstring>
 #include "film.h"
 #include "font.h"
+#include "runtime_memory.h"
 #include "wasm_export.h"
 
 namespace engine {
@@ -172,7 +173,7 @@ class WasmGame : public Game {
   // The module is not called again, and the navigator takes over and says why.
   void fail(const std::string &why) {
     failed_ = true;
-    console_->log("The game failed: " + why);
+    console_->fault("The game failed: " + why);
     console_->quit(why);
   }
 
@@ -403,8 +404,12 @@ NativeSymbol wasi[] = {
 bool runtime() {
   static const bool started = [] {
     RuntimeInitArgs args{};
-    // The C library's allocator. On the knob that puts a module's memory in the PSRAM.
-    args.mem_alloc_type = Alloc_With_System_Allocator;
+    // The C library's memory, asked for by our own three and not by WAMR's, whose way of
+    // growing a block on the knob is wrong (runtime_memory.h).
+    args.mem_alloc_type = Alloc_With_Allocator;
+    args.mem_alloc_option.allocator.malloc_func = reinterpret_cast<void *>(static_cast<void *(*)(unsigned)>(runtime_memory::take));
+    args.mem_alloc_option.allocator.realloc_func = reinterpret_cast<void *>(static_cast<void *(*)(void *, unsigned)>(runtime_memory::grow));
+    args.mem_alloc_option.allocator.free_func = reinterpret_cast<void *>(static_cast<void (*)(void *)>(runtime_memory::give));
     return wasm_runtime_full_init(&args) && wasm_runtime_register_natives("knob", console, sizeof console / sizeof *console) &&
            wasm_runtime_register_natives("wasi_snapshot_preview1", wasi, sizeof wasi / sizeof *wasi);
   }();

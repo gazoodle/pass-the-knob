@@ -34,6 +34,15 @@ struct SteamBoard : FakeBoard {
   void start_steam(const Frame &page) override { assert(!active && page == *frame); active = true; }
   void wipe(int by) override { wiped += by; }
   void stop_steam() override { active = false; }
+
+  // The next this many readings of the probe's module come back with their first byte wrong,
+  // so that the runtime refuses them.
+  int spoiled = 0;
+  bool read(std::string_view path, uint64_t offset, size_t size, std::vector<uint8_t> &into) override {
+    const bool got = FakeBoard::read(path, offset, size, into);
+    if (got && spoiled > 0 && into == probe_module) --spoiled, into[0] ^= 0xff;
+    return got;
+  }
 };
 
 struct Knob {
@@ -373,6 +382,31 @@ void a_pack_that_is_not_a_game_is_left_out_or_refused() {
   assert(broken.board->logged.back().find("and read again") != std::string::npos);
 }
 
+// The runtime has refused a module whose bytes were right and loaded it a moment later
+// (2026-12-24). A wrong byte from the card stands in for that here.
+void a_module_that_is_refused_is_tried_again() {
+  Knob knob;
+  knob.board->spoiled = 2;
+  knob.play();
+  assert(knob.board->serving == "games/probe.pack" && knob.logged("The Probe is starting"));
+  // Each refusal that was got past is in the log, with the sums that say what the card gave.
+  const auto &log = knob.board->logged;
+  assert(std::count_if(log.begin(), log.end(), [](const std::string &line) {
+           return line.rfind("The Probe was refused and then loaded when it was tried again: ", 0) == 0 && line.find("and read again") != std::string::npos;
+         }) == 1);
+
+  // Twice is all: a module refused three times running is not started.
+  Knob stuck;
+  stuck.board->spoiled = 3;
+  stuck.play();
+  assert(stuck.navigator.page() == Page::game && stuck.board->serving == "console.pack");
+  assert(stuck.board->logged.back().rfind("The Probe couldn't be started: ", 0) == 0);
+
+  // The same game starts at the next tap, with nothing left over from the refusals.
+  stuck.play();
+  assert(stuck.board->serving == "games/probe.pack");
+}
+
 void a_pack_that_arrives_is_offered_and_restarts_its_game() {
   Knob knob(std::map<std::string, std::vector<uint8_t>>{});
   knob.board->turn(1), knob.board->turn(1);
@@ -526,6 +560,7 @@ int main(int count, char **arguments) {
   a_hidden_game_is_offered_only_by_an_engine_that_shows_them();
   the_games_come_in_the_order_their_packs_give();
   a_pack_that_is_not_a_game_is_left_out_or_refused();
+  a_module_that_is_refused_is_tried_again();
   a_pack_that_arrives_is_offered_and_restarts_its_game();
   the_table_never_empties_under_a_game();
   a_game_keeps_score_and_the_evening_gets_its_medals();

@@ -546,6 +546,18 @@ the cloner is built and has worked once.
 
 ## Pages, the kit and the big screen
 
+- **A phone stopped talking to the knob and wouldn't come back** (owner, 2026-12-23, his
+  own phone, with seven phones at the table, twice). Only restarting the knob cured it.
+  Not looked into. What isn't known: what the phone showed, whether it was still on the
+  knob's Wi-Fi, and whether the other six went on working. The web server's sockets are a
+  known limit (The engine and the table, below), and a signal to phones that could stop
+  for good was mended on 2026-12-24 in a build that is in no release.
+- **Try a nudge's noise on an iPhone and an Android phone** (2026-12-24). No phone had
+  ever made it, because the page unlocked its sound on a finger going down, once, which a
+  browser counts for nothing. It now unlocks as each touch ends (`useSound()` in
+  `web/kit/Nudge.jsx`, and Yule's own sounds the same way). Measured with a touch in
+  Chromium on a computer and on no phone. Still so: an iPhone has no `navigator.vibrate`,
+  so it makes the noise and doesn't buzz.
 - **Every game's "you can act now" pulses** (owner, 2026-12-17, the second pass after Starts
   With…; `beckon` in `CLAUDE.md`). Go through each game's pages, the dial and the kit for
   what a phone is expected to do or may do, and give it the kit's `beckon`: "I'm ready", the
@@ -591,6 +603,10 @@ the cloner is built and has worked once.
 
 ## The games
 
+- **Yule moves on by the table's go-ahead, as every game does** (owner, 2026-12-24: Yule
+  is a game like every other). It is moved on by its quizmaster on the dial now, which was
+  the builder's choice under the rule, since withdrawn, that Yule feel as the prototype
+  did. The style and UX guide (`docs/style/`) applies to its dial and its page too.
 - **Pub Quiz** (`games/pubquiz/`, built 2026-12-16, `DECISIONS.md` there). Played on a knob
   with three phones on 2026-12-21 and reworked after, so some of this may be overtaken.
   - Try it with two families, two phones and one knob, including a round where a child
@@ -741,6 +757,22 @@ the cloner is built and has worked once.
   page, which doesn't use `table.js`, so the phones don't come back to the console's page when
   the game ends. Tic-tac-toe has a page for that reason. Serve the console's page instead.
 
+- **A bug report from a Knob that is with someone else** (owner, 2026-12-23, not designed).
+  A gift Knob showed the red "WASM" message that day and its log could not be had: the
+  owner can't reach that Knob's `/log`, and whoever has it doesn't know it is there. So why
+  it failed is not known (`HANDOVER.md`). Wanted: a way for a Knob's owner to send what the
+  Knob knows about a fault, without a computer and without being told how. To settle with
+  the owner before building:
+  - What starts it: the Knob offering it when a game fails, a button on the phones' page,
+    or Help saying how. A Knob on its own Wi-Fi has no internet, so the phone would have to
+    carry the report away, as a file to share or text to copy.
+  - Where it goes, and what the owner is told it contains. The log names nobody at the
+    table today, which wants checking line by line before it leaves a house.
+  - What is in it: `/log` as it is, with the warnings and errors that are kept apart since
+    Knob OS 2026.12.10-b2, the versions and the games on the card.
+  - A fault's lines are lost when the Knob is switched off, which is what people do when a
+    game fails. Keeping the warnings and errors on the card as they happen would cure that.
+  - A release has no memory figures in its log (`diag::Heap`), which this fault may need.
 - **The development Knob ran out of internal memory after 20 minutes of play** (found
   2026-12-22 on Knob OS 2026.12.9-b12, not explained). After two practice rounds of
   Christmas Cracker it had 31 KB of internal memory free, 7 KB at its lowest, and refused
@@ -750,6 +782,83 @@ the cloner is built and has worked once.
   memory. Play a practice round and watch "Internal memory free" at `/log` before a release.
   - The owner wants the cause found (2026-12-23), and it may need diagnostics added to
     Knob OS first, such as who holds the internal memory, logged as it falls.
+  - The owner's worry (2026-12-24, after his phone jammed with seven at the table and
+    others' were sluggish): that memory was traded for speed when copying was slow, and
+    taken from what games need. What the files say, none of it measured against that
+    evening:
+    - The cable's move to the S3's own USB controller on 2026-12-18 set TinyUSB's buffers
+      to 4 KB in, 4 KB out and 2 KB a transfer (`os/sdkconfig.defaults`), and `CLAUDE.md`
+      records that the controller's buffers take 12 KB of internal memory even while
+      unused. That is the one cost that is paid all the time. Against 50 to 70 KB free at
+      rest, of which 32 KB is the reserve, it is not small.
+    - Cloning a Knob takes memory only while it clones: the cloning Knob fell from 82 KB
+      to 25 KB at its lowest (above).
+    - The network's buffers were raised to 64 KB a connection on 2026-12-13, for the speed
+      of a file, and `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` is on, which has the network
+      take its memory from the PSRAM first. Whether it does for all of it is not checked.
+    - One phone jammed while six went on playing looks more like one connection stuck than
+      memory gone, which refuses everyone. The Knob's log from that evening is what would
+      say, and it has been restarted since.
+    - Measured on 2026-12-24 with scripted phones against the development Knob (Knob OS
+      2026.12.10-b2), 7 and then 12 of them for 5 minutes, in the lobby only, with the USB
+      buffers as they are and then at 64 bytes each, the smallest the build allows:
+      - No phone jammed. None went 12 seconds without hearing the Knob, the Knob closed
+        no connection, and the longest gap between heartbeats was 6.1 seconds.
+      - The buffers cost 12 KB all the time: 12,032 bytes by the two builds' map files,
+        and 82 KB free at rest without them against 70 KB with them.
+      - Internal memory, as they are: 71 KB free at rest, 58 KB the least seen with 12
+        phones, 27 KB the lowest since the restart, which was as twelve arrived at once.
+        Small: 82 KB, 72 KB and 41 KB. The largest free piece was 31,744 bytes
+        throughout, and no allocation failed.
+      - So in the lobby the buffers take nothing that phones need. With a game loaded,
+        which is estimated below at 25 to 30 KB, the 27 KB as twelve arrive could be
+        close to nothing. That was not measured.
+      - Twelve phones arriving together were slow on both builds, 4.7 and 5.6 seconds for
+        the slowest file, so that is not memory. The log has "Event 11 took 704 ms: 649
+        reading the card" about once a join.
+      - Not measured: play, because nothing can tap the Knob from a computer, and the
+        owner's phone jammed during play. Real phones on the Knob's own Wi-Fi. A phone
+        that goes quiet without closing its connection. Anything over 5 minutes.
+      - The 64-byte build is not one to ship: the cable was not tried with it. TinyUSB's
+        usual 512 bytes each would give back 10 KB by arithmetic, and was not built.
+    - **Measured in play on 2026-12-24, and the fault reproduced.** A development build
+      is now tapped and twisted from a computer (`/dial`, `os/main/files.h`), and seven
+      phones in a real browser pressed whatever their pages offered while the Knob was
+      worked at random. The driver is a throw-away, `build/memtest/soak.mjs`, and it does
+      not play a game well: it only loads the Knob as a table does. The figures are the
+      Knob's own log, Knob OS 2026.12.10-b3.
+      - A game's module takes internal memory for as long as it is loaded: 36 KB for
+        Trivia, 23 KB for Would I Lie to Yule?, 13 KB for the throw-away safe.
+      - Something from playing a game is not given back. At rest with eight phones the Knob
+        had 60 KB free, the largest piece 31.7 KB. After Yule had been played and abandoned
+        and every phone had gone it had 44 KB, the largest piece 9.7 KB. The help films
+        are the suspect, not measured: a frame of 16 KB or less is read into internal
+        memory and the buffer is kept (`bytes_` in `engine/film.h`), and `help-twist.bin`
+        and `help-pass.bin` have frames that small.
+      - Then Trivia was started with seven phones: 41 KB free before, 4.6 KB after, 128
+        bytes at the lowest. In that second the card could not be read ("allocate_dma_buf:
+        not enough mem"), the Knob took Trivia's pack for "not a pack" and served every
+        phone the firmware's plain page, which has nothing to play with and stayed for four
+        minutes, and the web server refused three connections ("error in accept"). That is
+        the owner's jammed phone. Later, with 19 KB free and a game loaded, the Knob
+        refused to start an update, and took it once the game was abandoned.
+      - The USB buffers are 12 KB of this. Without them Trivia would have left about 17 KB.
+      - A comparison build with `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0`, so that every
+        ordinary allocation goes to the PSRAM first (`build/memtest/sdkconfig.psram`): 102 KB
+        free at rest, and 95 to 101 KB free through 15 minutes of Yule, Pub Quiz, How Much
+        of a Knob?, Christmas Cracker and the horse race with seven phones, the largest
+        piece 31,744 bytes throughout, no allocation refused and no phone given the plain
+        page. Its slowest event was 762 ms against 325 ms on the usual build, in a longer
+        run, so whether it is slower is not settled. The cable, cloning and an update were
+        not tried on it.
+      - The owner took it as the cure (2026-12-24, `CLAUDE.md`), and it is the setting from
+        Knob OS 2026.12.10-b4, on the development Knob and in no release. On b4 an update
+        pushed over Wi-Fi was taken. Still to try before a release has it: setting up a
+        Knob over the cable, cloning a Knob both ways, an evening with people's own phones
+        on the Knob's own Wi-Fi, and whether anything is slower, which a film's frames a
+        second and the "Event took" warnings in the log would say.
+      - The 12 KB of USB buffers and the help films' frames kept in memory are left as they
+        are: with the setting they are no longer what runs the Knob out.
   - Notes from reading the code on 2026-12-23, with no Knob to hand, so none of it measured:
     - No leak was found in loading and leaving a game. `~WasmGame` frees the exec env, the
       instance and the module in that order, `change_game()` drops the old game before the
@@ -796,6 +905,27 @@ the cloner is built and has worked once.
       a thousand times under a leak checker would rule WAMR in or out.
     - If the estimate holds, the cure is to keep WAMR out of internal memory: an allocator
       of its own that asks for PSRAM, or a much lower `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`.
+- **Tell WAMR's maintainers that `os_realloc` on ESP-IDF is wrong** (found 2026-12-24;
+  `engine/runtime_memory.h` says how, and is what the engine uses in its place). It is in
+  WAMR 2.4.0's `core/shared/platform/esp-idf/espidf_malloc.c`: a block that grows and is
+  moved to an address that lies the other way against the 8-byte boundary is given back 4
+  bytes out of place. It was why a sound module was refused now and then, and why the
+  development Knob crashed once while loading one. Reporting it leaves the machine, so it
+  is the owner's to say. If a later WAMR mends it, ours can stay: it is tested here.
+- **A phone whose page doesn't load at all is left on the browser's own error page** (seen
+  2026-12-24, five times in about half an hour with seven phones in one browser on a
+  computer). When a game starts or ends every phone goes to another page at once, and now
+  and then one phone's request is refused outright. Nothing of ours is on the browser's
+  error page to try again, so the phone stays there until its owner loads the page by
+  hand. The Knob's log says nothing at that moment. Not tried with real phones, which may
+  try again by themselves or may not. A cure to weigh: the page asks the Knob for the new
+  page and goes to it only once it has an answer.
+  - A likely cause, from reading `os/main/phones.cpp` and not measured: the web server has
+    32 connections (`max_open_sockets`), each phone holds one for its WebSocket, and a
+    browser opens up to six more to load a page and keeps them open afterwards. Seven
+    phones loading at once want 49, sixteen more may wait (`backlog_conn`), and the rest
+    are refused. Answering each file with `Connection: close`, as `/log` is, would give a
+    connection back as soon as its file is sent. To be measured before it is believed.
 - **The practice round, going back and the shared list of questions asked have not been
   on a Knob** (built 2026-12-22; `docs/practice-round-brief.md` ends with what was built).
   Try each game's practice with people, and have the owner read the words the knob says.

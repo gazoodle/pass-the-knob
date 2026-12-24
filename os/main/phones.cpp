@@ -268,9 +268,9 @@ void start_server() {
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
-  // Twenty-three are registered: four here, ten by settings, three by files, three by the
+  // Twenty-five are registered: four here, ten by settings, five by files, three by the
   // link, the USB probe's and two for the knob's record.
-  config.max_uri_handlers = 23;
+  config.max_uri_handlers = 25;
   // A phone that went out of range or flat never closes its connection, and would count as
   // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
   // keepalive closes it within a minute.

@@ -43,6 +43,7 @@ class Console {
   virtual void click(Click click) = 0;
   // A sentence for the knob's log: something the game did, and why.
   virtual void log(std::string_view sentence) = 0;
+  virtual void fault(std::string_view sentence) { log(sentence); }  // Board::fault().
 
   virtual uint64_t now() = 0;               // As Board::now().
   virtual void wake_at(uint64_t time) = 0;  // As Board::wake_at(), for one Game::woke().

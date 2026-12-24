@@ -140,8 +140,6 @@ class Navigator : public Game {
   // Draws the picture behind a page, and says whether there was one.
   bool backdrop(Canvas &canvas, const std::string &of);
   void game_page(Canvas &canvas, const std::string &top);
-  void credits(Canvas &canvas);
-  bool credits_twisted(int detents);
   // Words that both the log and the pages use.
   static std::string made_for(const Choice &game);
   static std::string at_the_table(int seats, const char *nobody);
@@ -151,16 +149,6 @@ class Navigator : public Game {
   bool holding_welcome_ = false;
   bool introducing_ = false;
   uint64_t eye_at_ = 0;  // One visit per idle cover, then no more animation until someone browses.
-  // A game's credits (credits() in navigator/drawing.cpp): whose they are, when its page was
-  // come to and when they will have rolled, their lines, and the rows they must not write on.
-  std::string credits_for_;
-  uint64_t credits_from_ = 0, credits_until_ = 0;
-  int64_t credits_at_ = 0;                          // How far they have rolled, in thousandths of a pixel.
-  uint64_t credits_tick_ = 0, credits_hand_ = 0;    // When that was last moved on, and when a twist last moved it.
-  int credits_tall_ = 0;
-  bool credits_let_go_ = false;                     // A twist had them and has let go: the twist is the games' again.
-  std::vector<std::string> credits_lines_;
-  std::vector<uint16_t> credits_kept_;
   Network network_{};
   std::vector<Page> pages_;  // The pages of the round there are now, in order.
   int at_ = 0;               // Which of them is showing, or was when the games were opened.

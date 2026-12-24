@@ -276,6 +276,10 @@ class Board {
 
   // Adds a sentence to the board's log: something the engine or a game did, and why.
   virtual void log(std::string_view sentence) = 0;
+  // The same for something that went wrong, which a board may keep for longer than the rest
+  // of its log. Why: on 2026-12-23 a game's failure to load was gone from a knob's log within
+  // minutes, written over by lines that said nothing.
+  virtual void fault(std::string_view sentence) { log(sentence); }
 
   // A number nobody could guess, for tokens and for the game's chances.
   virtual uint32_t random() = 0;

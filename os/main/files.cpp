@@ -3,6 +3,7 @@
 #include "files.h"
 
 #include <dirent.h>
+#include <algorithm>
 #include <sys/stat.h>
 #include <cctype>
 #include <cstdio>
@@ -136,6 +137,37 @@ esp_err_t dev_picture(httpd_req_t *req) {
   ESP_LOGI(tag, "%s %s the dev page", name.c_str(), body.empty() ? "is taken off" : "is on");
   return httpd_resp_sendstr(req, body.empty() ? "Taken away.\n" : "On the knob's dev page.\n");
 }
+
+// What tools/sim's dial takes, for this one (board::dial()).
+esp_err_t dial(httpd_req_t *req) {
+  auto command = std::make_unique<std::string>();
+  if (!phones::receive(req, 64, *command)) return ESP_FAIL;
+  ESP_LOGI(tag, "A computer told the dial: %s", command->c_str());
+  if (!board::dial(std::move(command))) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "The knob is too busy to take it");
+  return httpd_resp_sendstr(req, "Told.\n");
+}
+
+// The knob's screen as the engine last drew it, as a picture a browser shows: the frame as it
+// lies, 16 bits a pixel from the top row down, behind a header that says so.
+esp_err_t dial_picture(httpd_req_t *req) {
+  const engine::Frame *frame = board::shown();
+  if (!frame) return httpd_resp_send_err(req, HTTPD_404_NOT_FOUND, "Nothing has been drawn yet");
+
+  constexpr uint32_t side = engine::screen_size, pixels = side * side * 2, header = 14 + 40 + 12;
+  const auto four = [](uint32_t value) { return std::string{char(value), char(value >> 8), char(value >> 16), char(value >> 24)}; };
+  // A file header, then an info header of 40 bytes: a negative height is top row first, one
+  // plane, 16 bits, compression 3 for "the masks follow", which are red, green and blue.
+  const std::string head = "BM" + four(header + pixels) + four(0) + four(header) + four(40) + four(side) + four(-side) + four(1 | 16 << 16) +
+                           four(3) + four(pixels) + four(2835) + four(2835) + four(0) + four(0) + four(0xF800) + four(0x07E0) + four(0x001F);
+
+  httpd_resp_set_type(req, "image/bmp");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  if (httpd_resp_send_chunk(req, head.data(), head.size()) != ESP_OK) return ESP_FAIL;
+  const char *bytes = reinterpret_cast<const char *>(frame->data());
+  for (uint32_t sent = 0, piece = 16384; sent < pixels; sent += piece)
+    if (httpd_resp_send_chunk(req, bytes + sent, std::min(piece, pixels - sent)) != ESP_OK) return ESP_FAIL;
+  return httpd_resp_send_chunk(req, nullptr, 0);
+}
 #endif
 
 }  // namespace
@@ -159,6 +191,18 @@ void serve([[maybe_unused]] httpd_handle_t server) {
   post.method = HTTP_POST;
   post.handler = dev_picture;
   ESP_ERROR_CHECK(httpd_register_uri_handler(server, &post));
+
+  httpd_uri_t told{};
+  told.uri = "/dial";
+  told.method = HTTP_POST;
+  told.handler = dial;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &told));
+
+  httpd_uri_t picture{};
+  picture.uri = "/dial.bmp";
+  picture.method = HTTP_GET;
+  picture.handler = dial_picture;
+  ESP_ERROR_CHECK(httpd_register_uri_handler(server, &picture));
 #endif
 }
 

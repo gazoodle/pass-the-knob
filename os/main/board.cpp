@@ -53,14 +53,15 @@ const char *const fresh = ".new";  // On the end of a file's name while Board::w
 
 // The first eight only say "look": at the knob, the finger, a timer, the network. One of each
 // waiting is enough, however many times it happened. The next three each carry a phone, then
-// a file's path on the card, as its message, and last a controller, by its number in `phone`.
-enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, beat, rotate, network, update, joined, said, gone, card, pad, settle };
+// a file's path on the card, as its message, a controller, by its number in `phone`, and what
+// a computer told the dial to do, as its message.
+enum class Kind : uint8_t { turned, finger, finger_check, hold, wake, idle, beat, rotate, network, update, joined, said, gone, card, pad, dial, settle };
 // What each is called in the report after a hang (diag::doing()).
 constexpr const char *handling[] = {
     "handling a turn of the knob", "handling a finger", "handling a finger's check", "handling a hold", "handling a wake",
     "handling the idle time", "handling a heartbeat", "handling the screen's turn", "handling the network's change",
     "handling an update's news", "handling a phone joining", "handling what a phone said", "handling a phone going",
-    "handling what arrived for the card", "handling a controller", "handling a settle"};
+    "handling what arrived for the card", "handling a controller", "handling what a computer told the dial", "handling a settle"};
 static_assert(sizeof handling / sizeof *handling == static_cast<int>(Kind::settle) + 1);
 constexpr int looks = static_cast<int>(Kind::update) + 1;
 struct Event {
@@ -129,6 +130,9 @@ class Timer {
     ESP_ERROR_CHECK(esp_timer_start_once(timer_, (at > now ? at - now : 0) * 1000));
   }
 
+  // Fires again and again, whether or not its event was ever handled.
+  void every(uint64_t ms) { ESP_ERROR_CHECK(esp_timer_start_periodic(timer_, ms * 1000)); }
+
  private:
   Kind kind_;
   esp_timer_handle_t timer_ = nullptr;
@@ -182,6 +186,8 @@ class Knob : public engine::Board {
     if (!screen::introducing()) events_->intro_finished();
     return wait;
   }
+
+  const engine::Frame *shown() const { return shown_; }
 
   void show(const engine::Frame &frame) override {
     static_assert(engine::screen_size == screen::size);
@@ -338,6 +344,9 @@ class Knob : public engine::Board {
   void log(std::string_view sentence) override {
     ESP_LOGI("engine", "%.*s%s", static_cast<int>(sentence.size()), sentence.data(), diag::Heap().words);
   }
+  void fault(std::string_view sentence) override {  // An error, so that it is kept with the faults (diag.cpp).
+    ESP_LOGE("engine", "%.*s%s", static_cast<int>(sentence.size()), sentence.data(), diag::Heap().words);
+  }
 
   void start_timers() {
     wake_timer_.start();
@@ -346,7 +355,7 @@ class Knob : public engine::Board {
     idle_timer_.start();
     idle_timer_.set(now() + idle_ms, now());
     beat_timer_.start();
-    beat_timer_.set(now() + beat_ms, now());
+    beat_timer_.every(beat_ms);
   }
 
   // The heartbeat: every page hears from the knob every few seconds, and one that hears
@@ -355,10 +364,14 @@ class Knob : public engine::Board {
   // until they were loaded again by hand. The beat carries a number that is new at each start
   // and each time a pack arrives, and a page that hears a number other than its first loads
   // itself again, for the knob's new pages.
+  //
+  // Its timer repeats by itself and is not set again from here. Why: on 2026-12-23 a build
+  // that threw away the events of its first seconds threw away a beat, the timer was never
+  // set again, and every page lost the knob every twelve seconds for eight hours. A beat
+  // lost to a full queue would have done the same in any build.
   std::string beat() const { return "{\"beat\":\"" + std::to_string(start_) + "-" + std::to_string(packs_) + "\"}"; }
   void beat_all() {
     for (const int phone : phones_) phones::send(phone, beat());
-    beat_timer_.set(now() + beat_ms, now());
   }
 
   // While a firmware is being written, the knob, the glass and a controller reach nothing,
@@ -483,10 +496,38 @@ class Knob : public engine::Board {
       case Kind::pad:
         if (!locked()) events_->pad(event.phone, event.pad);
         break;
+      case Kind::dial:
+        if (!locked()) dialled(*message);
+        break;
       case Kind::settle:
         xSemaphoreGive(settled);
         break;
     }
+  }
+
+  // What tools/sim takes for its dial (tools/sim.cpp), done to this one, so that one script
+  // works the simulator and a knob. The engine is told the gesture as the simulator's is, with
+  // no finger on the glass: a hold is told once and never lets go.
+  // ponytail: no "swipe", which the simulator has. Add it when a script needs one.
+  void dialled(const std::string &command) {
+    static constexpr struct {
+      std::string_view word;
+      engine::Gesture gesture;
+    } touches[] = {{"tap", engine::Gesture::tap}, {"hold", engine::Gesture::hold}, {"longhold", engine::Gesture::long_hold}};
+
+    char word[12] = "";
+    int first = 0, second = 0;
+    const int got = sscanf(command.c_str(), "%11s %d %d", word, &first, &second);
+    if (got == 2 && std::string_view(word) == "turn" && first != 0) return events_->turned(first);
+    // "crash" is the knob's alone: a fault made on purpose in the engine's task, to see that
+    // what a crash leaves for the next start is right (diag.cpp).
+    if (std::string_view(word) == "crash") {
+      int *volatile nowhere = nullptr;
+      *nowhere = 1;
+    }
+    for (const auto &touch : touches)
+      if (got == 3 && touch.word == word) return events_->touched({touch.gesture, {first, second}, {first, second}});
+    ESP_LOGW(tag, "A computer told the dial \"%s\", which it doesn't take", command.c_str());
   }
 
  private:
@@ -671,6 +712,14 @@ void phone_gone(int phone) {
 void pad_changed(int controller, const engine::Pad &now) {
   if (!post({Kind::pad, controller, nullptr, now})) ESP_LOGE(tag, "The event queue is full: what controller %d did is lost", controller);
 }
+
+bool dial(std::unique_ptr<std::string> command) {
+  if (!post({Kind::dial, 0, command.get()})) return false;
+  command.release();  // The event has it now, and handle() frees it.
+  return true;
+}
+
+const engine::Frame *shown() { return the_knob.shown(); }
 
 void turn_screen() { look(Kind::rotate); }
 void update_changed() { look(Kind::update); }
