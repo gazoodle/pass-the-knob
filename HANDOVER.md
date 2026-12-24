@@ -32,9 +32,9 @@ release form on a Knob.
   on 2026.12.10, which keeps games out of that memory. **The way round is on the site's
   update page, in two halves**: the settings page's "Firmware address" with "Save, and
   update now" fetches Knob OS alone (`update::firmware()`), and then the new Knob OS
-  fetches the rest from its Update page. The first half worked on one gift Knob that
-  evening, and the second half's route was walked on the development Knob by script. Not
-  known when this was written: whether the second half finished on a gift Knob, and why
+  fetches the rest from its Update page. Both halves worked on one gift Knob that
+  evening (owner: "It works fine"), after the second half's route had been walked on the
+  development Knob by script. Not known: how the other gift Knobs got on, and why
   2026.12.9 managed its update to 2026.12.10 and not this one. The release was only
   tried from 2026.12.10. `BACKLOG.md` has trying an update from the oldest release.
 - **One wheel and one chip, in the engine** (`engine/wheel.h`; owner: "done once. DRY").
