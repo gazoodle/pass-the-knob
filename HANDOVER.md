@@ -34,7 +34,8 @@ release form on a Knob.
   update now" fetches Knob OS alone (`update::firmware()`), and then the new Knob OS
   fetches the rest from its Update page. Both halves worked on one gift Knob that
   evening (owner: "It works fine"), after the second half's route had been walked on the
-  development Knob by script. Not known: how the other gift Knobs got on, and why
+  development Knob by script. Every gift Knob was on 2026.12.9, so each needs both halves
+  (owner). Not known: how the others got on, and why
   2026.12.9 managed its update to 2026.12.10 and not this one. The release was only
   tried from 2026.12.10. `BACKLOG.md` has trying an update from the oldest release.
 - **One wheel and one chip, in the engine** (`engine/wheel.h`; owner: "done once. DRY").

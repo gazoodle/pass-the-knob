@@ -120,6 +120,31 @@ sections. Remove an item when it is done.
   checked. Things to weigh: a table brought back from the card with no page open for it
   counting as nobody about; the knob saying on its screen that pages are held back, and
   for how long; and a way to empty the table from the knob.
+- **A development channel for releases, promoted to the general release once proven**
+  (owner, 2026-12-24: "Now there are knobs in the field I think we need a dev release
+  channel where my knobs and anyone prepared for potential usb recovery requirement can
+  join in. After it's proven to be fine, we promote to general release."). Why: 2026.12.11
+  was published to every Knob after being tried from 2026.12.10 alone, and no gift Knob
+  could take it. All of them were on 2026.12.9 and needed the update in two halves
+  (`HANDOVER.md`). Not built. The builder's notes on how, for the owner to rule:
+  - A Knob already takes its releases from an address it can be told at `/config`, and a
+    prerelease on GitHub is never what "latest" gives, which is how the film's store is
+    kept from Knobs. So the channel can be one prerelease with a fixed name, whose files
+    are replaced each time, and its address is what a Knob on the channel is given.
+  - Joining should be a switch at `/config` that says a USB cable and a computer may be
+    needed to recover, not an address to type.
+  - What is promoted should be the same files, byte for byte, with the release's version
+    already in them, so that what was proven is what everyone gets, and a Knob on the
+    channel finds nothing new when it is promoted. `tools/release publish` would gain a
+    step for the channel and a step that promotes.
+  - "Proven" needs saying: which Knobs, for how long, and the update tried from the oldest
+    release in the field, below.
+- **Before a release is published, its update is tried from the oldest release a Knob may
+  still be on** (2026-12-24, the builder's, for the owner to rule). 2026.12.11 was tried
+  only from 2026.12.10 and no Knob on 2026.12.9 could take it. It needs a Knob that can be
+  put back to an old release, or the release's own steps run against one. Also not known:
+  why Knob OS 2026.12.9 has 4 KB too little for a pack's download in this update, when the
+  same Knob OS fetched 2026.12.10's one pack.
 - **Updates from a release are built, and nothing has been released** (feedback, section 8;
   the rulings are in `CLAUDE.md`, Releases; built 2026-12-15, `os/main/update.h`). Still to do:
   - `tools/release publish` has never been run: it needs the repository on GitHub. The
@@ -608,13 +633,6 @@ the cloner is built and has worked once.
   2026.12.11 the first half can go, and the page says only how a Knob with the menu is
   updated. `releases.html` was written by hand from `CHANGELOG.md` for its one release.
   With a second release it should be made from the changelog, so the two can't differ.
-- **Before a release is published, its update is tried from the oldest release a Knob may
-  still be on** (2026-12-24, the builder's, for the owner to rule). 2026.12.11 was tried
-  only from 2026.12.10 and no Knob on 2026.12.9 could take it. It needs a Knob that can be
-  put back to an old release, or the release's own steps run against one. Also not known:
-  why Knob OS 2026.12.9 has 4 KB too little for a pack's download in this update, when the
-  same Knob OS fetched 2026.12.10's one pack.
-
 - **A phone stopped talking to the knob and wouldn't come back** (owner, 2026-12-23, his
   own phone, with seven phones at the table, twice). Only restarting the knob cured it.
   Not looked into. What isn't known: what the phone showed, whether it was still on the
