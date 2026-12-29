@@ -11,6 +11,7 @@
 #include "freertos/task.h"
 #include "link.h"
 #include "lwip/sockets.h"
+#include "switches.h"
 
 namespace pads {
 namespace {
@@ -90,11 +91,14 @@ void pairing(const char *rest) {
   now.pairing = looking;
 }
 
+// Its switch on the ring counted these detents (switches.h).
+void turn(const char *rest) { switches::heard(atoi(rest)); }
+
 void heard(const std::string &line) {
   static const struct {
     const char *word;
     void (*does)(const char *rest);
-  } said[] = {{"on", on}, {"off", off}, {"pad", pad}, {"pairing", pairing}};
+  } said[] = {{"on", on}, {"off", off}, {"pad", pad}, {"pairing", pairing}, {"turn", turn}};
   const size_t space = line.find(' ');
   const std::string word = line.substr(0, space);
   for (const auto &each : said)

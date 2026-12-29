@@ -350,7 +350,9 @@ void Navigator::turned(int detents) {
   }
   if (browsing_) {
     const int count = static_cast<int>(console_->games().size());
-    const int to = (game_ + (detents > 0 ? 1 : count - 1)) % count;
+    // Every detent counts (owner, 2026-12-27): a spin gives several in one event, while the
+    // last page was drawn, and it used to move one game whatever their number.
+    const int to = ((game_ + detents) % count + count) % count;
     if (to == game_ && !objecting_ && console_->now() < eye_at_) return;
     console_->click(Click::tick);
     return browse(objecting_ ? game_ : to, "the knob was turned");
@@ -366,6 +368,8 @@ void Navigator::turned(int detents) {
 
   if (pages_[at_] == Page::what_next && read_on(detents > 0 ? 1 : -1)) return;
 
+  // One page a twist however fast, so that a spin doesn't go past a joining code
+  // (navigator_test.cpp). The games above move by every detent.
   const int to = std::clamp(at_ + (detents > 0 ? 1 : -1), 0, static_cast<int>(pages_.size()) - 1);
   if (to == at_) return;
 

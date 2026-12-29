@@ -180,6 +180,14 @@ html:not(.panes) .trivia .pad .answer > span:not(.voters) {
 .trivia .offer > span {
   color: var(--quiet);
 }
+/* The one the knob is on, for the table to see where whoever holds it is going. */
+.trivia .offer > [aria-current] {
+  color: var(--gold);
+  font-weight: 700;
+}
+.trivia .offer > .choice[aria-current] {
+  border-color: var(--gold);
+}
 
 /* The button that asks for a break stands clear of what is above and below it. */
 .trivia > .button {

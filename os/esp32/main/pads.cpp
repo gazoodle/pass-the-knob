@@ -22,6 +22,7 @@
 //                  clockwise from up. The sticks are -128 to 127, right and down positive, and the
 //                  triggers 0 to 255.
 //   pairing <s>    it looks for a new controller for this many seconds, and 0 when it stops
+//   turn <n>       this chip's switch on the ring counted n detents, clockwise positive (main.cpp)
 // It takes:
 //   pair                              look for a new controller
 //   forget                            forget every controller, and let go of those connected
@@ -95,11 +96,6 @@ void send_locked(const std::string &line) {
     close(client);
     client = -1;
   }
-}
-
-void say(const std::string &line) {
-  const std::lock_guard<std::mutex> guard(lock);
-  send_locked(line);
 }
 
 bool pairing() {
@@ -411,6 +407,11 @@ void host(void *) {
 }
 
 }  // namespace
+
+void say(const std::string &line) {
+  const std::lock_guard<std::mutex> guard(lock);
+  send_locked(line);
+}
 
 void start() {
   wakes = xQueueCreate(8, sizeof(Wake));

@@ -59,6 +59,7 @@ export const mocks = {
   challenge: challenge,
   voted: { ...challenge, dispute: { ...challenge.dispute, votes: votes([9, -1], [0, 1], [2, -1], [11, -1], [worst.you, 1]) } },
   same: { ...marking, countdown: voting, dispute: { same: true, by: 9, about: 7, votes: votes([0, 1]), voter: true, queued: 0 } },
+  spotted: { ...marking, countdown: voting, dispute: { same: true, spotted: true, by: 9, about: 7, votes: votes([0, 1]), voter: true, queued: 0 } },
   // Nothing left to challenge, and the answers said to look fine.
   allfine: { ...marking, can: [], fine: [...marking.fine, worst.you] },
   // A round marked, and the end, with three sides.

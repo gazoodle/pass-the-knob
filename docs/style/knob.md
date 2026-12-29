@@ -166,6 +166,22 @@ hand-over, which the builder put there on 2026-12-22 in case a grip was read as 
   four chips filling the glass, a finger that just missed one landed in a gap and took the
   highlighted one, which in Trivia is a wrong answer that can't be taken back. It also
   went against "everything that can be tapped is a chip and nothing else is".
+- **Answers on the glass can be changed, and twisted to, a tap anywhere gives the
+  highlighted one** (owner, 2026-12-27; `engine/answers.h`, on the DEV Knob and not yet
+  tried by people). People tapped the answer next to the one they meant, and a tap log on
+  the DEV Knob showed why: Trivia's rows are 4.8 mm high, taps landed across the whole of
+  a row with no steady offset, and four of twelve were within 0.4 mm of the next answer.
+  So an answer given on the knob stays a chip, and a tap on another, or a twist, changes
+  it until the question closes. A question that would end early waits 3 seconds after the
+  knob's last answer, shown as a bar that shortens under "Tap another to change it".
+  Phones and controllers still answer once. After a twist and before an answer is given,
+  a tap gives the highlighted answer wherever it lands (owner: twist and tap "ought to
+  give preferential treatment to the highlighted one"), which goes back on the point
+  above for answers only: its reason was that a wrong answer couldn't be taken back, and
+  now it can. What a twist and a tap do, the clicks and the wait are the engine's, so
+  every game with answers on the glass has them. The 3 seconds, the bar, a twist moving
+  an answer once it is given, and the tap landing even on another answer after a twist
+  were the builder's.
 - **A drag up or down is a twist done with a finger.** The list follows the finger, the
   hand feels a click for each option passed, and lifting after a drag takes nothing.
   - In a scroller the list moves under the highlighted place in the middle. Where every

@@ -257,7 +257,7 @@ void a_round_is_spun_written_and_marked_on_the_dial() {
   const size_t clicked = knob.board.clicks.size();
   knob.board.say(knob.hazel, "game challenge 0 2");
   assert(knob.board.clicks.size() == clicked + 1);  // Whoever holds the knob is told to look.
-  assert(knob.told(knob.screen, R"("dispute":{"same":false,"by":1,"about":2,"votes":[0,-1,0],"voter":false,"queued":0})"));
+  assert(knob.told(knob.screen, R"("dispute":{"same":false,"by":1,"about":2,"spotted":false,"votes":[0,-1,0],"voter":false,"queued":0})"));
   assert(knob.told(knob.rowan, R"("voter":true)") && knob.told(knob.ash, R"("voter":false)"));
   assert(knob.last(knob.ash, "countdown").find(R"("total":20000)") != std::string::npos);
   knob.board.say(knob.ash, "game vote 0 1");  // Not Ash's to vote on.
@@ -305,7 +305,7 @@ void owning_up_is_done_on_a_phone_and_the_table_votes() {
 
   // Rowan says his "Tom" is the same as Hazel's "Thomas", and Ash, the only other, agrees.
   knob.board.say(knob.rowan, "game same 0 1");
-  assert(knob.told(knob.screen, R"("dispute":{"same":true,"by":0,"about":1,"votes":[0,0,0],)"));
+  assert(knob.told(knob.screen, R"("dispute":{"same":true,"by":0,"about":1,"spotted":false,"votes":[0,0,0],)"));
   knob.board.say(knob.ash, "game vote 0 1");
   assert(knob.told(knob.screen, R"({"who":0,"answer":"Tom","mark":"s","group":0},{"who":1,"answer":"Thomas","mark":"s","group":0})"));
   assert(knob.logged("Rowan's \"Tom\" is the same as Hazel's \"Thomas\", the table voted"));
@@ -343,6 +343,20 @@ void a_hold_opens_the_menu_and_the_scores_come_at_the_end() {
   knob.tap();
   assert(knob.phase("marking"));
   knob.mark_the_rest();
+
+  // A menu left open while the clock ends the writing is shut, so its last line, which was
+  // "Leave", is not looked for in a shorter list.
+  {
+    Knob late;
+    late.spin();
+    late.board.say(late.ash, "game answer 0 Ant");
+    late.hold();
+    late.board.turn(1), late.board.turn(1), late.board.turn(1);
+    late.board.advance(startswith::writing_ms);
+    assert(late.phase("marking"));
+    late.tap();
+    assert(late.board.serving == "games/startswith.pack" && !late.logged("The game was ended in round 1"));
+  }
 
   // Once the writing is over that line is gone, and the second ends the game. Only now is
   // anyone shown the scores: everyone's points, each side's average, and the medals.

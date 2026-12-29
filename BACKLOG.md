@@ -318,6 +318,59 @@ the cloner is built and has worked once.
 
 ## Knob OS
 
+- **A Knob counts every detent of its ring for its whole life** (owner, 2026-12-27, as a
+  car's mileometer does, to judge how soon rings fail). Not built. To settle: a count for
+  each of the two switches or one for the ring; how often it is written, since a write to
+  the settings at every click would wear the flash (the builder suggests when the screen
+  dims and at a restart or switch-off, so a pulled plug loses a few minutes' clicks); that
+  a factory reset keeps it; and where it is read (`/log` and the About pages are the
+  builder's suggestion). It says something about failure rates only if it comes back from
+  Knobs that are with other people, which is the same question as the item below.
+- **A Knob says when one of its ring's switches has failed** (owner, 2026-12-27). A Knob
+  has a switch on the ring for each chip and counts whichever works (`engine/ring.h`,
+  `os/main/switches.h`), so one can fail with nobody noticing: it is only a warning in the
+  log and a line at `/log`. When the second fails too the ring is dead, and that is a
+  product return. So a Knob on its spare switch is to tell its maker, or its owner, while
+  it still twists. Not decided: where it is said (the About pages, the knob's own screen,
+  something sent when it looks for an update), and what the owner is asked to do. Nothing
+  leaves a Knob today but its look for a release, so sending it needs the owner's ruling.
+  - `/log` can't say that a switch has failed on a Knob nobody twists four clicks, nor
+    tell a failed spare from a second chip that isn't answering: it only gives each
+    switch's count for the run.
+
+- **The ring counted by interrupt: what is left** (owner, 2026-12-27: "Why are we not using
+  interrupts?"). Built that day (`Contact` in `engine/ring.h`, `os/main/knob.cpp` on both
+  chips): an interrupt on every edge, and a detent for each closed pulse of 0.4 ms or more.
+  Sampling every 3 ms counted 10 of one hard spin's 58 or more detents, and the two chips
+  differed (106 against 88) only by which pulses happened to make two samples. Run against
+  that spin's recorded edges on the computer, the new rule counts all 58 and none the wrong
+  way. On the development Knob since Knob OS 2026.12.12-b4, where the owner twisted it the
+  same day: the two chips counted 740 and 739 clockwise and 520 and 523 anticlockwise, and
+  the Knob stayed on its own switch.
+  - **Where a twist is taken by its direction alone, a spin's detents are lost**: several
+    arrive in one event while a page is drawn (about 50 ms). The games' list did this, so a
+    medium spin went further than a hard one (owner), and moves by every detent since engine
+    2026.12.12-b3, which the owner felt on the development Knob and liked, with Trivia's
+    list of categories (622 and 619 detents on the two chips in that run). The knob's round is still one page a
+    twist, on purpose (`a_twist_moves_one_page_however_fast` in `engine/navigator_test.cpp`),
+    so that a spin doesn't pass a joining code: the owner's to overrule. The menu already
+    counted them. Each game's own lists have not been gone through, but for Trivia's categories.
+  - The owner feels it with every detent counted, and then decides on a cap. **A cap is a
+    setting, never built in** (`CLAUDE.md`).
+  - A spin's second detent is still dropped, by the rule for the second pulse a slow click
+    sometimes gives as the ring settles (within 250 ms). That second pulse has not been
+    traced. A trace of slow clicks shows whether the rule is needed at all.
+  - A Knob with two good switches must still never change over. Compare the two chips'
+    counts at `/log` after spins.
+  - The interrupt handler is not kept in internal memory (IRAM), so a detent during a write
+    to the flash is late or lost. Not measured.
+  - `knob::trace()`, in development builds at the end of `/log` and `/esp32/log`, goes once
+    the above is settled.
+  - Games that need a fast input, which the owner listed: a fairground hammer and bell, a
+    punch ball, a spinning top, a flywheel. The ring gives 60 detents a second and more.
+  - The edge of the glass still stops twisting at the ring's first detent, so a Knob both
+    of whose switches are dead one way has no twist that way.
+
 - **Take the time from a time server when the knob is on a home network** (owner,
   2026-12-22). The knob has the time only once a phone opens its page, so a knob left alone
   on a home network has none, and its log is stamped with the time since it was switched on.
@@ -411,6 +464,24 @@ the cloner is built and has worked once.
 
 ## The engine and the table
 
+- **With phones in everyone's hands, the knob is only for what a knob does best** (the
+  table of 2026-12-27, in Starts With…: the owner to rule). Everyone was on their phones
+  and whoever held the knob didn't know where to look or what to do, as with the paper
+  versions of such games. They felt that moving the game on belonged on the phones, and
+  that the knob should be kept for a spin, dice and cards. The spin for the letter was
+  liked, and so was Round the Houses, where the knob does what a phone couldn't. If it is
+  ruled for every game it goes in `docs/style/knob.md`, and each game is gone through for
+  what still needs the knob to move on: Starts With…'s marking first, then Yule's
+  quizmaster (below), Pub Quiz and Trivia. The marshal's phone already gives a go-ahead
+  (`CLAUDE.md`), so the question is what is left on the knob that isn't one.
+- **A practice round shows things a real game never does** (owner, 2026-12-27: people
+  laughed when the practice's topics came up again in the real game). Each game is to have
+  practice questions, words or topics of its own, kept out of what a real game deals.
+  Today a practice only leaves what it showed un-used-up, so the same things come next.
+- **The practice round on the knob says what is about to happen before anyone knows what
+  is going on** (owner, 2026-12-27, who thinks the phones and the big screen say it
+  clearly and the knob is where it is hard). Not designed. To look at again: what the dial
+  says at each step and when, against what the phones show at the same moment.
 - **A smaller film for the Get Ready** (owner, 2026-12-20, who put it off: "a detraction
   from what I want to concentrate on"). `web/ready.bin` is 7.07 MB for 5 seconds because
   every frame is kept whole (`engine/film.h`), and every update of the console's pages
@@ -627,6 +698,18 @@ the cloner is built and has worked once.
 
 ## Pages, the kit and the big screen
 
+- **The big screen, from the games of 2026-12-27** (owner):
+  - The television went to its screensaver again and again. Codex tried a silent,
+    transparent film playing in the page, and that is to be tried again: nothing of it is
+    in the kit. The browser's own way, a screen wake lock, is refused on a page served by
+    plain http, which the knob's are. Which television, and whether the page was cast,
+    over AirPlay or in the television's own browser, was not noted, and each may differ.
+  - It needs more work to be the centre of a game. Not designed. Starts With…'s results
+    and final leaderboard (The games, below) are the first cases.
+  - A shout from More showed nothing while a game was on, because bubbles were made for
+    the lobby. People expected it wherever the box is offered. To design: show a shout on
+    the big screen in every game, somewhere that never covers play, or take the box away
+    while a game is on.
 - **The site's pages for a Knob's owner, after 2026.12.11** (2026-12-24, `site/public/`).
   `update.html` has the update in two halves, because a Knob on 2026.12.9 or earlier can't
   fetch 2026.12.11 from its Update page (`HANDOVER.md`). Once every Knob given is on
@@ -690,6 +773,25 @@ the cloner is built and has worked once.
 
 ## The games
 
+- **Trivia: the fastest right answer scores more** (owner, 2026-12-27, asked for by people
+  who played, "to encourage hysterical clicking"; not built). It goes back on the ruling
+  of 2026-12-15 that speed earns nothing, so the questions below are the owner's.
+  - Ruled: it is for phones only, and it is not offered in a game where someone also
+    plays on the knob, so that nobody gains from which they answer on. Playing on the
+    knob is optional.
+  - Proposed by the builder and not answered: a mode the marshal turns on at the start
+    and off unless chosen, so a table with children or slow readers plays as now; the
+    bonus goes to the first right answer only, and not by a scale of seconds, which Wi-Fi
+    would make unfair; a controller counts as a phone; no penalty for a wrong answer until
+    it has been played, though pressing anything at once then wins the bonus one time in
+    four.
+- **The heading over a list of categories is still drawn on the list's top edge** in Trivia
+  and Pub Quiz where it has two lines ("picks a category", "chooses a category", "Six
+  questions"), and Trivia's "or on their phone" is on the bottom edge (2026-12-27). The
+  list is painted first now, so nothing is wiped out. `tools/screens` twists a list only
+  once, so no picture shows the top edge.
+- **A category's highlight on phones and the big screen is Trivia's alone** (2026-12-27).
+  Pub Quiz picks a category the same way and doesn't say where the knob is.
 - **Yule moves on by the table's go-ahead, as every game does** (owner, 2026-12-24: Yule
   is a game like every other). It is moved on by its quizmaster on the dial now, which was
   the builder's choice under the rule, since withdrawn, that Yule feel as the prototype
@@ -773,6 +875,10 @@ the cloner is built and has worked once.
   - It deals its words with its own code. It should move onto `games/sdk/deck.h`, which was
     written from it, reading the files it has already kept on knobs. Until it does, the
     game after a practice round begins with the words the practice showed.
+  - A wrong tap by the describer can't be put right (owner, 2026-12-27, whose note was
+    cut short and who can't now say which tap: got it, skip, or the end of a turn). To be
+    watched for at the next game.
+  - The table of 2026-12-27 thought it played well.
 - **Starts With…** (`games/startswith/`; feedback, section 5).
   - The numbers to tune are at the top of `game.h`: 3 minutes to write, and 5 seconds for the
     spin and the count-in. The marking's length with a full table has not been timed.
@@ -783,6 +889,25 @@ the cloner is built and has worked once.
     list (`tools/make_font.py`, `engine/wasm_game.cpp`, `games/sdk/knob.h`).
   - A short game never asks the last six questions of each set. If that matters, order each
     set with the six least wanted last.
+  - From the games of 2026-12-27 (owner), all wanting design:
+    - The game's own question about two answers a slip apart (built 2026-12-29, `spot()`
+      in `game.h`) has not been on a Knob or looked at on a phone (`?mock=spotted`). To
+      watch with people: whether a vote opening as a question appears adds to the page
+      moving under them, below.
+    - Each round's result needs shouting about: people didn't know who had won it or
+      where they stood.
+    - The final leaderboard needs far more fanfare, with the winner much more prominent.
+      The owner wonders about a film that results are filled into. It would serve every
+      game, since the leaderboard is the engine's and the kit's.
+    - Some people felt that reading out your own answers was part of the fun. To discuss.
+    - The page moved under people, most of all when someone challenged an answer: it
+      jumped and left the others confused. To discuss.
+    - "Retract my answer", for someone who put a wrong answer in for a laugh.
+    - It wasn't clear whether or how to say that two other people's answers were the
+      same. Only one of the two can claim it (`can_claim()` in `game.h`). The game now
+      asks where they are a slip apart, and "Tom" and "Thomas" are still for the two.
+    - The knob moving the game on felt wrong with everyone on their phones (The engine
+      and the table, above).
 - **Trivia** (`games/trivia/`, the decisions in its `DECISIONS.md`; feedback, sections 2 and 3).
   - Teams wait on the sides being lifted out of Starts With… into the kit and engine. Until
     then everyone plays for themselves.

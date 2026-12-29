@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cassert>
 #include <set>
+#include "../../engine/answers.h"
 #include "../../engine/engine.h"
 #include "../../engine/fake_board.h"
 #include "../../engine/navigator.h"
@@ -157,12 +158,22 @@ void the_dial_plays_without_a_phone() {
       assert(knob.asking());
       board.advance(100);
     } else {
-      // The answers are all on the screen, a row each (choice.h). A tap beside them gives
-      // nothing, and a tap on the one the twists have reached gives that one.
-      for (int i = knob.right(); i > 0; --i) board.turn(1);
-      board.tap(180, 130);
+      // The answers are all on the screen, a row each, and the engine works them
+      // (engine/answers.h). On even questions the right one is twisted to and a tap beside
+      // the answers gives it. On odd ones a tap on the answer below is a mis-hit, and a
+      // tap on the right one changes it. The question ends once the answer has stood.
+      if (number % 2 == 0) {
+        for (int i = knob.right(); i > 0; --i) board.turn(1);
+        if (knob.right() > 0) board.tap(180, 130);
+        else board.tap(180, 164);
+      } else {
+        board.tap(180, 164 + 38 * ((knob.right() + 1) % 2));
+        board.advance(engine::Answers::grace_ms - 1);
+        board.tap(180, 164 + 38 * knob.right());
+      }
+      board.advance(engine::Answers::grace_ms - 1);
       assert(knob.asking());
-      board.tap(180, 164 + 38 * knob.right());
+      board.advance(1);
     }
     assert(knob.phase("reveal"));
     // The answer stays until its time is up, or until a tap, with nobody else playing.
@@ -191,7 +202,7 @@ void a_phone_can_join_the_dial_between_questions() {
   knob.answer(late, knob.right());
   assert(knob.told(late, R"("mine":-1)"));
   board.say(late, "pause");
-  tap();
+  tap(), board.advance(engine::Answers::grace_ms);
   assert(knob.phase("reveal") && knob.told(late, R"("points":0)"));
   const int friend_phone = knob.join("Friend");
   assert(knob.told(friend_phone, R"("watching":true)"));
@@ -212,7 +223,7 @@ void a_phone_can_join_the_dial_between_questions() {
   knob.answer(late, knob.right());
   knob.answer(friend_phone, knob.right());
   assert(knob.phase("asking"));
-  tap();
+  tap(), board.advance(engine::Answers::grace_ms);
   assert(knob.phase("reveal") && knob.told(late, R"("points":1)"));
   board.disconnect(late);
   const int back = knob.join("Late");
@@ -223,7 +234,7 @@ void a_phone_can_join_the_dial_between_questions() {
   assert(knob.phase("asking"));
   board.disconnect(back);
   board.disconnect(friend_phone);
-  board.advance(1000);
+  board.advance(engine::Answers::grace_ms);
   assert(knob.phase("reveal"));
 }
 
@@ -241,7 +252,7 @@ void a_late_phone_asks_to_be_the_marshal_at_a_break() {
   board.say(late, "marshal");
   assert(*board.frame == question && knob.last(late, "table").find(R"("asking":0)") != std::string::npos);
   board.say(late, "pause");
-  tap();
+  tap(), board.advance(engine::Answers::grace_ms);
   assert(knob.phase("reveal") && !is_marshal(late));
 
   board.advance(reveal_ms);
@@ -256,7 +267,7 @@ void a_remembered_table_without_phones_can_play() {
   assert(knob.phase("picking") && knob.value(knob.screen, "picker") == "-1");
   knob.board.tap(180, 222);
   assert(knob.asking());
-  knob.board.tap(180, 222);
+  knob.board.tap(180, 222), knob.board.advance(engine::Answers::grace_ms);
   assert(knob.phase("reveal"));
 }
 
@@ -278,6 +289,10 @@ void the_marshal_sets_the_length_and_the_first_at_the_table_picks() {
   const std::string offer = knob.value(knob.screen, "offer");
   const long all = std::count(pack["categories"].begin(), pack["categories"].end(), '\n');
   assert(all > 6 && std::count(offer.begin(), offer.end(), ',') == all - 1 && knob.value(knob.screen, "picker") == "0");
+  // Nobody is told where the knob is until it is twisted, and then everyone is.
+  assert(knob.last(knob.screen, "game").find("\"dial\"") == std::string::npos);
+  knob.board.turn(1);
+  assert(knob.value(knob.screen, "dial") == "1" && knob.told(knob.hazel, R"("dial":1)"));
   knob.board.say(knob.hazel, "game pick 0 2");
   knob.board.say(knob.rowan, "game pick 0 " + std::to_string(all));  // One past the last.
   knob.board.say(knob.rowan, "game pick 1 2");  // Said at another question.
@@ -346,10 +361,11 @@ void the_dial_and_a_controller_answer_too() {
   assert(knob.asking());
   const int right = knob.right();
 
-  // Whoever holds the knob twists to an answer and taps, and is in the game from then.
-  for (int twist = 0; twist < right; ++twist) knob.board.turn(1);
+  // Whoever holds the knob taps an answer, and is in the game from then. A tap on the
+  // wrong one can be put right, and the question waits a moment for that (engine/answers.h).
+  knob.board.tap(180, 164 + 38 * ((right + 1) % 2));
   knob.board.tap(180, 164 + 38 * right);
-  knob.board.turn(1), knob.board.tap(180, 222);  // It can't be changed.
+  knob.board.advance(engine::Answers::grace_ms);
   assert(knob.told(knob.screen, R"("holder":true)") && knob.told(knob.screen, R"("answered":[-1])"));
 
   // Rowan gives Ash a controller, whose A, B, X and Y are the four answers. Ash's phone is

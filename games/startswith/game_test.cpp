@@ -145,6 +145,21 @@ void a_short_game_has_fewer_rounds_of_fewer_questions() {
   assert(game.phase() == Phase::finished && game.points(0) == 8);
 }
 
+// Two answers one slip apart are put to the table by the game, and a vote decides.
+void a_slip_apart_is_put_to_the_table() {
+  Game game = writing(4);
+  assert(game.answer(0, 0, "Giraffe") && game.answer(1, 0, "girafe") && game.answer(2, 0, "Gorilla") && game.answer(3, 0, "The Giraffe"));
+  assert(game.stop(0));
+
+  // Players 0 and 3 are the same already, so the table is asked once, and not by anyone.
+  const Dispute *asked = game.dispute();
+  assert(asked && asked->same && asked->spotted && asked->by == 1 && asked->about == 0 && game.queued() == 0);
+  assert(game.mark(1) == Mark::valid && !game.next(0));
+
+  assert(game.vote(2, true, 0) && game.vote(3, true, 0) && !game.dispute());
+  assert(game.mark(0) == Mark::same && game.mark(1) == Mark::same && game.mark(3) == Mark::same && game.mark(2) == Mark::valid);
+}
+
 void an_answer_is_tidied_and_hinted_at() {
   assert(tidy("  Mongoose  ") == "Mongoose" && tidy("   ").empty() && tidy("").empty());
   // 39 letters and a two-byte one: the cut comes before it, not through it.
@@ -152,6 +167,10 @@ void an_answer_is_tidied_and_hinted_at() {
   assert(cut == std::string(39, 'm'));
 
   assert(plain("St. John's Wood") == plain("st johns wood") && plain("Tom") != plain("Thomas"));
+  // An iPhone's curly apostrophe, an accent and a leading "the" keep no two answers apart.
+  assert(plain("O\xE2\x80\x99" "Brien") == plain("O'Brien") && plain("O'Brien") == plain("obrien"));
+  assert(plain("Caf\xC3\xA9") == plain("cafe") && plain("\xC5\x81\xC3\xB3" "d\xC5\xBA") == plain("lodz"));
+  assert(plain("The Mouse") == plain("mouse") && plain("A mouse") == plain("Mouse") && plain("The") == "the");
 
   assert(starts_with("mango", 'M') && starts_with("Mango", 'm') && !starts_with("apple", 'M') && !starts_with("", 'M'));
   assert(starts_with("a mango", 'M') && starts_with("An  owl", 'O') && starts_with("The Mikado", 'M'));
@@ -337,6 +356,7 @@ int main() {
   a_round_everyone_has_finished_ends_early();
   a_letter_never_comes_twice();
   a_short_game_has_fewer_rounds_of_fewer_questions();
+  a_slip_apart_is_put_to_the_table();
   an_answer_is_tidied_and_hinted_at();
   the_same_answer_scores_nobody();
   an_exact_match_is_paired_at_once();

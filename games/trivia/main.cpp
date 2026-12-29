@@ -58,12 +58,12 @@ std::vector<Category> categories;  // Empty if the pack's are missing.
 Game game;
 std::vector<int> offer;   // The categories this round is picked from.
 int chosen = 0;           // Which of them the dial shows.
+bool twisted = false;     // The knob has been twisted since they were offered.
 int category = 0;         // The round's.
 std::vector<int> coming;  // The round's questions still to be asked, by their numbers in the category.
 std::string question;     // The one being asked,
 bool young = false;       // whether it is one a child can answer,
 std::vector<std::string> answers;  // and its answers as they are shown.
-int dial = 0;             // The answer the dial shows.
 // Where a choice is on the dial (choice.h): the answers, all of them on the screen under the
 // question, the categories as a list, and the right answer once it is shown.
 constexpr Choice answering{164, false, 264, 38, ground}, picking{200, false, 284, 44, ground}, revealing{180, false, 240, 44, ground};
@@ -125,7 +125,7 @@ bool read_question(int number) {
       else if (right == other) right = last - 1;
     }
   }
-  dial = 0;
+  answering.begin_answers(static_cast<int>(answers.size()));
   return game.ask(static_cast<int>(answers.size()), right, now());
 }
 
@@ -170,6 +170,7 @@ void make_offer() {
   }
   for (size_t last = offer.size(); last > 1; --last) std::swap(offer[last - 1], offer[knob::random() % last]);
   chosen = 0;
+  twisted = false;
 }
 
 // A category is picked: the round's questions are dealt from it, and the first is asked. With
@@ -247,6 +248,9 @@ std::string state(int seat) {
     root.key("picker").value(game.picker()).key("offer").open('[');
     for (const int which : offer) root.value(categories[which].title);
     root.close(']');
+    // Which one the knob is on, so the table can see where whoever holds it is going (owner,
+    // 2026-12-27). Not while the pick is a phone's and nobody has touched the knob.
+    if (game.picker() == on_knob || twisted) root.key("dial").value(chosen);
   }
   if (shown || phase == Phase::ready || phase == Phase::resting) root.key("category").value(categories[category].title);
   if (player && undoable_by(seat)) root.key("undo").value(true);
@@ -285,7 +289,10 @@ void clock() {
   const bool asking = phase == Phase::asking, timed = asking || phase == Phase::ready;
   get_ready(timed ? game.asked_at() : 0, timed ? game.ends_at() : 0);
   const int64_t time = now(), left = game.ends_at() - time;
-  if (asking) wake_at(time + (left > 0 ? (left - 1) % 1000 + 1 : 0));
+  // Each second, and more often while the dial's answer is not yet settled: that time runs
+  // down under the answers, and the question may end the moment it is over.
+  const int unsettled = Choice::answer_unsettled();
+  if (asking) wake_at(time + std::min<int64_t>(left > 0 ? (left - 1) % 1000 + 1 : 0, unsettled ? std::min(unsettled, 250) : 1000));
   else wake_at(phase == Phase::ready ? game.asked_at() : phase == Phase::reveal ? game.ends_at() : -1);
 }
 
@@ -345,7 +352,7 @@ void moved_on() {
 // time to answer ends there.
 bool answer(int who, int which) {
   if (!game.answer(who, which)) return false;
-  if (everyone_answered() && game.close(now())) closed();
+  if (everyone_answered() && !Choice::answer_unsettled() && game.close(now())) closed();
   return true;
 }
 
@@ -440,12 +447,19 @@ KNOB_EXPORT(go) void go() {
 }
 
 KNOB_EXPORT(turned) void turned(int detents) {
+  // The answers are the engine's to work (choice.h), which clicks for them too. A twist
+  // that changed the dial's answer is that answer.
+  if (game.phase() == Phase::asking) {
+    const Choice::Did did = answering.answers_turned(detents);
+    if (did == Choice::Did::gave && answer(on_knob, Choice::answer_given())) update();
+    else if (did != Choice::Did::nothing) redraw();
+    return;
+  }
   const int step = detents > 0 ? 1 : -1;
   int *shown = nullptr, count = 0;
   int length = static_cast<int>(std::find(lengths.begin(), lengths.end(), game.length()) - lengths.begin());
   if (game.phase() == Phase::lobby && !marshalled()) shown = &length, count = lengths.size();
   else if (game.phase() == Phase::picking) shown = &chosen, count = offer.size();
-  else if (game.phase() == Phase::asking && !game.answered(on_knob)) shown = &dial, count = game.answers();
   if (!shown) return;
 
   // Each stops at its ends, and the hand feels that a twist went nowhere.
@@ -454,7 +468,7 @@ KNOB_EXPORT(turned) void turned(int detents) {
   *shown = next;
   click(Click::tick);
   if (shown == &length) game.choose(lengths[length]), update();
-  else redraw();
+  else twisted = true, update();
 }
 
 KNOB_EXPORT(woke) void woke();
@@ -473,14 +487,16 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int y, int, int) {
     if (game.seen(now())) woke();
     return;
   }
-  // A tap on an option takes that option, and a tap on none of them takes nothing (choice.h).
-  int on = 0;
-  if (phase == Phase::picking) on = picking.tapped(static_cast<int>(offer.size()), chosen, y);
-  else if (phase == Phase::asking && !game.answered(on_knob)) on = answering.all_tapped(game.answers(), y);
-  else return;
+  // The answers are the engine's to work (choice.h): a tap gives one, or changes the one given.
+  if (phase == Phase::asking) {
+    if (answering.answers_tapped(y) == Choice::Did::gave && answer(on_knob, Choice::answer_given())) update();
+    return;
+  }
+  // A tap on a category takes it, and a tap on none of them takes nothing (choice.h).
+  if (phase != Phase::picking) return;
+  const int on = picking.tapped(static_cast<int>(offer.size()), chosen, y);
   if (on < 0) return click(Choice::no);
-  if (phase == Phase::picking) begin_round(chosen = on), before.can = true, before.by = on_knob;
-  else if (!answer(on_knob, dial = on)) return;
+  begin_round(chosen = on), before.can = true, before.by = on_knob;
   click(Click::tap);
   update();
 }
@@ -524,7 +540,7 @@ KNOB_EXPORT(pad) int pad(int seat, int buttons, int, int, int, int, int, int, in
 KNOB_EXPORT(woke) void woke() {
   const Phase before = game.phase();
   // A phone may have left since the last answer.
-  if (before == Phase::asking && everyone_answered() && game.close(now())) {
+  if (before == Phase::asking && everyone_answered() && !Choice::answer_unsettled() && game.close(now())) {
     closed();
     return update();
   }

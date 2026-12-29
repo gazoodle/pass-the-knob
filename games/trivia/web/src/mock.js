@@ -66,7 +66,7 @@ export const mocks = {
   missing: { ...game, phase: 'lobby', number: 0, points: 0, missing: true },
   // A round's pick, as whoever picks and as someone else.
   picking: { ...game, phase: 'picking', number: 5, picker: worst.you, offer },
-  watching: { ...game, phase: 'picking', number: 5, picker: 9, offer, pause: 3 },
+  watching: { ...game, phase: 'picking', number: 5, picker: 9, offer, dial: 2, pause: 3 },
   // A question: not yet answered, answered, in its last seconds, and one that is true or false.
   asking,
   late: { ...asking, watching: true },
@@ -97,7 +97,7 @@ export const mocks = {
 
   // The big screen.
   biglobby: { ...game, ...big, phase: 'lobby', number: 0 },
-  bigpicking: { ...game, ...big, phase: 'picking', number: 5, picker: 9, offer, leaderboard: board },
+  bigpicking: { ...game, ...big, phase: 'picking', number: 5, picker: 9, offer, dial: 2, leaderboard: board },
   bigasking: { ...asking, ...big },
   bigtruefalse: { ...asking, ...short, ...big },
   bigreveal: { ...reveal, ...big },

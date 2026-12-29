@@ -21,7 +21,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "haptic.h"
-#include "knob.h"
+#include "switches.h"
 
 namespace screen {
 
@@ -185,7 +185,7 @@ int animate(const uint16_t *welcome, bool dimmed) {
     if (elapsed >= 1.5f) {
       show(welcome);
       release();
-      knob::take();  // Discard the tail of the triggering spin.
+      switches::take();  // Discard the tail of the triggering spin.
       ESP_LOGI("ignition", "Home reached in %lld ms (%d frames)", (now - twist)/1000, rendered);
       return 1000;
     }

@@ -84,3 +84,16 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
   - It needed nothing new from the engine: the sides are the game's own, and the leaderboard
     is held back by not reporting scores until the end. The letter is drawn at 96 pixels,
     the largest font there is; a 128-pixel one is in `BACKLOG.md`.
+- **Two answers are the same whatever their capitals, accents, punctuation, a leading "the",
+  "a" or "an", or "and"** (owner, 2026-12-29: "accents count as the same", and of "The
+  Mouse" and "Mouse", "the Mouse ruling stands"; `plain()` in `games/sdk/typed.h`, which
+  Pub Quiz shares). Why: on 2026-12-27 an iPhone's curly apostrophe kept two answers apart.
+  Nothing more of a sentence is taken apart (plurals, word order, abbreviations), which was
+  the builder's: a rule there starts to pair answers that differ, and a claim is for those.
+- **Two answers one slip of the thumb apart are put to the table's vote by the game**
+  (owner, 2026-12-29; `spot()` in `game.h`, with `slip()` from `games/sdk/typed.h`), as a
+  claim nobody made, when their question comes to be marked. The game never decides it
+  alone, and answers are not checked against a dictionary. Why: on 2026-12-27 a misspelt
+  answer scored beside the one it was meant to be, and only one of the two could say they
+  were the same. A dictionary would call the names and places that are the best answers
+  wrong. Not with two at the table, where nobody is left to vote, which was the builder's.

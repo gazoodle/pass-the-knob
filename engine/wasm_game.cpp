@@ -11,6 +11,7 @@
 #include "film.h"
 #include "font.h"
 #include "runtime_memory.h"
+#include "answers.h"
 #include "wheel.h"
 #include "wasm_export.h"
 
@@ -119,6 +120,7 @@ class WasmGame : public Game {
   }
   Console &console() { return *console_; }
   Canvas *canvas() { return canvas_; }  // Nothing outside draw(), when drawing is ignored.
+  Answers &answers() { return answers_; }  // The answers the game has on the screen (answers.h).
   wasm_module_inst_t instance() { return instance_; }
 
   // A film in the game's pack (film.h), as tools/countdown makes one: how long it is in
@@ -185,6 +187,7 @@ class WasmGame : public Game {
   Console *console_ = nullptr;
   bool practising_ = false;  // Inside practise(), the one call that comes before start().
   Canvas *canvas_ = nullptr;
+  Answers answers_;
   bool failed_ = false;
 
   static constexpr size_t most_film_frames = ReadyFilm::fps * 30;
@@ -299,6 +302,12 @@ bool numbers(const int32_t *from, uint32_t size, int32_t (&into)[count]) {
   std::memcpy(into, from, size);
   return true;
 }
+// Options that come a line each.
+std::vector<std::string> lines(std::string_view left) {
+  std::vector<std::string> each;
+  for (; !left.empty(); left.remove_prefix(std::min(left.find('\n'), left.size() - 1) + 1)) each.emplace_back(left.substr(0, left.find('\n')));
+  return each;
+}
 void chip(wasm_exec_env_t env, const char *words, uint32_t size, const int32_t *numbered, uint32_t numbered_size) {
   int32_t with[9];  // centre, row, half, room, wide, colour, ink, outline, ground.
   Canvas *canvas = WasmGame::of(env).canvas();
@@ -309,12 +318,32 @@ void wheel(wasm_exec_env_t env, const char *options, uint32_t size, const int32_
   int32_t with[8];  // chosen, row, pitch, room, round, ground, colour, ink.
   Canvas *canvas = WasmGame::of(env).canvas();
   if (!canvas || !numbers(numbered, numbered_size, with)) return;
-  std::vector<std::string> each;
-  for (std::string_view left = text(options, size); !left.empty(); left.remove_prefix(std::min(left.find('\n'), left.size() - 1) + 1)) each.emplace_back(left.substr(0, left.find('\n')));
-  Wheel{with[1], with[2], with[3], with[4] != 0, static_cast<Colour>(with[5])}.draw(*canvas, each, with[0], static_cast<Colour>(with[6]), static_cast<Colour>(with[7]));
+  Wheel{with[1], with[2], with[3], with[4] != 0, static_cast<Colour>(with[5])}.draw(*canvas, lines(text(options, size)), with[0], static_cast<Colour>(with[6]), static_cast<Colour>(with[7]));
 }
 int32_t wheel_at(wasm_exec_env_t, int32_t y, int32_t count, int32_t chosen, int32_t row, int32_t pitch, int32_t round) {
   return Wheel{row, pitch, 0, round != 0}.at(y, count, chosen);
+}
+// A few answers on the screen, of which one is given (answers.h). The game says how many as
+// they go up, passes on each twist and tap, and is told what it did: nothing, moved the
+// highlight, or gave an answer. The hand feels which here, so that it is the same everywhere.
+void answers_begin(wasm_exec_env_t env, int32_t count) { WasmGame::of(env).answers() = Answers::of(std::clamp<int>(count, 0, 4)); }
+int32_t answers_did(wasm_exec_env_t env, Answers::Did did) {
+  WasmGame::of(env).console().click(did == Answers::Did::gave ? Click::tap : did == Answers::Did::moved ? Click::tick : Click::buzz);
+  return static_cast<int32_t>(did);
+}
+int32_t answers_turned(wasm_exec_env_t env, int32_t detents) {
+  return answers_did(env, WasmGame::of(env).answers().turned(detents, WasmGame::of(env).console().now()));
+}
+int32_t answers_tapped(wasm_exec_env_t env, int32_t y, int32_t row, int32_t pitch) {
+  return answers_did(env, WasmGame::of(env).answers().tapped(Wheel{row, pitch}, y, WasmGame::of(env).console().now()));
+}
+int32_t answers_given(wasm_exec_env_t env) { return WasmGame::of(env).answers().given; }
+int32_t answers_unsettled(wasm_exec_env_t env) { return WasmGame::of(env).answers().unsettled(WasmGame::of(env).console().now()); }
+void answers_draw(wasm_exec_env_t env, const char *options, uint32_t size, const int32_t *numbered, uint32_t numbered_size) {
+  int32_t with[6];  // row, pitch, room, ground, colour, ink.
+  Canvas *canvas = WasmGame::of(env).canvas();
+  if (!canvas || !numbers(numbered, numbered_size, with)) return;
+  WasmGame::of(env).answers().draw(*canvas, Wheel{with[0], with[1], with[2], false, static_cast<Colour>(with[3])}, lines(text(options, size)), static_cast<Colour>(with[4]), static_cast<Colour>(with[5]), WasmGame::of(env).console().now());
 }
 int32_t text_width(wasm_exec_env_t, int32_t number, const char *words, uint32_t size) {
   return Canvas::width(font(number), text(words, size));
@@ -384,6 +413,12 @@ NativeSymbol console[] = {
     NATIVE("chip", chip, "(*~*~)"),
     NATIVE("wheel", wheel, "(*~*~)"),
     NATIVE("wheel_at", wheel_at, "(iiiiii)i"),
+    NATIVE("answers_begin", answers_begin, "(i)"),
+    NATIVE("answers_turned", answers_turned, "(i)i"),
+    NATIVE("answers_tapped", answers_tapped, "(iii)i"),
+    NATIVE("answers_given", answers_given, "()i"),
+    NATIVE("answers_unsettled", answers_unsettled, "()i"),
+    NATIVE("answers_draw", answers_draw, "(*~*~)"),
     NATIVE("text_width", text_width, "(i*~)i"),
     NATIVE("font_ascent", font_ascent, "(i)i"),
     NATIVE("font_line", font_line, "(i)i"),

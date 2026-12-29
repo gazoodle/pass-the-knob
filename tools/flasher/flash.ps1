@@ -30,6 +30,13 @@
         powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/0.13.17/install.ps1 | iex"
         if (-not (Test-Path $uv)) { throw "uv could not be fetched, so nothing was done. What its installer said is above." }
     }
+    # Windows may clear files out of the temporary folder and leave their folders, as a Mac
+    # does (flash.sh), so a Python uv can't find is fetched again, with what was made from
+    # it. In a block of its own, because what uv says of the fault would stop this one.
+    & { $ErrorActionPreference = 'Continue'; & $uv python find 3.13 2>&1 | Out-Null }
+    if ($LASTEXITCODE) {
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $env:UV_PYTHON_INSTALL_DIR, $env:UV_CACHE_DIR
+    }
     # flash.py and its package, which Python imports from the zip as it is.
     foreach ($file in 'flash.py', 'flasher.zip') {
         Invoke-WebRequest -UseBasicParsing "$release/$file" -OutFile (Join-Path $here $file)

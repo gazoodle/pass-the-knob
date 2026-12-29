@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Gazoodle
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 //
-// The knob's second chip. It connects Xbox controllers over Bluetooth (pads.h), keeps its log and
+// The knob's second chip. It connects Xbox controllers over Bluetooth (pads.h), counts the ring
+// with its own switch for the S3, whose switch may have broken, keeps its log and
 // replaces its own firmware, and it offers the last two two ways. One is the serial link to the S3, a small network of the two chips
 // (os/main/link.h), through which the S3 passes on /esp32/log and /esp32/update. The other is a
 // WPA2 access point of its own with a page at http://192.168.4.1/ that takes a firmware file,
@@ -33,6 +34,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nvs_flash.h"
+#include "../../main/knob.h"  // The S3's decoder, for this chip's switch.
 #include "pads.h"
 
 namespace {
@@ -124,11 +126,12 @@ esp_err_t page(httpd_req_t *req) {
 
 esp_err_t log_page(httpd_req_t *req) {
   std::string text = std::string(esp_app_get_description()->project_name) + " " + esp_app_get_description()->version + ", running from " +
-                     esp_ota_get_running_partition()->label + "\n\n";
+                     esp_ota_get_running_partition()->label + "\nIts switch on the ring, " + knob::stats() + "\n\n";
   {
     const std::lock_guard<std::mutex> guard(log_lock);
     text += log_text;
   }
+  if (const std::string edges = knob::trace(); !edges.empty()) text += "\n\nThe ring's edges, " + edges;
   httpd_resp_set_type(req, "text/plain; charset=utf-8");
   return httpd_resp_send(req, text.data(), text.size());
 }
@@ -321,6 +324,18 @@ void start_server() {
   ESP_ERROR_CHECK(httpd_register_uri_handler(server, &upload));
 }
 
+// This chip's switch on the ring: EC2_A and EC2_B on Waveshare's schematic, pulled up on the
+// board. The S3 has one of its own and counts whichever works (engine/ring.h), so every detent
+// is sent on. A is clockwise, as the S3's is: confirmed on 2026-12-27 on a knob whose S3's
+// switch had broken, where clockwise went on through the games.
+constexpr int ring_clockwise = 19, ring_anticlockwise = 22;
+
+void start_ring() {
+  knob::start(ring_clockwise, ring_anticlockwise, [] {
+    if (const int detents = knob::take()) pads::say("turn " + std::to_string(detents) + "\n");
+  });
+}
+
 // The addresses are fixed, so the link works whenever the S3 is there and is not waited for.
 void start_link() {
   eppp_config_t config = EPPP_DEFAULT_CONFIG(ESP_IP4TOADDR(10, 207, 31, 2), ESP_IP4TOADDR(10, 207, 31, 1));
@@ -360,6 +375,7 @@ extern "C" void app_main() {
   // is kept. Until then a restart rolls it back to one whose update page stays up.
   start_link();
   pads::start();
+  start_ring();
   vTaskDelay(pdMS_TO_TICKS(5000));
   const esp_err_t err = esp_ota_mark_app_valid_cancel_rollback();
   if (err != ESP_OK) ESP_LOGE(tag, "Couldn't keep this firmware past a restart: %s", esp_err_to_name(err));

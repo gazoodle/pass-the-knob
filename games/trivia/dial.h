@@ -35,6 +35,11 @@ void paint() {
     }
 
     case Phase::picking: {
+      // The wheel first, because it paints its ground over where the edge of the option beyond
+      // fades out, and the heading is on that (owner, 2026-12-27).
+      std::vector<std::string> titles;
+      for (const int each : offer) titles.push_back(categories[each].title);
+      picking.draw(titles, chosen, gold);
       text(Font::fine, "Round " + std::to_string(game.asked() / round_size + 1) + " of " + std::to_string((game.length() + round_size - 1) / round_size), middle, 44, faint);
       if (game.picker() == on_knob) {
         text(Font::body, "Pick a category", middle, 104, gold);
@@ -42,9 +47,6 @@ void paint() {
         line({Font::small, Font::body, Font::large}, seat_name(game.picker()), 260, 88, gold);
         text(Font::note, "picks a category", middle, 114, faint);
       }
-      std::vector<std::string> titles;
-      for (const int each : offer) titles.push_back(categories[each].title);
-      picking.draw(titles, chosen, gold);
       if (game.picker() != on_knob && seat_present(game.picker())) text(Font::reading, "or on their phone", middle, 308, faint);
       break;
     }
@@ -56,15 +58,12 @@ void paint() {
       const int left = static_cast<int>((game.ends_at() - now() + 999) / 1000), total = answer_ms / 1000;
       ring(left, total, left <= 5 ? urgent : gold, dim);
       draw_question();
-      const bool locked = game.answered(on_knob);
-      const int shown = locked ? game.answer(on_knob) : dial;
       std::vector<std::string> lettered;
       for (int which = 0; which < game.answers(); ++which) lettered.push_back(std::string(1, names[which]) + "  " + answers[which]);
-      // Once it is given it can't be changed, so it is words and no longer a chip.
-      if (locked) {
-        line({Font::note, Font::small, Font::body, Font::large}, lettered[shown], 280, 216, white);
-        text(Font::small, "Answer locked in", middle, 262, good);
-      } else answering.all(lettered, shown, gold);
+      // The answer given stays a chip among the others, because it can be changed until the
+      // question closes, and the engine says how under them.
+      answering.draw_answers(lettered, gold);
+      if (game.answered(on_knob)) break;
       if (game.asked() < game.length())
         text(Font::fine, paused() ? "Break after this" : "Press and hold for the menu", middle, 316, faint);
       break;

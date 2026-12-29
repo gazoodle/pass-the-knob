@@ -168,11 +168,14 @@ function Play({ now, act }) {
         <section className="card offer">
           {now.offer.map((category, which) =>
             me >= 0 && me === now.picker ? (
-              <button key={which} type="button" className="choice" onClick={() => act.say(`pick ${now.number} ${which}`)}>
+              <button key={which} type="button" className="choice" aria-current={which === now.dial || undefined} onClick={() => act.say(`pick ${now.number} ${which}`)}>
                 {category}
               </button>
             ) : (
-              <span key={which}>{category}</span>
+              // The one the knob is on is lit, and kept in sight as the knob is twisted.
+              <span key={which} aria-current={which === now.dial || undefined} ref={which === now.dial ? on => on?.scrollIntoView({ block: 'nearest' }) : undefined}>
+                {category}
+              </span>
             ),
           )}
         </section>

@@ -5,6 +5,54 @@ says how it is kept.
 
 ## Unreleased
 
+- **Starts With…: a menu left open as the writing ends no longer does the wrong thing.**
+  The menu a hold opens has "End this round" only while people are writing. If it was open
+  when the time ran out, the line chosen became the next one down, so a tap meant to end
+  the round ended the game, and with "Leave" chosen the game stopped with an error. The
+  menu now shuts when the writing starts or ends. Found by a test that plays at random,
+  and tried there and not on a Knob.
+- **Starts With…: two answers are the same whatever their apostrophes, accents or "the".**
+  An iPhone types a curly apostrophe, so "O’Brien" from one phone and "O'Brien" from another
+  both scored, as did "café" and "cafe", and "The Mouse" and "Mouse". They are now one
+  answer, as are "a", "an" and "and" ("Ant & Dec", "Ant and Dec"). Pub Quiz, which already did this, now also takes accents such as
+  those of "Łódź". Tried in the tests on a computer and not on a Knob.
+- **Starts With…: the game asks the table about two answers that are nearly the same.**
+  "Girafe" and "Giraffe" both scored unless one of the two people owned up, and nobody else
+  could say so. When a question is marked, the game now puts such a pair to the table's
+  vote on the phones, as "Same" or "Different". It needs three or more people. Tried in
+  the tests on a computer, and not on a Knob or by people.
+- **Setting up a Knob from a Mac: the one-line command works again after a few days.** A Mac
+  clears old files out of its temporary folder, and the command then stopped with "Python
+  installation is missing a `_sysconfigdata_` file" until its folder there was deleted by
+  hand. It now fetches what has gone. Tried on a Mac. The same check is in the Windows
+  command, where it has not been tried.
+- **Trivia: an answer tapped on the Knob can be changed.** The four answers on the Knob's
+  screen are small, and people tapped the one next to the one they meant, which was final.
+  Now the answer stays lit, and a tap on another, or a twist, changes it until the question
+  closes. When everyone has answered, the question waits three seconds after the Knob's
+  answer, shown as a bar that shortens. After a twist, a tap anywhere on the screen gives
+  the lit answer. Phones and controllers still answer once. Tried in the tests and on a
+  drawn screen, and not yet by people.
+- **Trivia and Pub Quiz: the list of categories no longer wipes out the heading above it.**
+  Once the knob had been twisted two or more categories down the list, the middle of "Pick a
+  category" was painted over. Seen on a Knob before, and the fix only in drawn pictures so far.
+- **Trivia: phones and the big screen show which category the knob is on.** While a category
+  is picked on the knob, the one it is on is lit in the list on every page, and moves as the
+  knob is twisted. Before, the pages showed the list alone, so only whoever held the knob
+  could see where they were going. Tried in the tests, and not yet by people.
+- **Knob OS and the second chip: a Knob whose ring has stopped twisting can twist again.**
+  The Knob has two switches that feel the ring, one for each of its chips, and until now
+  only one was used, so when it broke the ring did nothing. Now the Knob uses whichever
+  works: after about four clicks with nothing from the one it was using it changes to the
+  other, and remembers that. Tried on one Knob whose switch had broken, which twisted again
+  at its fourth click, and on one whose switches both work, which went on using its own.
+- **Knob OS and the second chip: a fast spin of the ring counts every click.** A hard flick
+  used to move a list about ten places however far the ring went, because the Knob looked
+  at the ring only every 3 thousandths of a second and missed most of a spin. It is now
+  told of every click as it happens. Slow clicks are as before. Checked against a recorded
+  spin on a computer, and on one Knob, where both switches counted the same. The list of
+  games moves a game for each click of a spin. Tried by hand on one Knob.
+
 ## 2026.12.11
 
 - **Breaking:** a Knob that has not been updated since it was given can't take this release

@@ -9,7 +9,9 @@
 // Get Ready comes before each question, so that none arrives with no notice (owner,
 // 2026-12-15), and nobody is shown the question until it is over. A
 // right answer is a point, however quickly it came (owner, 2026-12-15: a bonus for speed
-// would punish a child on the knob and anyone who reads slowly). An answer can't be changed.
+// would punish a child on the knob and anyone who reads slowly). A seat's answer can't be
+// changed. The dial's can, until the question closes (owner, 2026-12-27: its answers are rows
+// under 5 mm high, and people tapped the one next to the one they meant; engine/answers.h).
 // The right one is then shown for a few seconds and the next question comes by itself, with
 // no go-ahead. After any question the game may rest, for someone who asked for a break, until
 // it is carried on.
@@ -111,9 +113,11 @@ class Game {
     return true;
   }
 
-  // Someone answers, once. The holder's first answer brings them into the game.
+  // Someone answers: a seat once, and the holder as often as they change their mind, which
+  // is false for the answer they have already. The holder's first brings them into the game.
   bool answer(int who, int choice) {
-    if (phase_ != Phase::asking || who < on_knob || who >= count() || watching(who) || choice < 0 || choice >= answers_ || answered(who)) return false;
+    if (phase_ != Phase::asking || who < on_knob || who >= count() || watching(who) || choice < 0 || choice >= answers_) return false;
+    if (who == on_knob ? choice == knob_.answer : answered(who)) return false;
     player(who).answer = choice;
     if (who == on_knob) knob_.plays = true;
     return true;

@@ -181,7 +181,7 @@ std::string state(int seat) {
     // The vote, with everyone's votes so far as 1 for, -1 against and 0 for none yet, open
     // for all to see (owner, 2026-12-17: "it's there for fun").
     if (const Dispute *asked = game.dispute()) {
-      root.key("dispute").open('{').key("same").value(asked->same).key("by").value(asked->by).key("about").value(asked->about);
+      root.key("dispute").open('{').key("same").value(asked->same).key("by").value(asked->by).key("about").value(asked->about).key("spotted").value(asked->spotted);
       root.key("votes").open('[');
       for (int other = 0; other < game.count(); ++other) root.value(game.can_vote(other) ? game.players()[other].vote : 0);
       root.close(']').key("voter").value(game.can_vote(seat)).key("queued").value(game.queued()).close('}');
@@ -308,7 +308,7 @@ bool end_game() {
 using Item = std::pair<const char *, void (*)()>;
 std::vector<Item> items() {
   std::vector<Item> lines{{"Carry on", [] {}}};
-  if (game.phase() == Phase::writing) lines.push_back({"End this round", [] { log("The round was ended early, from the menu"); game.stop(now()); }});
+  if (game.phase() == Phase::writing) lines.push_back({"End this round", [] { log("The round was ended early, from the menu"); game.stop(now(), present()); }});
   lines.push_back({"End the game", [] { end_game(); }});
   lines.push_back({"Leave", [] { log("Leaving, because the menu said so"); quit(); }});
   return lines;
@@ -400,7 +400,7 @@ KNOB_EXPORT(go) void go() {
   if (practising() && game.phase() == Phase::marked) return practised();
   if (game.phase() == Phase::sides) {
     if (begin()) before.keep(was);
-  } else if (game.phase() == Phase::marked && game.next(now())) {
+  } else if (game.phase() == Phase::marked && game.next(now(), present())) {
     if (game.phase() == Phase::finished) log("The game is over after " + std::to_string(game.round()) + " rounds"), report();
     else pass_on(), before.keep(was);
   } else if (game.phase() == Phase::finished) {
@@ -486,7 +486,7 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   // table's go-ahead, which the engine takes (go()).
   // While a question is marked, a tap goes on to the next once nothing is being voted on and
   // there has been time to read it, and does nothing before (the dial says so).
-  if (!marking() || !is_tap(gesture) || !game.next(now())) return;  // The spin is a twist, and the countdown and the writing are the clock's.
+  if (!marking() || !is_tap(gesture) || !game.next(now(), present())) return;  // The spin is a twist, and the countdown and the writing are the clock's.
   click(Click::tap);
   update();
 }
@@ -525,6 +525,12 @@ KNOB_EXPORT(woke) void woke() {
   const bool changed = game.tick(now(), present());
   if (changed && game.spoken() && game.phase() == Phase::finished) keep_set();
   after(was);  // A vote whose time is up.
+
+  // The menu's lines are those of the phase it was opened in (items()), so it shuts when the
+  // clock changes the phase under it. Left open, the line chosen became another line, and a
+  // tap meant to end the round ended the game, or chose a line past the end of the list,
+  // which stopped the game (tools/monkey, 2026-12-29).
+  if (game.phase() != before) menu = -1;
 
   if (changed || whirling) {
     // Each letter of the whirl is felt, and so are the start and the end of the writing.

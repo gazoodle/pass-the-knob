@@ -60,7 +60,8 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
   - **As built, the builder's choices, which are the owner's to overrule:** a pick is for a
     round of 5 questions, so a game of 20 has four pickers. The right answer shows for 8
     seconds. A game is 20 questions unless the marshal chooses. A phone's answer is one press
-    and can't be changed. Whoever holds the knob plays on the dial with no phone, is in the
+    and can't be changed. The knob's can, until the question closes (owner, 2026-12-27:
+    `docs/style/knob.md`, "Choices"). Whoever holds the knob plays on the dial with no phone, is in the
     game from their first answer, and a question waits for the dial only if it answered the
     last one. Anyone may make the pick on the dial. A hold on the dial opens the
     knob's menu at every point (owner, 2026-12-24: it asked for a break during a game, and

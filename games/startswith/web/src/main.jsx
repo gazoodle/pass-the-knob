@@ -154,7 +154,7 @@ function Marking({ now, me, act }) {
           votes={asked.votes}
           yes={asked.same ? 'Same' : 'Allow'}
           no={asked.same ? 'Different' : 'Disallow'}
-          note={`${names[asked.by]} ${asked.same ? 'says so' : 'doubts it'}.${asked.queued ? ` ${asked.queued} more to vote on after this.` : ''}`}
+          note={`${asked.spotted ? 'They are nearly the same' : `${names[asked.by]} ${asked.same ? 'says so' : 'doubts it'}`}.${asked.queued ? ` ${asked.queued} more to vote on after this.` : ''}`}
           onVote={asked.voter ? yes => act.say(`vote ${now.question} ${yes ? 1 : 0}`) : undefined}
         >
           {asked.same ? `Is ${quoted(asked.by)} the same as ${quoted(asked.about)}?` : `Will ${quoted(asked.about)} do?`}

@@ -5,7 +5,7 @@
 // 2026-12-24, after people at a table couldn't tap an answer and read a green answer beside a
 // red one as right and wrong). Every option is a chip, because a chip is what can be tapped:
 // the highlighted one is filled and the others are in outline. Up to four are all on the
-// screen (all()), and more are a list with the highlighted one in the middle and one above
+// screen (draw_answers()), and more are a list with the highlighted one in the middle and one above
 // and below (draw()). A twist moves the highlight and a tap on an option takes that option.
 // A tap on no option takes nothing, and the game answers it with the "no". Shown, the right
 // one is on a green band with a tick, and a wrong one that was given is under it in red.
@@ -56,17 +56,25 @@ struct Choice {
   // Which of the list a tap at this height is on, or -1 for a tap on none of them.
   int tapped(int count, int chosen, int y) const { return knob_wheel_at(y, count, chosen, row, pitch, round); }
 
-  // Up to four options, all on the screen, the first on the row and the rest below it,
-  // every chip as wide as the room there is.
-  void all(const std::vector<std::string> &options, int chosen, Colour colour, Colour ink = black) const {
-    for (int at = 0; at < static_cast<int>(options.size()); ++at)
-      if (at == chosen) chip(options[at], row + at * pitch, colour, ink, screen_size / 2, std::min(20, pitch / 2 - 1), false, room);
-      else other(options[at], row + at * pitch, room - 8);
-  }
-  // Which of them a tap at this height is on, or -1 for a tap on none.
-  int all_tapped(int count, int y) const {
-    const int from = y - (row - pitch / 2);
-    return from < 0 || from >= count * pitch ? -1 : from / pitch;
+  // Up to four answers, all on the screen, the first on the row and the rest below it, of
+  // which whoever holds the knob gives one. What a twist and a tap do to them is the
+  // engine's (engine/answers.h), and so are the clicks: a game says how many answers there
+  // are as they go up, passes on every twist and tap, and is told what each did. An answer
+  // given may be changed, so a game takes the last, and before it ends a question early it
+  // waits until answer_unsettled() is nothing.
+  enum class Did { nothing, moved, gave };
+  void begin_answers(int count) const { knob_answers_begin(count); }
+  Did answers_turned(int detents) const { return static_cast<Did>(knob_answers_turned(detents)); }
+  Did answers_tapped(int y) const { return static_cast<Did>(knob_answers_tapped(y, row, pitch)); }
+  // The answer given, or -1, and how long until it is settled, in milliseconds, which is
+  // nothing with none given. The engine draws that time running down under the answers.
+  static int answer_given() { return knob_answers_given(); }
+  static int answer_unsettled() { return knob_answers_unsettled(); }
+  void draw_answers(const std::vector<std::string> &options, Colour colour, Colour ink = black) const {
+    std::string lines;
+    for (const std::string &option : options) lines += option + "\n";
+    const int32_t numbers[] = {row, pitch, room, ground, colour, ink};
+    knob_answers_draw(lines.data(), static_cast<uint32_t>(lines.size()), numbers, sizeof numbers);
   }
 
   // The answer shown: the right one on a green band that runs off both edges of the screen,

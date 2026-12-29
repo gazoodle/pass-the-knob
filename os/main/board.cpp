@@ -37,7 +37,7 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "haptic.h"
-#include "knob.h"
+#include "switches.h"
 #include "link.h"
 #include "phones.h"
 #include "screen.h"
@@ -440,7 +440,7 @@ class Knob : public engine::Board {
 
     switch (event.kind) {
       case Kind::turned:
-        if (const int detents = knob::take()) {
+        if (const int detents = switches::take()) {
           // The ring works, so the edge of the glass is no longer a ring too: a hand that
           // grips the knob in play must not twist it. Until a detent is seen it is, so a
           // knob whose ring has failed gets past its first screen and can be played.
@@ -596,6 +596,7 @@ class Knob : public engine::Board {
     const uint64_t time = now();
     if (!finger_) {
       finger_ = true;
+      landed_ = {x, y}, landed_at_ = time, reports_ = 0;
       gestures_.down({x, y}, time);
       // The engine is told of a finger going down, for the ring that fills as a hold is made.
       if (!deaf()) events_->touched({engine::Gesture::pressed, {x, y}, {x, y}});
@@ -612,6 +613,7 @@ class Knob : public engine::Board {
       }
       if (const auto touch = gestures_.moved({x, y}); touch && !deaf()) events_->touched(*touch);
     }
+    last_ = {x, y}, ++reports_;
     finger_at_ = time;
     release_timer_.set(time + release_ms, time);
     hold_timer_.set(gestures_.hold_at(), time);
@@ -622,7 +624,15 @@ class Knob : public engine::Board {
     finger_ = false;
     release_timer_.set(never, time);
     hold_timer_.set(never, time);
-    if (const auto touch = gestures_.up(time); touch && !deaf()) events_->touched(*touch);
+    const auto touch = gestures_.up(time);
+#ifdef CONFIG_KNOB_DEV
+    // Where a tap first landed and where the finger was last, to find out why people tap the
+    // option next to the one they meant (owner, 2026-12-27). A game is told where it landed.
+    if (touch && (touch->gesture == engine::Gesture::tap || touch->gesture == engine::Gesture::double_tap))
+      ESP_LOGI(tag, "A tap landed at %d,%d and was last at %d,%d, over %d ms and %d reports", landed_.x, landed_.y, last_.x, last_.y,
+               static_cast<int>(finger_at_ - landed_at_), reports_);
+#endif
+    if (touch && !deaf()) events_->touched(*touch);
   }
 
   engine::Events *events_ = nullptr;
@@ -638,6 +648,9 @@ class Knob : public engine::Board {
   bool edge_twisted_ = false;  // And one from the edge of the glass, said once in the log.
   bool finger_ = false;
   uint64_t finger_at_ = 0;  // When the controller last reported the finger.
+  engine::Point landed_{}, last_{};  // Where it went down and where it was last, for the log.
+  uint64_t landed_at_ = 0;
+  int reports_ = 0;
 };
 
 Knob the_knob;
@@ -686,7 +699,7 @@ engine::Board &start(i2c_master_bus_handle_t bus) {
 #endif
   screen::ignition();
   haptic::start(bus);
-  knob::start([] { look(Kind::turned); });
+  switches::start([] { look(Kind::turned); });
   wifi::on_change([] { look(Kind::network); });
   phones::start();
   return the_knob;

@@ -63,6 +63,12 @@ KNOB_IMPORT(text) void knob_text(int font, const char *text, uint32_t size, int 
 KNOB_IMPORT(chip) void knob_chip(const char *words, uint32_t size, const int32_t *numbers, uint32_t numbers_size);
 KNOB_IMPORT(wheel) void knob_wheel(const char *options, uint32_t size, const int32_t *numbers, uint32_t numbers_size);
 KNOB_IMPORT(wheel_at) int knob_wheel_at(int y, int count, int chosen, int row, int pitch, int round);
+KNOB_IMPORT(answers_begin) void knob_answers_begin(int count);
+KNOB_IMPORT(answers_turned) int knob_answers_turned(int detents);
+KNOB_IMPORT(answers_tapped) int knob_answers_tapped(int y, int row, int pitch);
+KNOB_IMPORT(answers_given) int knob_answers_given();
+KNOB_IMPORT(answers_unsettled) int knob_answers_unsettled();
+KNOB_IMPORT(answers_draw) void knob_answers_draw(const char *options, uint32_t size, const int32_t *numbers, uint32_t numbers_size);
 KNOB_IMPORT(text_width) int knob_text_width(int font, const char *text, uint32_t size);
 KNOB_IMPORT(font_ascent) int knob_font_ascent(int font);
 KNOB_IMPORT(font_line) int knob_font_line(int font);

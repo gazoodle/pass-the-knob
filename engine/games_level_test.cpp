@@ -265,6 +265,12 @@ void the_games_follow_the_card() {
   assert(knob.board->logged.back() == "Showing Aardvark's page, because the knob was turned");
   knob.board->turn(1);
   assert(knob.board->logged.back() == "Showing Alpha's page, because the knob was turned");
+
+  // A spin's detents come several at once, and each is a game on, round the end and back.
+  knob.board->turn(2);
+  assert(knob.board->logged.back() == "Showing Aardvark's page, because the knob was turned");
+  knob.board->turn(-2);
+  assert(knob.board->logged.back() == "Showing Alpha's page, because the knob was turned");
 }
 
 void the_knob_objects_when_the_table_is_the_wrong_size() {

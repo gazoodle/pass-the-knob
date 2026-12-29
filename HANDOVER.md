@@ -7,6 +7,35 @@ changing it.
 
 ## What comes next
 
+**The ring's second switch** (2026-12-27, Knob OS, the second chip's firmware and the
+engine, all 2026.12.12-b1; `CLAUDE.md` has the ruling). A gift Knob's ring had stopped. The
+owner opened it and found one switch's lever folded over. Its console logged no detent in
+either direction while he twisted. Waveshare's schematic shows two switches (SSCM110100):
+SW2 to the S3's GPIO 8 and 7, which was the only one read, and SW1 to the second chip's
+IO19 and IO22. The second chip now counts its own and tells the S3 ("turn <n>" on the
+controllers' connection), and the S3 counts whichever works (`engine/ring.h`, with a host
+test, and `os/main/switches.cpp`). Both chips of the broken Knob were flashed over USB with
+development builds, and it worked: the owner twisted, the fourth click was acted on, the log
+said "A switch on the ring has failed … the second chip's switch is counted from now on",
+and clockwise went on through the games. Switched off and on, it twisted as before (owner).
+The development Knob, whose switches both work, had slow clicks and fast spins both ways
+and did not change over: its own switch counted 106 detents and the second chip's 88.
+Neither was right: both chips sampled the contacts every 3 ms and lost most of a fast spin,
+whose pulses are 1.3 to 3 ms. Both now count by interrupt (`Contact` in `engine/ring.h`,
+`os/main/knob.cpp`; Knob OS and the second chip 2026.12.12-b4, on the development Knob over
+the network), so a spin counts every detent but its second. `tools/test` passes and the rule
+counts a recorded spin's 58 detents on the computer. The owner twisted it there: the two chips agreed (740 and 739 clockwise, 520 and 523
+anticlockwise) and it stayed on its own switch. The games' list then moved one game for
+each event, not each detent, which is changed in engine 2026.12.12-b3 (Knob OS b5, on the
+development Knob), which the owner felt and liked, on the games and on Trivia's categories. `BACKLOG.md` has what is left. The broken Knob still has b1, which
+samples. **That Knob has
+development builds on both chips and must have a release put back before it leaves the
+house.** The owner's plan (2026-12-27): there is no hurry, the next release carries this
+with bug fixes he has to make, and at that release he flashes that Knob and the one
+undelivered Knob with the flasher, not `tools/gift`, so that each keeps its welcome and
+its record. He has asked Waveshare for a replacement Knob, not the switch. The
+development Knob has both firmwares too (b1), for trying two good switches.
+
 **The style guide's first build** (2026-12-24, `docs/style/`), for release 2026.12.11. The
 owner tried Knob OS 2026.12.11-b5, the engine and twelve game packs on the development Knob
 by hand, asked for the wheel and its dots, and said yes to the release. `tools/test` and

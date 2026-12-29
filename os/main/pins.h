@@ -22,7 +22,8 @@ inline constexpr gpio_num_t backlight = GPIO_NUM_47;
 inline constexpr gpio_num_t i2c_sda = GPIO_NUM_11, i2c_scl = GPIO_NUM_12;
 inline constexpr gpio_num_t touch_interrupt = GPIO_NUM_9, touch_reset = GPIO_NUM_10;
 
-// The knob's two contacts, pulled up on the board. Not quadrature: see knob.cpp. There is no press.
+// The two contacts of this chip's switch on the ring, pulled up on the board. Not quadrature:
+// see knob.cpp. There is no press. The second chip has a switch of its own (switches.h).
 inline constexpr gpio_num_t knob_clockwise = GPIO_NUM_8, knob_anticlockwise = GPIO_NUM_7;
 
 // The SD card on SDMMC, 4-bit. From KrX3D/WaveShare-Knob-Esp32S3 (sd_card.yaml); confirmed on

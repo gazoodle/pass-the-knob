@@ -8,7 +8,9 @@
 // a question at a time, and everyone's answers to it are shown at once. An answer stands
 // unless someone challenges it from their phone, and then the table votes on their phones.
 // Answers that are exactly the same are paired at once, and anyone may say on their phone
-// that theirs is the same as another's, which the table votes on too. A point is for an
+// that theirs is the same as another's, which the table votes on too. Two answers one slip
+// apart ("Girafe", "Giraffe") are put to that vote by the game, which never decides it alone
+// (owner, 2026-12-29: on 2026-12-27 nobody but the two could say it, and a misspelling scored). A point is for an
 // answer that stood and nobody else gave.
 //
 // Until 2026-12-15 each person read in turn and every answer was entered on the knob, with
@@ -35,6 +37,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "../sdk/typed.h"
 
 namespace startswith {
 
@@ -94,9 +97,12 @@ struct Player {
 
 // Something the table is asked to decide, in the order it was raised. With `same`, `by` says
 // their answer is the same as `about`'s. Otherwise `by` doubts that `about`'s will do.
+// `spotted` is a claim nobody made: the two answers are one slip of the thumb apart, and the
+// game asks the table itself.
 struct Dispute {
   bool same;
   int by, about;
+  bool spotted = false;
 };
 
 // Whether each player has a page open. A player past its end counts as there, so an empty
@@ -198,7 +204,7 @@ class Game {
     if (phase_ == Phase::countdown && now >= go_at_) phase_ = Phase::writing;
     if (phase_ == Phase::writing && now >= ends_at_) {
       if (spoken()) phase_ = Phase::finished;
-      else stop(now);
+      else stop(now, present);
     }
     if (phase_ == Phase::marking && !disputes_.empty() && now >= vote_ends_) return close(now, present), true;
     return phase_ != was;
@@ -223,9 +229,9 @@ class Game {
   }
 
   // Ends the writing now, for a table that has had enough of the round.
-  bool stop(int64_t now) {
+  bool stop(int64_t now, const Present &present = {}) {
     if (phase_ != Phase::writing) return false;
-    begin(0, now);
+    begin(0, now, present);
     return true;
   }
 
@@ -321,10 +327,10 @@ class Game {
 
   // The tap that moves on: from a question with nothing left to decide and its wait over to
   // the next, and from a marked round to the next spin or the end of the game.
-  bool next(int64_t now) {
+  bool next(int64_t now, const Present &present = {}) {
     if (phase_ == Phase::marking && disputes_.empty() && now >= review_ends()) {
       settle();
-      begin(question_ + 1, now);
+      begin(question_ + 1, now, present);
     } else if (phase_ == Phase::marked) {
       bank();
       phase_ = round_ == length_.rounds ? Phase::finished : Phase::spin;
@@ -383,7 +389,7 @@ class Game {
   bool answered(int player) const { return phase_ == Phase::marking && is_player(player) && !players_[player].answers[question_].empty(); }
 
   // Starts the marking of a question, passing over any that nobody answered.
-  void begin(int question, int64_t now) {
+  void begin(int question, int64_t now, const Present &present) {
     for (;; ++question) {
       if (question == length_.questions) {
         phase_ = Phase::marked;
@@ -398,6 +404,20 @@ class Game {
     phase_ = Phase::marking;
     review_ends_ = now + review_ms;
     all_fine_ = false;
+    spot(now, present);
+  }
+
+  // Asks the table about each two answers that are one slip apart. Not with two at the
+  // table, where nobody is left to vote and the tie would part them for good.
+  void spot(int64_t now, const Present &present) {
+    if (count() < 3) return;
+    const std::vector<int> group = groups();
+    const auto letters = [&](int player) { return plain(players_[player].answers[question_]); };
+
+    // One of each group stands for it, so three people are not asked about twice.
+    for (int one = 0; one < count(); ++one)
+      for (int other = one + 1; other < count(); ++other)
+        if (group[one] == one && group[other] == other && knob::slip(letters(one), letters(other))) raise({true, other, one, true}, now, present);
   }
 
   // The question's marks are kept, and it counts from now on.

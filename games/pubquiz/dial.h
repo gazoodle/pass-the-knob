@@ -54,6 +54,13 @@ void paint() {
       break;
 
     case Phase::picking: {
+      // The wheel first, because it paints its ground over where the edge of the option beyond
+      // fades out, and the heading is on that (owner, 2026-12-27).
+      std::vector<std::string> titles;
+      for (const int each : offer) titles.push_back(categories[each].title);
+      if (may_end()) titles.push_back("End the quiz here");
+      const bool ending = chosen >= static_cast<int>(offer.size());
+      picking.draw(titles, chosen, ending ? urgent : gold);
       if (game.shared()) {
         text(Font::body, "Choose a category", middle, 90, gold);
         text(Font::note, "Six questions", middle, 114, faint);
@@ -62,11 +69,6 @@ void paint() {
         line({Font::small, Font::body, Font::large}, seat_name(game.quizmaster()), 260, 88, gold);
         text(Font::note, "chooses a category", middle, 114, faint);
       }
-      std::vector<std::string> titles;
-      for (const int each : offer) titles.push_back(categories[each].title);
-      if (may_end()) titles.push_back("End the quiz here");
-      const bool ending = chosen >= static_cast<int>(offer.size());
-      picking.draw(titles, chosen, ending ? urgent : gold);
       break;
     }
 

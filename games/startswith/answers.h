@@ -20,16 +20,11 @@ inline std::string tidy(std::string_view text) {
   return std::string(text.substr(0, size));
 }
 
-// What two answers are compared by: their letters and figures, with capitals, spaces and
-// punctuation ignored. Anything nearer than that ("Tom" and "Thomas") is for the table.
-inline std::string plain(std::string_view text) {
-  std::string out;
-  for (const char letter : text) {
-    const char small = lower(letter);
-    if ((small >= 'a' && small <= 'z') || (small >= '0' && small <= '9') || static_cast<unsigned char>(small) >= 0x80) out += small;
-  }
-  return out;
-}
+// What two answers are compared by: their letters and figures, with capitals, accents,
+// spaces, punctuation, a leading "the", "a" or "an" and any "and" ignored (owner, 2026-12-29,
+// after an iPhone's curly apostrophe kept two answers apart). Anything nearer than that
+// ("Tom" and "Thomas") is for the table.
+using knob::plain;
 
 // Whether an answer starts with the letter, with or without "a", "an" or "the" before it: "A
 // Christmas Carol" starts with A and with C. Only the hint uses this. The table decides.

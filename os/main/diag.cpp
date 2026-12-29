@@ -11,6 +11,8 @@
 #include <string_view>
 #include "battery.h"
 #include "board.h"
+#include "knob.h"
+#include "switches.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_cache.h"
@@ -276,12 +278,13 @@ std::string this_run() {
   const int64_t up = esp_timer_get_time() / 1000000;
   snprintf(state, sizeof state,
            "Knob OS %s\nUp for %lld min %lld s, started because %s\n"
-           "Internal memory free: %u bytes now, %u at its lowest\nOther memory free: %u bytes\n%s\n\n",
+           "Internal memory free: %u bytes now, %u at its lowest\nOther memory free: %u bytes\n%s\n",
            esp_app_get_description()->version, up / 60, up % 60, reason(),
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
            static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)), battery::report().c_str());
   std::string text(state);
+  text += switches::report() + "\n\n";
 #ifdef CONFIG_KNOB_DEV
   char dev[320];
   const TaskHandle_t engine = xTaskGetHandle("engine");
@@ -302,11 +305,13 @@ std::string this_run() {
 std::string report() {
   std::string text = this_run();
 
-  const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(saved_path, "rb"), fclose);
-  if (!file) return text;
-  text += "\n\n======== Saved before the last restart the knob made itself ========\n\n";
-  char chunk[1024];
-  for (size_t got; (got = fread(chunk, 1, sizeof chunk, file.get())) > 0;) text.append(chunk, got);
+  if (const std::unique_ptr<FILE, int (*)(FILE *)> file(fopen(saved_path, "rb"), fclose); file) {
+    text += "\n\n======== Saved before the last restart the knob made itself ========\n\n";
+    char chunk[1024];
+    for (size_t got; (got = fread(chunk, 1, sizeof chunk, file.get())) > 0;) text.append(chunk, got);
+  }
+  // A development build's record of the ring's edges (knob.h), last so that it is easily cut off.
+  if (const std::string edges = knob::trace(); !edges.empty()) text += "\n\n======== The ring's edges ========\n\n" + edges;
   return text;
 }
 

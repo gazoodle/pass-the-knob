@@ -35,6 +35,7 @@ What is here:
   following it. It is configured, updated and reset from `/config` (below).
 - `engine/`: portable C++, tested on this computer. `board.h` is the contract with a board,
   `fake_board.h` the board for host tests, and `board_test.cpp` states the contract.
+  `ring.h` chooses which of the knob's two switches counts its ring.
   `gestures.h` turns a finger's movements into taps, double taps, holds, hold-drags, swipes
   and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
   (`font.h`: Roboto's European letters and a few emoji, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
@@ -148,6 +149,9 @@ What is here:
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
   kept on the card. Trivia, Pub Quiz and How Much of a Knob? use it. Round the Houses still
   has its own (`BACKLOG.md`).
+- `games/sdk/typed.h`: typed answers compared as a person would, without capitals, accents,
+  punctuation, a leading "the" or "and", and whether two are one slip apart. Pub Quiz and
+  Starts With… use it.
 - `games/sdk/words.h`: words wrapped for the dial, and in the largest font a space takes.
   How Much of a Knob? uses it. Trivia and Pub Quiz still have their own (`BACKLOG.md`).
 - `games/colossal-cave/`: Colossal Cave, the fifth game, hidden for now: the original 350-point adventure
@@ -1079,6 +1083,25 @@ with `esptool.py write_flash 0 <that file>`.
   glass in play would twist a knob whose ring is fine, and a release must not make a
   working Knob worse. The band (from 140 pixels out), 30 degrees for the first detent and
   15 for each after, and a tick for each, were the builder's, to be tuned on the knob.
+- **The ring is counted by whichever of the knob's two switches works** (owner,
+  2026-12-27, after opening a gift Knob whose ring had stopped and finding a broken lever;
+  built the same day, `engine/ring.h`, `os/main/switches.cpp`, and tried on that Knob, which
+  twisted again at its fourth click).
+  The board has a switch for each chip (SW2 to the S3, SW1 to the second chip, on
+  Waveshare's schematic), each a lever the ring's teeth push either way, and only the S3's
+  was read. The second chip now sends its detents over the link ("turn"), the S3 counts one
+  switch at a time, and when the one in use says nothing while the other counts four
+  detents over a second or more, the other takes over, with a warning in the log, a line at
+  `/log` and the choice kept in the settings. The owner had thought of a switch-over made
+  from a diagnostic page and kept in NVS. Doing it automatically was the builder's, with the
+  four and the second. Why: a gift Knob's owner has nobody to diagnose it, and a ring that
+  is dead can't be twisted to a settings page. A Knob reporting the failure is in
+  `BACKLOG.md`.
+- **Every detent of the ring counts, and a cap on a spin is a setting, never built in**
+  (owner, 2026-12-27; `Contact` in `engine/ring.h`, by interrupt on both chips, not yet
+  felt on a Knob). Why: it had always irritated the owner that a fast spin didn't race
+  along a list, which was the sampling missing pulses and not a limit of the chip, and 60
+  detents a second opens games that need a fast input. He tries it uncapped first.
 - **A knob that loses its power offers to carry on** (owner, 2026-12-14, not built,
   `BACKLOG.md`). Why: the owner's knob is powered by USB, and the plug can fall out as the
   knob is passed.

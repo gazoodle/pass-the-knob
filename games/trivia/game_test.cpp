@@ -57,6 +57,12 @@ void whoever_holds_the_knob_is_in_from_their_first_answer() {
   assert(game.close(5000) && game.points(on_knob) == 1 && game.ends_at() == 5000 + reveal_ms);
 }
 
+void the_dial_may_change_its_answer_and_the_last_is_the_one_that_counts() {
+  Game game = asking(2);
+  assert(game.answer(on_knob, 0) && !game.answer(on_knob, 0) && game.answer(on_knob, 1));  // The same again is nothing.
+  assert(game.close(6000) && game.points(on_knob) == 1 && !game.answer(on_knob, 0));
+}
+
 void the_pick_goes_round_the_table_and_the_game_ends_at_its_length() {
   Game game = asking(2);
   int64_t now = 1000;
@@ -104,6 +110,7 @@ int main() {
   a_game_is_of_a_length_the_rules_allow();
   a_right_answer_is_a_point_and_an_answer_is_given_once();
   whoever_holds_the_knob_is_in_from_their_first_answer();
+  the_dial_may_change_its_answer_and_the_last_is_the_one_that_counts();
   the_pick_goes_round_the_table_and_the_game_ends_at_its_length();
   a_break_comes_after_the_question_and_never_after_the_last();
   someone_who_sits_down_late_plays_from_there();
