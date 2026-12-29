@@ -224,7 +224,9 @@ void clock() {
 }
 
 // What the table gives its go-ahead for (knob.h): the start and each next round, with
-// everyone ready, and playing again. None while the menu is open, whose taps are its own. A
+// everyone ready, and playing again. While a question is marked it goes on by itself when
+// everyone says the answers look fine, and the go-ahead is for a table where someone hasn't,
+// once there has been time to read them. None while the menu is open, whose taps are its own. A
 // round can be taken back until its writing is over.
 void await() {
   if (game.spoken()) return;
@@ -233,6 +235,7 @@ void await() {
   if (phase != Phase::spin && phase != Phase::countdown && phase != Phase::writing) before.forget();
   const char *const what = menu >= 0 ? ""
                            : phase == Phase::sides ? (game.can_start() && !asks.empty() ? "Start the game" : "")
+                           : marking() ? (game.dispute() || now() < game.review_ends() ? "" : "Next question")
                            : phase == Phase::marked ? (last ? "The final scores" : "Next round")
                            : phase == Phase::finished ? "Play again" : "";
   go_ahead(what, phase == Phase::sides || (phase == Phase::marked && !last), before.kept());
@@ -360,7 +363,7 @@ const std::pair<std::string_view, Act> acts[] = {
     {"challenge", [](int seat, int question, int about, std::string_view) { return question == game.question() && raised(game.challenge(seat, about, now(), present()), {false, seat, about}); }},
     {"same", [](int seat, int question, int about, std::string_view) { return question == game.question() && raised(game.claim(seat, about, now(), present()), {true, seat, about}); }},
     {"vote", [](int seat, int question, int yes, std::string_view) { return question == game.question() && game.vote(seat, yes == 1, now(), present()); }},
-    {"fine", [](int seat, int question, int, std::string_view) { return question == game.question() && game.fine(seat, present()); }},
+    {"fine", [](int seat, int question, int, std::string_view) { return question == game.question() && game.fine(seat, now(), present()); }},
     {"side", [](int seat, int who, int side, std::string_view) { return (seat == who || seat == marshal()) && game.phase() != Phase::finished && game.side(who, side); }},
     {"length", [](int seat, int brief, int, std::string_view) { return seat == marshal() && game.choose(brief == 1 ? short_game : long_game); }},
 };
@@ -400,6 +403,8 @@ KNOB_EXPORT(go) void go() {
   if (practising() && game.phase() == Phase::marked) return practised();
   if (game.phase() == Phase::sides) {
     if (begin()) before.keep(was);
+  } else if (marking()) {
+    game.next(now(), present());
   } else if (game.phase() == Phase::marked && game.next(now(), present())) {
     if (game.phase() == Phase::finished) log("The game is over after " + std::to_string(game.round()) + " rounds"), report();
     else pass_on(), before.keep(was);
@@ -482,13 +487,9 @@ KNOB_EXPORT(touched) void touched(int gesture, int, int, int, int) {
   }
   if (passing) return;  // The engine has the screen, and a tap there is its own.
 
-  // The taps that started the game, went on to the next round and played again are now the
-  // table's go-ahead, which the engine takes (go()).
-  // While a question is marked, a tap goes on to the next once nothing is being voted on and
-  // there has been time to read it, and does nothing before (the dial says so).
-  if (!marking() || !is_tap(gesture) || !game.next(now(), present())) return;  // The spin is a twist, and the countdown and the writing are the clock's.
-  click(Click::tap);
-  update();
+  // No tap moves the game on. The start, each next question and round, and playing again
+  // are the table's go-ahead, which the engine takes (go()). The spin is a twist, and the
+  // countdown and the writing are the clock's.
 }
 
 KNOB_EXPORT(said) void said(int seat, int size) {
@@ -542,6 +543,7 @@ KNOB_EXPORT(woke) void woke() {
   }
   redraw();
   clock();
+  await();  // The wait to read a question's answers may just have ended.
 }
 
 KNOB_EXPORT(draw) void draw() { paint(); }

@@ -56,6 +56,21 @@ it or moves it up.
 Dropped (owner, 2026-12-24): four marks at the rim of every screen (NV1), a tap on a mark
 (NV2), dimming one that can't be used (NV3), and one mark for the hold (NV6).
 
+## The knob when phones are up
+
+### Agreed (owner, 2026-12-29)
+
+- **In a game played on phones, the knob is only for what a knob does best: a spin, dice,
+  cards.** Nothing that moves such a game on needs a tap on the knob. It goes on by itself
+  when everyone has said so on their phones, or on the marshal's go-ahead from theirs. With
+  no marshal there, a tap on the knob still gives a go-ahead, as it always has. Why: on
+  2026-12-27 a table played Starts With… with everyone on their phones, and whoever held
+  the knob didn't know where to look or what to do, as with the paper versions of such
+  games. The spin for the letter was liked, and so was Round the Houses, where the knob
+  does what a phone couldn't.
+- Starts With…'s marking is the first done (2026-12-29). Going through the other games is
+  in `BACKLOG.md`.
+
 ## Hold
 
 ### Agreed (owner, 2026-12-23)

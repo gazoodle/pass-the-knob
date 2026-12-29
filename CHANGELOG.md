@@ -5,6 +5,12 @@ says how it is kept.
 
 ## Unreleased
 
+- **Starts With…: the answers are gone through on the phones, with no tap on the knob.**
+  Each question waited for whoever held the knob to tap it on, while everyone else was
+  looking at their phones. The next question now comes when everyone has pressed "Looks
+  fine". If someone hasn't, the marshal has "Next question" on their phone once there has
+  been time to read the answers, and with no marshal a tap on the knob still does it.
+  Tried in the tests and by a script on a computer, and not by people.
 - **Starts With…: a menu left open as the writing ends no longer does the wrong thing.**
   The menu a hold opens has "End this round" only while people are writing. If it was open
   when the time ran out, the line chosen became the next one down, so a tap meant to end

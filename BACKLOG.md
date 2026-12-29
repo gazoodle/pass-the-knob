@@ -464,16 +464,13 @@ the cloner is built and has worked once.
 
 ## The engine and the table
 
-- **With phones in everyone's hands, the knob is only for what a knob does best** (the
-  table of 2026-12-27, in Starts With…: the owner to rule). Everyone was on their phones
-  and whoever held the knob didn't know where to look or what to do, as with the paper
-  versions of such games. They felt that moving the game on belonged on the phones, and
-  that the knob should be kept for a spin, dice and cards. The spin for the letter was
-  liked, and so was Round the Houses, where the knob does what a phone couldn't. If it is
-  ruled for every game it goes in `docs/style/knob.md`, and each game is gone through for
-  what still needs the knob to move on: Starts With…'s marking first, then Yule's
-  quizmaster (below), Pub Quiz and Trivia. The marshal's phone already gives a go-ahead
-  (`CLAUDE.md`), so the question is what is left on the knob that isn't one.
+- **Go through every game for what still needs the knob to move it on** (owner,
+  2026-12-29: in a game played on phones the knob is only for a spin, dice and cards,
+  `docs/style/knob.md`). Starts With…'s marking is done, and has not been played by
+  people. Next: Yule's quizmaster (below), Pub Quiz and Trivia. Where a go-ahead waits for
+  everyone, the engine still needs the marshal or the knob to give it once everyone is
+  ready. Giving it by itself then would do this for every game at once, and would let
+  Starts With…'s own "Looks fine" become the kit's "I'm ready". Not ruled.
 - **A practice round shows things a real game never does** (owner, 2026-12-27: people
   laughed when the practice's topics came up again in the real game). Each game is to have
   practice questions, words or topics of its own, kept out of what a real game deals.
@@ -906,8 +903,6 @@ the cloner is built and has worked once.
     - It wasn't clear whether or how to say that two other people's answers were the
       same. Only one of the two can claim it (`can_claim()` in `game.h`). The game now
       asks where they are a slip apart, and "Tom" and "Thomas" are still for the two.
-    - The knob moving the game on felt wrong with everyone on their phones (The engine
-      and the table, above).
 - **Trivia** (`games/trivia/`, the decisions in its `DECISIONS.md`; feedback, sections 2 and 3).
   - Teams wait on the sides being lifted out of Starts With… into the kit and engine. Until
     then everyone plays for themselves.

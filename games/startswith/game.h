@@ -313,16 +313,18 @@ class Game {
   }
 
   // A player says the answers to this question look fine to them. Once everyone there has,
-  // the knob may go on without waiting.
-  bool fine(int player, const Present &present = {}) {
+  // the game goes on to the next question by itself, or does when what is being voted on is
+  // decided (owner, 2026-12-29: with phones in every hand nobody should have to tap the knob).
+  bool fine(int player, int64_t now, const Present &present = {}) {
     if (phase_ != Phase::marking || !is_player(player)) return false;
     players_[player].fine = true;
     all_fine_ = true;
     for (int other = 0; other < count(); ++other) all_fine_ &= players_[other].fine || !here(present, other);
+    go_on(now, present);
     return true;
   }
-  // When the knob may go on from this question, if nothing is being decided: then, or now if
-  // everyone has said it looks fine.
+  // When the table may be moved on from this question (next()) though not everyone has said
+  // it looks fine, if nothing is being decided.
   int64_t review_ends() const { return all_fine_ ? 0 : review_ends_; }
 
   // The tap that moves on: from a question with nothing left to decide and its wait over to
@@ -480,6 +482,15 @@ class Game {
     if (review_ends_ > voting_since_) review_ends_ += now - voting_since_;
     for (Player &player : players_) player.vote = 0;
     if (!disputes_.empty()) open(now, present);
+    else go_on(now, present);
+  }
+
+  // On to the next question once everyone there has said this one looks fine and nothing
+  // waits to be decided.
+  void go_on(int64_t now, const Present &present) {
+    if (phase_ != Phase::marking || !disputes_.empty() || !all_fine_) return;
+    settle();
+    begin(question_ + 1, now, present);
   }
 
   // Moves this round's points into each player's total.

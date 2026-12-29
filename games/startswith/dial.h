@@ -152,7 +152,7 @@ void paint() {
         const std::string same = named(Mark::same, Font::reading, 320 - text_width(Font::reading, "The same: "));
         if (!same.empty()) text(Font::reading, "The same: " + same, middle, 228, urgent);
         if (ends > now()) text(Font::body, "Give them a moment", middle, 276, faint);
-        else way_on(game.question() + 1 < game.length().questions ? "Next one" : "Finish the round", 276);
+        else go_on(game.question() + 1 < game.length().questions ? "Next one" : "Finish the round", 276);
         text(Font::fine, "Challenge an answer on your phone", middle, 310, faint);
         break;
       }

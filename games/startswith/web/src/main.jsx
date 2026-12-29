@@ -274,7 +274,7 @@ function Play({ now, act }) {
     spin: ['', ''],
     countdown: ['Starts with…', 'Get ready.'],
     writing: ['', me < 0 ? '' : 'Anything will do, as long as it starts with the letter. A point if nobody else has it.'],
-    marking: [ask, `${me < 0 ? '' : 'Read yours out. Challenge any you doubt, and own up if yours is the same. '}When everyone says the answers look fine, or the time is up, a tap on the knob goes on to the next question.`],
+    marking: [ask, `${me < 0 ? '' : 'Read yours out. Challenge any you doubt, and own up if yours is the same. '}When everyone says the answers look fine, the next question comes.`],
     marked: [`Round ${now.round} is marked`, now.round === now.rounds ? `${giver(now)} shows the scores.` : `${giver(now)} goes on to the next spin.`],
     finished: ['Final scores', `${giver(now)} plays again.`],
   }[phase];

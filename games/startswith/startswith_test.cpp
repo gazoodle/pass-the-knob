@@ -108,9 +108,9 @@ struct Knob {
   void fine() {
     for (const int phone : {rowan, hazel, ash}) board.say(phone, "game fine " + value(ash, "question"));
   }
-  // Taps through whatever is left of the marking, with nothing doubted.
+  // Everyone calls fine whatever is left of the marking, with nothing doubted.
   void mark_the_rest() {
-    while (!phase("marked")) fine(), tap();
+    while (!phase("marked")) fine();
   }
 };
 
@@ -317,8 +317,27 @@ void owning_up_is_done_on_a_phone_and_the_table_votes() {
 
   // "Dan" is the only point.
   knob.fine();
-  knob.tap();
   assert(knob.phase("marked") && knob.told(knob.rowan, "\"points\":0") && knob.told(knob.hazel, "\"points\":0") && knob.told(knob.ash, "\"points\":1"));
+}
+
+// Where not everyone says the answers look fine, the marshal moves the table on from their
+// phone once there has been time to read them, and no tap on the knob does.
+void the_marshal_moves_on_a_table_that_has_not_said_fine() {
+  Knob knob;
+  knob.spin();
+  knob.board.say(knob.ash, "game answer 0 Ant");
+  knob.board.say(knob.ash, "game answer 1 Asp");
+  knob.board.advance(startswith::writing_ms);
+  assert(knob.phase("marking") && knob.awaited().empty());
+
+  knob.board.tap(180, 180);
+  knob.board.advance(startswith::review_ms);
+  assert(knob.told(knob.screen, "\"question\":0") && knob.awaited() == "Next question");
+
+  knob.board.tap(180, 180);  // Rowan, the marshal, has a page open, so the knob gives nothing.
+  assert(knob.told(knob.screen, "\"question\":0"));
+  knob.board.say(knob.rowan, "go");
+  assert(knob.told(knob.screen, "\"question\":1") && knob.awaited().empty());
 }
 
 void a_hold_opens_the_menu_and_the_scores_come_at_the_end() {
@@ -436,6 +455,7 @@ int main(int count, char **arguments) {
   a_pack_with_no_questions_cannot_be_played();
   a_round_is_spun_written_and_marked_on_the_dial();
   owning_up_is_done_on_a_phone_and_the_table_votes();
+  the_marshal_moves_on_a_table_that_has_not_said_fine();
   a_hold_opens_the_menu_and_the_scores_come_at_the_end();
   someone_sits_down_while_a_round_is_written();
   the_marshal_takes_a_round_back();

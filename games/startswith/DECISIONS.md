@@ -90,6 +90,12 @@ The owner's rulings for this game, moved here word for word from `CLAUDE.md` on 
   Pub Quiz shares). Why: on 2026-12-27 an iPhone's curly apostrophe kept two answers apart.
   Nothing more of a sentence is taken apart (plurals, word order, abbreviations), which was
   the builder's: a rule there starts to pair answers that differ, and a claim is for those.
+- **The marking goes on from the phones** (owner, 2026-12-29; `go_on()` in `game.h`,
+  `await()` in `main.cpp`): the next question comes when everyone with a page open has
+  said "Looks fine", and otherwise on the go-ahead once the wait to read is over, which is
+  the marshal's on their phone, or a tap on the knob with no marshal. Why: the ruling that
+  the knob is only for a spin in a game played on phones (`docs/style/knob.md`). The
+  go-ahead for a table where someone hasn't pressed was the builder's.
 - **Two answers one slip of the thumb apart are put to the table's vote by the game**
   (owner, 2026-12-29; `spot()` in `game.h`, with `slip()` from `games/sdk/typed.h`), as a
   claim nobody made, when their question comes to be marked. The game never decides it

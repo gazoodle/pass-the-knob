@@ -757,6 +757,10 @@ with `esptool.py write_flash 0 <that file>`.
   and the order of work are in `docs/style/README.md`, and what exists today in
   `docs/style/census.md`. The look of play is still the game's own. Why: the same kind of
   thing is worked differently from game to game.
+- **In a game played on phones, the knob is only for a spin, dice and cards** (owner,
+  2026-12-29, after the games of 2026-12-27; `docs/style/knob.md`, "The knob when phones
+  are up"). Nothing that moves such a game on needs a tap on the knob. Starts With…'s
+  marking is done, and the other games are in `BACKLOG.md`.
 - **Yule is a game like every other, and every rule applies to it** (owner, 2026-12-24:
   "Why do we keep referring to Yule like it's special?"). Why: the rule that it look and
   feel as the prototype did was to stop it changing during the move to this repository,

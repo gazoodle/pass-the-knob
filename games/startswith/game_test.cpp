@@ -262,14 +262,22 @@ void the_answers_are_read_before_the_knob_goes_on() {
   game.answer(0, 0, "Ant"), game.answer(0, 1, "Bee");
   game.stop(1000);
 
-  // The knob may not go on until the wait is over, or everyone with a page open has said the
-  // answers look fine. The third has none, and is not waited for.
-  assert(game.review_ends() == 1000 + review_ms && !game.next(1001) && !game.fine(3));
-  assert(game.fine(0, {true, true, false}) && game.review_ends() != 0 && game.fine(1, {true, true, false}));
-  assert(game.review_ends() == 0 && game.next(1001) && game.question() == 1);
+  // The table may not be moved on until the wait is over. When everyone with a page open has
+  // said the answers look fine, the next question comes by itself. The third has no page,
+  // and is not waited for.
+  assert(game.review_ends() == 1000 + review_ms && !game.next(1001) && !game.fine(3, 1001));
+  assert(game.fine(0, 1001, {true, true, false}) && game.question() == 0 && game.fine(1, 1001, {true, true, false}));
+  assert(game.question() == 1);
 
-  // The next question waits afresh.
-  assert(game.review_ends() == 1001 + review_ms && !game.next(1002));
+  // The next question waits afresh, and is moved on from when its wait is over.
+  assert(game.review_ends() == 1001 + review_ms && !game.next(1002) && game.next(1001 + review_ms));
+
+  // What everyone called fine goes on when the vote that held it is decided.
+  Game voted = writing(3);
+  voted.answer(0, 0, "Ant"), voted.answer(1, 0, "Asp"), voted.answer(0, 1, "Bee");
+  voted.stop(0);
+  assert(voted.challenge(1, 0, 0) && voted.fine(0, 0) && voted.fine(1, 0) && voted.fine(2, 0) && voted.question() == 0);
+  assert(voted.vote(2, true, 0) && voted.question() == 1);
 }
 
 void what_is_doubted_is_decided_in_turn_and_empty_boxes_are_not() {
