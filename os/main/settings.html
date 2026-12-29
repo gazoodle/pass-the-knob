@@ -152,6 +152,10 @@
       .file input {
         display: none;
       }
+      /* Words that follow a row of buttons, such as a second way to do the same thing. */
+      .row + .quiet {
+        margin-top: 0.9rem;
+      }
       /* The welcome's picture as the knob's round glass will show it. */
       .welcome {
         display: flex;
@@ -288,6 +292,8 @@
             its card. A game that is playing starts again.</p>
           <label>Pack address <input id="pack" type="url" placeholder="http://&hellip;/yule.pack" autocapitalize="none" spellcheck="false" /></label>
           <div class="row"><button id="getpack">Fetch this pack</button></div>
+          <p class="quiet">Or send one that is on this phone, which needs no network but the knob&rsquo;s own.</p>
+          <div class="row"><label class="file">Choose a pack <input id="packfile" type="file" /></label></div>
         </section>
 
         <section>
@@ -386,6 +392,13 @@
       $('words').onclick = () => post({ welcome: $('welcome').value });
       $('bare').onchange = () => post({ welcome_bare: $('bare').checked });
       $('getpack').onclick = () => post({ pack: $('pack').value });
+      $('packfile').onchange = () => {
+        const file = $('packfile').files[0];
+        if (!file) return;
+        say('Sending ' + file.name + '…');
+        fetch(`/config/pack?k=${encodeURIComponent(key)}&name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file }).then(answered, failed);
+        $('packfile').value = '';
+      };
       // The list is read again when the 30 seconds of looking are up, by when it has joined or not.
       $('pair').onclick = () => post({ pads: 'pair' }).then(load).then(() => setTimeout(load, 31000));
       $('unpair').onclick = () => post({ pads: 'forget' }).then(load);

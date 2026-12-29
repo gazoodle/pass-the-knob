@@ -1,0 +1,163 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+*/
+
+/* ---- Who won (Fanfare.jsx) ---- */
+
+/* A result: whoever is first, large and ringed in gold, and the rest as a leaderboard under
+   them. A big screen may have a film behind it. */
+.podium {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 0.6em;
+  padding: 1em;
+  overflow: hidden;
+  border-radius: 1em;
+  text-align: center;
+}
+.podium .backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.podium .headline,
+.podium p {
+  margin: 0;
+}
+.podium .first {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6em 1.2em;
+  max-width: 100%;
+}
+.podium figure {
+  display: grid;
+  justify-items: center;
+  gap: 0.3em;
+  min-width: 0;
+  margin: 0;
+}
+/* The face is as large as leaves room for everyone who is level. */
+.podium .first .face {
+  font-size: clamp(1.5em, 7em / var(--firsts, 1), 4em);
+  box-shadow: 0 0 0 0.06em var(--gold), 0 0 0.6em var(--gold);
+}
+.podium .first .face + .face {
+  margin-left: -0.5em; /* A pair. */
+}
+.podium figcaption {
+  max-width: 12em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 1.5em;
+  font-weight: 800;
+}
+.podium .mine figcaption {
+  color: var(--gold);
+}
+.podium .first .score {
+  flex-basis: 100%;
+  color: var(--gold);
+  font-size: 1.2em;
+  font-weight: 700;
+}
+.podium .leaderboard {
+  width: min(100%, 22em);
+  text-align: left;
+}
+
+/* The end of a game, over the whole page and under a Get Ready. The places are read out
+   from the last to the first, and whoever won arrives at --winner, which the film behind
+   is cut to. */
+.fanfare {
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1em;
+  padding: 1.5em;
+  overflow: hidden auto;
+  background: radial-gradient(circle at 50% 38%, var(--glow), var(--ground) 70%);
+}
+.fanfare .podium {
+  width: min(100%, 30em);
+  overflow: visible;
+}
+.fanfare .backdrop {
+  position: fixed;
+}
+.fanfare .podium .headline {
+  font-size: 1.8em;
+}
+/* On a big screen the winner is as large as leaves the rest of a full table on the screen. */
+html.big .fanfare .first .face {
+  font-size: clamp(2em, 10em / var(--firsts, 1), 6em);
+}
+html.big .fanfare figcaption {
+  font-size: 2.4em;
+}
+/* Rays turning behind the winner, for a screen with no film. A film covers them. */
+.fanfare::before {
+  content: '';
+  position: fixed;
+  inset: -50vmax;
+  z-index: -1;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gold) 16%, transparent) 0 8deg, transparent 8deg 20deg);
+  mask: radial-gradient(circle, #000 0, transparent 60%);
+  -webkit-mask: radial-gradient(circle, #000 0, transparent 60%);
+  animation: fanfare-in 1.2s var(--winner) both, fanfare-turn 40s linear infinite;
+}
+.fanfare .leaderboard li {
+  animation: fanfare-in 0.5s calc(var(--winner) * (var(--rest) - var(--place, 0)) / (var(--rest) + 1)) both;
+}
+.fanfare .first {
+  animation: fanfare-first 0.9s var(--winner) cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.fanfare .button {
+  animation: fanfare-in 0.5s var(--winner) both;
+}
+@keyframes fanfare-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+}
+@keyframes fanfare-first {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@keyframes fanfare-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fanfare::before,
+  .fanfare .leaderboard li,
+  .fanfare .first,
+  .fanfare .button {
+    animation: none;
+  }
+}
+
+/* Over a film, the words stand on a dark panel, whatever the film is doing behind them. */
+.podium:has(.backdrop)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ground) 78%, transparent);
+}

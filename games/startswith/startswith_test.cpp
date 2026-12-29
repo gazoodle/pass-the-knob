@@ -318,6 +318,8 @@ void owning_up_is_done_on_a_phone_and_the_table_votes() {
   // "Dan" is the only point.
   knob.fine();
   assert(knob.phase("marked") && knob.told(knob.rowan, "\"points\":0") && knob.told(knob.hazel, "\"points\":0") && knob.told(knob.ash, "\"points\":1"));
+  // Everyone, the big screen too, is told what each got in the round.
+  assert(knob.told(knob.screen, R"("round_points":[0,0,1])") && knob.told(knob.rowan, R"("round_points":[0,0,1])"));
 }
 
 // Where not everyone says the answers look fine, the marshal moves the table on from their

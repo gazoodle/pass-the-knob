@@ -2,9 +2,11 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { useContext, useEffect, useRef, useSyncExternalStore } from 'react';
 import { Bar, Help, More } from './Bar.jsx';
+import strip from './big-screen.mp4?inline';
 import { GoAhead } from './GoAhead.jsx';
 import { HowTo, useHow } from './HowTo.jsx';
 import { Join } from './Join.jsx';
+import { Fanfare } from './Fanfare.jsx';
 import { MarshalPage } from './Marshal.jsx';
 import { Nudged, NudgeVoice, taunts as plain, useSound } from './Nudge.jsx';
 import { useOver } from './over.js';
@@ -80,6 +82,35 @@ function Full() {
       Full
     </button>
   );
+}
+
+// A Samsung TV put its browser to sleep after two minutes of play. A silent film
+// across the very top kept it awake. The film is part of the kit so looping it
+// never asks the knob for another byte. Only a connected big screen plays it.
+function ScreenFilm() {
+  const film = useRef(null);
+  useEffect(() => {
+    const video = film.current;
+    // The TV may need a press on the remote (including Full) to allow playback.
+    // After a full-screen change of game the old page is hidden behind a frame.
+    const play = () => {
+      if (!document.hidden && video.paused && video.getClientRects().length) {
+        video.play()?.catch(() => {}); // A refusal mustn't interrupt the game.
+      }
+    };
+    const visibility = () => document.hidden ? video.pause() : play();
+    document.addEventListener('visibilitychange', visibility);
+    document.addEventListener('click', play, true);
+    document.addEventListener('keydown', play, true);
+    play();
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      document.removeEventListener('click', play, true);
+      document.removeEventListener('keydown', play, true);
+      video.pause();
+    };
+  }, []);
+  return <video className="screen-film" ref={film} src={strip} height={1} muted loop playsInline disablePictureInPicture aria-hidden="true" />;
 }
 
 // Whether a phone's page is two panes: on a phone or a tablet on its side, with room for two
@@ -195,6 +226,7 @@ function Framed({ big, panes, alone, title, marshal, side, children }) {
           {state && <TimeBar />}
         </header>
       )}
+      {big && !lost && <ScreenFilm />}
       {big && state && <TimeBar />}
       {big && (
         <div className="screen-controls">
@@ -221,6 +253,7 @@ function Framed({ big, panes, alone, title, marshal, side, children }) {
         {!big && beside && <div className="side">{more}</div>}
       </main>
       {state && !big && <Nudged />}
+      {state && <Fanfare />}
       {state && <Practice />}
       {state && <Paused />}
       {state && <GetReady />}

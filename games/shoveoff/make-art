@@ -1,0 +1,54 @@
+#!/usr/bin/python3
+# NEVER TEST THIS
+# Copyright (c) 2026 Gazoodle
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+"""Makes Shove Off's pictures for a pack from the artwork in art/ (art-brief.md).
+
+    games/shoveoff/make-art <the pack's folder>
+
+For the dial, each piece is one file of pixels as knob::pixels() takes them, 46 to a cell,
+with the board's floor behind it because the dial has no transparency: red-2x1.565. A gate
+is one cell of it for each side of the board it may be in: gate-red-n.565. For the pages,
+the same pictures are PNGs in web/art/, 128 pixels to a cell.
+
+It needs Pillow, which /usr/bin/python3 has.
+"""
+import struct
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+art = Path(__file__).resolve().parent / "art"
+pack = Path(sys.argv[1]) if len(sys.argv) == 2 else sys.exit(__doc__)
+pages = pack / "web" / "art"
+pages.mkdir(parents=True, exist_ok=True)
+
+# As main.cpp has them: a cell on the dial, how thick a gate is there, the colour of a cell
+# of the floor and the colour round the board.
+CELL, THICK, FLOOR, GROUND = 46, 12, (26, 44, 100), (10, 22, 58)
+PAGE = 128  # A cell on a page, which a big screen shows at about 150 pixels.
+
+
+def dial(image, behind, name):
+    """Writes a picture as the dial's pixels: RGB565, low byte first, row by row."""
+    flat = Image.new("RGB", image.size, behind)
+    flat.paste(image, mask=image.getchannel("A"))
+    pixels = [(r & 0xF8) << 8 | (g & 0xFC) << 3 | b >> 3 for r, g, b in flat.getdata()]
+    (pack / name).write_bytes(struct.pack(f"<{len(pixels)}H", *pixels))
+
+
+for picture in sorted(art.glob("*-?x?.png")):
+    image = Image.open(picture).convert("RGBA")
+    cells = image.width // 256, image.height // 256
+    dial(image.resize((cells[0] * CELL, cells[1] * CELL), Image.LANCZOS), FLOOR, picture.stem + ".565")
+    image.resize((cells[0] * PAGE, cells[1] * PAGE), Image.LANCZOS).save(pages / picture.name, optimize=True)
+
+# A gate is drawn for the top of the board, with the board below it, and turned for the others.
+turns = {"n": None, "e": Image.ROTATE_270, "s": Image.FLIP_TOP_BOTTOM, "w": Image.ROTATE_90}
+for picture in sorted(art.glob("gate-*.png")):
+    image = Image.open(picture).convert("RGBA")
+    for side, turn in turns.items():
+        turned = lambda size: image.resize(size, Image.LANCZOS) if turn is None else image.resize(size, Image.LANCZOS).transpose(turn)
+        dial(turned((CELL, THICK)), GROUND, f"{picture.stem}-{side}.565")
+        turned((PAGE, PAGE // 4)).save(pages / f"{picture.stem}-{side}.png", optimize=True)

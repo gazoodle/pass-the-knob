@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Choice, Context, Countdown, Dispute, Face, Field, GetReady, Leaderboard, People, Person, Raise, Said, Sure, Table, Turn, Vote } from 'kit';
+import { Choice, Context, Countdown, Dispute, Face, Field, GetReady, Leaderboard, People, Podium, Person, Raise, Said, Sure, Table, Turn, Vote } from 'kit';
 import { worst } from './kit/worst.js';
 import './specimen.css';
 
@@ -187,6 +187,15 @@ createRoot(document.getElementById('root')).render(
 
         <Part title="A game's leaderboard, with your own row marked">
           <Leaderboard rows={worst.leaderboard.board} you={worst.you} />
+        </Part>
+
+        <Part title="A result: whoever won, and the rest">
+          <Podium headline="Round 2" rows={worst.leaderboard.board} you={worst.you} />
+        </Part>
+
+        <Part title="A result with three level, one of them a pair, and one where nobody scored">
+          <Podium headline="Round 3" rows={worst.leaderboard.board.map(row => ({ ...row, points: Math.min(row.points, 40) }))} you={worst.you} />
+          <Podium headline="Round 4" rows={worst.leaderboard.board.map(row => ({ ...row, points: 0 }))} you={worst.you} />
         </Part>
 
         <Part title="The evening's leaderboard">

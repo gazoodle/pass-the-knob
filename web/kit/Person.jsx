@@ -11,10 +11,11 @@ import { badge, picture } from '../table.js';
 export const Table = createContext({ table: [], faces: [] });
 
 // The face of whoever is in a seat: their selfie, or else their initials on a colour of their
-// own. `name` is for someone who has no seat, such as whoever holds the knob.
-export function Face({ seat = -1, name }) {
-  const { table, faces } = useContext(Table);
-  const selfie = picture(faces?.[seat]);
+// own. `name` is for someone who has no seat, such as whoever holds the knob. `large` is
+// for a face shown big: a big screen then shows the selfie's larger picture, where it has one.
+export function Face({ seat = -1, name, large = false }) {
+  const { table, faces, display } = useContext(Table);
+  const selfie = (large && display && picture(faces?.[seat], true)) || picture(faces?.[seat]);
   if (selfie) return <img className="face" src={selfie} alt="" />;
 
   const { hue, letters } = badge(table[seat] ?? name ?? '');

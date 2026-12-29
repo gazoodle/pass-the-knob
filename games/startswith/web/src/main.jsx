@@ -10,7 +10,7 @@
 // touched it.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Choice, Context, Countdown, Field, giver, Leaderboard, Page, People, Person, Raise, Said, Sound, Turn, useTable, Vote } from 'kit';
+import { Choice, Context, Countdown, Field, giver, Leaderboard, Page, People, Person, Podium, Raise, Said, Sound, Turn, useTable, Vote } from 'kit';
 import { mocks } from './mock.js';
 import './play.css';
 
@@ -275,7 +275,7 @@ function Play({ now, act }) {
     countdown: ['Starts with…', 'Get ready.'],
     writing: ['', me < 0 ? '' : 'Anything will do, as long as it starts with the letter. A point if nobody else has it.'],
     marking: [ask, `${me < 0 ? '' : 'Read yours out. Challenge any you doubt, and own up if yours is the same. '}When everyone says the answers look fine, the next question comes.`],
-    marked: [`Round ${now.round} is marked`, now.round === now.rounds ? `${giver(now)} shows the scores.` : `${giver(now)} goes on to the next spin.`],
+    marked: ['', now.round === now.rounds ? `${giver(now)} shows the scores.` : `${giver(now)} goes on to the next spin.`],
     finished: ['Final scores', `${giver(now)} plays again.`],
   }[phase];
   const round = phase === 'sides' || phase === 'finished' ? '' : `Round ${phase === 'spin' ? now.round + 1 : now.round} of ${now.rounds}`;
@@ -305,6 +305,9 @@ function Play({ now, act }) {
       {phase === 'writing' && me >= 0 && now.mine && <Sheet key={`${now.round} ${now.asks.join('|')}`} now={now} act={act} flush={flush} />}
       {phase === 'writing' && big && now.who && <Grid now={now} />}
       {phase === 'marking' && <Marking now={now} me={me} act={act} />}
+      {phase === 'marked' && now.round_points && (
+        <Podium headline={`Round ${now.round}`} film="round" you={me} rows={now.round_points.map((points, who) => ({ who, name: names[who], points }))} />
+      )}
       {me >= 0 && now.mine && !timed && <Marked now={now} />}
       {phase === 'finished' && <Final now={now} me={me} />}
       {big && ['sides', 'spin', 'countdown', 'writing'].includes(phase) && <Sound />}

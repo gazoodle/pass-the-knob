@@ -37,6 +37,59 @@ std::string name_in(const std::string &url) {
   return plain ? name : "";
 }
 
+// Where a pack goes on the card, which its name says: the console's, the film's, or a game's.
+struct Place {
+  std::string name, path, arrival;
+  bool console = false, asset = false;
+};
+
+// The place for a pack named at the end of `from`, an address or a file's name, with its
+// folder made. False if that is no pack's name.
+bool placed(const std::string &from, Place &place) {
+  place.name = name_in(from);
+  if (place.name.empty()) return false;
+  const std::string film = engine::Card::film;
+  place.console = place.name == "console.pack", place.asset = "assets/" + place.name == film;
+  place.path = place.console ? place.name : place.asset ? film : "games/" + place.name;
+
+  // Already there, on all but a new card.
+  mkdir((std::string(board::card_root) + "/" + (place.asset ? "assets" : "games")).c_str(), 0775);
+  place.arrival = board::arrival(place.path);
+  return true;
+}
+
+// Whether what arrived is a whole pack with the right things in it, and how big. If it
+// isn't, why not, and the one on the card stays.
+bool whole(const Place &place, size_t &size, std::string &why) {
+  engine::Pack pack;
+  size = 0;
+  {
+    const File file(fopen(place.arrival.c_str(), "rb"), fclose);
+    const bool opened = file && pack.open([&](uint64_t offset, size_t length, uint8_t *into) {
+      return fseek(file.get(), static_cast<long>(offset), SEEK_SET) == 0 && fread(into, 1, length, file.get()) == length;
+    });
+    if (opened) fseek(file.get(), 0, SEEK_END), size = ftell(file.get());
+  }
+  const bool right = place.console ? pack.find("web/index.html") || pack.find("web/index.html.gz")
+                     : place.asset ? pack.find("emit.bin") && pack.find("version")
+                                   : pack.find("game.wasm") && pack.find("title");
+  if (!right) why = "what arrived is not a " + std::string(place.console ? "pack of the console's pages" : place.asset ? "pack of the film" : "game pack");
+  return right;
+}
+
+// Memory the card is written from in big pieces, which its driver can use as it is. `piece`
+// is how big. Nothing if there is none.
+using Chunk = std::unique_ptr<char, void (*)(void *)>;
+Chunk chunk_of(size_t &piece) {
+  piece = 64 * 1024;
+  Chunk chunk(static_cast<char *>(heap_caps_malloc(piece, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)), heap_caps_free);
+  if (chunk) return chunk;
+  piece = 4096;
+  chunk.reset(static_cast<char *>(heap_caps_malloc(piece, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)));
+  ESP_LOGW(tag, "There was no memory for big pieces: the card is written 4 KB at a time, which is slow");
+  return chunk;
+}
+
 }  // namespace
 
 esp_http_client_config_t request(const char *url) {
@@ -89,14 +142,8 @@ bool download(const std::string &url, const char *into, std::string &why, const 
   const File file(fopen(into, "wb"), fclose);
   if (!file) return why = "the card couldn't be written to", false;
 
-  // The card is written in big pieces, from memory its driver can use as it is.
-  size_t piece = 64 * 1024;
-  std::unique_ptr<char, void (*)(void *)> chunk(static_cast<char *>(heap_caps_malloc(piece, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)), heap_caps_free);
-  if (!chunk) {
-    piece = 4096;
-    chunk.reset(static_cast<char *>(heap_caps_malloc(piece, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)));
-    ESP_LOGW(tag, "There was no memory for big pieces: the card is written 4 KB at a time, which is slow");
-  }
+  size_t piece;
+  const Chunk chunk = chunk_of(piece);
   if (!chunk) return why = "there was no memory to fetch it with", false;
 
   // Where the time goes is said at the end: the Wi-Fi and the card are both suspects when it is slow.
@@ -132,47 +179,60 @@ bool fetch(const std::string &url, std::string &news) {
 }
 
 bool stage(const std::string &url, std::string &news, std::string &path, const std::function<void(size_t)> &arrived) {
-  const std::string name = name_in(url);
-  if (name.empty()) {
+  Place place;
+  if (!placed(url, place)) {
     news = "Not fetched: the address must end in a pack's name, such as yule.pack.";
     return false;
   }
-  // A pack's place on the card is said by its name: the console's, the film's, or a game's.
-  const std::string film = engine::Card::film;
-  const bool console = name == "console.pack", asset = "assets/" + name == film;
-  path = console ? name : asset ? film : "games/" + name;
+  path = place.path;
 
-  // Already there, on all but a new card.
-  mkdir((std::string(board::card_root) + "/" + (asset ? "assets" : "games")).c_str(), 0775);
-  const std::string arrival = board::arrival(path);
   std::string why;
-  if (!download(url, arrival.c_str(), why, arrived)) {
-    remove(arrival.c_str());
+  size_t size;
+  if (!download(url, place.arrival.c_str(), why, arrived) || !whole(place, size, why)) {
+    remove(place.arrival.c_str());
     news = "Not fetched: " + why + ".";
     return false;
   }
 
-  // What arrived must be a whole pack with the right things in it, or the one on the card stays.
-  engine::Pack pack;
-  size_t size = 0;
-  {
-    const File file(fopen(arrival.c_str(), "rb"), fclose);
-    const bool whole = file && pack.open([&](uint64_t offset, size_t length, uint8_t *into) {
-      return fseek(file.get(), static_cast<long>(offset), SEEK_SET) == 0 && fread(into, 1, length, file.get()) == length;
-    });
-    if (whole) fseek(file.get(), 0, SEEK_END), size = ftell(file.get());
-  }
-  const bool right = console ? pack.find("web/index.html") || pack.find("web/index.html.gz")
-                     : asset ? pack.find("emit.bin") && pack.find("version")
-                             : pack.find("game.wasm") && pack.find("title");
-  if (!right) {
-    remove(arrival.c_str());
-    news = "Not fetched: what is at that address is not a " + std::string(console ? "pack of the console's pages" : asset ? "pack of the film" : "game pack") + ".";
+  news = "Fetched " + place.name + ", " + std::to_string(size / 1024) + " KB. The knob's log says when it is in place.";
+  ESP_LOGI(tag, "%s", news.c_str());
+  return true;
+}
+
+bool take(const std::string &name, size_t size, const std::function<int(char *, size_t)> &read, std::string &news) {
+  Place place;
+  if (!placed(name, place)) {
+    news = "Not taken: the file must be a pack with a plain name, such as yule.pack.";
     return false;
   }
 
-  news = "Fetched " + name + ", " + std::to_string(size / 1024) + " KB. The knob's log says when it is in place.";
+  // Written to the card as it comes, and the file shut before it is looked at.
+  std::string why;
+  const auto written = [&] {
+    const File file(fopen(place.arrival.c_str(), "wb"), fclose);
+    if (!file) return why = "the card couldn't be written to", false;
+    size_t piece;
+    const Chunk chunk = chunk_of(piece);
+    if (!chunk) return why = "there was no memory to take it with", false;
+
+    for (size_t have = 0; have < size;) {
+      const int got = read(chunk.get(), std::min(piece, size - have));
+      if (got <= 0) return why = "it broke off part way", false;
+      if (fwrite(chunk.get(), 1, got, file.get()) != static_cast<size_t>(got)) return why = "the card is full, or couldn't be written to", false;
+      have += got;
+    }
+    return true;
+  };
+  size_t kept;
+  if (!written() || !whole(place, kept, why)) {
+    remove(place.arrival.c_str());
+    news = "Not taken: " + why + ".";
+    return false;
+  }
+
+  news = "Taken " + place.name + ", " + std::to_string(kept / 1024) + " KB. The knob's log says when it is in place.";
   ESP_LOGI(tag, "%s", news.c_str());
+  board::card_arrived(place.path);
   return true;
 }
 

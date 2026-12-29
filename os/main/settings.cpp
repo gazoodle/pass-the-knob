@@ -26,7 +26,7 @@ constexpr char skin_pack[] = "console.pack";
 
 // The key the request came with: ?k=...
 std::string key_of(httpd_req_t *req) {
-  char query[64] = "", key[32] = "";
+  char query[128] = "", key[32] = "";  // Room for a pack's name beside the key (pack()).
   if (httpd_req_get_url_query_str(req, query, sizeof query) == ESP_OK) httpd_query_key_value(query, "k", key, sizeof key);
   return key;
 }
@@ -102,6 +102,21 @@ esp_err_t welcome(httpd_req_t *req) {
   return answer(req, config::welcome_picture(key_of(req), body, accepted), accepted);
 }
 
+// A pack sent from the phone that has it. It is far too big to hold, so it goes to the card
+// as it comes.
+esp_err_t pack(httpd_req_t *req) {
+  char query[128] = "", name[48] = "";
+  if (httpd_req_get_url_query_str(req, query, sizeof query) == ESP_OK) httpd_query_key_value(query, "name", name, sizeof name);
+  const auto read = [req](char *into, size_t room) {
+    int got;
+    do got = httpd_req_recv(req, into, room);
+    while (got == HTTPD_SOCK_ERR_TIMEOUT);
+    return got;
+  };
+  bool accepted;
+  return answer(req, config::pack_file(key_of(req), name, req->content_len, read, accepted), accepted);
+}
+
 }  // namespace
 
 void serve(httpd_handle_t server) {
@@ -111,7 +126,8 @@ void serve(httpd_handle_t server) {
     httpd_method_t method;
     esp_err_t (*handler)(httpd_req_t *);
   } addresses[] = {{"/config", HTTP_GET, page},      {"/config/state", HTTP_GET, state}, {"/config/*", HTTP_GET, skin_file},
-                   {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}, {"/about", HTTP_GET, about},
+                   {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}, {"/config/pack", HTTP_POST, pack},
+                   {"/about", HTTP_GET, about},
                    {"/help", HTTP_GET, help},        {"/help/steps", HTTP_GET, help_steps}, {"/help/*", HTTP_GET, skin_file},
                    {"/kit/*", HTTP_GET, skin_file}};
   for (const auto &address : addresses) {

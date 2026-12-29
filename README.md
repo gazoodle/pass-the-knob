@@ -159,6 +159,7 @@ the room.
 | <a href="games/safecracker/"><img src="docs/covers/safecracker.png" width="184" alt=""><br>Safecracker</a> | 2–12 named players | Crack the safe by feel, a number at a time, and tell the table what you found. Or don't: whoever gets in can pocket the lot. |
 | <a href="games/somebody/"><img src="docs/covers/somebody.png" width="184" alt=""><br>Well,&nbsp;Somebody&nbsp;Did</a> | 3–12 on phones | Have you ever…? Everyone answers yes or no in secret on their phone, and the table guesses how many said yes. |
 | <a href="games/raptors/"><img src="docs/covers/raptors.png" width="184" alt=""><br>Ravenous&nbsp;Raptors</a> | 1 on the Knob + up to 5 on phones | Twist to aim at the food circling the pen. Tap to munch a highlighted piece or lean further to raid a neighbour’s fence. |
+| <a href="games/shoveoff/"><img src="docs/covers/shoveoff.png" width="184" alt=""><br>Shove&nbsp;Off</a> | 1 | A puzzle for one. Slide the pieces about until every coloured one has gone out through the gate of its colour. |
 | <a href="games/tictactoe/"><img src="docs/covers/tictactoe.png" width="184" alt=""><br>Noughts&nbsp;and&nbsp;crosses</a> | 1 | Just you against the Knob while everyone else reads the menu. |
 
 ## From an idea to the pub in five hours

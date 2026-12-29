@@ -37,4 +37,11 @@ bool stage(const std::string &url, std::string &news, std::string &path, const s
 // False if the pack was not fetched, when the card is as it was.
 bool fetch(const std::string &url, std::string &news);
 
+// A pack that is sent to the knob and not fetched by it, from a phone that has the file
+// (owner, 2026-12-29: a knob in a pub could reach no address that had one). `name` is the
+// file's, which says where it goes as an address's end does, and `read` fills what it is
+// given with the next of the pack's `size` bytes and answers how many, or less than one if
+// it broke off. It is checked and put in place as a fetched one is.
+bool take(const std::string &name, size_t size, const std::function<int(char *, size_t)> &read, std::string &news);
+
 }  // namespace packs

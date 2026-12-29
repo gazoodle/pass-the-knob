@@ -20,7 +20,7 @@ export function Leaderboard({ rows, you = -1 }) {
         // seat. A pair's row is both of theirs (`also` is the other seat).
         const mine = you >= 0 && (row.who === you || row.also === you);
         return (
-          <li key={place}>
+          <li key={place} style={{ '--place': place }}>
             <Person seat={row.who} name={row.name} also={row.also} mine={mine} />
             <span className="score">{'points' in row ? row.points : medals(row)}</span>
           </li>

@@ -40,7 +40,7 @@ export function Turn({ seat, passing = false, children }) {
 
 // A sound is made only once the page has been touched, which a browser insists on.
 export const audio = new (window.AudioContext || window.webkitAudioContext)();
-function beep(pitch, seconds) {
+export function beep(pitch, seconds) {
   if (audio.state !== 'running') return;
   const tone = audio.createOscillator();
   const loud = audio.createGain();

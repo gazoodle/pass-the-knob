@@ -7,6 +7,13 @@ changing it.
 
 ## What comes next
 
+**Big Screen on a Samsung TV, 2026-12-29.** The browser's screen saver came on at
+two minutes without a film, with a tiny corner film and with one behind the page.
+The full-width red test strip kept the page visible for 11 minutes 50 seconds.
+The blue version is in the shared kit, and with the console's pack of 2026.12.12-b1 the
+owner's TV stayed awake the same day, through a change of game in Full. Not yet tried:
+switching off the Knob, where the page must stay visible and the film must stop.
+
 **The ring's second switch** (2026-12-27, Knob OS, the second chip's firmware and the
 engine, all 2026.12.12-b1; `CLAUDE.md` has the ruling). A gift Knob's ring had stopped. The
 owner opened it and found one switch's lever folded over. Its console logged no detent in

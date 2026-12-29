@@ -1,0 +1,53 @@
+// Copyright (c) 2026 Gazoodle
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+//
+// Shove Off's levels, easiest first, as Board::of() in game.h reads them. make-levels.cpp
+// wrote this: change that and run it again, and never this.
+#pragma once
+
+namespace shoveoff {
+
+inline constexpr const char *levels[] = {
+    "5 a1211 E21a =1",
+    "5 a1311 N31a =2",
+    "5 a0121 b3312 E11a S31b =2",
+    "5 a0211 o2211 E21a =2",
+    "5 a0012 b3321 x0311 x2311 S11a W21b =4",
+    "5 a1122 o3112 b0411 E12a N21b =4",
+    "5 x0011 a2331 b2121 o1411 W21a S22b =3",
+    "5 x3211 a0112 b4111 o1122 N02a E01b =3",
+    "5 x1011 a4312 b3112 o1122 E02a W32b =4",
+    "5 x3411 a2211 b3121 o2011 E31a S12b =4",
+    "5 x1311 a1112 b2211 o3121 W32a S32b =5",
+    "5 x4411 a4112 b1321 o3213 S01a W41b =5",
+    "5 x0111 a0211 b1411 c3113 o1321 S02a E02b N31c =5",
+    "5 x2411 a2113 b4212 c3213 o0311 N02a N21b S31c =5",
+    "5 x0111 a1231 b1031 c2331 o0421 W32a E12b E41c =6",
+    "5 x2111 a0212 b4213 c4011 o1212 S11a N02b S32c =6",
+    "5 x0011 a2013 b3021 c0431 o0112 S41a E21b W02c =7",
+    "5 x2111 a4112 b2021 c1013 o0312 S22a E32b N01c =7",
+    "5 x4411 a0311 b2321 c1421 o0121 W41a N12b W01c =7",
+    "5 x0011 x1211 a3322 b3121 c2312 o0131 o0212 E22a W41b S31c =6",
+    "5 x4311 x2011 a3011 b0331 c0012 o1221 o3311 E22a W21b N01c =6",
+    "5 x2411 x1311 a4011 b3213 c1211 o2111 o0112 E12a S41b N21c =7",
+    "5 x0411 x3411 a0231 b3221 c3012 o1421 o4012 E32a W32b S02c =8",
+    "5 x4011 x4311 a0211 b3112 c1421 o2112 o4112 E21a N31b E11c =8",
+    "5 x2111 x3111 a2411 b3421 c1221 o1031 o4012 E02a E41b W11c =9",
+    "5 x4411 x0311 a0421 b1111 c2211 o2131 o2031 E22a W32b N41c =9",
+    "5 x0411 x4011 x3111 a3421 b1411 c0012 d2021 o3221 E22a N02b N22c W32d =8",
+    "5 x0011 x1211 x3111 a4111 b3421 c1012 d0312 o3211 N11a E41b S12c E02d =9",
+    "5 x2011 x1411 x3011 a4112 b0311 c2221 d1331 o0221 S02a W02b N02c E32d =9",
+    "5 x3211 x0011 x2211 a3021 b0212 c1213 d3121 o4212 W22a E32b S12c W11d =9",
+    "5 x1411 x4211 x1311 a3121 b2411 c0221 d2212 o0131 E11a W31b W02c S32d =10",
+    "5 x0111 x0011 x2311 a1212 b2111 c4112 d3113 o4312 E22a S01b S31c N32d =11",
+    "5 x4311 x1011 x2211 a0221 b3311 c0411 d4012 o1131 E02a S11b S01c W32d =11",
+    "5 x2411 x1411 x0111 a2311 b2121 c2031 d3222 a1112 o0212 N22a W22b W01c E22d =9",
+    "5 x2011 x1011 x2111 a2321 b3111 c2231 d1431 a3021 o0012 E31a W11b E21c W41d =10",
+    "5 x3111 x2111 x0411 a2222 b1111 c4011 d0321 a1211 o4113 W12a E02b W01c N22d =10",
+    "5 x4311 x0211 x1211 a3311 b4013 c2312 d2112 a3012 o0012 N11a N32b S22c S02d =10",
+    "5 x2111 x4311 x4011 a0112 b3212 c0312 d1421 a1113 o1011 S31a N31b N12c S12d =11",
+    "5 x1011 x0011 x0111 a2222 b2131 c4011 d4213 a1411 o0321 W22a E41b E22c N32d =13",
+    "5 x4011 x4111 x0211 a0131 b2213 c0031 d3311 a1312 o4212 E32a S02b W12c N01d =14",
+};
+
+}  // namespace shoveoff

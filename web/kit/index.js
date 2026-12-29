@@ -27,6 +27,7 @@ export { createRoot } from 'react-dom/client';
 
 export { Face, People, Person, Table } from './Person.jsx';
 export { Leaderboard } from './Leaderboard.jsx';
+export { Fanfare, Podium } from './Fanfare.jsx';
 export { GoAhead, Sure } from './GoAhead.jsx';
 export { Join } from './Join.jsx';
 export { Floor, Lobby, Portrait, Shout } from './Lobby.jsx';

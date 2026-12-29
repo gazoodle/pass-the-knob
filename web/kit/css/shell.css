@@ -384,6 +384,19 @@
   display: none !important;
 }
 
+/* ScreenFilm (Page.jsx). A corner or a film behind the page did not keep the
+   TV awake. A full-width strip did. Keep it one CSS pixel high at any scale. */
+.screen-film {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  object-fit: fill;
+  pointer-events: none;
+  z-index: 1000;
+}
+
 /* Big screen controls (Page.jsx). */
 .screen-controls {
   display: flex;

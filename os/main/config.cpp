@@ -418,4 +418,20 @@ std::string welcome_picture(std::string_view key, std::string_view bytes, bool &
   return bytes.empty() ? "The picture is taken away." : "Saved. The knob's welcome page shows it now.";
 }
 
+std::string pack_file(std::string_view key, const std::string &name, size_t size, const std::function<int(char *, size_t)> &read, bool &accepted) {
+  accepted = false;
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    if (!allowed(key)) return "Not allowed. Scan the settings code on the knob's screen again.";
+  }
+  // One thing is written at a time, as a fetch and an update are, and it is over when this is left.
+  if (running.exchange(true)) return "An update is under way.";
+  const std::unique_ptr<std::atomic<bool>, void (*)(std::atomic<bool> *)> busy(&running, [](std::atomic<bool> *flag) { *flag = false; });
+
+  std::string news;
+  accepted = packs::take(name, size, read, news);
+  say(news, !accepted);
+  return news;
+}
+
 }  // namespace config

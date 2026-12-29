@@ -701,8 +701,8 @@ the cloner is built and has worked once.
     in the kit. The browser's own way, a screen wake lock, is refused on a page served by
     plain http, which the knob's are. Which television, and whether the page was cast,
     over AirPlay or in the television's own browser, was not noted, and each may differ.
-  - It needs more work to be the centre of a game. Not designed. Starts With…'s results
-    and final leaderboard (The games, below) are the first cases.
+  - It needs more work to be the centre of a game. Not designed. The end of a game and
+    Starts With…'s rounds now say who won (The games, below), and that is the first of it.
   - A shout from More showed nothing while a game was on, because bubbles were made for
     the lobby. People expected it wherever the box is offered. To design: show a shout on
     the big screen in every game, somewhere that never covers play, or take the box away
@@ -770,6 +770,19 @@ the cloner is built and has worked once.
 
 ## The games
 
+- **Sending a pack from a phone** (2026-12-29, `packs::take()` in `os/main/packs.cpp`): built
+  and not yet tried on a knob. To try: a game's pack from an iPhone and from Android on the
+  knob's own Wi-Fi, a file that is not a pack, and `console.pack`, which is 20 MB and holds
+  the knob's web server for as long as it takes to arrive. The marshal's page has no way to
+  send one, because the marshal's own way into `/config` is not built. The `dev` prerelease
+  on GitHub, made that day to get Shove Off onto a knob in a pub, can go once this works.
+- **Shove Off** (2026-12-29, `games/shoveoff/DECISIONS.md`): on the development Knob since
+  2026-12-29, when a child of seven played it. Still to do: its row in the README and `docs/covers/shoveoff.png`; a big screen that
+  opens after it has started keeps the briefing over the board, because the kit puts that
+  away only on a go-ahead or a running time; 6 by 6 boards, a 4 by 1 piece, creatures that
+  only go the way they face, and a hint, which the owner and the builder talked of; a way
+  to start a level again or go back to an earlier one part way through; the levels'
+  numbers of moves tuned now that a child of seven has played; and `make-levels.cpp` takes 50 seconds.
 - **Trivia: the fastest right answer scores more** (owner, 2026-12-27, asked for by people
   who played, "to encourage hysterical clicking"; not built). It goes back on the ruling
   of 2026-12-15 that speed earns nothing, so the questions below are the owner's.
@@ -891,11 +904,19 @@ the cloner is built and has worked once.
       in `game.h`) has not been on a Knob or looked at on a phone (`?mock=spotted`). To
       watch with people: whether a vote opening as a question appears adds to the page
       moving under them, below.
-    - Each round's result needs shouting about: people didn't know who had won it or
-      where they stood.
-    - The final leaderboard needs far more fanfare, with the winner much more prominent.
-      The owner wonders about a film that results are filled into. It would serve every
-      game, since the leaderboard is the engine's and the kit's.
+    - Each round now shows who won it, and the end of every game has the kit's fanfare
+      (built 2026-12-29, `web/kit/Fanfare.jsx`), seen in made-up states only. Left:
+      - The films behind them are not made: `docs/fanfare-films-brief.md` is the brief.
+        A film has been tried with a test pattern and no real one.
+      - Where people stand in the game is still hidden until the end, by the ruling in
+        `DECISIONS.md` ("so nobody gives up part way"). The table of 2026-12-27 also
+        wanted to know where they stood. The owner to rule.
+      - No other game shows a round's result with `Podium`. Trivia, Pub Quiz, Yule and
+        the horse race's cup have rounds.
+      - The knob's own final scores are as they were. A film for the dial is in the
+        brief, and playing it needs the engine.
+      - Not tried: a real television, a real phone, and a fanfare while a marshal's page
+        or More is open.
     - Some people felt that reading out your own answers was part of the fun. To discuss.
     - The page moved under people, most of all when someone challenged an answer: it
       jumped and left the others confused. To discuss.

@@ -153,6 +153,8 @@ export function connect(page, show) {
   let countdown = null; // The game's time, if it is running one: `starts`, `left` and `total` in milliseconds, and `ready` if a Get Ready comes before it.
   let go = 0; // When the knob last said "Go", by this page's clock.
   let scores = { board: [], final: false, evening: [] }; // The leaderboards (engine/scores.h).
+  let scored = false; // Whether the knob has said its scores since this page loaded.
+  let celebrate = 0; // When a game's scores last became final while this page watched, for the kit's fanfare.
   let joining = null; // Settles the join() under way.
   let leaving = null; // Settles the leave() under way.
   let seating = null; // Settles the seat() under way, and how many were at the table before it.
@@ -177,7 +179,7 @@ export function connect(page, show) {
   // `display` is true on a big screen, whose page shows the room's view and no buttons.
   const publish = () => {
     if (!table) return;
-    show({ ...game, ...table, display, leaderboard: scores, countdown, go, lost, shouts, power, practice, paused });
+    show({ ...game, ...table, display, leaderboard: scores, celebrate, countdown, go, lost, shouts, power, practice, paused });
   };
   repaint = publish;
 
@@ -212,6 +214,8 @@ export function connect(page, show) {
     clearTimeout(quiet);
     socket.onclose = null;
     socket.close();
+    // Only the new page should be playing the big screen's film.
+    document.querySelector('video.screen-film')?.pause();
     for (const part of document.body.children) part.style.display = 'none';
     const inner = Object.assign(document.createElement('iframe'), { src: '/', title: 'Pass the Knob', allowFullscreen: true });
     inner.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0';
@@ -350,6 +354,9 @@ export function connect(page, show) {
         recording?.(message.records);
         recording = null;
       } else if (message.leaderboard) {
+        // A game has just ended, unless this is the first the page has heard of the scores.
+        if (scored && message.leaderboard.final && !scores.final) celebrate = Date.now();
+        scored = true;
         scores = message.leaderboard;
         publish();
       } else if (message.said) {

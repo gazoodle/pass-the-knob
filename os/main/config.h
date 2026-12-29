@@ -10,6 +10,7 @@
 // screen may change the settings. A knob with no home network saved has nothing to protect and
 // asks for no key, which is how it is first set up.
 #pragma once
+#include <functional>
 #include <string>
 #include <string_view>
 
@@ -53,5 +54,8 @@ std::string post(std::string_view body, bool &accepted);
 // What the page posts to /config/welcome: the welcome's picture, a whole screen as the engine
 // takes one (engine/picture.h), or nothing, to take the picture away. Answers as post() does.
 std::string welcome_picture(std::string_view key, std::string_view bytes, bool &accepted);
+// What the page posts to /config/pack: a pack's file, as packs::take() is given one. Answers
+// as post() does.
+std::string pack_file(std::string_view key, const std::string &name, size_t size, const std::function<int(char *, size_t)> &read, bool &accepted);
 
 }  // namespace config

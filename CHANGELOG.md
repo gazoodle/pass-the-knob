@@ -5,6 +5,29 @@ says how it is kept.
 
 ## Unreleased
 
+- **Settings: a game can be sent to the Knob from your phone.** Under Games on the settings
+  page, "Choose a pack" sends a pack file that is on the phone, over the Knob's own Wi-Fi,
+  so the Knob needs no home network and no internet. Before, the Knob could only fetch a
+  pack from an address it could reach. Built and not yet tried on a Knob.
+- **Shove Off: a new game, a sliding puzzle for one.** Slide the pieces about until every
+  coloured one has gone out through the gate of its colour. It is played on the Knob by
+  dragging a piece with a finger or with a tap and a twist, or on a phone by dragging, and
+  a big screen shows the same board. The pieces are monsters and robots. There are 40
+  levels, which start very easy. One child has played it on a Knob, dragging the pieces.
+- **Every game: the end of a game is announced.** The final scores used to appear as a
+  plain list. Now every phone and the big screen read the places out from last to first,
+  and then the winner arrives large, with their picture, and the big screen plays a short
+  tune if its sound is on. It goes away after 20 seconds, or at "Done" on a phone, and the
+  game's own scores are underneath. A big screen can play a film behind it, and none has
+  been made yet. Looked at in made-up states on a computer, and not seen on a Knob or a
+  television.
+- **Starts With…: each round ends by showing who won it.** Nobody knew who had won a round.
+  Every phone and the big screen now show the round's winner large, and what everyone
+  else got in it. Totals are still each player's own until the end.
+- **Big Screen tries to keep the TV awake during play.** A Samsung TV started its
+  screen saver after two minutes even while the game was running. A film one
+  pixel high across the top of the page stops that. Tried on a Samsung TV on 2026-12-29,
+  which stayed awake.
 - **Starts With…: the answers are gone through on the phones, with no tap on the knob.**
   Each question waited for whoever held the knob to tap it on, while everyone else was
   looking at their phones. The next question now comes when everyone has pressed "Looks

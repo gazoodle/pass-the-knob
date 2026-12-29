@@ -33,6 +33,7 @@ python3 games/trivia/make-questions --open "$out/pubquiz"
 tools/wasm games/howmuch/main.cpp "$out/howmuch.wasm"
 tools/wasm games/hotpotato/main.cpp "$out/hotpotato.wasm"
 tools/wasm games/safecracker/main.cpp "$out/safecracker.wasm"
+tools/wasm games/shoveoff/main.cpp "$out/shoveoff.wasm"
 tools/wasm games/somebody/main.cpp "$out/somebody.wasm"
 tools/wasm games/cracker/main.cpp "$out/cracker.wasm"
 
@@ -45,10 +46,15 @@ KNOB_PROVENANCE="$out/provenance" python3 tools/provenance check "$(cat "$out/pr
 # A game is put into words once: the README says what its `description` does.
 python3 tools/readme-games --check
 
-for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game games/trivia/game games/pubquiz/game games/howmuch/game games/hotpotato/game games/safecracker/game games/somebody/game games/cracker/game engine/board engine/pads engine/gestures engine/ring engine/answers engine/canvas engine/pack engine/runtime_memory engine/release engine/provenance engine/countdown engine/table engine/table/role engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/practice engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith games/trivia/trivia games/pubquiz/pubquiz games/howmuch/howmuch games/hotpotato/hotpotato games/safecracker/safecracker games/somebody/somebody games/cracker/cracker; do
+for test in games/yule/game games/tictactoe/game games/horserace/game games/raptors/game games/describe/game games/startswith/game games/trivia/game games/pubquiz/game games/howmuch/game games/hotpotato/game games/safecracker/game games/somebody/game games/cracker/game engine/board engine/pads engine/gestures engine/ring engine/answers engine/canvas engine/pack engine/runtime_memory engine/release engine/provenance engine/countdown engine/table engine/table/role engine/scores engine/navigator engine/games_level engine/modes engine/engine engine/practice engine/passing engine/marshal engine/go_ahead games/yule/yule games/tictactoe/tictactoe games/horserace/horserace games/describe/describe games/startswith/startswith games/trivia/trivia games/pubquiz/pubquiz games/howmuch/howmuch games/hotpotato/hotpotato games/safecracker/safecracker games/shoveoff/shoveoff games/somebody/somebody games/cracker/cracker; do
   c++ $flags "${test}_test.cpp" $engine -o "$out/$(basename "$test")-test"
   "$out/$(basename "$test")-test" "$out"
 done
+
+# Shove Off's rules, and every one of its levels solved. Built to run fast, because solving
+# them takes four seconds as the other tests are built and under one like this.
+c++ $flags -O2 games/shoveoff/game_test.cpp -o "$out/shoveoff-game-test"
+"$out/shoveoff-game-test"
 
 # Colossal Cave's words are checked against the original program, built for this computer.
 # It is third-party C of its time, so it is not held to our warnings.

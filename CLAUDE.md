@@ -25,8 +25,8 @@ What is here:
   a home network), and a web server, also at http://pass-the-knob.local/, with the phones' WebSocket at
   `/ws` and pages served from the `web/` folder of the pack the engine names (`phones.cpp`), or
   its own page if that pack has none. It looks for a release and installs one (`update.cpp`,
-  with what to fetch decided by `engine/release.h`). It fetches a pack from an address onto the card
-  (`packs.cpp`). The engine runs on a pthread, because WAMR stops the firmware on any other
+  with what to fetch decided by `engine/release.h`). It fetches a pack from an address onto the card,
+  or takes one that a phone sends it from `/config` (`packs.cpp`). The engine runs on a pthread, because WAMR stops the firmware on any other
   kind of task (`main.cpp`).
   Every event reaches the engine on one task (`board.cpp`), which restarts the knob if the engine
   hangs for 10 seconds and dims the screen after 2 minutes with nothing happening. `/log` shows
@@ -133,6 +133,11 @@ What is here:
   `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
   `web/` the page, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`).
   Played through in `tools/test` on 2026-12-22 and not yet by people.
+- `games/shoveoff/`: Shove Off, the fifteenth game, a sliding puzzle for one on the knob or
+  a phone: every coloured piece is slid out through the gate of its colour. `game.h` is the
+  rules, `levels.h` its 40 levels, which `make-levels.cpp` makes and `solve.h` solves,
+  `main.cpp` the module and `web/` the page, on the kit (`web/src/main.jsx`, with its
+  made-up states in `mock.js`). On the development Knob since 2026-12-29, and played by one child.
 - `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?,
   Hot Potato and Safecracker use it.
 - `games/sdk/secret.h`: something on the dial for whoever holds the knob alone, which hides
@@ -143,7 +148,7 @@ What is here:
   screen, a pair side by side, and the right answer shown.
   Trivia, Pub Quiz and Christmas Cracker use it.
 - `games/sdk/practice.h`: what a game with a practice round includes, to say what each step
-  is. Every game but Noughts and crosses and Colossal Cave uses it.
+  is. Every game but Noughts and crosses, Colossal Cave and Shove Off uses it.
 - `games/sdk/asked.h`: which of a list's things have been out in any game that deals from
   it. Trivia, Pub Quiz and Christmas Cracker use it for Trivia's questions.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
@@ -509,6 +514,11 @@ with `esptool.py write_flash 0 <that file>`.
     doesn't fit it is cut with "…" beside the person's face.
   - **A big screen is never held to a size**: its type follows the screen, with no cap, so
     it is the same picture on a 55-inch television.
+  - **Every big screen plays the same silent film** (owner, 2026-12-29). Keep it in
+    the kit (`Page.jsx`, `css/shell.css`, `big-screen.mp4`). It runs across the full
+    width at the top, one CSS pixel high. Why: a Samsung browser started its screen
+    saver after two minutes with a film in a corner or behind the page. A full-screen
+    film hid the game. Keep the two blues distinct after encoding so the bar moves.
   - **A big screen has a Full chip at its top right** (owner, 2026-12-15, after Casa Mia's
     Camera Commander): small and quiet, a `.command-chip`, gold while the page has the whole
     screen. On an iPad the title and the lobby make room for Safari's own X.
@@ -555,6 +565,14 @@ with `esptool.py write_flash 0 <that file>`.
   the console is in development a build may accept changes without the key, so a new pack or
   firmware can be sent from the computer with nobody scanning a code. Why: getting a game onto
   the knob must not be a chore. That build must not leave the house (`BACKLOG.md`).
+- **A pack can be sent to the knob from the phone that has it** (owner, 2026-12-29; built
+  the same day, `packs::take()`, the firmware's settings page, built and not yet tried on a
+  knob). "Choose a pack" under Games at `/config` sends the file over the knob's own Wi-Fi,
+  and it is checked and put in place as a fetched one is. Why: in a pub that day the knob
+  could reach no address that had the new game's pack, and it took a public prerelease on
+  GitHub to get it on. It needs the settings code's key, as every change at `/config` does.
+  The owner asked for it "as a marshal", which waits on the marshal's own way into
+  `/config` (`BACKLOG.md`).
 - **A factory reset clears what the knob has learnt, not what it was given** (owner,
   2026-12-13): Wi-Fi, settings, statistics and saved states go. The OS, the engine and the
   games on the card stay, so a reset knob comes up on its own Wi-Fi with every game playable.
@@ -761,12 +779,18 @@ with `esptool.py write_flash 0 <that file>`.
   2026-12-29, after the games of 2026-12-27; `docs/style/knob.md`, "The knob when phones
   are up"). Nothing that moves such a game on needs a tap on the knob. Starts With…'s
   marking is done, and the other games are in `BACKLOG.md`.
+- **Who won is said loudly, and that is the kit's** (owner, 2026-12-29, after a table on
+  2026-12-27 didn't know who had won; `web/kit/Fanfare.jsx`). `<Page>` plays `Fanfare` over
+  every game's page when its scores become final, and `Podium` is a result within a page,
+  such as a round's. A big screen plays a film behind each where `console.pack` has one
+  (`web/kit/public/fanfare.mp4`, `round.mp4`; `docs/fanfare-films-brief.md`). Phones fetch
+  no film. The 5 seconds to the winner and the 20 it stays were the builder's.
 - **Yule is a game like every other, and every rule applies to it** (owner, 2026-12-24:
   "Why do we keep referring to Yule like it's special?"). Why: the rule that it look and
   feel as the prototype did was to stop it changing during the move to this repository,
   which is over. So the builder's choice below, that Yule is moved on by its quizmaster and
   not by the table's go-ahead, is overruled, and moving it is in `BACKLOG.md`.
-- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/`, `games/safecracker/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
+- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/`, `games/safecracker/`, `games/shoveoff/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
   the evening across games. The engine draws a standard one on the dial and `web/table.js`

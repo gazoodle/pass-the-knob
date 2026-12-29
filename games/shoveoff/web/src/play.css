@@ -1,0 +1,191 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+  Shove Off's own play: the board, its pieces and its gates. Every rule is inside .shoveoff,
+  so nothing here reaches the kit.
+*/
+.shoveoff {
+  --red: #e84848;
+  --blue: #4890ff;
+  --green: #3cbe6e;
+  --purple: #b870e8;
+  --mark: #0e101c;
+  text-align: center;
+}
+.shoveoff .where {
+  margin: 0 0 0.4em;
+  color: var(--quiet);
+}
+.shoveoff .next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  justify-content: center;
+  margin: 0.8em 0;
+}
+
+/* The yard is the board with room round it for the gates, which are outside its edge. */
+.shoveoff .yard {
+  width: min(100%, 62vh, 30em);
+  margin: 0 auto;
+  padding: 7%;
+  box-sizing: border-box;
+}
+.big .shoveoff .yard {
+  width: min(78vh, 90vw);
+}
+.shoveoff .board {
+  --cell: calc(100% / var(--size));
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 0.3em;
+  background-color: #121f4e;
+  background-image: linear-gradient(#0a163a 2px, transparent 2px), linear-gradient(90deg, #0a163a 2px, transparent 2px);
+  background-size: var(--cell) var(--cell);
+  /* A finger on the board moves a piece, and never the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.shoveoff .piece {
+  position: absolute;
+  box-sizing: border-box;
+  border: 0.18em solid #0a163a;
+  border-radius: 0.5em;
+  display: grid;
+  place-items: center;
+  transition: left 90ms linear, top 90ms linear;
+}
+.shoveoff .piece.mine {
+  cursor: grab;
+}
+.shoveoff .red {
+  background: var(--red);
+}
+.shoveoff .blue {
+  background: var(--blue);
+}
+.shoveoff .green {
+  background: var(--green);
+}
+.shoveoff .purple {
+  background: var(--purple);
+}
+.shoveoff .crate {
+  background: repeating-linear-gradient(0deg, #966a3c 0 0.5em, #b88a54 0.5em 0.62em);
+}
+.shoveoff .rock {
+  background: radial-gradient(circle at 50% 50%, #848ca0 0 38%, #60687c 40%);
+}
+/* What the dial has walked to, and what it holds. */
+.shoveoff .piece.picked {
+  border-color: #fff;
+}
+.shoveoff .piece.held {
+  border-color: var(--gold);
+}
+
+/* A colour's mark, so that it is told from the others without its colour: a spot, a square,
+   a ring and a pair of spots. The same on a piece and on its gate. */
+.shoveoff i {
+  display: block;
+  width: 0.9em;
+  height: 0.9em;
+  box-sizing: border-box;
+}
+.shoveoff .red > i {
+  border-radius: 50%;
+  background: var(--mark);
+}
+.shoveoff .blue > i {
+  background: var(--mark);
+}
+.shoveoff .green > i {
+  border: 0.24em solid var(--mark);
+  border-radius: 50%;
+}
+.shoveoff .purple > i {
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0.7em 0 0 var(--mark);
+  transform: translateX(-0.35em);
+}
+
+/* A gate: a bar outside one edge of the board, as long as the gate is. */
+.shoveoff .gate {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 0.25em;
+  font-size: 0.55em;
+}
+.shoveoff .gate.top,
+.shoveoff .gate.bottom {
+  left: calc(var(--from) * 100% + 1%);
+  width: calc(var(--length) * 100% - 2%);
+  height: 6%;
+}
+.shoveoff .gate.left,
+.shoveoff .gate.right {
+  top: calc(var(--from) * 100% + 1%);
+  height: calc(var(--length) * 100% - 2%);
+  width: 6%;
+}
+.shoveoff .gate.top {
+  top: -8%;
+}
+.shoveoff .gate.bottom {
+  bottom: -8%;
+}
+.shoveoff .gate.left {
+  left: -8%;
+}
+.shoveoff .gate.right {
+  right: -8%;
+}
+/* With the pack's pictures, a piece and a gate are their picture and nothing else, and what
+   the dial has walked to or holds is a line round it. */
+.shoveoff .arted .piece,
+.shoveoff .arted .gate {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+.shoveoff .arted i {
+  display: none;
+}
+.shoveoff .arted .piece.picked {
+  outline: 0.14em solid #fff;
+  outline-offset: -0.14em;
+}
+.shoveoff .arted .piece.held {
+  outline: 0.14em solid var(--gold);
+  outline-offset: -0.14em;
+}
+/* A gate's picture is one cell of it, repeated along its length. */
+.shoveoff .arted .gate.top,
+.shoveoff .arted .gate.bottom {
+  left: calc(var(--from) * 100%);
+  width: calc(var(--length) * 100%);
+  background-size: calc(100% / var(--cells)) 100%;
+  background-repeat: repeat-x;
+}
+.shoveoff .arted .gate.left,
+.shoveoff .arted .gate.right {
+  top: calc(var(--from) * 100%);
+  height: calc(var(--length) * 100%);
+  background-size: 100% calc(100% / var(--cells));
+  background-repeat: repeat-y;
+}
+.big .shoveoff .piece {
+  font-size: 2em;
+}
+.big .shoveoff .gate {
+  font-size: 1.1em;
+}

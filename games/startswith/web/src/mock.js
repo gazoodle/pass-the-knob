@@ -63,8 +63,13 @@ export const mocks = {
   // Nothing left to challenge, and the answers said to look fine.
   allfine: { ...marking, can: [], fine: [...marking.fine, worst.you] },
   // A round marked, and the end, with three sides.
-  marked: { ...written, phase: 'marked', round: 4, marks: 'vnsnvivvnsnvvinvvi', gate: gate('Spin for the next round') },
+  marked: { ...written, phase: 'marked', round: 4, marks: 'vnsnvivvnsnvvinvvi', round_points: everyone.map(seat => (seat * 7) % 5), gate: gate('Spin for the next round') },
   finished: { ...game, phase: 'finished', leaderboard: { ...worst.leaderboard, board: everyone.map(seat => ({ who: seat, name: worst.table[seat], points: 40 - seat * 3 })) }, side_scores: [{ side: 1, tenths: 337 }, { side: 2, tenths: 305 }], gate: gate('Play again') },
+
+  // The end as it is first shown, with the kit's fanfare over it, on a phone and a big screen.
+  fanfare: { ...game, phase: 'finished', celebrate: 1, leaderboard: { ...worst.leaderboard, board: everyone.map(seat => ({ who: seat, name: worst.table[seat], points: 40 - seat * 3 })) }, side_scores: [] },
+  bigfanfare: { ...game, ...big, phase: 'finished', celebrate: 1, leaderboard: { ...worst.leaderboard, board: everyone.map(seat => ({ who: seat, name: worst.table[seat], points: 40 - seat * 3 })) }, side_scores: [] },
+  bigmarked: { ...written, ...big, mine: undefined, phase: 'marked', round: 4, round_points: everyone.map(seat => (seat * 7) % 5) },
 
   // The big screen: before the game, the questions with who has written, marking, and the end.
   bigsides: { ...game, ...big, phase: 'sides', round: 0 },

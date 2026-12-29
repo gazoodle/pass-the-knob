@@ -6,6 +6,7 @@
 // as .bmp pictures, to look at without a knob. What is outside the round glass is painted
 // grey. Run it with tools/screens.
 #include <cstdio>
+#include <dirent.h>
 #include <string>
 #include "../engine/guide.h"
 #include "../engine/engine.h"
@@ -481,6 +482,7 @@ void modes(const std::string &folder) {
 #include "screens_howmuch.h"
 #include "screens_hotpotato.h"
 #include "screens_safecracker.h"
+#include "screens_shoveoff.h"
 #include "screens_somebody.h"
 #include "screens_cracker.h"
 
@@ -504,6 +506,7 @@ int main(int count, char **arguments) {
   howmuch(arguments[1], arguments[2]);
   hotpotato_screens(arguments[1], arguments[2]);
   safecracker_screens(arguments[1], arguments[2]);
+  shoveoff_screens(arguments[1], arguments[2]);
   somebody(arguments[1], arguments[2]);
   cracker(arguments[1], arguments[2]);
   leaderboards(arguments[1]);

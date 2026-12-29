@@ -188,6 +188,14 @@ std::string state(int seat) {
     }
   }
 
+  // A marked round: what each player got in it, for all to see. Their totals stay their own
+  // until the end (DECISIONS.md).
+  if (phase == Phase::marked) {
+    root.key("round_points").open('[');
+    for (int other = 0; other < game.count(); ++other) root.value(game.points(other) - game.players()[other].banked);
+    root.close(']');
+  }
+
   // The end: everyone's points, and each side's average in tenths of a point.
   if (phase == Phase::finished) {
     root.key("scores").open('[');
