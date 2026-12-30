@@ -7,6 +7,7 @@
 #include <dirent.h>
 #include <memory>
 #include <mutex>
+#include <vector>
 #include "../../engine/picture.h"
 #include "../../engine/power.h"
 #include "../../engine/version.h"
@@ -259,6 +260,8 @@ std::string state(std::string_view with) {
     text("key", key);
     text("ssid", name);
     cJSON_AddBoolToObject(json.get(), "has_password", wifi::has_password());
+    cJSON *remembered = cJSON_AddArrayToObject(json.get(), "networks");
+    for (const std::string &network : wifi::remembered()) cJSON_AddItemToArray(remembered, cJSON_CreateString(network.c_str()));
     cJSON_AddBoolToObject(json.get(), "home", wifi::home());
     cJSON_AddNumberToObject(json.get(), "brightness", screen::brightness());
     text("url", url);
@@ -416,6 +419,31 @@ std::string welcome_picture(std::string_view key, std::string_view bytes, bool &
   if (!board::put(engine::welcome_art_path, bytes)) return "The picture couldn't be written to the card.";
   accepted = true;
   return bytes.empty() ? "The picture is taken away." : "Saved. The knob's welcome page shows it now.";
+}
+
+std::string networks(std::string_view key, bool &accepted) {
+  accepted = false;
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    if (!allowed(key)) return "Not allowed. Scan the settings code on the knob's screen again.";
+  }
+  std::vector<wifi::Heard> heard;
+  std::string why;
+  if (!wifi::heard(heard, why)) return "The knob can't look for networks now: " + why + ". Type the name in.";
+
+  const std::unique_ptr<cJSON, void (*)(cJSON *)> json(cJSON_CreateArray(), cJSON_Delete);
+  for (const wifi::Heard &network : heard) {
+    cJSON *one = cJSON_CreateObject();
+    cJSON_AddStringToObject(one, "name", network.name.c_str());
+    cJSON_AddNumberToObject(one, "bars", network.bars);
+    cJSON_AddBoolToObject(one, "open", network.open);
+    cJSON_AddBoolToObject(one, "remembered", network.remembered);
+    cJSON_AddItemToArray(json.get(), one);
+  }
+  const std::unique_ptr<char, void (*)(void *)> printed(cJSON_PrintUnformatted(json.get()), cJSON_free);
+  if (!printed) return "The knob hasn't the memory to list the networks. Type the name in.";
+  accepted = true;
+  return printed.get();
 }
 
 std::string pack_file(std::string_view key, const std::string &name, size_t size, const std::function<int(char *, size_t)> &read, bool &accepted) {

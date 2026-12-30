@@ -18,6 +18,14 @@ upload below, an update fetches its packs through it, and it has run on no Knob.
 development Knob has Knob OS 2026.12.12-b8 by USB since 2026-12-30 and was not on the home
 network then, so nothing was fetched or sent to it.
 
+**Wi-Fi at `/config`** (2026-12-30, Knob OS 2026.12.12-b10, on the development Knob; `CLAUDE.md`
+has the ruling). On that Knob, on a home network: it heard four networks in three seconds,
+and with a made-up network saved as the newest it still joined its own after a restart. Not
+tried: "Look for networks" on a knob that is its own Wi-Fi, where it takes a station beside
+the access point for the listen, and the page on a real phone. The development Knob still
+remembers the made-up "Zz Made Up", which costs it a listen at each start, and only saving
+with no name forgets it, with the rest.
+
 **Shove Off** (2026-12-29, `games/shoveoff/DECISIONS.md`) is the fifteenth game, with its
 artwork. A child of seven played it on the development Knob that day, by tap and twist and
 then by dragging pieces with a finger, from a pack on the GitHub prerelease `dev`, which can

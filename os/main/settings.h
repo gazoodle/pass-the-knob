@@ -10,6 +10,8 @@
 //   GET  /config?plain    Always the firmware's own, so a skin that is broken can't shut
 //                         anyone out of the settings.
 //   GET  /config/state    The knob's settings as JSON (config::state()), for either page.
+//   GET  /config/networks The networks the knob can hear (config::networks()), which it
+//                         listens for when this is asked.
 //   GET  /about           The About page: the firmware's own (about.html), or the console's
 //                         pack's web/about/index.html. It shows what /config/state tells
 //                         everyone, so it needs no key.
@@ -21,8 +23,8 @@
 //   POST /config          A change, as JSON (config::post()).
 //   POST /config/welcome  The welcome's picture (config::welcome_picture()).
 //
-// The key from the settings code comes as ?k= on the page's address and on /config/state and
-// /config/welcome, and as "key" in what is posted to /config.
+// The key from the settings code comes as ?k= on the page's address and on /config/state,
+// /config/networks and /config/welcome, and as "key" in what is posted to /config.
 #pragma once
 #include "esp_http_server.h"
 

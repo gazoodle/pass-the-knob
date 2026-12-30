@@ -3,11 +3,14 @@
 //
 // The knob's radio, which is in one of two modes, chosen by a setting:
 //   its own: the knob is an open access point, "Pass the Knob", at 192.168.4.1. It plays anywhere.
-//   home:    the knob joins a Wi-Fi network it has been given, and is reached there, by phones
+//   home:    the knob joins a Wi-Fi network it has been given, the newest of those it
+//            remembers that is in range, and is reached there, by phones
 //            on that network and by a computer reading its log.
 // Either way it answers to the name pass-the-knob.local.
 #pragma once
+#include <mutex>
 #include <string>
+#include <vector>
 
 namespace wifi {
 
@@ -35,8 +38,24 @@ bool home();              // The saved mode, which is the running one unless joi
 std::string network();    // The home network's name, or empty if none has been given.
 bool has_password();
 
-// Saves the home network. A null password keeps the one there is. False if it can't be saved.
+// Saves a home network to join from now. The knob remembers the last four it was given
+// (engine/networks.h), and at each join takes the newest of them that it hears, so one taken
+// out and given another Wi-Fi joins its own again at home. A null password keeps the one
+// remembered for that name. No name forgets them all. False if it can't be saved.
 bool remember(const std::string &name, const std::string *password);
+std::vector<std::string> remembered();  // Their names, the one joined first.
+
+// A network the knob can hear: its name, how strong from 1 to 4, whether it asks for no
+// password, and whether the knob remembers it.
+struct Heard {
+  std::string name;
+  int bars;
+  bool open, remembered;
+};
+// Listens for networks, which takes two or three seconds, and adds them to `into`, the
+// strongest first. Only when asked: phones on the knob's own Wi-Fi wait while it listens.
+// False, and `why` says why, if it can't now.
+bool heard(std::vector<Heard> &into, std::string &why);
 // Saves the mode. It takes effect at the next start.
 bool choose(bool home);
 
@@ -55,6 +74,7 @@ class Reach {
  private:
   bool ok_ = true, joined_ = false;
   std::string why_;
+  std::unique_lock<std::mutex> radio_;  // Held while the radio is beside its own access point.
 };
 
 }  // namespace wifi

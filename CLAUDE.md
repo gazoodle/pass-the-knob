@@ -35,7 +35,7 @@ What is here:
   following it. It is configured, updated and reset from `/config` (below).
 - `engine/`: portable C++, tested on this computer. `board.h` is the contract with a board,
   `fake_board.h` the board for host tests, and `board_test.cpp` states the contract.
-  `ring.h` chooses which of the knob's two switches counts its ring.
+  `ring.h` chooses which of the knob's two switches counts its ring, and `networks.h` which of the home networks a knob remembers it joins.
   `gestures.h` turns a finger's movements into taps, double taps, holds, hold-drags, swipes
   and the movements of a drag as it goes, for a board to use. `canvas.h` draws shapes, text
   (`font.h`: Roboto's European letters and a few emoji, drawn into `fonts/font_data.cpp` by `tools/make_font.py`) and QR codes
@@ -573,6 +573,16 @@ with `esptool.py write_flash 0 <that file>`.
   GitHub to get it on. It needs the settings code's key, as every change at `/config` does.
   The owner asked for it "as a marshal", which waits on the marshal's own way into
   `/config` (`BACKLOG.md`).
+- **The knob remembers four home networks, lists those it hears, and shows the password as
+  it is typed** (owner, 2026-12-30, after his knob was given a pub's Wi-Fi and had to be set
+  up again at home; built the same day, `engine/networks.h`, `wifi::heard()`, the settings
+  page). At a join with more than one remembered, it listens and takes the newest that is
+  there. "Look for networks" lists what it hears, and only when pressed, because phones on
+  the knob's own Wi-Fi wait while it listens. The password is plain text with a tick to
+  hide it. Why plain: a phone offered to invent a password for a hidden box. A password is
+  not typed on the knob (the builder's advice, which the owner took): it would show on a
+  screen the room can see. Four, the newest first, a name given again keeping its password,
+  and no name forgetting them all were the builder's.
 - **A factory reset clears what the knob has learnt, not what it was given** (owner,
   2026-12-13): Wi-Fi, settings, statistics and saved states go. The OS, the engine and the
   games on the card stay, so a reset knob comes up on its own Wi-Fi with every game playable.

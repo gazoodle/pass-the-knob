@@ -102,6 +102,17 @@ esp_err_t welcome(httpd_req_t *req) {
   return answer(req, config::welcome_picture(key_of(req), body, accepted), accepted);
 }
 
+// The networks the knob can hear, which it listens for now: a JSON list, or words if it can't.
+esp_err_t networks(httpd_req_t *req) {
+  bool accepted;
+  const std::string said = config::networks(key_of(req), accepted);
+  if (!accepted) return answer(req, said, false);
+  httpd_resp_set_hdr(req, "Connection", "close");
+  httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+  httpd_resp_set_type(req, "application/json");
+  return httpd_resp_send(req, said.data(), said.size());
+}
+
 // A pack sent from the phone that has it. It is far too big to hold, so it goes to the card
 // as it comes.
 esp_err_t pack(httpd_req_t *req) {
@@ -125,7 +136,8 @@ void serve(httpd_handle_t server) {
     const char *uri;
     httpd_method_t method;
     esp_err_t (*handler)(httpd_req_t *);
-  } addresses[] = {{"/config", HTTP_GET, page},      {"/config/state", HTTP_GET, state}, {"/config/*", HTTP_GET, skin_file},
+  } addresses[] = {{"/config", HTTP_GET, page},      {"/config/state", HTTP_GET, state}, {"/config/networks", HTTP_GET, networks},
+                   {"/config/*", HTTP_GET, skin_file},
                    {"/config", HTTP_POST, change},   {"/config/welcome", HTTP_POST, welcome}, {"/config/pack", HTTP_POST, pack},
                    {"/about", HTTP_GET, about},
                    {"/help", HTTP_GET, help},        {"/help/steps", HTTP_GET, help_steps}, {"/help/*", HTTP_GET, skin_file},

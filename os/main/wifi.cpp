@@ -2,9 +2,12 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #include "wifi.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstring>
 #include <mutex>
+#include <vector>
+#include "../../engine/networks.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
@@ -27,8 +30,15 @@ constexpr char settings_namespace[] = "wifi";
 
 // The settings and the address are read by the server's task and written by others.
 std::mutex lock;
-std::string name, password, address_text;
+engine::Networks known;  // The home networks remembered. The first is the one joined.
+std::string address_text;
 bool want_home = false;
+// Held by whatever has the radio in a mode that isn't the knob's own for a while: a Reach
+// beside the access point, and a listen for the settings page.
+std::mutex radio;
+// As many networks as one listen keeps, the strongest. A house full of plugs and lamps that
+// are each a Wi-Fi of their own has more than a few.
+constexpr uint16_t most_heard = 48;
 std::string trouble;  // Why the knob isn't where its setting says, if it isn't.
 
 void (*changed)() = nullptr;
@@ -74,6 +84,51 @@ std::string load(nvs_handle_t settings, const char *key) {
   return value;
 }
 
+// The network the knob joins, or one with no name if it has been given none. The caller
+// holds the lock.
+engine::Network joining() { return known.all().empty() ? engine::Network{} : known.all().front(); }
+
+// Where one of a remembered network's two words is kept. The first has the names it had
+// when only one was remembered, so a knob that goes back a firmware still finds it.
+std::string key(const char *word, size_t which) { return which == 0 ? word : word + std::to_string(which); }
+
+// Listens on every channel, which takes two or three seconds, and gives the networks heard,
+// the strongest first. The radio must be in a mode with a station, and not joining.
+esp_err_t listen(std::vector<wifi_ap_record_t> &records) {
+  esp_err_t err = esp_wifi_scan_start(nullptr, true);
+  if (err != ESP_OK) return err;
+  uint16_t count = most_heard;
+  records.resize(count);
+  err = esp_wifi_scan_get_ap_records(&count, records.data());  // Which frees the radio's own list, all of it.
+  records.resize(err == ESP_OK ? count : 0);
+  return err;
+}
+
+std::string name_of(const wifi_ap_record_t &record) {
+  const char *text = reinterpret_cast<const char *>(record.ssid);
+  return std::string(text, strnlen(text, sizeof record.ssid));
+}
+
+// With more than one network remembered, finds which is here and puts it first. With one,
+// nothing: the listen would only make every start a few seconds slower.
+void choose_from_what_is_heard() {
+  {
+    const std::lock_guard<std::mutex> guard(lock);
+    if (known.all().size() < 2) return;
+  }
+  std::vector<wifi_ap_record_t> records;
+  if (const esp_err_t err = listen(records); err != ESP_OK) {
+    ESP_LOGW(tag, "Couldn't listen for the networks remembered (%s), so the newest is tried", esp_err_to_name(err));
+    return;
+  }
+  std::vector<std::string> names;
+  for (const wifi_ap_record_t &record : records) names.push_back(name_of(record));
+
+  const std::lock_guard<std::mutex> guard(lock);
+  if (known.prefer(names)) ESP_LOGI(tag, "Of the %d networks remembered, \"%s\" is here", static_cast<int>(known.all().size()), joining().name.c_str());
+  else ESP_LOGW(tag, "None of the %d networks remembered was heard, so the newest is tried", static_cast<int>(known.all().size()));
+}
+
 void set_access_point() {
   wifi_config_t config{};
   std::strncpy(reinterpret_cast<char *>(config.ap.ssid), own_name_text, sizeof config.ap.ssid);
@@ -86,12 +141,14 @@ void set_access_point() {
 // Joins the home network; the radio is already in a mode with a station. False if it hasn't
 // an address by the deadline, and then it has stopped trying.
 bool join() {
+  choose_from_what_is_heard();
   wifi_config_t config{};
   {
     const std::lock_guard<std::mutex> guard(lock);
+    const engine::Network network = joining();
     // A name or password that fills its field has no terminator, which is how the radio wants it.
-    name.copy(reinterpret_cast<char *>(config.sta.ssid), sizeof config.sta.ssid);
-    password.copy(reinterpret_cast<char *>(config.sta.password), sizeof config.sta.password);
+    network.name.copy(reinterpret_cast<char *>(config.sta.ssid), sizeof config.sta.ssid);
+    network.password.copy(reinterpret_cast<char *>(config.sta.password), sizeof config.sta.password);
 
     // A home network may have several access points. The chip joins the first it hears unless
     // told to listen on every channel and take the strongest: joined to a far one at -94 dBm,
@@ -131,7 +188,7 @@ void settle(void *task) {
     at_home = join();
     if (!at_home) {
       const std::lock_guard<std::mutex> guard(lock);
-      trouble = "It couldn't join \"" + name + "\" within 20 seconds, so it is on its own Wi-Fi until it is restarted.";
+      trouble = "It couldn't join \"" + joining().name + "\" within 20 seconds, so it is on its own Wi-Fi until it is restarted.";
       ESP_LOGE(tag, "%s", trouble.c_str());
     }
   }
@@ -157,8 +214,8 @@ void start() {
   decided = xSemaphoreCreateBinary();
   nvs_handle_t settings;
   if (nvs_open(settings_namespace, NVS_READONLY, &settings) == ESP_OK) {
-    name = load(settings, "name");
-    password = load(settings, "password");
+    for (size_t which = 0; which < engine::Networks::most; ++which)
+      known.load({load(settings, key("name", which).c_str()), load(settings, key("password", which).c_str())});
     uint8_t mode = 0;
     nvs_get_u8(settings, "home", &mode);
     want_home = mode != 0;
@@ -176,7 +233,7 @@ void start() {
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STACONNECTED, on_event, nullptr, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STADISCONNECTED, on_event, nullptr, nullptr));
 
-  if (want_home && !name.empty()) {
+  if (want_home && !known.all().empty()) {
     // In home mode from now, though not yet joined, so that nothing takes the knob for its own Wi-Fi meanwhile.
     stay = true;
     static char joining;
@@ -209,6 +266,7 @@ int phones_joined() { return phones; }
 
 std::string where() {
   const std::lock_guard<std::mutex> guard(lock);
+  const std::string name = joining().name;
   if (stay && want_home) {
     return joined ? "The knob is on the home network \"" + name + "\" at http://" + address_text + "/ and http://" +
                         host_name + ".local/."
@@ -225,12 +283,19 @@ bool home() {
 
 std::string network() {
   const std::lock_guard<std::mutex> guard(lock);
-  return name;
+  return joining().name;
+}
+
+std::vector<std::string> remembered() {
+  const std::lock_guard<std::mutex> guard(lock);
+  std::vector<std::string> names;
+  for (const engine::Network &network : known.all()) names.push_back(network.name);
+  return names;
 }
 
 bool has_password() {
   const std::lock_guard<std::mutex> guard(lock);
-  return !password.empty();
+  return !joining().password.empty();
 }
 
 bool remember(const std::string &new_name, const std::string *new_password) {
@@ -238,17 +303,19 @@ bool remember(const std::string &new_name, const std::string *new_password) {
   esp_err_t err;
   {
     const std::lock_guard<std::mutex> guard(lock);
-    had_none = name.empty();
-    name = new_name;
-    if (new_password != nullptr) password = *new_password;
-    if (name.empty()) password.clear();
-    has_none = name.empty();
+    had_none = known.all().empty();
+    known.remember(new_name, new_password);
+    has_none = known.all().empty();
 
     nvs_handle_t settings;
     err = nvs_open(settings_namespace, NVS_READWRITE, &settings);
     if (err == ESP_OK) {
-      err = nvs_set_str(settings, "name", name.c_str());
-      if (err == ESP_OK) err = nvs_set_str(settings, "password", password.c_str());
+      for (size_t which = 0; which < engine::Networks::most && err == ESP_OK; ++which) {
+        // One that is no longer remembered is written as nothing, which loads as none.
+        const engine::Network network = which < known.all().size() ? known.all()[which] : engine::Network{};
+        err = nvs_set_str(settings, key("name", which).c_str(), network.name.c_str());
+        if (err == ESP_OK) err = nvs_set_str(settings, key("password", which).c_str(), network.password.c_str());
+      }
       if (err == ESP_OK) err = nvs_commit(settings);
       nvs_close(settings);
     }
@@ -283,6 +350,7 @@ Reach::Reach() {
   }
 
   ESP_LOGI(tag, "Joining the home network beside the knob's own, for now");
+  radio_ = std::unique_lock<std::mutex>(radio);
   esp_err_t err = esp_wifi_set_mode(WIFI_MODE_APSTA);
   if (err != ESP_OK) {
     ok_ = false;
@@ -299,6 +367,50 @@ Reach::~Reach() {
   stay = false;
   esp_wifi_disconnect();
   esp_wifi_set_mode(WIFI_MODE_AP);
+}
+
+bool heard(std::vector<Heard> &into, std::string &why) {
+  const std::unique_lock<std::mutex> alone(radio, std::try_to_lock);
+  if (!alone) {
+    why = "the knob is fetching something";
+    return false;
+  }
+  if (stay && !joined) {
+    why = "the knob is joining its home network";
+    return false;
+  }
+
+  // As its own Wi-Fi the knob has no station to listen with, so it has one for the listen.
+  // Phones on its Wi-Fi are kept, and wait while it is on other channels.
+  wifi_mode_t mode = WIFI_MODE_NULL;
+  esp_wifi_get_mode(&mode);
+  struct Beside {
+    explicit Beside(bool wanted) : on(wanted && esp_wifi_set_mode(WIFI_MODE_APSTA) == ESP_OK) {}
+    ~Beside() {
+      if (on) esp_wifi_set_mode(WIFI_MODE_AP);
+    }
+    const bool on;
+  } const beside(mode == WIFI_MODE_AP);
+
+  std::vector<wifi_ap_record_t> records;
+  if (const esp_err_t err = listen(records); err != ESP_OK) {
+    ESP_LOGW(tag, "Couldn't listen for networks: %s", esp_err_to_name(err));
+    why = std::string("the Wi-Fi wouldn't listen (") + esp_err_to_name(err) + ")";
+    return false;
+  }
+
+  const std::lock_guard<std::mutex> guard(lock);
+  for (const wifi_ap_record_t &record : records) {
+    const std::string name = name_of(record);
+    // The strongest of a network's access points came first. One that doesn't say its name
+    // can't be chosen from a list, and the knob's own is not somewhere to join.
+    const bool had = std::any_of(into.begin(), into.end(), [&](const Heard &heard) { return heard.name == name; });
+    if (name.empty() || name == own_name_text || had) continue;
+    into.push_back({name, record.rssi >= -55 ? 4 : record.rssi >= -67 ? 3 : record.rssi >= -78 ? 2 : 1,
+                    record.authmode == WIFI_AUTH_OPEN, known.knows(name)});
+  }
+  ESP_LOGI(tag, "Listened for networks and heard %d", static_cast<int>(into.size()));
+  return true;
 }
 
 }  // namespace wifi

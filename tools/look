@@ -36,7 +36,7 @@ usual = {
     "version": "2026.12.1", "engine": "2026.12.1", "dev": False, "games": 2, "power": "Battery three quarters",
     "card": "84% free of 499 MB", "card_bytes": 499000000, "card_free": 419000000,
     "address": "http://192.168.4.1", "second": "2026.12.1", "second_address": "http://192.168.4.1 on its own Wi-Fi",
-    "where": "On its own Wi-Fi, Pass the Knob.", "own_wifi": True, "allowed": True, "key": "abcd2345", "ssid": "", "has_password": False,
+    "where": "On its own Wi-Fi, Pass the Knob.", "own_wifi": True, "allowed": True, "key": "abcd2345", "ssid": "", "has_password": False, "networks": [],
     "home": False, "brightness": 80, "url": "", "release": "", "status": "",
     "update": "Nothing new.", "welcome": "", "longest_welcome": 100, "welcome_bare": False,
 }
@@ -48,6 +48,12 @@ cases = {
              "address": "http://192.168.100.200", "second": "2026.12.10-b100",
              "where": "On the home network, at http://pass-the-knob.local/ and http://192.168.100.200/.",
              "ssid": "A network with a name of 32 bytes", "has_password": True,
+             # Four remembered, and the list of those heard as "Look for networks" shows it.
+             "networks": ["A network with a name of 32 bytes", "Another-with-no-space-to-break-1", "The Anchor", "Village Hall"],
+             "heard": [{"name": "A network with a name of 32 bytes", "bars": 4, "open": False, "remembered": True},
+                       {"name": "Another-with-no-space-to-break-1", "bars": 1, "open": True, "remembered": True},
+                       {"name": "Next Door", "bars": 3, "open": False, "remembered": False},
+                       {"name": "x", "bars": 2, "open": True, "remembered": False}],
              "url": "http://a-computer-with-a-long-name.local:8000/builds/2026-12-13/knob-os.bin",
              "status": "Not updated: http://a-computer-with-a-long-name.local:8000/builds/2026-12-13/knob-os.bin couldn't be fetched or isn't firmware for this knob (ESP_FAIL)",
              "release": "https://github.com/an-owner-with-a-long-name/a-repository-with-a-long-name/releases/latest/download",
@@ -68,10 +74,15 @@ class Knob(http.server.BaseHTTPRequestHandler):
         files = {"/about": "about.html", "/config": "settings.html", "/help": "help.html"}
         if path == "/config/state":
             body, kind = json.dumps(state).encode(), "application/json"
+        elif path == "/config/networks":
+            body, kind = json.dumps(state["heard"]).encode(), "application/json"
         elif path == "/help/steps":
             body, kind = json.dumps(steps).encode(), "application/json"
         elif path in files:
             body, kind = (root / "os/main" / files[path]).read_bytes(), "text/html; charset=utf-8"
+            # A case with networks to hear has its page look for them, as a press would.
+            if path == "/config" and "heard" in state:
+                body += b"<script>setTimeout(() => document.getElementById('look').click(), 500)</script>"
         else:
             return self.send_error(404)
         self.send_response(200)

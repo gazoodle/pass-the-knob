@@ -152,6 +152,29 @@
       .file input {
         display: none;
       }
+      /* The networks the knob can hear, a button each, with how strong and whether it is locked. */
+      .networks {
+        display: grid;
+        gap: 0.4rem;
+        margin-bottom: 0.9rem;
+      }
+      /* The name above and the notes below, so that the longest name has the whole width. */
+      .networks button {
+        display: grid;
+        gap: 0.15rem;
+        font-weight: 400;
+        text-align: left;
+      }
+      .networks button span:first-child {
+        overflow-wrap: anywhere;
+      }
+      .networks button span:last-child {
+        color: var(--faint);
+        font-size: 0.85rem;
+      }
+      .row.look {
+        margin-bottom: 0.9rem;
+      }
       /* Words that follow a row of buttons, such as a second way to do the same thing. */
       .row + .quiet {
         margin-top: 0.9rem;
@@ -229,8 +252,13 @@
           <h2>Home network</h2>
           <p class="quiet">The knob plays without one. Joined to your Wi-Fi it can fetch updates and games, and it goes back to
             its own Wi-Fi if it can&rsquo;t join. The password is sent to the knob over the Wi-Fi this page came by.</p>
-          <label>Wi-Fi name <input id="ssid" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" /></label>
-          <label><span id="password-note">Wi-Fi password</span> <input id="password" type="password" autocomplete="off" /></label>
+          <label>Wi-Fi name <input id="ssid" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" /></label>
+          <div class="row look"><button id="look">Look for networks</button></div>
+          <div class="networks" id="heard" hidden></div>
+          <!-- Plain text, so that it can be read as it is typed and a phone doesn't offer to make one up. -->
+          <label><span id="password-note">Wi-Fi password</span> <input id="password" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" /></label>
+          <label><input id="hide" type="checkbox" />Hide the password as it is typed</label>
+          <p class="quiet" id="remembered" hidden></p>
           <div class="row">
             <button id="save">Save</button>
             <button class="main" id="join" hidden>Save, and join this network</button>
@@ -349,7 +377,12 @@
 
         key = state.key;
         $('ssid').value = state.ssid;
-        $('password-note').textContent = state.has_password ? 'Wi-Fi password (one is saved: leave this empty to keep it)' : 'Wi-Fi password';
+        has_password = state.has_password;
+        joined = state.ssid;
+        passwordNote();
+        const others = (state.networks || []).filter(name => name !== state.ssid);
+        $('remembered').hidden = !others.length;
+        $('remembered').textContent = `The knob also remembers ${others.map(name => `“${name}”`).join(', ')}, and joins whichever it finds. To forget every network, save with no Wi-Fi name.`;
         $('join').hidden = state.home;
         $('own').hidden = !state.home;
         $('brightness').value = state.brightness;
@@ -375,6 +408,46 @@
           .then(response => response.json())
           .then(show, failed);
       load();
+
+      // Whether a password is saved for the name in the box: for the one the knob joins, and
+      // for one it remembers that was chosen from the list.
+      let has_password = false, joined = '', chosen = '';
+      const passwordNote = () => {
+        const name = $('ssid').value;
+        const saved = (name === joined && has_password) || (name !== '' && name === chosen);
+        $('password-note').textContent = saved ? 'Wi-Fi password (one is saved: leave this empty to keep it)' : 'Wi-Fi password';
+      };
+      $('ssid').oninput = passwordNote;
+      $('hide').onchange = () => ($('password').type = $('hide').checked ? 'password' : 'text');
+
+      // The knob listens when it is asked, which takes a few seconds, and a network is chosen with a press.
+      const strength = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+      const choose = network => {
+        $('ssid').value = network.name;
+        chosen = network.remembered ? network.name : '';
+        passwordNote();
+        if (!network.open && !network.remembered) $('password').focus();
+      };
+      const heard = networks => {
+        const line = network => {
+          const button = document.createElement('button');
+          const notes = [strength[network.bars], network.open && 'no password', network.remembered && 'remembered'].filter(Boolean);
+          button.append(Object.assign(document.createElement('span'), { textContent: network.name }),
+                        Object.assign(document.createElement('span'), { textContent: notes.join(', ') }));
+          button.onclick = () => choose(network);
+          return button;
+        };
+        $('heard').replaceChildren(...networks.map(line));
+        $('heard').hidden = !networks.length;
+        say(networks.length ? 'Choose a network, or type its name.' : 'The knob heard no networks. Type the name in.', !networks.length);
+      };
+      $('look').onclick = () => {
+        say('Looking for networks, which takes a few seconds…');
+        $('look').disabled = true;
+        fetch(`/config/networks?k=${encodeURIComponent(key)}`)
+          .then(response => (response.ok ? response.json().then(heard) : answered(response)), failed)
+          .finally(() => ($('look').disabled = false));
+      };
 
       // The home network and the firmware's address are saved together, whichever button it is.
       const form = more => {

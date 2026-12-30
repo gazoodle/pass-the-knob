@@ -5,6 +5,17 @@ says how it is kept.
 
 ## Unreleased
 
+- **Settings: the Knob remembers the last four Wi-Fi networks it was given.** It kept one,
+  so a Knob taken out and given another Wi-Fi had to be set up again at home. Now it
+  listens when it starts and joins the newest of them that is there. A Knob with one
+  network starts as before. Tried on one Knob, which found its own network with a made-up
+  one saved after it.
+- **Settings: the Knob lists the Wi-Fi networks it can hear.** "Look for networks" on the
+  settings page shows them, the strongest first, and a press puts one in the name box. The
+  name can still be typed. Phones on the Knob's own Wi-Fi wait for the three seconds it
+  listens. Tried on a Knob that was on a home network, and not on one that was its own Wi-Fi.
+- **Settings: the Wi-Fi password can be read as it is typed.** It was hidden, and a phone
+  offered to make up a strong one. A tick hides it again.
 - **Settings: a game can be sent to the Knob from your phone.** Under Games on the settings
   page, "Choose a pack" sends a pack file that is on the phone, over the Knob's own Wi-Fi,
   so the Knob needs no home network and no internet. Before, the Knob could only fetch a

@@ -268,11 +268,11 @@ void start_server() {
   config.stack_size = 8192;
   config.uri_match_fn = httpd_uri_match_wildcard;
   config.close_fn = closed;
-  // Twenty-six are registered in a development build: four here, eleven by settings, five
+  // Twenty-seven are registered in a development build: four here, twelve by settings, five
   // by files, which a release build has none of, three by the link, the USB probe's and two
   // for the knob's record. One more than this and the knob stops as it starts, as a
   // development build did on 2026-12-30 with settings' eleventh.
-  config.max_uri_handlers = 26;
+  config.max_uri_handlers = 27;
   // A phone that went out of range or flat never closes its connection, and would count as
   // having a page open for ever, which keeps the table from emptying (engine/engine.h). TCP's
   // keepalive closes it within a minute.

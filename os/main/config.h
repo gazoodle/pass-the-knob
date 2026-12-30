@@ -35,7 +35,7 @@ bool restart_in_a_second();
 // whether that is its "own_wifi", its "address", the "second" chip's version and "second_address" (link.h), its "power", what there is to "update" in a sentence (update.h), how many "games" are on the card, the "card" in words and its size and free space in
 // bytes ("card_bytes", "card_free"), whether it is a "dev" build, and whether they are "allowed" to
 // change anything. The About page shows those. Someone who is allowed is also told
-// the "key" to post with, "ssid", "has_password", "home", "brightness", "url", the "release"'s address, the update's
+// the "key" to post with, "ssid", "has_password", the "networks" remembered by name with the one joined first, "home", "brightness", "url", the "release"'s address, the update's
 // "status", the "welcome" words with "longest_welcome" and "welcome_bare", and the controllers
 // (pads.h): whether the second chip is "pads_answering", whether it is "pairing", and the
 // "pads" connected, a name or null for each of the four.
@@ -54,6 +54,11 @@ std::string post(std::string_view body, bool &accepted);
 // What the page posts to /config/welcome: the welcome's picture, a whole screen as the engine
 // takes one (engine/picture.h), or nothing, to take the picture away. Answers as post() does.
 std::string welcome_picture(std::string_view key, std::string_view bytes, bool &accepted);
+// What the page asks of /config/networks: the networks the knob can hear now, as wifi::heard()
+// gives them, a JSON list of {"name", "bars", "open", "remembered"}. The knob listens when
+// this is asked and at no other time. Not accepted, and the answer is words for the person,
+// if it can't listen now.
+std::string networks(std::string_view key, bool &accepted);
 // What the page posts to /config/pack: a pack's file, as packs::take() is given one. Answers
 // as post() does.
 std::string pack_file(std::string_view key, const std::string &name, size_t size, const std::function<int(char *, size_t)> &read, bool &accepted);
