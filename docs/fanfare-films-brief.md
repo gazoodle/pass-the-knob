@@ -122,3 +122,31 @@ The film must be in the console's pack, because the page asks the knob for it at
 `web/kit/Fanfare.jsx` is the page's side of this, and its `WINNER_MS` and `STAYS_MS` are
 the 5 and 20 seconds above. If a film needs different timings, say so and they are changed
 there. They must not drift apart.
+
+## Rendering the supplied films
+
+[The renderer](fanfare-films.cpp) draws each frame with Cairo. No model prompts or
+external artwork were used. Seeds 42 and 524 keep the lights and confetti repeatable.
+The finale flashes on frame 150, counted from zero. The round flashes on frame 6
+and leaves the wings and fireworks out. The [burst still](fanfare-5.2.png) comes
+from frame 156 of the encoded finale.
+
+Run from the repository root with clang++, Cairo and FFmpeg (7.1.1 with libx264
+for these renders). The paths below assume Homebrew on Apple silicon. The last
+commands replace the two films and the still.
+
+```sh
+work=$(mktemp -d)
+clang++ -O3 -std=c++17 -I/opt/homebrew/include -L/opt/homebrew/lib \
+  docs/fanfare-films.cpp -lcairo -o "$work/films"
+"$work/films" | ffmpeg -f rawvideo -pix_fmt bgr0 -s 1920x1080 -r 30 -i - \
+  -c:v libx264 -preset ultrafast -crf 0 -pix_fmt yuv420p "$work/master.mkv"
+ffmpeg -i "$work/master.mkv" -c:v libx264 -preset fast -b:v 1900k \
+  -pass 1 -passlogfile "$work/stats" -an -f null -
+ffmpeg -y -i "$work/master.mkv" -c:v libx264 -preset fast -b:v 1900k \
+  -pass 2 -passlogfile "$work/stats" -an -movflags +faststart web/kit/public/fanfare.mp4
+"$work/films" round | ffmpeg -y -f rawvideo -pix_fmt bgr0 -s 1280x720 -r 30 -i - \
+  -c:v libx264 -preset fast -b:v 2400k -pix_fmt yuv420p -movflags +faststart -an web/kit/public/round.mp4
+ffmpeg -y -ss 5.2 -i web/kit/public/fanfare.mp4 -frames:v 1 -update 1 docs/fanfare-5.2.png
+wc -c web/kit/public/fanfare.mp4 web/kit/public/round.mp4
+```

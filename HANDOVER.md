@@ -218,8 +218,9 @@ Before the next release:
 - The development Knob has no release address, so it can't show that 2026.12.9 is found on
   GitHub. GitHub counts three fetches of most of its packs and one of `knob-os.bin`.
 
-Open on GitHub: 14 issues, all features from the pick-up-and-play plan of 2026-12-19 and
-none a fault. #7's fix is released and it looks ready to close. Pull requests are limited
+Open on GitHub: 11 issues, all features from the pick-up-and-play plan of 2026-12-19 and
+none a fault. #3, #4 and #7 were closed as done on 2026-12-30. #10 and #12 to #16 are built
+and released, and wait only for their trials with people. Pull requests are limited
 to collaborators, which is a setting on GitHub and is in no file.
 
 Owed by the owner, beyond what is below: the email to The Pi Hut was drafted on 2026-12-21
