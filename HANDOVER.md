@@ -7,6 +7,25 @@ changing it.
 
 ## What comes next
 
+**Release 2026.12.12 is built and waits to be tried** (2026-12-30). Everything under
+"Unreleased" in `CHANGELOG.md` is committed, `tools/test` and `tools/monkey` pass, and
+`build/release/` holds both firmwares as a release has them and every pack. It is not
+published. A gift Knob's ring is still dead on 2026.12.11, and this release is its cure, so
+it is wanted soon. Before `tools/release publish`: take the update on the TEST Knob from
+`tools/release serve` and see that every pack arrives after the firmware. Why: the code that
+puts a fetched pack on the card (`placed()` in `os/main/packs.cpp`) was reworked for the
+upload below, an update fetches its packs through it, and it has run on no Knob. The
+development Knob has Knob OS 2026.12.12-b8 by USB since 2026-12-30 and was not on the home
+network then, so nothing was fetched or sent to it.
+
+**Shove Off** (2026-12-29, `games/shoveoff/DECISIONS.md`) is the fifteenth game, with its
+artwork. A child of seven played it on the development Knob that day, by tap and twist and
+then by dragging pieces with a finger, from a pack on the GitHub prerelease `dev`, which can
+go once the release is out. `BACKLOG.md` has what is left.
+
+**A pack sent from a phone** (2026-12-29, Knob OS 2026.12.12-b8, `packs::take()`, "Choose a
+pack" at `/config`) builds and its page was looked at in pictures. Not tried on a Knob.
+
 **Big Screen on a Samsung TV, 2026-12-29.** The browser's screen saver came on at
 two minutes without a film, with a tiny corner film and with one behind the page.
 The full-width red test strip kept the page visible for 11 minutes 50 seconds.

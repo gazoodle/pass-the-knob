@@ -10,6 +10,9 @@ Colossal Cave beyond its `main.cpp` and `dial.h`, Yule's dial beyond its handler
 game's phone page in play, and the firmware's plain pages. Nothing here was tried on a
 knob.
 
+Shove Off, the fifteenth game, was added on 2026-12-30 from its `main.cpp` and its page's
+stylesheet. It was played on a knob the day before.
+
 ## The knob
 
 ### What the hand can do
@@ -27,7 +30,7 @@ moving, long hold and released. A game is told the first nine.
 | Long hold (2 s) | The engine alone: stops any game |
 | Hold-drag | No game. The engine, for the Emit Machine |
 | Swipe | See "A swipe" below |
-| Moving | No game. The engine tells it and only ignores it |
+| Moving | Shove Off alone: a piece under the finger goes after it, a cell at a time |
 
 A controller is the same vocabulary cut down (`engine/pads.h`): the d-pad or left stick
 twists, A taps, B holds. Trivia and the horse race also take a controller as a player.
@@ -41,6 +44,7 @@ twists, A taps, B holds. Trivia and the horse race also take a controller as a p
 | The About page | Looks for an update | Nothing |
 | A game, before and after play | Leaves for the menu (`left_on_hold()`, every game but Yule) | "Hold to leave", 33 times in 12 games |
 | Trivia, during play | Asks for a break | Nothing |
+| Shove Off, on a piece | Takes hold of the piece, as a tap does, so a finger resting before a drag opens no menu | Nothing |
 | Starts With…, during play | Opens the game's own menu, and a second hold shuts it | "Hold for the menu" |
 | How Much of a Knob?, handing over with no phones | Takes the knob, the game's own way | |
 | A horse race, a Raptors round, Hot Potato's hand-over | Nothing, on purpose: the knob is gripped | |
@@ -58,7 +62,7 @@ and which of them depends on the game and on the moment.
 | --- | --- | --- |
 | The knob's own pages | Left or right | A twist, to the left for on |
 | "What next" | Up or down | Reads on or back |
-| Any game that can undo | Right | Undoes the last choice, with a "<" pulsing at the left. Trivia, Pub Quiz and Christmas Cracker can |
+| Any game that can undo | Right | Undoes the last choice, with a "<" pulsing at the left. Trivia, Pub Quiz and Christmas Cracker can. In Shove Off it takes a move back, and only when the swipe starts off the pieces |
 | `secret.h` (Cracker's charade and word), while it is hidden | Any way, though the dial says "Swipe up" | Looks again. Two quick twists do too |
 | Christmas Cracker, while the charade or word shows | Any way | Another one |
 | Round the Houses, in a turn | Any way | Skips the word |
@@ -80,7 +84,10 @@ A twist moves through things and a tap takes one, nearly everywhere. Where they 
   Potato, Yes or No for charades in Cracker, Right or Wrong in Pub Quiz. Some of these are
   then confirmed with a tap and some are already done.
 - **A twist is the action itself**: Starts With…'s spin, Cracker's fish, the horse race's
-  rocking, a raptor's head, Safecracker's dial.
+  rocking, a raptor's head, Safecracker's dial, and Shove Off's slide of the piece that is
+  held.
+- **A finger moves the thing itself**: Shove Off's pieces, dragged on the glass. Nothing
+  else on the knob is dragged.
 - **A tap needs a second tap**: Safecracker's accusation ("Tap once more"), the knob's
   objection to a table's size ("Tap again to start anyway"), a go-ahead given too soon.
 - **Two taps, a twist left and a twist right**: the factory reset, an update and a clone.
@@ -96,6 +103,7 @@ A twist moves through things and a tap takes one, nearly everywhere. Where they 
 | A menu of lines, by twist | Starts With…'s menu | No |
 | One of two, by twist alone | Round the Houses' finish, Hot Potato's solo, Starts With…'s skip | No |
 | A grid, by tap alone | Noughts and crosses | Yes, and a twist does nothing |
+| A board of pieces | Shove Off | Yes. A twist walks the pieces too, a tap takes hold of one, and a second tap turns it from across to up and down |
 | The knob's pages | The round and the games | A tap opens the page shown. A swipe is a twist |
 | Yule | Its own, on its quizmaster's dial | Not read |
 
@@ -227,6 +235,7 @@ tablet they are side by side.
 | Yule | 607 | 8 | 5 | 26 |
 | Trivia | 219 | 5 | 12 | 1 |
 | The horse race | 201 | 4 | 5 | 1 |
+| Shove Off | 191 | 12 | 3 | 0 |
 | Round the Houses | 176 | 0 | 11 | 2 |
 | Starts With… | 144 | 8 | 4 | 0 |
 | How Much of a Knob? | 77 | 0 | 6 | 0 |
