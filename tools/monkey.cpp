@@ -87,6 +87,7 @@ const std::map<std::string, std::vector<std::string>> said = {
     {"trivia", {"answer %q %n", "answer %q %n", "answer %q %n", "pick %q %n", "pick %q %n", "unpick", "length %n", "length 10"}},
     {"pubquiz", {"answer %q %a", "answer %q %a", "answer %q %a", "stick %q", "stick %q", "out %n %b", "length %n", "end"}},
     {"somebody", {"yes", "no", "yes", "no", "skip"}},
+    {"bodies", {"draw 0AAAAYF", "draw 3AYFAAA.EAAAAA", "draw %a", "post 5AAAAYF", "post %a", "vote %n", "vote %n", "wipe", "end"}},
     {"colossal-cave", {"%c"}},
 };
 // Invented, as every name in this repository is, with the awkward ones a table might type.
@@ -288,7 +289,7 @@ class Monkey {
       if (kind == 'n') out += std::to_string(pick(10) == 0 ? any(std::vector<int>{-1, 12, 99}) : static_cast<int>(pick(static_cast<uint32_t>(seats_ + 1))));
       if (kind == 'q') out += std::to_string(pick(19));
       if (kind == 'b') out += std::to_string(pick(2));
-      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "pubquiz", "howmuch", "hotpotato", "safecracker", "shoveoff", "somebody", "cracker", "colossal-cave", "nonesuch"});
+      if (kind == 'g') out += any(std::vector<std::string>{"yule", "tictactoe", "horserace", "raptors", "describe", "startswith", "trivia", "pubquiz", "howmuch", "hotpotato", "safecracker", "shoveoff", "somebody", "cracker", "bodies", "colossal-cave", "nonesuch"});
       if (kind == 's') for (uint32_t n = 1 + pick(6); n > 0; --n) out += "lrj"[pick(3)];
       if (kind == 'c') out += any(commands);
       if (kind == 'p') out += any(names);

@@ -1,0 +1,186 @@
+/*
+  Copyright (c) 2026 Gazoodle
+  SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+  Heads, Bodies and Legs' own play. Every rule is inside .bodies, so nothing here reaches the kit.
+*/
+
+/* A sketch is lines and emoji with nothing behind them. The pad and a creature are on paper. */
+.bodies .sketch {
+  display: block;
+  width: 100%;
+}
+.bodies .panel,
+.bodies .creature {
+  background: var(--paper);
+}
+
+/* The pad, no taller than the screen has room for under a phone's own bars. Nothing a
+   finger does on the panel scrolls the page or selects anything. */
+.bodies .pad {
+  max-width: min(100%, 58vh);
+  max-width: min(100%, 58dvh);
+  margin: 0.6em auto;
+}
+.bodies .pad > .button.wide {
+  margin-bottom: 0.6em;
+}
+.bodies .panel {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: 0.4em;
+  cursor: crosshair;
+}
+/* The strips where one part lies over the next: the part above at the top, and at the
+   bottom what the next person is shown. */
+.bodies .zone {
+  fill: #e4d8b8;
+}
+.bodies .zoned {
+  fill: #8f8463;
+  font-size: 15px;
+  pointer-events: none;
+}
+.bodies .inks {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.4em;
+  margin: 0.6em 0;
+}
+.bodies .ink {
+  aspect-ratio: 1;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  padding: 0;
+}
+.bodies .ink.chosen {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.bodies .tools {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin-bottom: 0.6em;
+}
+.bodies .tools .note {
+  margin: 0;
+}
+.bodies .stamps {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 0.2em;
+  margin-bottom: 0.6em;
+}
+.bodies .stamps button {
+  border: 0;
+  border-radius: 0.3em;
+  padding: 0.15em 0;
+  background: var(--chip);
+  font-size: 1.5em;
+}
+.bodies .size {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-bottom: 0.6em;
+  color: var(--quiet);
+}
+.bodies .size input {
+  flex: 1;
+  accent-color: var(--gold);
+}
+
+/* A creature: three parts with no gap between them, as tall as the screen has room for. */
+.bodies .creature {
+  width: min(100%, 32vh);
+  margin: 0.6em auto;
+}
+.bodies .part {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+/* Each part lies over the strip at the bottom of the one above, which is where whoever drew
+   it was shown that strip: 46 of the panel's 512 across. */
+.bodies .part + .part {
+  margin-top: -8.984%;
+}
+.bodies .part.folded {
+  background: repeating-linear-gradient(-45deg, #d9cfb4 0 0.5em, #cfc4a6 0.5em 1em);
+}
+.bodies .creature.named {
+  /* Room at the right for who drew each part. */
+  width: min(56%, 32vh);
+  margin-left: 0;
+}
+.bodies .creature.named .person {
+  position: absolute;
+  left: calc(100% + 0.6em);
+  top: 50%;
+  transform: translateY(-50%);
+  max-width: 68%;
+}
+.big .bodies .creature.named {
+  width: 36vh;
+  margin-left: calc(50% - 26vh);
+  font-size: 0.8em;
+}
+
+/* The creatures to vote on, and the wall. */
+.bodies .gallery,
+.bodies .wall {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(6.5em, 1fr));
+  gap: 0.6em;
+  margin: 0.8em 0;
+}
+.big .bodies .gallery {
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
+}
+.big .bodies .wall {
+  /* Six doodles are two rows, which the screen's height has room for. */
+  grid-template-columns: repeat(3, minmax(0, 34vh));
+  justify-content: center;
+}
+.bodies .choice {
+  display: block;
+  min-width: 0;
+  border: 3px solid var(--line);
+  border-radius: 0.5em;
+  padding: 0.3em;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+.bodies .choice.chosen {
+  border-color: var(--gold);
+}
+.bodies .choice.own {
+  opacity: 0.5;
+}
+.bodies .choice .creature {
+  width: 100%;
+  margin: 0 0 0.3em;
+}
+.bodies .choice .person,
+.bodies .wall .person {
+  max-width: 100%;
+}
+/* A doodle is on the page itself, so its black ink is the page's white. */
+.bodies .wall polyline[stroke='#1c1a14'] {
+  stroke: var(--words);
+}
+.bodies .wall figure {
+  min-width: 0;
+  margin: 0;
+}
+.bodies .wall figcaption {
+  margin-top: 0.2em;
+}
+.bodies .doodling {
+  margin-top: 1em;
+}

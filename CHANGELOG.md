@@ -5,6 +5,20 @@ says how it is kept.
 
 ## Unreleased
 
+## 2026.12.13
+
+Only the new game is fetched: nothing else has changed.
+
+- **Heads, Bodies and Legs: a new game, for two to twelve on phones.** Everyone draws a head
+  on their phone with a finger, then a body, then legs, seeing only the strip at the bottom
+  of the part above, and can put emoji on it. Each creature is then unrolled on every phone,
+  the big screen and the Knob, and the table votes for the best. While you wait for the
+  others you can doodle for the big screen. Tried on one Knob with a phone on 2026-12-31,
+  and changed since in ways tried only on a computer: it has not been played by a table.
+
+- **Knob OS: the battery's line on the card is written every minute.** It was written every
+  65 seconds, so the lines at `/log` missed a minute in every thirteen. Not yet tried on a Knob.
+
 ## 2026.12.12
 
 - **Let this update run to its end, with the Knob plugged in.** It fetches Knob OS and every

@@ -139,6 +139,12 @@ What is here:
   rules, `levels.h` its 40 levels, which `make-levels.cpp` makes and `solve.h` solves,
   `main.cpp` the module and `web/` the page, on the kit (`web/src/main.jsx`, with its
   made-up states in `mock.js`). On the development Knob since 2026-12-29, and played by one child.
+- `games/bodies/`: Heads, Bodies and Legs, the sixteenth game, on phones: everyone draws a
+  head, then a body, then legs, seeing only the edge of the part above, each creature is
+  unrolled and the table votes for the best. `game.h` is the rules, with the numbers to tune
+  at its top, `main.cpp` the module and `web/` the page, on the kit (`web/src/main.jsx`, with
+  `Pad.jsx` the pad that is drawn on, `sketch.js` what a drawing is and its made-up states in
+  `mock.js`). Played through in `tools/sim` by a script on 2026-12-31.
 - `games/sdk/spinner.h`: who has the knob first, chosen by spinning it. How Much of a Knob?,
   Hot Potato and Safecracker use it.
 - `games/sdk/secret.h`: something on the dial for whoever holds the knob alone, which hides
@@ -149,7 +155,7 @@ What is here:
   screen, a pair side by side, and the right answer shown.
   Trivia, Pub Quiz and Christmas Cracker use it.
 - `games/sdk/practice.h`: what a game with a practice round includes, to say what each step
-  is. Every game but Noughts and crosses, Colossal Cave and Shove Off uses it.
+  is. Every game but Noughts and crosses, Colossal Cave, Shove Off and Heads, Bodies and Legs uses it.
 - `games/sdk/asked.h`: which of a list's things have been out in any game that deals from
   it. Trivia, Pub Quiz and Christmas Cracker use it for Trivia's questions.
 - `games/sdk/deck.h`: dealing from a list so that nothing comes again until all of it has,
@@ -817,7 +823,7 @@ with `esptool.py write_flash 0 <that file>`.
   feel as the prototype did was to stop it changing during the move to this repository,
   which is over. So the builder's choice below, that Yule is moved on by its quizmaster and
   not by the table's go-ahead, is overruled, and moving it is in `BACKLOG.md`.
-- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/`, `games/safecracker/`, `games/shoveoff/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
+- **Each game's own rulings are in `DECISIONS.md` in its folder** (moved there word for word on 2026-12-15, to keep this file short): `games/horserace/`, `games/raptors/`, `games/colossal-cave/` (with its artwork and its being hidden), `games/describe/`, `games/startswith/`, `games/trivia/`, `games/pubquiz/`, `games/howmuch/`, `games/hotpotato/`, `games/somebody/`, `games/cracker/`, `games/safecracker/`, `games/shoveoff/`, `games/bodies/` and `games/yule/` (what its playtests changed). Read a game's before changing it. What every game shares stays here.
 - **Scores and leaderboards are engine support, not each game's own** (owner, 2026-12-13;
   built the same day, `engine/scores.h`). There is a leaderboard for each game and one for
   the evening across games. The engine draws a standard one on the dial and `web/table.js`

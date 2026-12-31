@@ -7,6 +7,14 @@ changing it.
 
 ## What comes next
 
+**Heads, Bodies and Legs was built on 2026-12-31, for that evening** (`games/bodies/`, its
+rulings in `DECISIONS.md` there). `tools/test` has its rules and its module, `tools/screens`
+its dial, and a script played a round in `tools/sim` with three phones and a big screen. The
+page's made-up states were looked at on a phone's width and a big screen's. The owner played
+it on the development Knob with a phone that evening and asked for the changes at the head
+of the "after" list in `DECISIONS.md`, which were made and tried on a computer only. Not
+tried: a table of people, and a real big screen.
+
 **Release 2026.12.12 was published on 2026-12-31** (`d6d74e2`, tag `2026.12.12`), on the
 owner's word, with Shove Off in it: 29 files, and its notes are the changelog's section. A
 gift Knob's ring is dead on 2026.12.11, and this release is its cure. The TEST Knob took a

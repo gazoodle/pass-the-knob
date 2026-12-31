@@ -485,6 +485,7 @@ void modes(const std::string &folder) {
 #include "screens_shoveoff.h"
 #include "screens_somebody.h"
 #include "screens_cracker.h"
+#include "screens_bodies.h"
 
 }  // namespace
 
@@ -509,6 +510,7 @@ int main(int count, char **arguments) {
   shoveoff_screens(arguments[1], arguments[2]);
   somebody(arguments[1], arguments[2]);
   cracker(arguments[1], arguments[2]);
+  bodies_screens(arguments[1], arguments[2]);
   leaderboards(arguments[1]);
   colossal_cave(arguments[1]);
   modes(arguments[1]);

@@ -160,6 +160,7 @@ the room.
 | <a href="games/somebody/"><img src="docs/covers/somebody.png" width="184" alt=""><br>Well,&nbsp;Somebody&nbsp;Did</a> | 3–12 on phones | Have you ever…? Everyone answers yes or no in secret on their phone, and the table guesses how many said yes. |
 | <a href="games/raptors/"><img src="docs/covers/raptors.png" width="184" alt=""><br>Ravenous&nbsp;Raptors</a> | 1 on the Knob + up to 5 on phones | Twist to aim at the food circling the pen. Tap to munch a highlighted piece or lean further to raid a neighbour’s fence. |
 | <a href="games/shoveoff/"><img src="docs/covers/shoveoff.png" width="184" alt=""><br>Shove&nbsp;Off</a> | 1 | A puzzle for one. Slide the pieces about until every coloured one has gone out through the gate of its colour. |
+| <a href="games/bodies/"><img src="docs/covers/bodies.png" width="184" alt=""><br>Heads,&nbsp;Bodies&nbsp;and&nbsp;Legs</a> | 2–12 on phones | Everyone draws part of a creature on their phone: a head, then a body, then legs, seeing only the edge of the part above. Then they are unrolled. |
 | <a href="games/tictactoe/"><img src="docs/covers/tictactoe.png" width="184" alt=""><br>Noughts&nbsp;and&nbsp;crosses</a> | 1 | Just you against the Knob while everyone else reads the menu. |
 
 ## From an idea to the pub in five hours
