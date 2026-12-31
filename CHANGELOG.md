@@ -10,43 +10,54 @@ says how it is kept.
 - **Let this update run to its end, with the Knob plugged in.** It fetches Knob OS and every
   game again, about 60 MB, which takes some minutes. A Knob whose update was cut short has
   only to run it again from its Update page.
-- **Horse Race: on a computer, < and > gallop as well as the arrow keys.** The space bar
-  jumps, as before. Not yet tried in a race.
-- **Knob OS: a Knob carried away from the access point it joined moves to the strongest.**
-  In a home with more than one access point, a Knob switched on in one room and carried to
+- **What has been tried.** A Knob on 2026.12.11 took a build of this release as its update
+  on 2026-12-30. What was added the day after ran on one Knob that day: the move to a
+  stronger access point, the battery's record, the message for an old browser and Horse
+  Race's keys. Each line below says what was tried of it.
+
+The Knob:
+
+- **A Knob whose ring has stopped twisting can twist again.** The Knob has two switches
+  that feel the ring, one for each of its chips, and until now only one was used, so when
+  it broke the ring did nothing. Now the Knob uses whichever works: after about four clicks
+  with nothing from the one it was using it changes to the other, and remembers that. Tried
+  on one Knob whose switch had broken, which twisted again at its fourth click, and on one
+  whose switches both work, which went on using its own.
+- **A fast spin of the ring counts every click.** A hard flick used to move a list about
+  ten places however far the ring went, because the Knob missed most of a spin. It is now
+  told of every click as it happens, and the list of games moves a game for each. Slow
+  clicks are as before. Tried by hand on one Knob.
+- **A Knob carried away from the access point it joined moves to the strongest.** In a
+  home with more than one access point, a Knob switched on in one room and carried to
   another kept the first room's however poor its signal became: an update crawled and
   phones dropped off its page. It now joins again once its signal has fallen, though never
-  during a game or an update, and its log page says the signal as it is. Tried once on one Knob, in a
-  home with three access points: carried from one room to the next it moved within three
-  seconds of its signal falling. Not tried with a game on.
-- **Knob OS: a Knob on its battery keeps a line a minute of how it ran down.** Each says
-  how long the Knob had been up, the battery's voltage and bars, and what the Knob was
-  doing: the game, how many phones had its page open, and whether the screen was dimmed.
-  The lines are on the card, so they are still there after the Knob is switched off, and
-  the Knob's log page shows the last eight hours of them. Before, the battery was logged
-  only when a bar went, and switching off lost it. Tried on one Knob: lines it was made to write
-  while plugged in were still there after it was switched off, and switched on away from
-  its cable it wrote a line by itself. Not tried for longer than a minute on a battery.
-- **Every page: a browser too old to show it says so.** A television's own browser showed
-  a red box that said "This page could not start. Close it and open it again", with an
-  error underneath, twenty seconds after opening the Knob's address. It now says at once
-  that the browser is too old and to open the address on a phone, a tablet or a computer,
-  in words large enough to read from across the room. Tried on that television.
-- **Settings: the Knob remembers the last four Wi-Fi networks it was given.** It kept one,
-  so a Knob taken out and given another Wi-Fi had to be set up again at home. Now it
-  listens when it starts and joins the newest of them that is there. A Knob with one
-  network starts as before. Tried on one Knob, which found its own network with a made-up
-  one saved after it.
-- **Settings: the Knob lists the Wi-Fi networks it can hear.** "Look for networks" on the
-  settings page shows them, the strongest first, and a press puts one in the name box. The
-  name can still be typed. Phones on the Knob's own Wi-Fi wait for the three seconds it
-  listens. Tried on a Knob that was on a home network, and not on one that was its own Wi-Fi.
-- **Settings: the Wi-Fi password can be read as it is typed.** It was hidden, and a phone
-  offered to make up a strong one. A tick hides it again.
-- **Settings: a game can be sent to the Knob from your phone.** Under Games on the settings
-  page, "Choose a pack" sends a pack file that is on the phone, over the Knob's own Wi-Fi,
-  so the Knob needs no home network and no internet. Before, the Knob could only fetch a
-  pack from an address it could reach. Built and not yet tried on a Knob.
+  during a game or an update, and its log page says the signal as it is. Tried once on one
+  Knob, in a home with three access points: carried from one room to the next, it moved
+  within three seconds of its signal falling. Not tried with a game on.
+- **The Knob remembers the last four Wi-Fi networks it was given.** It kept one, so a Knob
+  taken out and given another Wi-Fi had to be set up again at home. Now it listens when it
+  starts and joins the newest of them that is there. A Knob with one network starts as
+  before. Tried on one Knob, which found its own network with a made-up one saved after it.
+- **The settings page lists the Wi-Fi networks the Knob can hear, and shows the password as
+  it is typed.** "Look for networks" shows them, the strongest first, and a press puts one
+  in the name box, which can still be typed in. Phones on the Knob's own Wi-Fi wait for the
+  three seconds it listens. The password was hidden, and a phone offered to make up a
+  strong one: a tick hides it again. Tried on a Knob that was on a home network, and not
+  on one that was its own Wi-Fi.
+- **A game can be sent to the Knob from your phone.** Under Games on the settings page,
+  "Choose a pack" sends a pack file that is on the phone, over the Knob's own Wi-Fi, so the
+  Knob needs no home network and no internet. Before, the Knob could only fetch a pack
+  from an address it could reach. Built and not yet tried on a Knob.
+- **A Knob on its battery keeps a line a minute of how it ran down.** Each says how long
+  the Knob had been up, the battery's voltage and bars, and what the Knob was doing: the
+  game, how many phones had its page open, and whether the screen was dimmed. The lines are
+  on the card, so they are still there after the Knob is switched off, and the Knob's log
+  page shows the last eight hours of them. Before, the battery was logged only when a bar
+  went, and switching off lost it. Tried on one Knob, for ten minutes on its battery
+  through a game, and its earlier lines were still there after it was switched off.
+
+The games:
+
 - **Shove Off: a new game, a sliding puzzle for one.** Slide the pieces about until every
   coloured one has gone out through the gate of its colour. It is played on the Knob by
   dragging a piece with a finger or with a tap and a twist, or on a phone by dragging, and
@@ -54,44 +65,35 @@ says how it is kept.
   levels, which start very easy. One child has played it on a Knob, dragging the pieces.
 - **Every game: the end of a game is announced.** The final scores used to appear as a
   plain list. Now every phone and the big screen read the places out from last to first,
-  and then the winner arrives large, with their picture, and the big screen plays a short
-  tune if its sound is on. It goes away after 20 seconds, or at "Done" on a phone, and the
-  game's own scores are underneath. A big screen plays a film behind it. Seen on a Knob
-  with phones and a big screen on 2026-12-31, at the end of a horse race's cup.
+  and then the winner arrives large, with their picture. The big screen plays a film
+  behind it, and a short tune if its sound is on. It goes away after 20 seconds, or at
+  "Done" on a phone, and the game's own scores are underneath. Seen on a Knob with phones
+  and a big screen on 2026-12-31, at the end of a horse race's cup.
 - **Starts With…: each round ends by showing who won it.** Nobody knew who had won a round.
   Every phone and the big screen now show the round's winner large, and what everyone
   else got in it. Totals are still each player's own until the end.
-- **Big Screen tries to keep the TV awake during play.** A Samsung TV started its
-  screen saver after two minutes even while the game was running. A film one
-  pixel high across the top of the page stops that. Tried on a Samsung TV on 2026-12-29,
-  which stayed awake.
 - **Starts With…: the answers are gone through on the phones, with no tap on the knob.**
   Each question waited for whoever held the knob to tap it on, while everyone else was
   looking at their phones. The next question now comes when everyone has pressed "Looks
   fine". If someone hasn't, the marshal has "Next question" on their phone once there has
   been time to read the answers, and with no marshal a tap on the knob still does it.
   Tried in the tests and by a script on a computer, and not by people.
-- **Starts With…: a menu left open as the writing ends no longer does the wrong thing.**
-  The menu a hold opens has "End this round" only while people are writing. If it was open
-  when the time ran out, the line chosen became the next one down, so a tap meant to end
-  the round ended the game, and with "Leave" chosen the game stopped with an error. The
-  menu now shuts when the writing starts or ends. Found by a test that plays at random,
-  and tried there and not on a Knob.
 - **Starts With…: two answers are the same whatever their apostrophes, accents or "the".**
-  An iPhone types a curly apostrophe, so "O’Brien" from one phone and "O'Brien" from another
-  both scored, as did "café" and "cafe", and "The Mouse" and "Mouse". They are now one
-  answer, as are "a", "an" and "and" ("Ant & Dec", "Ant and Dec"). Pub Quiz, which already did this, now also takes accents such as
-  those of "Łódź". Tried in the tests on a computer and not on a Knob.
+  An iPhone types a curly apostrophe, so "O’Brien" from one phone and "O'Brien" from
+  another both scored, as did "café" and "cafe", and "The Mouse" and "Mouse". They are now
+  one answer, as are "a", "an" and "and" ("Ant & Dec", "Ant and Dec"). Pub Quiz, which
+  already did this, now also takes accents such as those of "Łódź". Tried in the tests on
+  a computer and not on a Knob.
 - **Starts With…: the game asks the table about two answers that are nearly the same.**
   "Girafe" and "Giraffe" both scored unless one of the two people owned up, and nobody else
   could say so. When a question is marked, the game now puts such a pair to the table's
   vote on the phones, as "Same" or "Different". It needs three or more people. Tried in
   the tests on a computer, and not on a Knob or by people.
-- **Setting up a Knob from a Mac: the one-line command works again after a few days.** A Mac
-  clears old files out of its temporary folder, and the command then stopped with "Python
-  installation is missing a `_sysconfigdata_` file" until its folder there was deleted by
-  hand. It now fetches what has gone. Tried on a Mac. The same check is in the Windows
-  command, where it has not been tried.
+- **Starts With…: a menu left open as the writing ends no longer does the wrong thing.**
+  The menu a hold opens has "End this round" only while people are writing. If it was open
+  when the time ran out, the line chosen became the next one down, so a tap meant to end
+  the round ended the game. The menu now shuts when the writing starts or ends. Found by a
+  test that plays at random, and tried there and not on a Knob.
 - **Trivia: an answer tapped on the Knob can be changed.** The four answers on the Knob's
   screen are small, and people tapped the one next to the one they meant, which was final.
   Now the answer stays lit, and a tap on another, or a twist, changes it until the question
@@ -99,25 +101,34 @@ says how it is kept.
   answer, shown as a bar that shortens. After a twist, a tap anywhere on the screen gives
   the lit answer. Phones and controllers still answer once. Tried in the tests and on a
   drawn screen, and not yet by people.
+- **Trivia: phones and the big screen show which category the knob is on.** While a category
+  is picked on the knob, the one it is on is lit in the list on every page, and moves as the
+  knob is twisted. Before, only whoever held the knob could see where they were going.
+  Tried in the tests, and not yet by people.
 - **Trivia and Pub Quiz: the list of categories no longer wipes out the heading above it.**
   Once the knob had been twisted two or more categories down the list, the middle of "Pick a
   category" was painted over. Seen on a Knob before, and the fix only in drawn pictures so far.
-- **Trivia: phones and the big screen show which category the knob is on.** While a category
-  is picked on the knob, the one it is on is lit in the list on every page, and moves as the
-  knob is twisted. Before, the pages showed the list alone, so only whoever held the knob
-  could see where they were going. Tried in the tests, and not yet by people.
-- **Knob OS and the second chip: a Knob whose ring has stopped twisting can twist again.**
-  The Knob has two switches that feel the ring, one for each of its chips, and until now
-  only one was used, so when it broke the ring did nothing. Now the Knob uses whichever
-  works: after about four clicks with nothing from the one it was using it changes to the
-  other, and remembers that. Tried on one Knob whose switch had broken, which twisted again
-  at its fourth click, and on one whose switches both work, which went on using its own.
-- **Knob OS and the second chip: a fast spin of the ring counts every click.** A hard flick
-  used to move a list about ten places however far the ring went, because the Knob looked
-  at the ring only every 3 thousandths of a second and missed most of a spin. It is now
-  told of every click as it happens. Slow clicks are as before. Checked against a recorded
-  spin on a computer, and on one Knob, where both switches counted the same. The list of
-  games moves a game for each click of a spin. Tried by hand on one Knob.
+- **Horse Race: on a computer, < and > gallop as well as the arrow keys.** The space bar
+  jumps, as before. Not yet tried in a race.
+
+The big screen, and other browsers:
+
+- **The big screen keeps a television awake during play.** A Samsung TV started its screen
+  saver after two minutes even while the game was running. A film one pixel high across
+  the top of the page stops that. Tried on a Samsung TV on 2026-12-29, which stayed awake.
+- **A browser too old to show the pages says so.** A television's own browser showed a red
+  box that said "This page could not start. Close it and open it again", with an error
+  underneath, twenty seconds after opening the Knob's address. It now says at once that
+  the browser is too old and to open the address on a phone, a tablet or a computer, in
+  words large enough to read from across the room. Tried on that television.
+
+Setting up a new Knob:
+
+- **From a Mac, the one-line command works again after a few days.** A Mac clears old files
+  out of its temporary folder, and the command then stopped with "Python installation is
+  missing a `_sysconfigdata_` file" until its folder there was deleted by hand. It now
+  fetches what has gone. Tried on a Mac. The same check is in the Windows command, where
+  it has not been tried.
 
 ## 2026.12.11
 
