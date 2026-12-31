@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <vector>
@@ -48,6 +49,28 @@ std::atomic<bool> stay{false};    // Rejoin if the home network lets go.
 SemaphoreHandle_t got_address = nullptr;
 SemaphoreHandle_t decided = nullptr;  // There to be taken once the start has ended (wait()).
 
+// A home network may have several access points, and the chip stays with the one it joined
+// however far the knob is carried from it. On 2026-12-31 a knob switched on in one room and
+// carried to the next kept the first room's, and a firmware that takes 37 seconds was
+// coming at under 1 KB a second. So the chip is asked to say when the signal has fallen,
+// and the knob then leaves and joins again, which takes the strongest (join()).
+//
+// "Fallen" is below `poor_dbm`, and at least `fallen_db` worse than it was at the join: a
+// knob whose strongest access point is a poor one would otherwise leave it over and over.
+// Both are to be tuned on a knob, with the signal that /log says.
+constexpr int poor_dbm = -75, fallen_db = 10;
+std::atomic<bool> poor{false};       // The chip has said so, and the knob hasn't yet moved.
+bool (*free_to_move)() = nullptr;    // False while leaving would interrupt something.
+
+// Asks the chip to say when the signal has fallen, once: it says it one time for each asking.
+void watch_signal() {
+  wifi_ap_record_t at{};
+  if (esp_wifi_sta_get_ap_info(&at) != ESP_OK) return;
+  poor = false;
+  if (const esp_err_t err = esp_wifi_set_rssi_threshold(std::min<int>(poor_dbm, at.rssi - fallen_db)); err != ESP_OK)
+    ESP_LOGW(tag, "A falling signal won't be noticed: %s", esp_err_to_name(err));
+}
+
 void on_event(void *, esp_event_base_t base, int32_t id, void *data) {
   if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
     const auto *event = static_cast<ip_event_got_ip_t *>(data);
@@ -60,7 +83,12 @@ void on_event(void *, esp_event_base_t base, int32_t id, void *data) {
     joined = true;
     ESP_LOGI(tag, "On the home network at %s", text);
     xSemaphoreGive(got_address);
+    watch_signal();
     if (changed) changed();
+  } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_BSS_RSSI_LOW) {
+    ESP_LOGW(tag, "The home network's signal has fallen to %d dBm", static_cast<int>(static_cast<wifi_event_bss_rssi_low_t *>(data)->rssi));
+    poor = true;
+    mend();
   } else if (base == WIFI_EVENT && (id == WIFI_EVENT_AP_STACONNECTED || id == WIFI_EVENT_AP_STADISCONNECTED)) {
     phones += id == WIFI_EVENT_AP_STACONNECTED ? 1 : -1;
     ESP_LOGI(tag, "A phone %s the knob's Wi-Fi: %d on it", id == WIFI_EVENT_AP_STACONNECTED ? "joined" : "left", phones.load());
@@ -230,6 +258,7 @@ void start() {
   ESP_ERROR_CHECK(esp_wifi_init(&init));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_event, nullptr, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_DISCONNECTED, on_event, nullptr, nullptr));
+  ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_STA_BSS_RSSI_LOW, on_event, nullptr, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STACONNECTED, on_event, nullptr, nullptr));
   ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT, WIFI_EVENT_AP_STADISCONNECTED, on_event, nullptr, nullptr));
 
@@ -263,6 +292,24 @@ std::string address() {
 }
 
 int phones_joined() { return phones; }
+
+void move_when(bool (*free)()) { free_to_move = free; }
+
+void mend() {
+  if (!stay || !poor || (free_to_move && !free_to_move())) return;
+  if (!poor.exchange(false)) return;
+  ESP_LOGW(tag, "Leaving an access point whose signal has fallen, to join the strongest");
+  esp_wifi_disconnect();  // on_event() joins again, and join() said to take the strongest.
+}
+
+std::string signal() {
+  wifi_ap_record_t at{};
+  if (!joined || esp_wifi_sta_get_ap_info(&at) != ESP_OK) return {};
+  char text[120];
+  snprintf(text, sizeof text, "The home network's signal is %d dBm now, on channel %d from the access point %02x:%02x:%02x:%02x:%02x:%02x.",
+           at.rssi, at.primary, at.bssid[0], at.bssid[1], at.bssid[2], at.bssid[3], at.bssid[4], at.bssid[5]);
+  return text;
+}
 
 std::string where() {
   const std::lock_guard<std::mutex> guard(lock);

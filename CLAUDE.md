@@ -86,39 +86,39 @@ What is here:
   written on phones against the clock and then marked aloud, with the table voting on its
   phones over a challenge. `game.h` is the rules, with the numbers to tune at its top, `questions`
   the 216 questions in twelve sets, `main.cpp` the module, `dial.h` its dial, and `web/` the page for phones and
-  big screens, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played through in `tools/sim` and not yet on a
-  knob.
+  big screens, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played by a table on
+  2026-12-27.
 - `games/trivia/`: Trivia, the eighth game: a multiple-choice quiz the whole table answers at
   once, on phones, the dial and controllers. `game.h` is the rules, with the numbers to tune
   at its top, `main.cpp` the module, `questions/` the 2,475 questions in twenty-four categories
   (a `.jsonl` file each, listed in `categories`), `make-questions` what checks them and writes
   them into the pack (and into Pub Quiz's, with `--open`), `questions-brief.md` the brief they were drafted to, and `web/` the
-  page, on the kit. Played through in `tools/sim` and not yet by people on a knob.
+  page, on the kit. Played by people since 2026-12-23.
 - `games/pubquiz/`: Pub Quiz, the ninth game: teams with a phone each, a quizmaster who reads
   Trivia's questions aloud from the knob, typed answers, and a clue once the unaided answers
   are in. `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module,
   and `web/` the page for phones and big screens, on the kit (`web/src/main.jsx`, with its
-  made-up states in `mock.js`). Played through in `tools/sim` and not yet on a knob.
+  made-up states in `mock.js`). Played on a knob with three phones on 2026-12-21.
 - `games/howmuch/`: How Much of a Knob?, the tenth game, played on the knob alone as it is
   passed round: whoever holds it scores a piece of behaviour in secret, from perfectly
   reasonable to absolute knob, and the table guesses what they gave it. `game.h` is the
   rules, `main.cpp` the module, `behaviours` what it ships with, one to a line,
   `prepare-pack` what checks them and `web/` the page, on the kit
-  (`web/src/main.jsx`, with its made-up states in `mock.js`). On the knob since 2026-12-17
-  and not yet played by people.
+  (`web/src/main.jsx`, with its made-up states in `mock.js`). On the knob since 2026-12-17,
+  and played by people since Christmas (owner, 2026-12-31).
 - `games/hotpotato/`: Hot Potato, the eleventh game, played on the knob alone as it is passed
   round against a fuse nobody can see: whoever holds it does a small task and it is counted
   across to the next person, and whoever has it when the fuse goes off loses a life. One
   person alone plays against the clock. `game.h` is the rules, with the numbers to tune at
   its top, `main.cpp` the module and `web/` the page, on the kit (`web/src/main.jsx`, with
-  its made-up states in `mock.js`). Played through in `tools/sim` on 2026-12-17 and not yet
-  by people.
+  its made-up states in `mock.js`). Played through in `tools/sim` on 2026-12-17, and
+  played by people since Christmas (owner, 2026-12-31).
 - `games/somebody/`: Well, Somebody Did, the twelfth game:
   a "Have you ever…?" that each phone answers yes or no in secret, and the table guesses on
   the knob how many said yes. `game.h` is the rules, with the numbers to tune at its top,
   `main.cpp` the module, `questions` its questions, `prepare-pack` what checks them and `web/`
   the page, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`). Played
-  through in `tools/sim` on 2026-12-21 and not yet by people.
+  through in `tools/sim` on 2026-12-21, and played by people since Christmas (owner, 2026-12-31).
 - `games/cracker/`: Christmas Cracker, the thirteenth game, played on the knob alone with no
   names: it is passed along the table, and whoever takes it has pulled a cracker, which is a
   trivia question, a charade, something to describe, a joke, the fortune fish, a paper crown
@@ -126,13 +126,14 @@ What is here:
   `charades`, `jokes`, `decrees` and `votes` what it ships with, a line each,
   `prepare-pack` what checks them and adds Trivia's questions and Round the Houses' words,
   and `web/` the page, on the kit. The fish's films are `fish-<move>.bin` there, and the pull's
-  `pull-<name>.bin`, which `tools/countdown` makes. Played through in `tools/sim` on 2026-12-22 and not yet by people.
+  `pull-<name>.bin`, which `tools/countdown` makes. First played by a person on 2026-12-22.
 - `games/safecracker/`: Safecracker, the fourteenth game, played on the knob alone as it is
   passed round: the knob is a safe's dial, its three numbers are found by feel, and whoever
   opens it shares the loot or pockets it in secret for the table to work out who did.
   `game.h` is the rules, with the numbers to tune at its top, `main.cpp` the module and
   `web/` the page, on the kit (`web/src/main.jsx`, with its made-up states in `mock.js`).
-  Played through in `tools/test` on 2026-12-22 and not yet by people.
+  Played through in `tools/test` on 2026-12-22, and
+  played by people since Christmas (owner, 2026-12-31).
 - `games/shoveoff/`: Shove Off, the fifteenth game, a sliding puzzle for one on the knob or
   a phone: every coloured piece is slid out through the gate of its colour. `game.h` is the
   rules, `levels.h` its 40 levels, which `make-levels.cpp` makes and `solve.h` solves,
@@ -583,6 +584,15 @@ with `esptool.py write_flash 0 <that file>`.
   not typed on the knob (the builder's advice, which the owner took): it would show on a
   screen the room can see. Four, the newest first, a name given again keeping its password,
   and no name forgetting them all were the builder's.
+- **A knob whose home network's signal has fallen leaves its access point and joins the
+  strongest** (owner, 2026-12-31, who guessed the fault and tried it: his knob, switched on
+  in one room and carried to the next, kept the first room's access point, and a firmware
+  that takes 37 seconds came at under 1 KB a second; `watch_signal()` and `mend()` in
+  `os/main/wifi.cpp`). The chip says when the signal has fallen, so nothing is polled. Not
+  during a game or an update, where it waits for the game to end, and `/log` says the
+  signal as it is now. Why: the chip stays with the access point it joined, and a home may
+  have several. "Fallen" as below -75 dBm and 10 dB worse than at the join, and waiting for
+  a game to end, were the builder's.
 - **A factory reset clears what the knob has learnt, not what it was given** (owner,
   2026-12-13): Wi-Fi, settings, statistics and saved states go. The OS, the engine and the
   games on the card stay, so a reset knob comes up on its own Wi-Fi with every game playable.

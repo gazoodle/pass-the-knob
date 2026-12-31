@@ -5,6 +5,15 @@ says how it is kept.
 
 ## Unreleased
 
+- **Horse Race: on a computer, < and > gallop as well as the arrow keys.** The space bar
+  jumps, as before. Not yet tried in a race.
+- **Knob OS: a Knob carried away from the access point it joined moves to the strongest.**
+  In a home with more than one access point, a Knob switched on in one room and carried to
+  another kept the first room's however poor its signal became: an update crawled and
+  phones dropped off its page. It now joins again once its signal has fallen, though never
+  during a game or an update, and its log page says the signal as it is. Tried once on one Knob, in a
+  home with three access points: carried from one room to the next it moved within three
+  seconds of its signal falling. Not tried with a game on.
 - **Knob OS: a Knob on its battery keeps a line a minute of how it ran down.** Each says
   how long the Knob had been up, the battery's voltage and bars, and what the Knob was
   doing: the game, how many phones had its page open, and whether the screen was dimmed.

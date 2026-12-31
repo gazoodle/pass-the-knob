@@ -40,7 +40,13 @@ The owner's guess was right, and he tried it: switched on in
 another room the knob joined the access point there, and carried back it kept it, and a push
 ran at 17 KB a second falling to under 1 until it was stopped. A knob takes the strongest
 access point at a join and never changes to another (`wifi.cpp`), and nothing at `/log`
-says the signal as it is now. Neither is built: the owner has been asked.
+said the signal as it was. Knob OS b12 has both (the ruling in `CLAUDE.md`): `/log` says
+the signal now, which was seen on the development Knob, and a knob whose signal has fallen
+leaves and joins the strongest while no game or update is on. The owner walked it again:
+joined at -63 dBm in the first room, it said the signal had fallen to -77 at 27 seconds,
+left, and was on the next room's access point at -53 inside 3 seconds. Not tried: a signal
+that falls during a game, which is to wait for the game's end, and the numbers in any
+other house. The horse race's page takes < and > to gallop (b4), not yet tried in a race.
 
 **Wi-Fi at `/config`** (2026-12-30, Knob OS 2026.12.12-b10, on the development Knob; `CLAUDE.md`
 has the ruling). On that Knob, on a home network: it heard four networks in three seconds,

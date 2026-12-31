@@ -14,6 +14,7 @@
 #include "board.h"
 #include "knob.h"
 #include "switches.h"
+#include "wifi.h"
 #include "esp_app_desc.h"
 #include "esp_attr.h"
 #include "esp_cache.h"
@@ -285,6 +286,7 @@ std::string this_run() {
            static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
            static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)), battery::report().c_str());
   std::string text(state);
+  if (const std::string signal = wifi::signal(); !signal.empty()) text += signal + "\n";
   text += switches::report() + "\n\n";
 #ifdef CONFIG_KNOB_DEV
   char dev[320];

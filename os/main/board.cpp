@@ -92,6 +92,7 @@ bool post(const Event &event) { return xQueueSend(queue, &event, 0) == pdTRUE; }
 // they can never fill the queue, however fast they come: on 2026-12-12 touch interrupts during
 // start-up filled it and the network's change was lost.
 std::atomic<bool> waiting[looks];
+std::atomic<bool> playing{false};  // The pages served are a game's, and not the console's.
 
 void look(Kind kind) {
   if (waiting[static_cast<int>(kind)].exchange(true)) return;
@@ -300,7 +301,13 @@ class Knob : public engine::Board {
     return names;
   }
 
-  void serve(std::string_view pack) override { phones::serve(pack); }
+  // A game is on while the pages are a game's, and the Wi-Fi may then not leave a poor
+  // access point for a better one, which costs every page a few seconds (wifi.h).
+  void serve(std::string_view pack) override {
+    phones::serve(pack);
+    playing = pack != engine::Card::own_pages;
+    wifi::mend();
+  }
 
   uint64_t now() override { return esp_timer_get_time() / 1000; }
 
@@ -714,6 +721,7 @@ engine::Board &start(i2c_master_bus_handle_t bus) {
   haptic::start(bus);
   switches::start([] { look(Kind::turned); });
   wifi::on_change([] { look(Kind::network); });
+  wifi::move_when([] { return !playing && !update::writing(); });
   phones::start();
   return the_knob;
 }

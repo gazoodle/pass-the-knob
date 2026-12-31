@@ -33,53 +33,28 @@ sections. Remove an item when it is done.
     play session from full charge to warning and safe shutdown on each cell size.
     Record the firmware versions, settings, currents and runtimes in the repo.
 
-- **The owner's knob runs a development build** (`CONFIG_KNOB_DEV=y` in
+- **The development Knob runs a development build** (`CONFIG_KNOB_DEV=y` in
   `os/sdkconfig.defaults`): its settings, its update and its pack fetch need no key, and it
   fetches over plain HTTP. A knob that leaves the house takes a release build
-  (`tools/release build`), never that one.
-- **The owner's knob has run a release build since 2026-12-17** (`os/sdkconfig.release`,
-  `os/esp32/sdkconfig.release`; Knob OS 2026.12.1-b17 and the second chip's 2026.12.1-b3,
-  both sent over Wi-Fi while it was still a development build). `tools/push` no longer
-  reaches it: a development build goes back on by USB, or from `/config` with the key.
-  Tried from the computer that day: `/card` is gone, a change to `/config` and an update
-  from it are refused without the key, the plain HTTP release address is refused in words,
-  and the second chip has no Wi-Fi, answers for its log and what it is, and is passed
-  nothing else. That refusal left the knob with nowhere to fetch from, the stand-in being
-  plain HTTP, so from Knob OS 2026.12.1-b18 a plain HTTP address at 10.x is fetched from
-  (owner, 2026-12-17). b18 went on over USB, and at a restart found "the knob's pages and 10
-  games" at the stand-in, which `tools/release` now makes from the release builds. The
-  owner then installed b19, the console's pages and ten games from it on the knob, which
-  restarted into b19 with no crash. Still to try:
-  - The look for an update when the About page is held, on a release build.
-  - Settings, an update and a pack fetch with the key from the settings code.
+  (`tools/release build`), never that one. `HANDOVER.md` says which Knobs in the house have
+  development builds now.
+- **Release builds and the flasher, what has not been tried** (`os/sdkconfig.release`,
+  `os/esp32/sdkconfig.release`, `tools/flasher/`). From a Mac the flasher has done the
+  whole job several times, and put a backup back.
   - Controllers pairing on the second chip's release build, and its firmware replaced by an
     update from a release.
-  - The flasher (`tools/flasher/`) doing the whole job on a knob. On 2026-12-18 every step
-    ran on the owner's knob, on a Mac and in Ubuntu in a virtual machine, but never in one
-    run from a knob as Waveshare ships it: do that before a knob goes to anyone. Putting a
-    backup back worked (owner, 2026-12-19): the third knob, set up from release 2026.12.2
-    with its backup taken first, was put back by the flasher and runs Waveshare's firmware
-    again. One run from a knob as shipped on 2026.12.3, with no fault part way, is still
-    owed. The second
-    chip failed in the virtual machine at 460800 baud, and the slowing down that answers it
-    has not met a port that loses data. The erase shows no progress, which needs Knob OS to
-    say something as it deletes. Since it was split into a package, which a release carries
-    as `flasher.zip`, it has run on Windows 11 on ARM in a virtual machine (2026-12-18): the
-    launcher, the main chip and the card worked, the card filling at 0.7 MB a second. When
-    the card was done and the knob restarted, it went round restarting. That was Knob OS
-    2026.12.2, on a Mac too: ESP-IDF's driver for the USB serial port, installed in normal
-    running to hear the flasher, set off the interrupt watchdog at every start, and with
-    that past, the link's ping task overflowed its stack logging through it. 2026.12.3 has
-    no driver there and looks at the port's buffer four times a second (`listen()` in
-    `os/main/cable.cpp`), and 2026.12.2 was made a prerelease so no knob takes it. Why the
-    interrupt ran away wasn't found: it went when two lines were printed before it. One
-    thing on Windows is open: the second chip has no port without a driver: its bridge is a WCH CH340 (1a86:7523),
-    which a Mac and Ubuntu have built in and Windows hasn't. Whether WCH's driver, CH341SER,
-    works on Windows on ARM wasn't tried. `flash.sh` has not been run since the change to it.
-    Its output is drawn by Rich since 2026-12-19 (`flasher/speak.py`): a heading for each
-    step, one bar with the time left, a spinner for a wait. The card's steps ran against a
-    made-up knob and the chips' bars against esptool's progress calls alone: no knob has
-    been flashed with it, nor has it been seen in a Windows console.
+  - Windows: the second chip has no port without a driver. Its bridge is a WCH CH340
+    (1a86:7523), which a Mac and Ubuntu have built in and Windows hasn't. Whether WCH's
+    driver, CH341SER, works on Windows on ARM wasn't tried, and the flasher's output
+    (`flasher/speak.py`) has not been seen in a Windows console. The main chip and the
+    card worked there in a virtual machine (2026-12-18).
+  - The second chip failed in an Ubuntu virtual machine at 460800 baud, and the slowing
+    down that answers it has not met a port that loses data.
+  - The erase shows no progress, which needs Knob OS to say something as it deletes.
+  - Why Knob OS 2026.12.2 restarted for ever was only half found: ESP-IDF's driver for the
+    USB serial port set off the interrupt watchdog at every start, and it went when two
+    lines were printed before it. Since 2026.12.3 there is no driver there (`listen()` in
+    `os/main/cable.cpp`).
   - The card over Wi-Fi, for a faster backup (owner, 2026-12-18, who proposed it and then
     ruled the cable good enough): the knob lists the networks it sees, the flasher asks for
     the password and gives it to the knob down the cable, the files go over the home
@@ -109,17 +84,6 @@ sections. Remove an item when it is done.
     copy it trusts: a length the browser can check, or no year-long keeping.
   - A knob's log doesn't say which pages were asked for, so it could not show whether the
     iPad had asked for anything.
-- **A knob with a seat kept from before a restart hides its About and Update pages, and
-  nothing says why** (owner, 2026-12-17: "That wasn't obvious"). The table comes back from
-  the card at every start, and with anyone at the table the round has no About page, no
-  settings code, no reset and no Update page (`engine/navigator/navigator.cpp`, `resting`).
-  So a knob switched off with one seat taken can't be updated, nor held on its About page to
-  look for an update, until ten minutes have passed with no page open, or the marshal has
-  taken the seat away. The owner closed every page and restarted the knob and still
-  couldn't reach them. Whether each restart begins the ten minutes again has not been
-  checked. Things to weigh: a table brought back from the card with no page open for it
-  counting as nobody about; the knob saying on its screen that pages are held back, and
-  for how long; and a way to empty the table from the knob.
 - **A development channel for releases, promoted to the general release once proven**
   (owner, 2026-12-24: "Now there are knobs in the field I think we need a dev release
   channel where my knobs and anyone prepared for potential usb recovery requirement can
@@ -145,36 +109,21 @@ sections. Remove an item when it is done.
   put back to an old release, or the release's own steps run against one. Also not known:
   why Knob OS 2026.12.9 has 4 KB too little for a pack's download in this update, when the
   same Knob OS fetched 2026.12.10's one pack.
-- **Updates from a release are built, and nothing has been released** (feedback, section 8;
-  the rulings are in `CLAUDE.md`, Releases; built 2026-12-15, `os/main/update.h`). Still to do:
-  - `tools/release publish` has never been run: it needs the repository on GitHub. The
-    release build's address for releases is `gazoodle/pass-the-knob` on GitHub
-    (`os/sdkconfig.release`), which is the builder's guess at the repository's name.
+- **Releases, what is left** (the rulings are in `CLAUDE.md`, Releases; `HANDOVER.md` says
+  which are published):
   - A release is built on the owner's Mac. A workflow that builds it on GitHub from the tag,
     as Casa Mia's does, is for later (owner, 2026-12-17). It needs ESP-IDF, wasi-sdk and npm
     there, and no `sdkconfig.secrets`, which a release build doesn't read.
   - `docs/licensing-plan.md`, "Still to check": the owner confirming where the pictures and
     questions came from, and the pages tried on a knob with no internet.
-  - The README doesn't say how to put Pass the Knob on a knob someone has bought: the
-    flasher's one line (`tools/flasher/flash.py` has both), then the Update page for the
-    games. Its table of games has no How Much
-    of a Knob? or Hot Potato.
-  - A release's notes on GitHub are a table of the parts and GitHub's list of commits.
-    There is no changelog.
-  - A pack has not come from GitHub itself over HTTPS, only from the stand-in and from a
-    redirecting server on the bench.
-  - A pack doesn't say which engine it needs, so a new pack may reach an old Knob OS when
-    an install stops part way.
-  - The gesture on the knob's Update page has been drawn (`tools/screens`) and tested on
-    this computer, and not made by a hand: both installs on the knob were started from
-    `/config`, which a development build allows.
-  - The low battery that refuses an install (`low_mv` in `os/main/battery.cpp`) is a guess
-    made with no cell to try.
   - The knob's own About page doesn't say whether there is an update. The browser's does.
-- **`os/main/board.cpp` is 595 lines** and must be split before its next change.
-- **A fetched pack is not checked beyond its shape**: it must be a whole tar with a title and
-  a module, and nothing says who made it. Nor does it say which engine it needs, so a pack
-  for a newer engine fails to load on an older one.
+- **A pack now needs the firmware it was made for**, and nothing says so. A fetched pack is
+  checked only for its shape: a whole tar with a title and a module. Nothing says who made
+  it or which engine it needs. Every game calls `chip`, and four call `wheel`, which a
+  firmware before 2026.12.11 hasn't: a pack loads there and fails when it first draws a
+  chip. An update fetches the packs first and Knob OS last (`os/main/update.cpp`), so a
+  Knob whose update stops between the two has games that fail until it is updated again.
+  A pack should say which engine it needs, and the update should not leave the two apart.
 
 ## Cloning a Knob, and where a Knob came from
 
@@ -276,6 +225,8 @@ the cloner is built and has worked once.
     can't be signed until the record can hold such a name.
   - P1 can't be given its record where it is: the released firmware has no page for pasting
     one in. It wants the marshal's page above, or to come back to the owner's Mac.
+  - The development Knob holds a trial record, No. 0, and is in no ledger. It wants a real
+    one once a record can hold a name such as DEV.
 - **Who a Knob is for is in the signed record** (owner, 2026-12-22: "so we can surface it in
   future if I want to"), as `for`, beside `battery`. `tools/provenance sign --for` writes it,
   and the firmware reads past what it doesn't know, so 2026.12.7 kept such a record. The
@@ -288,33 +239,17 @@ the cloner is built and has worked once.
   being cloned onto loses it was not looked at. The builder's proposal: the cable's `record`
   command below reads as well as writes, and the flasher asks a Knob that already runs Knob
   OS for its record before it erases, and puts it back after.
-- **A gift in one command** is `tools/gift` (built 2026-12-22, its header says how), not as
-  proposed below: with no `record` command and so no new firmware, it writes the record into
-  the chip's settings with esptool, as a settings partition with only the record in it, and
-  reads the Knob's log to see that its firmware took it. The flasher has two options for it,
-  `KNOB_CARD` and `KNOB_MADE`. Left to do: make the first gift with it from end to end, which
-  hasn't been done, and the `record` command, which is still wanted for the flasher to keep
-  a record through a reflash (above). What was proposed:
-  - How No. 1 was finished by hand, which is what the command has to do: esptool read the
-    chip's address; `tools/provenance sign` made the record; Knob OS alone was written at
-    0x10000 with `ota_data_initial.bin` at 0xe000, which leaves the settings; the flasher's
-    `Cable` put `welcome/art` (from `tools/art`) and `welcome/bare` on the card; and the
-    record was posted and read back with the Mac's unused Wi-Fi joined to the Knob's.
-  - A `record` command on the cable (`os/main/cable.h`), so the record needs no Wi-Fi.
-  - Two options in the flasher, which stays free of anything of the owner's: a folder of
-    more files for the card, and a command it runs with the chip's address whose output is
-    the record.
-  - `tools/gift` sets both and runs the flasher, asks who the Knob is for, and refuses a
-    development build. The picture and the ledger stay outside git.
-  - The order: check that esptool's address is the one a Knob checks its record against
-    (it was for No. 1), build the three, try them on one Knob with a factory reset, release,
-    then make the gifts.
+- **A gift in one command** is `tools/gift` (built 2026-12-22, its header says how). With no
+  new firmware, it writes the record into the chip's settings with esptool, as a settings
+  partition with only the record in it, and reads the Knob's log to see that its firmware
+  took it. The flasher has two options for it, `KNOB_CARD` and `KNOB_MADE`. The owner has
+  made more than ten gifts with it from end to end (owner, 2026-12-31). Left to do: a `record` command on the
+  cable (`os/main/cable.h`), so that the flasher can keep a record through a reflash
+  (above).
 - **A given welcome isn't shown at a start when the film can't play** (2026-12-22). From
   2026.12.8 it follows the film until the Knob is twisted or touched (`start()` in
   `engine/navigator/navigator.cpp`). A card whose `console.pack` has no film skips the whole
   opening, the welcome with it, as a blank card's welcome always has.
-  - The development Knob holds a trial record, No. 0, and is in no ledger. It wants a real
-    one once the owner has chosen its number.
 
 ## Knob OS
 
@@ -385,25 +320,14 @@ the cloner is built and has worked once.
   was across an update. Both go through `restart_soon()` in `os/main/config.cpp`, on a task of
   its own with a smaller stack than the update's. Reproduce it over USB with the serial log
   before changing anything.
-- **The log is saved to the card only when the knob restarts itself** (an update, a change of
-  Wi-Fi, a reset). After a crash or a watchdog restart only the reason is known. Write the log
-  to the card as it goes if that isn't enough. Knob OS 0.20.0 restarted once with a panic on
-  its first start after an update, and the knob keeps no core dump (the owner chose on
-  2026-12-14 not to add one then).
 - **The knob's own page is built into the firmware** (`own_page()` in `os/main/phones.cpp`),
   for a card with no `console.pack`. It only says that the card has no pages, and is still
   plain: it should look like the settings and About pages.
-- **A phone's page shows its last state while it is disconnected**, as the prototype's did. It
-  reconnects by itself, but nothing on the page says the state is old.
 - **A pack that arrives while a page is being sent waits for the page** on the engine's task
   (`os/main/phones.cpp`).
 - **Packs can be fetched but not removed** from the settings page.
 - **A fetched pack is written beside the one it replaces**, so a card needs room for two. The
   Cave's is 55 MB of a 498 MB card.
-- **A game can be added from a file** (owner, 2026-12-13). Someone is emailed a `.pack`, saves
-  it on their phone, and adds it to their knob from the settings page with a file picker,
-  which uploads it. It needs the settings key, as fetching a pack does, and goes through the
-  same check.
 - **No settings skin exists.** The firmware serves one from `web/config/` in the console's pack
   if it is there, and nothing has been written for it or tried on the knob.
 - **The card is read at 1.65 MB a second** (measured 2026-12-13: 97 MB in 59 s, in 16 KB
@@ -590,12 +514,6 @@ the cloner is built and has worked once.
     engine has its own of for its questions (`Wheel::all()`), and the green band. The "go
     on" chip works out for itself how wide it may be low on the round screen (`way_on()`
     in `knob.h`), which the engine is to say.
-  - **A pack now needs the firmware it was made for.** Every game calls `chip`, and four
-    call `wheel`, which a firmware before 2026.12.11 hasn't. A pack loads there and fails
-    when it first draws a chip. An update fetches the packs first and Knob OS last
-    (`os/main/update.cpp`), so a Knob whose update stops between the two has games that
-    fail until it is updated again. A pack should say which engine it needs, and the
-    update should not leave the two apart.
   - The highlight following a finger as it goes down, a drag as a twist, the controller's
     coloured badge for A, B, X and Y, and the "no" that the owner is to choose by feel (it
     is a buzz).
@@ -603,8 +521,6 @@ the cloner is built and has worked once.
     "Tap to…" for a way on. Yule's lines carry "Twist: back" too, with no room for that
     and a chip, so they go when its choices are a wheel. The horse race, Ravenous Raptors
     and Hot Potato say "Tap to…" of a move in play, which is the game's own.
-  - Trivia, and probably other games, move a list one place for a twist of several clicks.
-    The knob's own pages do too, seen on 2026-12-24 when a script twisted three at once.
 - **What the scores left open** (2026-12-13, `engine/scores.h`).
   - The horse race's cup and Raptors' round end on the engine's leaderboard on the dial, in
     place of the screens they had. The owner has not yet judged either on the knob.
@@ -656,10 +572,10 @@ the cloner is built and has worked once.
     2026-12-21: read-only for now). They are told ten at a time (`engine/records.h`).
   - The firmware's plain pages have no marshal's page: it is the kit's, from the card.
 - **What the go-ahead left open** (2026-12-14, engine 0.8.0).
-  - Decisions the builder made that are the owner's: Yule is left to its quizmaster, with
-    only the marshal's step back; what counts as moving on is the start, the next race,
-    round or turn, and playing again; the describer's taps and the choices in Starts With…'s
-    menu stay on the knob; tic-tac-toe and Colossal Cave ask for no go-ahead.
+  - Decisions the builder made that are the owner's: what counts as moving on is the start,
+    the next race, round or turn, and playing again; the describer's taps and the choices
+    in Starts With…'s menu stay on the knob; tic-tac-toe and Colossal Cave ask for no
+    go-ahead. Leaving Yule to its quizmaster was overruled (The games, below).
   - With no marshal the knob gives the go-ahead and there is no step back, as only the
     marshal's phone has it.
   - A go-ahead waits for everyone only at a game's start, and at each race or round of the
@@ -696,11 +612,9 @@ the cloner is built and has worked once.
 ## Pages, the kit and the big screen
 
 - **The big screen, from the games of 2026-12-27** (owner):
-  - The television went to its screensaver again and again. Codex tried a silent,
-    transparent film playing in the page, and that is to be tried again: nothing of it is
-    in the kit. The browser's own way, a screen wake lock, is refused on a page served by
-    plain http, which the knob's are. Which television, and whether the page was cast,
-    over AirPlay or in the television's own browser, was not noted, and each may differ.
+  - The film that keeps a television awake (`CLAUDE.md`) kept the owner's Samsung awake on
+    2026-12-29. Not tried: another television, a page that is cast, and switching the Knob
+    off, where the page must stay and the film must stop.
   - It needs more work to be the centre of a game. Not designed. The end of a game and
     Starts With…'s rounds now say who won (The games, below), and that is the first of it.
   - A shout from More showed nothing while a game was on, because bubbles were made for
@@ -713,18 +627,8 @@ the cloner is built and has worked once.
   2026.12.11 the first half can go, and the page says only how a Knob with the menu is
   updated. `releases.html` was written by hand from `CHANGELOG.md` for its one release.
   With a second release it should be made from the changelog, so the two can't differ.
-- **A phone stopped talking to the knob and wouldn't come back** (owner, 2026-12-23, his
-  own phone, with seven phones at the table, twice). Only restarting the knob cured it.
-  Not looked into. What isn't known: what the phone showed, whether it was still on the
-  knob's Wi-Fi, and whether the other six went on working. The web server's sockets are a
-  known limit (The engine and the table, below), and a signal to phones that could stop
-  for good was mended on 2026-12-24 in a build that is in no release.
-- **Try a nudge's noise on an iPhone and an Android phone** (2026-12-24). No phone had
-  ever made it, because the page unlocked its sound on a finger going down, once, which a
-  browser counts for nothing. It now unlocks as each touch ends (`useSound()` in
-  `web/kit/Nudge.jsx`, and Yule's own sounds the same way). Measured with a touch in
-  Chromium on a computer and on no phone. Still so: an iPhone has no `navigator.vibrate`,
-  so it makes the noise and doesn't buzz.
+- **An iPhone doesn't buzz for a nudge**: it has no `navigator.vibrate`, so it only makes
+  the noise, which real iPhones and Android phones do make (owner, 2026-12-31).
 - **Every game's "you can act now" pulses** (owner, 2026-12-17, the second pass after Starts
   With…; `beckon` in `CLAUDE.md`). Go through each game's pages, the dial and the kit for
   what a phone is expected to do or may do, and give it the kit's `beckon`: "I'm ready", the
@@ -741,17 +645,12 @@ the cloner is built and has worked once.
   - The marshal can't silence someone who shouts what they shouldn't. They can take the seat
     away between games, which is when the lobby is shown. The builder left it out as not
     needed yet.
-  - The box to shout from is on the console's page only. A game's page before it starts
-    (Yule's lobby) shows the wanderers on its big screen and has no box: it is one line,
-    `<Shout />` from the kit.
   - Twelve people cross each other as they walk, and their names cross too. Each walk heads
     for the emptiest place, which keeps them apart when they stand.
-  - Not tried: a real television, a real phone's camera for the larger picture, and twelve
-    phones sending selfies at once now that each is up to 110 KB.
+  - Not tried: twelve phones sending selfies at once now that each is up to 110 KB.
 - **Selfies: what is left** (built 2026-12-14, `CLAUDE.md`).
-  - Nobody has taken one with a real phone's camera. Only a headless browser and scripted
-    phones have. To judge on a phone and a television: whether 256 pixels is enough, and how
-    a photo taken sideways comes out.
+  - Selfies have been taken on real phones (owner, 2026-12-31). Not yet judged: whether 256
+    pixels is enough on a television, and how a photo taken sideways comes out.
   - Faces are not yet in Ravenous Raptors, which is drawn on a canvas, or the go-ahead bar's
     "Not ready" names.
   - On the dial, later: the phone would send a second small copy in the knob's pixel format
@@ -765,8 +664,8 @@ the cloner is built and has worked once.
 - **The kit's `Pause` is not on the specimen page** (`web/specimen.jsx`).
 - **Trivia's page has two buttons written as `className="choice"`** that should be the kit's
   `Choice` (`games/trivia/web/src/main.jsx`, the game's length and the pick).
-- **No game or page has a painting yet.** The games' page and every game show the engine's
-  placeholder. A painting goes in as `web/art.png` or `games/<name>/art.png`, 360 by 360.
+- **The games' own page has no painting.** Every game has its `art.png`, and `web/art.png`
+  is missing, so that page shows the engine's placeholder. It is 360 by 360.
 
 ## The games
 
@@ -777,12 +676,12 @@ the cloner is built and has worked once.
   send one, because the marshal's own way into `/config` is not built. The `dev` prerelease
   on GitHub, made that day to get Shove Off onto a knob in a pub, can go once this works.
 - **Shove Off** (2026-12-29, `games/shoveoff/DECISIONS.md`): on the development Knob since
-  2026-12-29, when a child of seven played it. Still to do: its row in the README and `docs/covers/shoveoff.png`; a big screen that
-  opens after it has started keeps the briefing over the board, because the kit puts that
-  away only on a go-ahead or a running time; 6 by 6 boards, a 4 by 1 piece, creatures that
-  only go the way they face, and a hint, which the owner and the builder talked of; a way
-  to start a level again or go back to an earlier one part way through; the levels'
-  numbers of moves tuned now that a child of seven has played; and `make-levels.cpp` takes 50 seconds.
+  2026-12-29, when a child of seven played it. Still to do: a big screen that opens after
+  it has started keeps the briefing over the board, because the kit puts that away only on
+  a go-ahead or a running time; 6 by 6 boards, a 4 by 1 piece, creatures that only go the
+  way they face, and a hint, which the owner and the builder talked of; a way to start a
+  level again or go back to an earlier one part way through; the levels' numbers of moves
+  tuned now that a child of seven has played; and `make-levels.cpp` takes 50 seconds.
 - **Trivia: the fastest right answer scores more** (owner, 2026-12-27, asked for by people
   who played, "to encourage hysterical clicking"; not built). It goes back on the ruling
   of 2026-12-15 that speed earns nothing, so the questions below are the owner's.
@@ -814,11 +713,8 @@ the cloner is built and has worked once.
   - A team's name is the name its phone joined with. A table that joined as people and
     then plays in teams has people's names for its teams, unless the marshal renames each.
     A name asked for in the game would mend that, if it turns out to matter.
-  - It has its own decks, so a question asked in Trivia can come up here the same evening.
   - `tools/monkey` reaches every phase but the final scores in twenty runs. The module's
     test plays those.
-  - `tools/screens.cpp` is 590 lines with Pub Quiz's two added: the next game's screens
-    want it split first.
 
 - **Pass the Wind** (working title, 2026-12-16). Could Nudge be a game in its own right?
   While we were trying the new farts on real phones, one player thought we were already
@@ -836,13 +732,13 @@ the cloner is built and has worked once.
   The same notes (`docs/game-ideas.md`) have a family drawing game and a secret ballot, with
   credit to Hotspot Arcade and CYD-Trivia.
 
-- **Hot Potato** (2026-12-17, `games/hotpotato/DECISIONS.md`). Built in a morning for that
-  night and not yet played by people. Still to do: tune the numbers at the top of `game.h`
-  once it has been played (the count's beats, the fuse, the two seconds of "Hands off!",
+- **Hot Potato** (2026-12-17, `games/hotpotato/DECISIONS.md`). Played by people since
+  Christmas (owner, 2026-12-31). Still to do: tune the numbers at the top of `game.h`
+  from how that went (the count's beats, the fuse, the two seconds of "Hands off!",
   how near a spot a tap must land); tasks that get harder as a game goes on; and carrying a
   game on after the power is lost, which this game and How Much of a Knob? would be the
   first to use (the item on carrying on, above).
-- **The spin for who goes first** (2026-12-17, `games/sdk/spinner.h`) is code two games
+- **The spin for who goes first** (2026-12-17, `games/sdk/spinner.h`) is code three games
   include. It belongs in the dial's kit when that is built (`docs/look-and-feel.md`), and
   Round the Houses and Starts With… could then begin with it too.
 
@@ -927,25 +823,12 @@ the cloner is built and has worked once.
 - **Trivia** (`games/trivia/`, the decisions in its `DECISIONS.md`; feedback, sections 2 and 3).
   - Teams wait on the sides being lifted out of Starts With… into the kit and engine. Until
     then everyone plays for themselves.
-  - The owner has not approved the first 820 questions, in eighteen categories
-    (`questions/`), nor read the three "Fiendish" categories the builder wrote: what the web
-    could not confirm is said in each question's `check`. The 495 the builder wrote have been
-    read by nobody else.
+  - The owner has read only a few of the 2,475 questions, in twenty-four categories
+    (`questions/`). What the web could not confirm is said in each question's `check`.
   - The 20 seconds, the 6 for the right answer, rounds of 5 and the share of questions for
     children are to be tuned in play (`game.h`, `main.cpp`).
   - Not looked at: the made-up states at 390 wide, and the lobby and picking states after the
     answers went to one a line on phones.
-- **Trivia on the knob alone** (owner, 2026-12-16, asked for so that it can be tried with no
-  made-up players, discussed and deferred the same day; nothing is decided or built). Today
-  it needs one phone joined: the rules refuse to start with nobody seated, and the pick is a
-  seat's turn, so with no seats there is nobody to name and the pick can't move on. The
-  holder already plays on the dial and the dial already makes the pick. The builder's
-  proposal, not agreed: start with nobody seated, with the holder in from the start and
-  every pick theirs ("Your pick"), and a phone that joins part way plays from there. Two
-  things for the owner: whether the knob still objects to the table's size (the pack says 2
-  to 12, and how the engine counts the holder there was not checked), and whether a game of
-  one gives a medal (the builder would give none; what the engine does with one entrant was
-  not checked).
 - **"Go for broke" in Trivia** (owner's idea, 2026-12-15, discussed and deferred the same day
   so the project gets finished; nothing is decided or built). The question is shown first
   with no answers, and each player has about 5 seconds to choose "Go for broke" or "Give me
@@ -956,7 +839,7 @@ the cloner is built and has worked once.
     answer is in, or whoever is typing copies the right one of four.
   - Whoever plays on the knob or a controller can't type, so can't have the double.
   - Not every question works without its answers ("which of these", "Finish the line", true
-    or false). Each of the 1,173 would need a flag, drafted and then approved by the owner.
+    or false). Each question would need a flag, drafted and then approved by the owner.
   - Marking: right at once on a match after folding case, accents, punctuation and a leading
     "the", and no fuzzy matching ("1956" for "1966"). A near miss is wrong unless the typist
     claims it, and a claim is the table's decision on the knob, as in Starts With…. Not the
@@ -1001,138 +884,37 @@ the cloner is built and has worked once.
   - A fault's lines are lost when the Knob is switched off, which is what people do when a
     game fails. Keeping the warnings and errors on the card as they happen would cure that.
   - A release has no memory figures in its log (`diag::Heap`), which this fault may need.
-- **The development Knob ran out of internal memory after 20 minutes of play** (found
-  2026-12-22 on Knob OS 2026.12.9-b12, not explained). After two practice rounds of
-  Christmas Cracker it had 31 KB of internal memory free, 7 KB at its lowest, and refused
-  every pack with "there was no memory to fetch it with": the 4 KB piece a fetch writes the
-  card from couldn't be had. A restart freed it (50 KB free after one). It is not known
-  whether the practice round, its help films or something else in that build holds the
-  memory. Play a practice round and watch "Internal memory free" at `/log` before a release.
-  - The owner wants the cause found (2026-12-23), and it may need diagnostics added to
-    Knob OS first, such as who holds the internal memory, logged as it falls.
-  - The owner's worry (2026-12-24, after his phone jammed with seven at the table and
-    others' were sluggish): that memory was traded for speed when copying was slow, and
-    taken from what games need. What the files say, none of it measured against that
-    evening:
-    - The cable's move to the S3's own USB controller on 2026-12-18 set TinyUSB's buffers
-      to 4 KB in, 4 KB out and 2 KB a transfer (`os/sdkconfig.defaults`), and `CLAUDE.md`
-      records that the controller's buffers take 12 KB of internal memory even while
-      unused. That is the one cost that is paid all the time. Against 50 to 70 KB free at
-      rest, of which 32 KB is the reserve, it is not small.
-    - Cloning a Knob takes memory only while it clones: the cloning Knob fell from 82 KB
-      to 25 KB at its lowest (above).
-    - The network's buffers were raised to 64 KB a connection on 2026-12-13, for the speed
-      of a file, and `CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP` is on, which has the network
-      take its memory from the PSRAM first. Whether it does for all of it is not checked.
-    - One phone jammed while six went on playing looks more like one connection stuck than
-      memory gone, which refuses everyone. The Knob's log from that evening is what would
-      say, and it has been restarted since.
-    - Measured on 2026-12-24 with scripted phones against the development Knob (Knob OS
-      2026.12.10-b2), 7 and then 12 of them for 5 minutes, in the lobby only, with the USB
-      buffers as they are and then at 64 bytes each, the smallest the build allows:
-      - No phone jammed. None went 12 seconds without hearing the Knob, the Knob closed
-        no connection, and the longest gap between heartbeats was 6.1 seconds.
-      - The buffers cost 12 KB all the time: 12,032 bytes by the two builds' map files,
-        and 82 KB free at rest without them against 70 KB with them.
-      - Internal memory, as they are: 71 KB free at rest, 58 KB the least seen with 12
-        phones, 27 KB the lowest since the restart, which was as twelve arrived at once.
-        Small: 82 KB, 72 KB and 41 KB. The largest free piece was 31,744 bytes
-        throughout, and no allocation failed.
-      - So in the lobby the buffers take nothing that phones need. With a game loaded,
-        which is estimated below at 25 to 30 KB, the 27 KB as twelve arrive could be
-        close to nothing. That was not measured.
-      - Twelve phones arriving together were slow on both builds, 4.7 and 5.6 seconds for
-        the slowest file, so that is not memory. The log has "Event 11 took 704 ms: 649
-        reading the card" about once a join.
-      - Not measured: play, because nothing can tap the Knob from a computer, and the
-        owner's phone jammed during play. Real phones on the Knob's own Wi-Fi. A phone
-        that goes quiet without closing its connection. Anything over 5 minutes.
-      - The 64-byte build is not one to ship: the cable was not tried with it. TinyUSB's
-        usual 512 bytes each would give back 10 KB by arithmetic, and was not built.
-    - **Measured in play on 2026-12-24, and the fault reproduced.** A development build
-      is now tapped and twisted from a computer (`/dial`, `os/main/files.h`), and seven
-      phones in a real browser pressed whatever their pages offered while the Knob was
-      worked at random. The driver is a throw-away, `build/memtest/soak.mjs`, and it does
-      not play a game well: it only loads the Knob as a table does. The figures are the
-      Knob's own log, Knob OS 2026.12.10-b3.
-      - A game's module takes internal memory for as long as it is loaded: 36 KB for
-        Trivia, 23 KB for Would I Lie to Yule?, 13 KB for the throw-away safe.
-      - Something from playing a game is not given back. At rest with eight phones the Knob
-        had 60 KB free, the largest piece 31.7 KB. After Yule had been played and abandoned
-        and every phone had gone it had 44 KB, the largest piece 9.7 KB. The help films
-        are the suspect, not measured: a frame of 16 KB or less is read into internal
-        memory and the buffer is kept (`bytes_` in `engine/film.h`), and `help-twist.bin`
-        and `help-pass.bin` have frames that small.
-      - Then Trivia was started with seven phones: 41 KB free before, 4.6 KB after, 128
-        bytes at the lowest. In that second the card could not be read ("allocate_dma_buf:
-        not enough mem"), the Knob took Trivia's pack for "not a pack" and served every
-        phone the firmware's plain page, which has nothing to play with and stayed for four
-        minutes, and the web server refused three connections ("error in accept"). That is
-        the owner's jammed phone. Later, with 19 KB free and a game loaded, the Knob
-        refused to start an update, and took it once the game was abandoned.
-      - The USB buffers are 12 KB of this. Without them Trivia would have left about 17 KB.
-      - A comparison build with `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=0`, so that every
-        ordinary allocation goes to the PSRAM first (`build/memtest/sdkconfig.psram`): 102 KB
-        free at rest, and 95 to 101 KB free through 15 minutes of Yule, Pub Quiz, How Much
-        of a Knob?, Christmas Cracker and the horse race with seven phones, the largest
-        piece 31,744 bytes throughout, no allocation refused and no phone given the plain
-        page. Its slowest event was 762 ms against 325 ms on the usual build, in a longer
-        run, so whether it is slower is not settled. The cable, cloning and an update were
-        not tried on it.
-      - The owner took it as the cure (2026-12-24, `CLAUDE.md`), and it is the setting from
-        Knob OS 2026.12.10-b4, on the development Knob and in no release. On b4 an update
-        pushed over Wi-Fi was taken. Still to try before a release has it: setting up a
-        Knob over the cable, cloning a Knob both ways, an evening with people's own phones
-        on the Knob's own Wi-Fi, and whether anything is slower, which a film's frames a
-        second and the "Event took" warnings in the log would say.
-      - The 12 KB of USB buffers and the help films' frames kept in memory are left as they
-        are: with the setting they are no longer what runs the Knob out.
-  - Notes from reading the code on 2026-12-23, with no Knob to hand, so none of it measured:
-    - No leak was found in loading and leaving a game. `~WasmGame` frees the exec env, the
-      instance and the module in that order, `change_game()` drops the old game before the
-      next is read, and the board's queue, the phones' outbox (48 at most), the open files
-      and the films all give back what they take.
-    - Every allocation of 16 KB or less is made in internal memory first
-      (`CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=16384`), and only goes to the PSRAM when internal
-      memory is full. The 32 KB "reserve" is not kept from them: ESP-IDF gives it to ordinary
-      allocations last, but before the PSRAM (`esp_psram_extram_reserve_dma_pool`,
-      `heap_caps_malloc_default`). So small allocations can take internal memory to nothing
-      while 5 MB of PSRAM is free.
-    - WAMR is told to use the C allocator (`runtime()` in `engine/wasm_game.cpp`, whose
-      comment says that puts a module in the PSRAM). Only its big pieces go there. A game's
-      150 to 250 functions are a small allocation each, with its types, its table and its
-      function instances, which by their sizes is some 25 to 30 KB of internal memory for as
-      long as a game is loaded. That is an estimate. At rest the log shows 50 to 63 KB free
-      of which 32 KB is the reserve, so one loaded game may be enough to explain 31 KB free.
-      If a game was still loaded when the packs were refused, there may be no leak at all.
-    - Each change of game also loads the page again on every phone at once, and each of
-      those connections takes internal memory for a while. That could be the 7 KB.
-    - What then restarts the Knob is not known. A small `new` falls back to the PSRAM, so
-      it is likelier something that must have internal memory: a task's stack, a DMA buffer
-      for the card or the screen, the Wi-Fi. The log saved before the restart says which,
-      and is the first thing to read. Whether a card read that can't have its DMA buffer
-      is how a game was "malformed" on 2026-12-16 and How Much of a Knob? failed to load
-      on 2026-12-22 is worth checking.
-    - The PSRAM is the less likely: the navigator keeps up to 12 pictures of 259 KB
-      (`pictures_`), 3.1 MB, and keeps them while a game runs, and a game may grow to 4 MB
-      (`most_pages`).
-    - A development build has diagnostics for it since 2026-12-23 (Knob OS 2026.12.10-b1,
-      `diag::Heap` and `failed()` in `os/main/diag.cpp`), on the development Knob and not
-      yet through a fault. Every line the engine logs, and every phone's coming and going,
-      ends with internal memory free, its largest piece and its lowest. Every allocation
-      that fails is logged with its size, its kind, who asked and in which task. A release
-      has none of it. Play in and out of games until it falls, then read `/log`.
-    - The first log with them, with no game loaded: 70 to 85 KB free, the largest piece
-      31,744 bytes, which is the reserve, and a lowest of 40 KB within 8 seconds of the
-      start. So the rest of internal memory is in small pieces from the start, and the 40 KB
-      is reached before anyone plays. In the run before it, 39,896 was the lowest in an hour
-      of phones and games' pages with no game started.
-    - Not built: `CONFIG_HEAP_TASK_TRACKING`, which would say which task holds the memory.
-      It takes internal memory itself and rebuilds all of ESP-IDF, so it waits until the
-      above has failed to settle it. On this computer, a test that loads and leaves a game
-      a thousand times under a leak checker would rule WAMR in or out.
-    - If the estimate holds, the cure is to keep WAMR out of internal memory: an allocator
-      of its own that asks for PSRAM, or a much lower `CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL`.
+  - The owner asked for the same of crashes on 2026-12-21 ("knobs in the field will need a
+    way to submit crash reports somehow"). The log of a run that crashed or hung is on the
+    card after the next start, and it names the home network.
+- **Internal memory, what is left after the cure.** From 2026-12-22 to 24 a Knob ran out
+  of internal memory as a second game started with seven phones: the card couldn't be
+  read, phones were given the plain page and connections were refused. The cure is the
+  owner's ruling in `CLAUDE.md` ("Games live in the PSRAM"), in every release from
+  2026.12.10. The figures are in the comment in `os/sdkconfig.defaults`, and the notes and
+  measurements that led there are in this file's history (`git log -p BACKLOG.md`).
+  - Not known to have been tried with the setting: setting up a Knob over the cable,
+    cloning a Knob both ways, an evening with people's own phones on the Knob's own Wi-Fi,
+    and whether anything is slower, which a film's frames a second and the "Event took"
+    warnings in the log would say. In one comparison its slowest event was 762 ms against
+    325 ms, in a longer run.
+  - Something from playing a game is not given back. Before the setting, 60 KB free at rest
+    with eight phones was 44 KB after Yule had been played and abandoned and every phone
+    had gone, and the largest piece fell from 31.7 KB to 9.7 KB. The help films are the
+    suspect, not measured: a frame of 16 KB or less is read into internal memory and the
+    buffer is kept (`bytes_` in `engine/film.h`).
+  - TinyUSB's buffers take 12 KB of internal memory all the time. Its usual 512 bytes each
+    would give back 10 KB by arithmetic, and was not built or tried with the cable.
+  - Whether a card read that can't have its DMA buffer is how a game was "malformed" on
+    2026-12-16 and How Much of a Knob? failed to load on 2026-12-22 is worth checking:
+    Trivia's pack was taken for "not a pack" that way on 2026-12-24.
+  - Twelve phones arriving together were slow whatever the memory, 4.7 to 5.6 seconds for
+    the slowest file, and the log has "Event 11 took 704 ms: 649 reading the card" about
+    once a join.
+  - A release has none of the memory diagnostics (`diag::Heap` and `failed()` in
+    `os/main/diag.cpp`). Not built: `CONFIG_HEAP_TASK_TRACKING`, which would say which task
+    holds the memory, and a host test that loads and leaves a game a thousand times under
+    a leak checker.
 - **Tell WAMR's maintainers that `os_realloc` on ESP-IDF is wrong** (found 2026-12-24;
   `engine/runtime_memory.h` says how, and is what the engine uses in its place). It is in
   WAMR 2.4.0's `core/shared/platform/esp-idf/espidf_malloc.c`: a block that grows and is
@@ -1154,9 +936,11 @@ the cloner is built and has worked once.
     phones loading at once want 49, sixteen more may wait (`backlog_conn`), and the rest
     are refused. Answering each file with `Connection: close`, as `/log` is, would give a
     connection back as soon as its file is sent. To be measured before it is believed.
-- **The practice round, going back and the shared list of questions asked have not been
-  on a Knob** (built 2026-12-22; `docs/practice-round-brief.md` ends with what was built).
-  Try each game's practice with people, and have the owner read the words the knob says.
+- **The practice round, going back and the shared list of questions asked, what is left**
+  (built 2026-12-22, in every release from 2026.12.9; `docs/practice-round-brief.md` ends
+  with what was built). The owner played two practice rounds of Christmas Cracker, and no
+  other game's is known to have been played by people. Try each, and have the owner read
+  the words the knob says.
   - Going back covers three choices. The rest of the games' choices that are not reveals
     are to be gone through: a length, a pairing, Starts With…'s sides, Yule's and Starts
     With…'s move to the dial's kit (`games/sdk/choice.h`).
@@ -1172,10 +956,8 @@ the cloner is built and has worked once.
   file, which says less (found 2026-12-22, when the "How it goes" column was made the
   `description`).
 
-- **Christmas Cracker is built and on the owner's knob** (2026-12-22, `games/cracker/`), with
-  Knob OS 2026.12.7-b9, which it needs. It was played through in `tools/sim` and has not
-  been played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
-  overrule. Left to do:
+- **Christmas Cracker** (2026-12-22, `games/cracker/`, in every release from 2026.12.7).
+  Its `DECISIONS.md` lists the builder's choices for the owner to overrule. Left to do:
   - The owner reading the 200 charades through.
   - The films of a pull (2026-12-22): Codex is making them, and none has been on a knob.
     A game can only tick or tap, so the deafening one gets a tap at its bang. The engine's
@@ -1184,10 +966,9 @@ the cloner is built and has worked once.
     game asks for none. On a big screen what kind of cracker is out is small under it.
     The kit wants a way for a game with no go-ahead to say it has begun.
 
-- **Well, Somebody Did is built and on the owner's knob** (2026-12-21, `games/somebody/`). It was played
-  through in `tools/sim` with three phones and a big screen, and has not been on a knob or
-  played by people. Its `DECISIONS.md` lists the builder's choices for the owner to
-  overrule. Left to do:
+- **Well, Somebody Did** (2026-12-21, `games/somebody/`, in every release from 2026.12.7).
+  Played by people since Christmas (owner, 2026-12-31). Its `DECISIONS.md` lists the
+  builder's choices for the owner to overrule. Left to do:
   - Someone seated with no phone counts towards the three, but can't answer, so a table
     of three with one of them can't close a question, and only abandoning the game gets
     out. The game isn't told when a page closes, so it can't count phones itself. The fix
@@ -1242,21 +1023,22 @@ the cloner is built and has worked once.
     the middle of marking; nobody knew what "sides" were.
   - The engine's log has a seat's age in it ("Nell is 7"), which `/log` then shows.
   - `/help` doesn't mention the big screen's codes or the swipe.
-- **Files over the size limit.** Over 600, to be split now: `engine/table.h` (641; the
-  marshal's commands and the go-ahead are the parts to split off). Near it, to be split before
-  their next change: `tools/screens.cpp` (599; a file for each game's screens),
-  `os/main/board.cpp` (575; its card half), `engine/engine.h` (555; the Console's answers),
-  and the games' modules `trivia` (548), `startswith` (546), `describe` (518),
-  `colossal-cave` (517) and `yule` (455), each with its dial's drawing to move out. Counted
-  2026-12-15.
+- **Files over the size limit** (counted 2026-12-31). Over 600, to be split now:
+  `os/main/board.cpp` (784; its card half). At it: `games/trivia/trivia_test.cpp` (600).
+  From 500, to be split before their next change: `engine/engine_test.cpp` (571), the
+  modules of `trivia` (560) and `startswith` (557), `games/describe/describe_test.cpp`
+  (528), `os/main/settings.html` (521), `games/startswith/game.h` (520),
+  `tools/screens.cpp` (515; a file for each game's screens), `engine/engine.h` (501; the
+  Console's answers) and `games/sdk/knob.h` (500). Colossal Cave's `index.html` (2,757)
+  and `assets.html` (503) were not looked at for whether they are handwritten.
 - **`tools/look` has no cases for the Controllers section of `/config`.**
 
 ## The Xbox controllers
 
 What was left open when they were built (2026-12-14, `CLAUDE.md`).
 
-- Only the horse race hears a seat's controller (`pad()` in `games/sdk/knob.h`). Every other
-  game is played with one only as the knob. Raptors is the next to want it.
+- Only the horse race and Trivia hear a seat's controller (`pad()` in `games/sdk/knob.h`).
+  Every other game is played with one only as the knob. Raptors is the next to want it.
 - "Forget" on `/config` says the controllers are forgotten as soon as it is sent. It should
   wait for the second chip to say so: one was lost on 2026-12-14, sent down a link that had
   just dropped as the second chip restarted.
@@ -1268,22 +1050,12 @@ What was left open when they were built (2026-12-14, `CLAUDE.md`).
 
 ## The knob's hangs of 2026-12-21
 
-- **One way to hang is found and mended, and whether it was the owner's is not known**
-  (Knob OS 2026.12.7-b3, not released; 2026.12.6 as released has the fault). The web server
-  is one task. A connection that asks for a large file and stops reading holds it for 12.5
-  seconds, and eight of them for 100. The engine handed each message for a phone to the
-  server's queue and waited for room (`CONFIG_HTTPD_QUEUE_WORK_BLOCKING`), so it stopped
-  behind the server and the watchdog restarted the knob: the kept log said "The engine's
-  task was handling a heartbeat, and had been for 9596 ms". The engine's messages now wait
-  in an outbox of 48 (`os/main/phones.cpp`), a phone that finds no room is closed so that
-  its page connects again, and that setting is off, because with it the server's task also
-  waited on its own queue for ever (a stack trace: `httpd_req_cleanup` to
-  `httpd_sess_trigger_close` to `httpd_queue_work`), which is a knob that is up and answers
-  no page. Tried with 16 WebSockets listening and 8 connections that asked for
-  `/card/console.pack` and never read: the knob stayed up, answered again when they had
-  gone, and then took 26 new WebSockets. The owner's three hangs of 2026-12-21, on Knob OS
-  2026.12.6-b3 in Pub Quiz with three phones, left no log, so they may have been something
-  else: read `/log` after the next one.
+One way to hang was found and mended in 2026.12.7: the engine waited behind the web
+server's one task, and its messages now wait in an outbox (`os/main/phones.cpp`). The
+owner's three hangs that day, in Pub Quiz with three phones, left no log, so they may have
+been something else: read `/log` after the next one. Reports from Knobs in the field are
+under The games, "A bug report from a Knob that is with someone else".
+
 - **A browser that stops reading still holds every page up**, for 12.5 seconds each, though
   the knob no longer hangs. The cure is to send files from a task of their own, or to give
   up on a connection sooner (`send_wait_timeout`, where a phone at the edge of the Wi-Fi's
@@ -1292,24 +1064,12 @@ What was left open when they were built (2026-12-14, `CLAUDE.md`).
 - **The kept log's first line is spoilt**: about 64 bytes at its start are not text
   (`os/main/diag.cpp`). The rest reads.
 - **Pages did not come back after the first of those restarts.** Every phone and the big
-  screen said "Looking for the knob…" until the knob had been switched off and on twice. The
-  knob's log of that run has no "Phone connected" in its first two minutes, though this
-  computer read `/log` from it then, and Pub Quiz was started for the three seats that had
-  come back with no phone behind them. After a switching on, the same phones connected
-  within 16 seconds. One cause is found and mended (the console's 2026.12.6-b4,
-  `web/table.js`): a page's wait for the knob began only when its socket opened, so a socket
-  that a hung or starting knob took and never answered waited for ever. Safari on the
-  owner's Mac held one such connection through two restarts of the knob. Shown with a
-  server that never answers, in Chromium: one try before, and one every 12 seconds after.
-  Not yet seen to cure it in Safari, where one waiting socket may also hold up every other
-  tab's, which would explain all of them sticking: that is a guess.
-- **Crash reports from knobs in the field** (owner, 2026-12-21: "knobs in the field will
-  need a way to submit crash reports somehow"). The log of a run that crashed or hung is now
-  on the card after the next start. What is missing is a way for it to reach us: nothing is
-  sent anywhere, and a knob may never join a home network. To decide: whether the owner of
-  a knob sends it from a phone, from the settings or About page, or the knob offers to on a
-  home network, and what is taken out of it first, as the log names the home network and
-  the people at the table.
+  screen said "Looking for the knob…" until the knob had been switched off and on twice.
+  One cause is mended (the console's 2026.12.6-b4, `web/table.js`): a page's wait for the
+  knob began only when its socket opened, so a socket that a hung or starting knob took
+  and never answered waited for ever. Not yet seen to cure it in Safari, where one waiting
+  socket may also hold up every other tab's, which would explain all of them sticking:
+  that is a guess.
 
 ## Before selling Knobs
 
@@ -1324,8 +1084,8 @@ What was left open when they were built (2026-12-14, `CLAUDE.md`).
 
 - **Get the board's and the battery's conformity documents before any Knob is sold**
   (2026-12-21): the CE and UKCA declarations with the test reports behind them, and the
-  battery's UN38.3 report and safety data sheet. The owner has asked the supplier and has
-  none yet. Gift Knobs are not affected.
+  battery's UN38.3 report and safety data sheet. The owner is asking the supplier, and what
+  arrives is kept outside git. Gift Knobs are not affected.
 
 ## The prototype
 

@@ -16,5 +16,5 @@ build/
 # The Emit Machine, 86 MB, made from docs/emit/ and kept out of git (owner, 2026-12-17).
 web/emit.bin
 __pycache__/
-# A supplier's certificate, sent by email: theirs to publish, not ours (2026-12-29).
-product/CE-RED.pdf
+# A supplier's documents, sent by email: theirs to publish, not ours (2026-12-29).
+product/NOT REPO/

@@ -77,11 +77,12 @@ function Hooves({ racing, waiting, jumps, act, onStride }) {
   };
   const jump = () => racing && send('j');
 
-  // The arrow keys ride too, for a page open on a computer, and the space bar jumps.
+  // The arrow keys ride too, for a page open on a computer, and the space bar jumps. So do
+  // < and >, with Shift or without (owner, 2026-12-31): they are under one hand.
   const keys = useRef(null);
   keys.current = event => {
-    if (event.key === 'ArrowLeft') press('l');
-    if (event.key === 'ArrowRight') press('r');
+    if (['ArrowLeft', ',', '<'].includes(event.key)) press('l');
+    if (['ArrowRight', '.', '>'].includes(event.key)) press('r');
     if (event.key === ' ') event.preventDefault(), jump();
   };
   useEffect(() => {

@@ -59,6 +59,14 @@ bool heard(std::vector<Heard> &into, std::string &why);
 // Saves the mode. It takes effect at the next start.
 bool choose(bool home);
 
+// A knob carried away from the access point it joined leaves it, once its signal has fallen,
+// and joins the strongest. Only while `free` says that would interrupt nothing, which is
+// asked on any task. mend() is for when what was in the way has ended.
+void move_when(bool (*free)());
+void mend();
+// The home network's signal as it is now, in a sentence. Empty while not on one.
+std::string signal();
+
 // For as long as one of these lives, the knob can reach the home network if it has been given
 // one: it is there already in home mode, and otherwise joins it beside its own access point,
 // and leaves again at the end. ok() is false, and why() says why, if it couldn't join.
