@@ -8,14 +8,24 @@ header,footer { position:absolute; left:var(--edge); right:var(--edge); display:
 header { top:max(4vh,env(safe-area-inset-top)) }
 img { display:block; width:clamp(78px,8vw,155px); border-radius:50% }
 button,a { color:inherit; cursor:pointer; font:inherit }
-button { border:1px solid #fff7; background:#130d0938; backdrop-filter:blur(12px); border-radius:50px; display:flex; align-items:center; justify-content:center }
-button:hover { background:#fff2 }
+button,.menu summary { border:1px solid #fff7; background:#130d0938; backdrop-filter:blur(12px); border-radius:50px; display:flex; align-items:center; justify-content:center }
+button:hover,.menu summary:hover,.menu div a:hover { background:#fff2 }
 #about { padding:0 19px; height:44px; gap:16px; font-size:14px }
 #about span { font-size:21px; font-weight:300 }
 header nav { display:flex; align-items:center; gap:clamp(14px,2.5vw,40px) }
 header nav a { display:grid; align-items:center; margin:0; min-height:44px; font-size:14px; color:var(--paper); text-shadow:0 1px 4px #000,0 0 8px #000 }
+/* The menu every page has: a burger that opens a list of the site's pages. */
+.menu { position:relative }
+.menu summary { list-style:none; cursor:pointer }
+.menu summary::-webkit-details-marker { display:none }
+.menu summary svg { width:22px }
+.menu div { position:absolute; right:0; top:54px; z-index:5; display:grid; padding:8px 0; background:#120f0d; border:1px solid #fff3; border-radius:14px }
+.menu div a { display:block; margin:0; min-height:44px; padding:13px 20px; font-size:15px; color:var(--paper); text-decoration:none; text-shadow:none; white-space:nowrap }
+nav > a:has(+ .menu) { margin-left:auto }
+nav > a + .menu { margin-left:18px }
 @media (max-width:420px) {
   header img { width:54px }
+  header nav > a { display:none }
   #about { padding:0 10px; gap:5px }
   header nav { gap:10px }
   header nav a,#about { font-size:13px }
