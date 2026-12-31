@@ -7,19 +7,16 @@ changing it.
 
 ## What comes next
 
-**Release 2026.12.12 is built and waits to be tried** (built again on 2026-12-31, from
-`06f6475`, with all that is below). Everything under
-"Unreleased" in `CHANGELOG.md` is committed, `tools/test` and `tools/monkey` pass, and
-`build/release/` holds both firmwares as a release has them and every pack. It is not
-published. A gift Knob's ring is still dead on 2026.12.11, and this release is its cure, so
-it is wanted soon. Before `tools/release publish`: take the update on the TEST Knob from
-`tools/release serve` and see that every pack arrives after the firmware. Why: the code that
-puts a fetched pack on the card (`placed()` in `os/main/packs.cpp`) was reworked for the
-upload below, an update fetches its packs through it, and it has run on no Knob. The
-development Knob has Knob OS 2026.12.12-b8 by USB since 2026-12-30 and was not on the home
-network then, so nothing was fetched or sent to it.
+**Release 2026.12.12 was published on 2026-12-31** (`d6d74e2`, tag `2026.12.12`), on the
+owner's word, with Shove Off in it: 29 files, and its notes are the changelog's section. A
+gift Knob's ring is dead on 2026.12.11, and this release is its cure. The TEST Knob took a
+build of it (b10) from 2026.12.11 on 2026-12-30, from the stand-in. Both of the owner's other Knobs took the published release the
+same day with nothing unfetched and "Nothing new" after: the SPARE from 2026.12.11, which
+is the gift Knobs' journey, in 4 minutes 21 seconds, and the TEST from b10 in 2 minutes 13.
+The TEST Knob's release address is still the stand-in's, which serves the same files. The site's
+"What's new" page has the release in the working tree, not yet deployed.
 
-**Since that release was built** (2026-12-31): every page's head tells a browser too old
+**Built on 2026-12-31, and in that release**: every page's head tells a browser too old
 for the pages that it is, at once (`faults` in `vite.page.js`; the owner's television, whose
 own browser has no `fetch`, showed "This page could not start" from the head's own check).
 The console's pack and every game's were bumped, built and pushed to the development Knob,

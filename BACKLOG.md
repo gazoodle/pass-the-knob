@@ -253,6 +253,14 @@ the cloner is built and has worked once.
 
 ## Knob OS
 
+- **A fetched pack is always written to the card 4 KB at a time** (seen 2026-12-31, on
+  three Knobs taking 2026.12.12 and a pushed pack). `chunk_of()` in `os/main/packs.cpp`
+  asks for 64 KB of internal memory in one piece, and `/log` on each Knob said the largest
+  piece was 31,744 bytes, so it never gets it and logs "the card is written 4 KB at a
+  time, which is slow" for every pack. It did no harm: the 25 MB console pack took 9.6
+  seconds to write on one Knob and 14.4 on another, of updates that took 4 minutes 21
+  seconds and 2 minutes 13. To look at: a piece the Knob can have, such as 16 or 32 KB,
+  and whether that is quicker, measured on a Knob. Not started.
 - **A Knob counts every detent of its ring for its whole life** (owner, 2026-12-27, as a
   car's mileometer does, to judge how soon rings fail). Not built. To settle: a count for
   each of the two switches or one for the ring; how often it is written, since a write to
