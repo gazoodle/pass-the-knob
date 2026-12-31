@@ -153,6 +153,13 @@ class Engine : public Events, private Console {
   bool busy_installing() const { return installing_ && (loaded_ || !navigator_.shows_install()); }
   // The battery's last bar, and then its emptying, are each warned of once (power.h). Every
   // page is told the power, which the marshal's controls show.
+  std::string doing() override {
+    const auto counted = [](int count, const char *one) { return ", " + std::to_string(count) + " " + one + (count == 1 ? "" : "s"); };
+    std::string words = loaded_ ? playing_.title + (practising() ? ", practising" : "") : "No game";
+    words += counted(table_.phones(), "phone");
+    if (table_.big_screens() > 0) words += counted(table_.big_screens(), "big screen");
+    return words;
+  }
   void power(const Power &now) override {
     const int bars = now.source == Power::Source::battery ? now.bars : 4;
     if (bars < std::min(bars_, 2)) {

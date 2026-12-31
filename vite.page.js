@@ -24,7 +24,7 @@ const knob = process.env.KNOB || 'http://192.168.4.1';
 
 const stalled = `(function check(wait) {
   setTimeout(function () {
-    if (window.knobPage) return;
+    if (window.knobPage || window.knobTooOld) return;
     var again = function () { check(5000); };
     fetch(location.href, { cache: 'no-store' }).then(function (answer) { answer.ok ? location.reload() : again(); }, again);
   }, wait);
@@ -36,8 +36,17 @@ const stalled = `(function check(wait) {
 // puts nothing on the screen. Its styles are its own because the kit's stylesheet may be
 // what didn't arrive. Why: the owner's iPad showed a blank blue page on 2026-12-17 and
 // nothing said what had failed.
+//
+// A browser too old for the pages is told so at once, and nothing else: no script of the
+// page's will ever start there, so "open it again" was wrong, and the check above, which
+// fetches, was itself the error shown. It is one with no fetch, no modules or none of the
+// syntax a page is built with. Why: a television's own browser, on 2026-12-31. It is
+// written as such a browser can read it, which is why it is not in a file of its own.
 const faults = `(function () {
   var said = [];
+  var old = !window.fetch || !('noModule' in document.createElement('script'));
+  try { new Function('a', 'a ??= 1; return a?.b'); } catch (e) { old = true; }
+  window.knobTooOld = old;
   function show() {
     var root = document.getElementById('root');
     if (root && root.firstChild) return;
@@ -45,8 +54,14 @@ const faults = `(function () {
     note.id = 'knob-fault';
     note.setAttribute('role', 'alert');
     note.style.cssText = 'margin:1em;padding:1em;border-radius:0.5em;background:#7a1020;color:#fff;font:1rem/1.4 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere';
-    note.textContent = 'This page could not start. Close it and open it again.\\n\\nWhat went wrong:\\n' + said.join('\\n');
+    // Read from a sofa on a television and from a hand on a phone: a thirty-sixth of the
+    // screen's width, and never under a phone's own size. In script, since such a browser has no max().
+    note.style.fontSize = Math.max(16, Math.round(innerWidth / 36)) + 'px';
+    note.textContent = old
+      ? 'This browser is too old to show Pass the Knob.\\n\\nOpen ' + location.href + ' on a phone, a tablet or a computer instead. To see it on a television, show that screen on it.'
+      : 'This page could not start. Close it and open it again.\\n\\nWhat went wrong:\\n' + said.join('\\n');
   }
+  if (old) addEventListener('DOMContentLoaded', show);
   function say(what) {
     if (said.indexOf(what) < 0 && said.length < 8) said.push(what);
     setTimeout(show, 1000);

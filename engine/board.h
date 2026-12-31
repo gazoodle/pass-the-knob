@@ -153,6 +153,10 @@ class Events {
   // Told once at the start too. A board with nothing to read never tells it.
   virtual void power(const Power &) {}
 
+  // What the knob is doing, for a board that keeps a record of it: the game being played, or
+  // that there is none, and who is about. A few words, such as "Trivia, 7 phones".
+  virtual std::string doing() { return {}; }
+
   // A controller has connected, gone, or changed what it is doing. Told on any change, so a
   // stick that is moving is told often.
   virtual void pad(int controller, const Pad &now) = 0;

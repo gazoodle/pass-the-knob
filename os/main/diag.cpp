@@ -10,6 +10,7 @@
 #include <memory>
 #include <string_view>
 #include "battery.h"
+#include "drain.h"
 #include "board.h"
 #include "knob.h"
 #include "switches.h"
@@ -310,6 +311,9 @@ std::string report() {
     char chunk[1024];
     for (size_t got; (got = fread(chunk, 1, sizeof chunk, file.get())) > 0;) text.append(chunk, got);
   }
+  // The battery's minutes, which are on the card and so are there after a switch-off (drain.h).
+  if (const std::string minutes = drain::report(); !minutes.empty())
+    text += "\n\n======== On the battery, a line a minute: up for, the cell, and what the knob was doing ========\n\n" + minutes;
   // A development build's record of the ring's edges (knob.h), last so that it is easily cut off.
   if (const std::string edges = knob::trace(); !edges.empty()) text += "\n\n======== The ring's edges ========\n\n" + edges;
   return text;

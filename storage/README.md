@@ -23,6 +23,11 @@ the engine are, and they run with a blank card.
                         in it (`engine/faces.h`), served to the pages at `/face/<name>.jpg`
     tmp/faces/big-<name>.jpg  the same picture larger, for a big screen's lobby, where the
                         phone sent one
+    last-run.log          the knob's log as it was when the knob last restarted itself, which
+                        `/log` shows under the log of this run
+    battery.log           a line for each minute the knob has spent on its battery, eight hours
+                        of them, each written in its own place as it is made, so that they
+                        are there after a switch-off (`engine/drain.h`). `/log` shows them
 
 The welcome is set on the settings page, which makes the picture from a photo on the phone. A
 factory reset keeps it, as it keeps the games. A file that is arriving is written beside its

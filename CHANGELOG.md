@@ -5,6 +5,19 @@ says how it is kept.
 
 ## Unreleased
 
+- **Knob OS: a Knob on its battery keeps a line a minute of how it ran down.** Each says
+  how long the Knob had been up, the battery's voltage and bars, and what the Knob was
+  doing: the game, how many phones had its page open, and whether the screen was dimmed.
+  The lines are on the card, so they are still there after the Knob is switched off, and
+  the Knob's log page shows the last eight hours of them. Before, the battery was logged
+  only when a bar went, and switching off lost it. Tried on one Knob: lines it was made to write
+  while plugged in were still there after it was switched off, and switched on away from
+  its cable it wrote a line by itself. Not tried for longer than a minute on a battery.
+- **Every page: a browser too old to show it says so.** A television's own browser showed
+  a red box that said "This page could not start. Close it and open it again", with an
+  error underneath, twenty seconds after opening the Knob's address. It now says at once
+  that the browser is too old and to open the address on a phone, a tablet or a computer,
+  in words large enough to read from across the room. Tried on that television.
 - **Settings: the Knob remembers the last four Wi-Fi networks it was given.** It kept one,
   so a Knob taken out and given another Wi-Fi had to be set up again at home. Now it
   listens when it starts and joins the newest of them that is there. A Knob with one

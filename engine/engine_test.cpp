@@ -224,8 +224,11 @@ void a_game_is_given_seats_and_talks_to_them() {
   Knob knob;
   // Rowan sits down before the game starts, and is at the table when it does.
   const int rowan = knob.player("Rowan");
+  // What the knob is doing, as a board's record of its battery says it (drain.h).
+  assert(knob.engine.doing() == "No game, 1 phone");
   knob.play();
   assert(knob.logged("probe started with 1 seated, first Rowan"));
+  assert(knob.engine.doing() == "The Probe, 1 phone");
 
   // Hazel sits down while it runs: the game is asked, and tells her seat something.
   const int hazel = knob.player("Hazel");

@@ -757,6 +757,13 @@ with `esptool.py write_flash 0 <that file>`.
     to run down took its 600 mAh cell to 2.6 V and then tried to start again and again. It
     had run 2 hours 20 minutes idle from 4.02 V, with 50 minutes on its last bar and 52 on
     red. The second chip is not switched off (`BACKLOG.md`).
+  - **On its battery, a knob writes a line a minute to the card** (owner, 2026-12-31:
+    "I'd like the battery state written to the log every minute when on battery", with
+    what the knob was doing; `engine/drain.h`, `os/main/drain.cpp`). The file is records of
+    one width, each written in its own place (owner: "only that one write might be at
+    risk"), and `/log` shows them. Why: the log is in memory, so a knob switched off by
+    its switch left nothing of how its battery ran down. Eight hours of minutes, 128 bytes
+    a record and a file of its own beside the saved log were the builder's.
   - **A low battery warns, and then stays as a small picture at the top of the glass**
     (owner, 2026-12-22, after the factory firmware's red empty battery got him to charge it;
     `marked()` in `engine/power.h`). The warning is a page that a tap puts away, with a buzz,

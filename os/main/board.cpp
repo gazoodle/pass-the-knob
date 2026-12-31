@@ -26,6 +26,7 @@
 #include "clone.h"
 #include "config.h"
 #include "diag.h"
+#include "drain.h"
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_random.h"
@@ -471,13 +472,19 @@ class Knob : public engine::Board {
         break;  // Dealt with above.
       case Kind::beat:
         // The battery is read before the beat is sent, not while the radio is busy with it.
-        if (engine::Power power; battery::changed(power)) {
+        if (battery::changed(power_)) {
           // A beat is not somebody being there, but a battery running out is shown at the
           // screen's own brightness: a knob left on a table had its warning dimmed.
-          if (engine::marked(power, false)) stir();
-          events_->power(power);
+          if (engine::marked(power_, false)) stir();
+          events_->power(power_);
         }
-        if (battery::spent()) rest();
+        // On the battery, a line a minute goes onto the card (drain.h), and a last one that
+        // says the knob stopped itself, which a run ended by the switch hasn't.
+        if (drain::due(power_)) drain::keep(power_, doing());
+        if (battery::spent()) {
+          drain::keep(power_, "The knob switches itself off");
+          rest();
+        }
         beat_all();
         break;
       case Kind::rotate:
@@ -534,6 +541,9 @@ class Knob : public engine::Board {
     int first = 0, second = 0;
     const int got = sscanf(command.c_str(), "%11s %d %d", word, &first, &second);
     if (got == 2 && std::string_view(word) == "turn" && first != 0) return events_->turned(first);
+    // "minute" writes the battery's line for this minute whatever the knob's power is, to
+    // see the card's file and /log's part for it on a knob that is plugged in.
+    if (std::string_view(word) == "minute") return drain::keep(power_, doing());
     // "crash" is the knob's alone: a fault made on purpose in the engine's task, to see that
     // what a crash leaves for the next start is right (diag.cpp).
     if (std::string_view(word) == "crash") {
@@ -643,6 +653,9 @@ class Knob : public engine::Board {
   const uint32_t start_ = esp_random();  // This run of the knob, in the heartbeat.
   int packs_ = 0;                        // And how many packs have arrived in it.
   bool dimmed_ = false;
+  engine::Power power_;  // As the battery was last read, at a heartbeat.
+  // What the knob is doing, for the battery's record: the engine's words and the screen's.
+  std::string doing() { return events_->doing() + (dimmed_ ? ", screen dimmed" : ""); }
   engine::Gestures gestures_;
   bool ring_works_ = false;  // A detent has come from the ring in this run.
   bool edge_twisted_ = false;  // And one from the edge of the glass, said once in the log.
