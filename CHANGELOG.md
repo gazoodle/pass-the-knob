@@ -5,6 +5,9 @@ says how it is kept.
 
 ## Unreleased
 
+- **Knob OS: the battery's line on the card is written every minute.** It was written every
+  65 seconds, so the lines at `/log` missed a minute in every thirteen. Not yet tried on a Knob.
+
 ## 2026.12.13
 
 Only the new game is fetched: nothing else has changed.
@@ -15,9 +18,6 @@ Only the new game is fetched: nothing else has changed.
   the big screen and the Knob, and the table votes for the best. While you wait for the
   others you can doodle for the big screen. Tried on one Knob with a phone on 2026-12-31,
   and changed since in ways tried only on a computer: it has not been played by a table.
-
-- **Knob OS: the battery's line on the card is written every minute.** It was written every
-  65 seconds, so the lines at `/log` missed a minute in every thirteen. Not yet tried on a Knob.
 
 ## 2026.12.12
 
