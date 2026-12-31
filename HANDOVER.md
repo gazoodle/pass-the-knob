@@ -7,7 +7,8 @@ changing it.
 
 ## What comes next
 
-**Release 2026.12.12 is built and waits to be tried** (2026-12-30). Everything under
+**Release 2026.12.12 is built and waits to be tried** (built again on 2026-12-31, from
+`06f6475`, with all that is below). Everything under
 "Unreleased" in `CHANGELOG.md` is committed, `tools/test` and `tools/monkey` pass, and
 `build/release/` holds both firmwares as a release has them and every pack. It is not
 published. A gift Knob's ring is still dead on 2026.12.11, and this release is its cure, so
@@ -23,8 +24,7 @@ for the pages that it is, at once (`faults` in `vite.page.js`; the owner's telev
 own browser has no `fetch`, showed "This page could not start" from the head's own check).
 The console's pack and every game's were bumped, built and pushed to the development Knob,
 and `tools/test` passes. Tried there with a browser on a computer made to look old, and on
-the television, where the owner called its size perfect (a thirty-sixth of the screen's width). `build/release/` hasn't got it, so the release is built again
-before it is tried.
+the television, where the owner called its size perfect (a thirty-sixth of the screen's width). `build/release/` has it since it was built again.
 
 The same day, Knob OS b11 and engine b6: on its battery a knob writes a line a minute to
 `battery.log` on the card, with what it was doing (`engine/drain.h`, `os/main/drain.cpp`,

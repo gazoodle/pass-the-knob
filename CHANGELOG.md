@@ -5,6 +5,11 @@ says how it is kept.
 
 ## Unreleased
 
+## 2026.12.12
+
+- **Let this update run to its end, with the Knob plugged in.** It fetches Knob OS and every
+  game again, about 60 MB, which takes some minutes. A Knob whose update was cut short has
+  only to run it again from its Update page.
 - **Horse Race: on a computer, < and > gallop as well as the arrow keys.** The space bar
   jumps, as before. Not yet tried in a race.
 - **Knob OS: a Knob carried away from the access point it joined moves to the strongest.**
@@ -51,9 +56,8 @@ says how it is kept.
   plain list. Now every phone and the big screen read the places out from last to first,
   and then the winner arrives large, with their picture, and the big screen plays a short
   tune if its sound is on. It goes away after 20 seconds, or at "Done" on a phone, and the
-  game's own scores are underneath. A big screen can play a film behind it, and none has
-  been made yet. Looked at in made-up states on a computer, and not seen on a Knob or a
-  television.
+  game's own scores are underneath. A big screen plays a film behind it. Seen on a Knob
+  with phones and a big screen on 2026-12-31, at the end of a horse race's cup.
 - **Starts With…: each round ends by showing who won it.** Nobody knew who had won a round.
   Every phone and the big screen now show the round's winner large, and what everyone
   else got in it. Totals are still each player's own until the end.
