@@ -15,6 +15,14 @@ it on the development Knob with a phone that evening and asked for the changes a
 of the "after" list in `DECISIONS.md`, which were made and tried on a computer only. Not
 tried: a table of people, and a real big screen.
 
+**Release 2026.12.13 was published on 2026-12-31** (`d0698eb`, tag `2026.12.13`), on the
+owner's word, with that game and nothing else new: 30 files, every other part at its
+2026.12.12 version, so a Knob fetches `bodies.pack` alone. No Knob has taken it as an update
+yet. A fix to Knob OS for the battery's line, which another session had made that afternoon
+and left uncommitted (`os/main/drain.cpp`, the OS at 2026.12.13-b1), was kept out because it
+is untried. The owner had hoped it was in: it is still uncommitted in the working tree, with
+its line under Unreleased in the changelog, for the next release.
+
 **Release 2026.12.12 was published on 2026-12-31** (`d6d74e2`, tag `2026.12.12`), on the
 owner's word, with Shove Off in it: 29 files, and its notes are the changelog's section. A
 gift Knob's ring is dead on 2026.12.11, and this release is its cure. The TEST Knob took a
